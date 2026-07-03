@@ -198,6 +198,12 @@ export const main: readonly MenuItem[] = [
         permissions: ["orders.read"],
         planFeature: "abandonedCarts",
       },
+      {
+        title: "Payment Links",
+        link: "/sales/payment-links",
+        icon: <FaCreditCard size={18} />,
+        permissions: ["orders.read"],
+      },
     ],
   },
 
