@@ -81,12 +81,6 @@ export function ReviewsTable() {
 
   return (
     <section className="space-y-4">
-      <FilterChips<StatusTab>
-        value={statusTab}
-        onChange={setStatusTab}
-        chips={chips}
-        wrap
-      />
       <DataTable
         columns={cols}
         data={reviews}
@@ -94,6 +88,15 @@ export function ReviewsTable() {
         filterPlaceholder="Filter by reviewer name..."
         showSearch={false}
         mobileRow={ReviewsMobileRow}
+        toolbarClassName="pb-8"
+        toolbarLeft={
+          <FilterChips<StatusTab>
+            value={statusTab}
+            onChange={setStatusTab}
+            chips={chips}
+            wrap
+          />
+        }
         tableMeta={{
           onModerate: (r: Review) => {
             setSelected(r);

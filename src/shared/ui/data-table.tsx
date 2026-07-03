@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/table";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { FaSearch } from "react-icons/fa";
@@ -54,6 +55,7 @@ interface DataTableProps<TData, TValue> {
   disableRowSelection?: boolean;
   toolbarRight?: React.ReactNode;
   toolbarLeft?: React.ReactNode;
+  toolbarClassName?: string;
 
   /** ✅ Plug-in mobile renderer (like columns) */
   mobileRow?: React.ComponentType<DataTableMobileRowProps<TData>>;
@@ -83,6 +85,7 @@ export function DataTable<TData, TValue>({
   disableRowSelection = false,
   toolbarRight,
   toolbarLeft,
+  toolbarClassName,
 
   mobileRow: MobileRow,
   hideTableOnMobile = false,
@@ -145,7 +148,7 @@ export function DataTable<TData, TValue>({
     <div className="w-full">
       {/* Optional filter bar */}
       {(filterKey && showSearch) || toolbarRight || toolbarLeft ? (
-        <div className="flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className={cn("flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between", toolbarClassName)}>
           <div className="flex items-center gap-2">{toolbarLeft}</div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
