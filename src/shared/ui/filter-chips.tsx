@@ -64,11 +64,10 @@ export function FilterChips<T extends string>({
                 <Badge
                   variant="secondary"
                   className={cn(
-                    "rounded-full px-3 py-1 text-xs cursor-pointer select-none",
-                    "bg-transparent border",
+                    "rounded-full px-4 py-1.5 text-sm cursor-pointer select-none",
                     active
-                      ? "font-bold text-primary border-primary/40"
-                      : "text-muted-foreground",
+                      ? "bg-primary text-white border-primary font-semibold"
+                      : "bg-transparent border text-muted-foreground",
                   )}
                 >
                   {c.label}
@@ -76,8 +75,8 @@ export function FilterChips<T extends string>({
                   {typeof c.count === "number" && (
                     <span
                       className={cn(
-                        "ml-1 rounded-full px-1.5 py-0.5 text-[10px]",
-                        active ? "bg-background/20" : "bg-background/40",
+                        "ml-1.5 rounded-full px-1.5 py-0.5 text-[11px]",
+                        active ? "bg-white/20" : "bg-background/40",
                       )}
                     >
                       {c.count}
