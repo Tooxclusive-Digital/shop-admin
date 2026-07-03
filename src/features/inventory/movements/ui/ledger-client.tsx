@@ -61,7 +61,7 @@ export default function LedgerClient() {
   };
 
   return (
-    <section className="space-y-4 mt-6">
+    <section className="space-y-4 mt-10">
       <DataTable
         columns={ledgerColumns()}
         data={isLoading ? [] : rows}

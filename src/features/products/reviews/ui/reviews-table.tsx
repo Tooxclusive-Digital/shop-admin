@@ -80,7 +80,7 @@ export function ReviewsTable() {
   ];
 
   return (
-    <section className="space-y-4 mt-6">
+    <section className="space-y-4 mt-10">
       <DataTable
         columns={cols}
         data={reviews}
