@@ -7,6 +7,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FiChevronDown } from "react-icons/fi";
+import { Lock } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
 import {
   filterMenu,
   flattenSingleSubMenus,
@@ -204,9 +210,11 @@ export default function AdminSidebar() {
             : getItemBadge(item);
 
           const topLevelClassName = `flex items-center gap-2 px-2 py-[8px] rounded transition-colors cursor-pointer ${
-            isActiveTopLevel || isActiveParent
-              ? "text-primary font-extrabold"
-              : "hover:bg-muted font-semibold text-gray-500"
+            item.locked
+              ? "text-muted-foreground/60 font-semibold"
+              : isActiveTopLevel || isActiveParent
+                ? "text-primary font-extrabold"
+                : "hover:bg-muted font-semibold text-gray-500"
           }`;
 
           const TopLevelContent = (
@@ -215,11 +223,13 @@ export default function AdminSidebar() {
               <span className="flex items-center justify-between w-full text-[14px]">
                 <span className="flex items-center gap-2">
                   {item.title}
-                  {topBadge ? (
+                  {topBadge && !item.locked ? (
                     <Badge className="h-5 px-2 text-xs">{topBadge}</Badge>
                   ) : null}
                 </span>
-                {hasSub ? (
+                {item.locked ? (
+                  <Lock size={12} className="text-muted-foreground/50" />
+                ) : hasSub ? (
                   <motion.span
                     animate={{ rotate: isSectionOpen ? 180 : 0 }}
                     transition={{ duration: 0.2, ease: "easeInOut" }}
@@ -240,7 +250,18 @@ export default function AdminSidebar() {
               animate="visible"
               variants={navItemVariants}
             >
-              {hasSub ? (
+              {item.locked ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link href={`/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`} className="block">
+                      {TopLevelContent}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    Requires {item.requiredPlan} plan
+                  </TooltipContent>
+                </Tooltip>
+              ) : hasSub ? (
                 <button
                   type="button"
                   onClick={() => toggleSection(item.title)}
@@ -294,23 +315,40 @@ export default function AdminSidebar() {
                               variants={subItemVariants}
                               className="pl-3"
                             >
-                              <Link
-                                href={sub.link!}
-                                className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
-                                  isActiveSub
-                                    ? "text-primary font-bold bg-primary/5"
-                                    : "hover:bg-muted text-black/70 font-medium"
-                                }`}
-                              >
-                                <span className="flex items-center gap-2">
-                                  {sub.title}
-                                  {subBadge ? (
-                                    <Badge className="h-5 px-2 text-xs">
-                                      {subBadge}
-                                    </Badge>
-                                  ) : null}
-                                </span>
-                              </Link>
+                              {sub.locked ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Link
+                                      href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
+                                      className="flex items-center justify-between px-3 py-2 text-sm rounded transition-colors hover:bg-muted/50 text-muted-foreground/60 font-medium"
+                                    >
+                                      <span>{sub.title}</span>
+                                      <Lock size={11} className="text-muted-foreground/40" />
+                                    </Link>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right">
+                                    Requires {sub.requiredPlan} plan
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <Link
+                                  href={sub.link!}
+                                  className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
+                                    isActiveSub
+                                      ? "text-primary font-bold bg-primary/5"
+                                      : "hover:bg-muted text-black/70 font-medium"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    {sub.title}
+                                    {subBadge ? (
+                                      <Badge className="h-5 px-2 text-xs">
+                                        {subBadge}
+                                      </Badge>
+                                    ) : null}
+                                  </span>
+                                </Link>
+                              )}
                             </motion.li>
                           );
                         })}

@@ -3,6 +3,7 @@ import { ENTERPRISE_PLAN_NAME } from "./plan-tier";
 export type PlanName = "Free" | "Starter" | "Growth" | "Pro" | typeof ENTERPRISE_PLAN_NAME;
 
 export type PlanFeatureKey =
+  | "abandonedCarts"
   | "advancedShipping"
   | "analyticsBasic"
   | "analyticsDeep"
@@ -30,7 +31,8 @@ export type PlanFeatureKey =
   | "subscriberManagement"
   | "taxSettings"
   | "webhooks"
-  | "zohoIntegration";
+  | "zohoIntegration"
+  | "loyaltyProgram";
 
 const PLAN_RANK: Record<PlanName, number> = {
   Free: 0,
@@ -47,11 +49,12 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   customOrders: "Starter",
 
   emailCampaigns: "Starter",
-  invoicing: "Starter",
+  invoicing: "Pro",
   shippingZones: "Starter",
   subscriberManagement: "Starter",
   taxSettings: "Starter",
   // ── Growth ────────────────────────────────────────────────
+  loyaltyProgram: "Growth",
   analyticsDeep: "Growth",
   barcodes: "Growth",
   bulkActions: "Growth",
@@ -66,6 +69,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   sms: "Growth",
   staffActivityLogs: "Growth",
   // ── Pro ───────────────────────────────────────────────────
+  abandonedCarts: "Pro",
   advancedShipping: "Pro",
   apiAccess: "Pro",
   blogPosts: "Pro",

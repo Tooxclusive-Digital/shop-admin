@@ -29,6 +29,7 @@ import { EditShippingFeeModal } from "./edit-shipping-fee-modal";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { OrderPaymentsCard } from "./order-payments-card";
+import { LoyaltyOrderCard } from "./loyalty-order-card";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   if (status === "paid") return <Badge>Paid</Badge>;
@@ -286,6 +287,13 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               axios={axios}
               canUpdate={canUpdate}
               storeId={activeStoreId as string}
+            />
+          )}
+          {!isLocked && order.customerId && (
+            <LoyaltyOrderCard
+              orderId={order.id}
+              customerId={order.customerId}
+              currency={order.currency}
             />
           )}
           {!isEnterprise && (

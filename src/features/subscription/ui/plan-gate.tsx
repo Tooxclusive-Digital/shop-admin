@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 interface PlanGateProps {
   feature: PlanFeatureKey;
   children: React.ReactNode;
-  // "hide" removes it entirely, "lock" shows upgrade prompt
   mode?: "hide" | "lock";
   className?: string;
+  featureName?: string;
 }
 
 export function PlanGate({
@@ -21,6 +21,7 @@ export function PlanGate({
   children,
   mode = "lock",
   className,
+  featureName,
 }: PlanGateProps) {
   const { hasAccess, isLoading, currentPlan, requiredPlan } =
     usePlanFeature(feature);
@@ -30,31 +31,43 @@ export function PlanGate({
   if (hasAccess) return <>{children}</>;
   if (mode === "hide") return null;
 
+  const title = featureName
+    ? `${featureName} requires ${requiredPlan}`
+    : `${requiredPlan} plan required`;
+  const subtitle = featureName
+    ? `Upgrade to ${requiredPlan} to unlock ${featureName}.`
+    : `You're on the ${currentPlan} plan. Upgrade to unlock this feature.`;
+
   return (
     <div
       className={cn(
-        "relative rounded-xl border border-dashed border-border bg-muted/40",
+        "relative min-h-[320px] flex items-center justify-center rounded-xl overflow-hidden border border-border bg-sidebar",
         className,
       )}
     >
       {/* Blurred preview */}
-      <div className="pointer-events-none select-none blur-sm opacity-40">
+      <div className="absolute inset-0 pointer-events-none select-none blur-sm opacity-25">
         {children}
       </div>
 
-      {/* Lock overlay */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <div className="flex items-center justify-center w-10 h-10 border rounded-full bg-background">
-          <Lock className="w-4 h-4 text-muted-foreground" />
+      {/* Gate card */}
+      <div className="relative z-10 flex flex-col items-center text-center gap-5 p-8 max-w-xs">
+        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 border border-primary/20">
+          <Lock className="w-5 h-5 text-primary" />
         </div>
-        <div className="space-y-1">
-          <p className="text-sm font-semibold">{requiredPlan} plan required</p>
-          <p className="text-xs text-muted-foreground">
-            You&apos;re on the {currentPlan} plan. Upgrade to unlock this
-            feature.
+
+        <div className="space-y-1.5">
+          <p className="text-[15px] font-semibold text-foreground">{title}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {subtitle}
           </p>
         </div>
-        <Button onClick={() => router.push("/billing/plans")}>
+
+        <Button
+          onClick={() => router.push("/billing/plans")}
+          size="sm"
+          className="px-5"
+        >
           Upgrade to {requiredPlan}
         </Button>
       </div>

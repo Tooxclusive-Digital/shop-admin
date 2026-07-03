@@ -28,6 +28,7 @@ export type Order = {
   id: string;
   orderNumber: string;
   storeId: string | null;
+  customerId?: string | null;
   status: OrderStatus;
   channel: OrderChannel;
   currency: string;

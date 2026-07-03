@@ -29,6 +29,7 @@ import {
 import { RiMailSendLine } from "react-icons/ri";
 import {
   PlanFeatureKey,
+  FEATURE_MIN_PLAN,
   planHasFeature,
 } from "@/features/subscription/config/plan-features.map";
 
@@ -46,6 +47,8 @@ export type NavItem = {
   planFeature?: PlanFeatureKey;
   subItems?: readonly MenuItem[];
   badgeKey?: BadgeKey;
+  locked?: boolean;
+  requiredPlan?: string;
 };
 
 type DividerItem = {
@@ -77,7 +80,9 @@ export function filterMenu(
       if (!hasPermission(userPermissions, item.permissions)) return null;
 
       if (item.planFeature && userPlanName) {
-        if (!planHasFeature(userPlanName, item.planFeature)) return null;
+        if (!planHasFeature(userPlanName, item.planFeature)) {
+          return { ...item, locked: true, requiredPlan: FEATURE_MIN_PLAN[item.planFeature] };
+        }
       }
 
       const visibleSubs = item.subItems
@@ -157,6 +162,21 @@ export const main: readonly MenuItem[] = [
         badgeKey: "ordersCount",
       },
       {
+        title: "Abandoned Carts",
+        link: "/sales/abandoned-carts",
+        icon: <MdShoppingCart size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "abandonedCarts",
+      },
+    ],
+  },
+
+  // ── Finance ───────────────────────────────────────────────
+  {
+    title: "Finance",
+    icon: <FaWallet size={18} />,
+    subItems: [
+      {
         title: "Quotes",
         link: "/sales/rfqs",
         icon: <FaReceipt size={18} />,
@@ -169,6 +189,7 @@ export const main: readonly MenuItem[] = [
         link: "/sales/invoices",
         icon: <FaReceipt size={18} />,
         permissions: ["billing.invoices.read"],
+        planFeature: "invoicing",
       },
       {
         title: "Payments Received",
@@ -220,6 +241,13 @@ export const main: readonly MenuItem[] = [
         icon: <MdCreditScore size={18} />,
         planFeature: "emailCampaigns",
       },
+      {
+        title: "Loyalty",
+        link: "/loyalty",
+        icon: <MdCreditScore size={18} />,
+        permissions: ["customers.read"],
+        planFeature: "loyaltyProgram",
+      },
     ],
   },
   {
@@ -241,11 +269,24 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // ── Finance ───────────────────────────────────────────────
+  // ── Operations ────────────────────────────────────────────
   {
-    title: "Finance",
-    icon: <FaWallet size={18} />,
+    title: "Operations",
+    icon: <FaPlug size={18} />,
     subItems: [
+      {
+        title: "Shipping",
+        link: "/shipping",
+        icon: <FaTruckFast size={18} />,
+        permissions: ["shipping.zones.read"],
+      },
+      {
+        title: "Locations",
+        link: "/settings/inventory/locations",
+        icon: <FaMapMarkedAlt size={18} />,
+        permissions: ["locations.read"],
+        planFeature: "multiLocation",
+      },
       {
         title: "Payment Methods",
         link: "/settings/payment-methods",
@@ -267,27 +308,6 @@ export const main: readonly MenuItem[] = [
           "billing.invoiceTemplates.read",
           "billing.invoiceBranding.read",
         ],
-      },
-    ],
-  },
-
-  // ── Operations ────────────────────────────────────────────
-  {
-    title: "Operations",
-    icon: <FaPlug size={18} />,
-    subItems: [
-      {
-        title: "Shipping",
-        link: "/shipping",
-        icon: <FaTruckFast size={18} />,
-        permissions: ["shipping.zones.read"],
-      },
-      {
-        title: "Locations",
-        link: "/settings/inventory/locations",
-        icon: <FaMapMarkedAlt size={18} />,
-        permissions: ["locations.read"],
-        planFeature: "multiLocation",
       },
       {
         title: "Integrations",
