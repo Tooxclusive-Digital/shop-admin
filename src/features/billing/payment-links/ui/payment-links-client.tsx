@@ -96,7 +96,7 @@ export function PaymentLinksClient() {
     if (isNaN(amountMajor) || amountMajor <= 0) return;
 
     const dto: CreatePaymentLinkPayload = {
-      storeId: activeStoreId,
+      storeId: activeStoreId!,
       title: form.title.trim(),
       description: form.description.trim() || undefined,
       currency: form.currency,
@@ -124,7 +124,12 @@ export function PaymentLinksClient() {
         title="Payment Links"
         description="Create shareable links customers can use to pay you directly."
       >
-        <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
+        <Button
+          onClick={() => setCreateOpen(true)}
+          className="gap-1.5"
+          disabled={!activeStoreId}
+          title={!activeStoreId ? "Select a store first" : undefined}
+        >
           <FiPlus className="h-4 w-4" />
           New Link
         </Button>
