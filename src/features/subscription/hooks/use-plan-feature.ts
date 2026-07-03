@@ -31,7 +31,13 @@ export function usePlanFeature(feature: PlanFeatureKey) {
   const planName = subscription?.plan.name ?? "Free";
   const isActive = ["active", "trialing"].includes(subscription?.status ?? "");
 
-  const hasAccess = isActive && planHasFeature(planName, feature);
+  const isInGracePeriod =
+    !!subscription?.currentPeriodEnd &&
+    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
+      10 * 24 * 60 * 60 * 1000;
+
+  const hasAccess =
+    (isActive || isInGracePeriod) && planHasFeature(planName, feature);
 
   return {
     hasAccess,
