@@ -10,6 +10,10 @@ import { usePaymentLinks, type CreatePaymentLinkPayload } from "../hooks/use-pay
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { FormModal } from "@/shared/ui/form-modal";
+import { Label } from "@/shared/ui/label";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -282,9 +286,9 @@ export function PaymentLinksClient() {
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Title *</label>
-            <input
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            <Label htmlFor="pl-title">Title *</Label>
+            <Input
+              id="pl-title"
               placeholder="e.g. Deposit for Custom Order"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -293,11 +297,12 @@ export function PaymentLinksClient() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Description</label>
-            <textarea
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-none"
+            <Label htmlFor="pl-description">Description</Label>
+            <Textarea
+              id="pl-description"
               placeholder="Optional description shown to the customer"
               rows={2}
+              className="resize-none"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
@@ -305,12 +310,12 @@ export function PaymentLinksClient() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Amount *</label>
-              <input
+              <Label htmlFor="pl-amount">Amount *</Label>
+              <Input
+                id="pl-amount"
                 type="number"
                 min="0"
                 step="0.01"
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 placeholder="5000"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
@@ -319,29 +324,30 @@ export function PaymentLinksClient() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Currency</label>
-              <select
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              <Label htmlFor="pl-currency">Currency</Label>
+              <NativeSelect
+                id="pl-currency"
                 value={form.currency}
                 onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                className="w-full"
               >
-                <option value="NGN">NGN</option>
-                <option value="USD">USD</option>
-                <option value="GBP">GBP</option>
-                <option value="EUR">EUR</option>
-                <option value="GHS">GHS</option>
-                <option value="KES">KES</option>
-              </select>
+                <NativeSelectOption value="NGN">NGN</NativeSelectOption>
+                <NativeSelectOption value="USD">USD</NativeSelectOption>
+                <NativeSelectOption value="GBP">GBP</NativeSelectOption>
+                <NativeSelectOption value="EUR">EUR</NativeSelectOption>
+                <NativeSelectOption value="GHS">GHS</NativeSelectOption>
+                <NativeSelectOption value="KES">KES</NativeSelectOption>
+              </NativeSelect>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Max uses</label>
-              <input
+              <Label htmlFor="pl-max-uses">Max uses</Label>
+              <Input
+                id="pl-max-uses"
                 type="number"
                 min="1"
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 placeholder="Unlimited"
                 value={form.maxUses}
                 onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
@@ -349,10 +355,10 @@ export function PaymentLinksClient() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium">Expiry date</label>
-              <input
+              <Label htmlFor="pl-expires">Expiry date</Label>
+              <Input
+                id="pl-expires"
                 type="date"
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={form.expiresAt}
                 onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
               />
