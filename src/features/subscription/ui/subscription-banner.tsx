@@ -41,17 +41,17 @@ export function SubscriptionBanner() {
   return (
     <div
       className={cn(
-        "relative z-50 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl mb-3 -mt-3",
+        "relative flex items-center justify-between gap-3 px-4 py-3 rounded-2xl mb-3 -mt-3",
         "text-sm font-medium w-full",
         config.className,
       )}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <config.Icon className="h-4 w-4 shrink-0" />
+      <div className="flex items-center min-w-0 gap-2">
+        <config.Icon className="w-4 h-4 shrink-0" />
         <p className="truncate">
           {config.message}
           {!canSubscribe && (
-            <span className="opacity-70 ml-1">
+            <span className="ml-1 opacity-70">
               — contact your account owner to upgrade.
             </span>
           )}
@@ -73,7 +73,7 @@ export function SubscriptionBanner() {
           <button
             type="button"
             onClick={() => setDismissed(true)}
-            className="opacity-60 hover:opacity-100 transition-opacity"
+            className="transition-opacity opacity-60 hover:opacity-100"
           >
             <X className="h-3.5 w-3.5" />
           </button>
