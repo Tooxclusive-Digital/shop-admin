@@ -14,10 +14,13 @@ import {
   FaMapMarkedAlt,
   FaPercentage,
   FaFileInvoiceDollar,
+  FaTag,
+  FaStar,
 } from "react-icons/fa";
 import { TbUsers } from "react-icons/tb";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { BsFillBoxSeamFill } from "react-icons/bs";
+import { BarcodeIcon } from "lucide-react";
 import {
   FaCode,
   FaCreditCard,
@@ -147,8 +150,34 @@ export const main: readonly MenuItem[] = [
   {
     title: "Products",
     icon: <BsFillBoxSeamFill size={18} />,
-    link: "/products",
-    permissions: ["products.read", "categories.read", "attributes.read"],
+    subItems: [
+      {
+        title: "Products",
+        link: "/products",
+        icon: <BsFillBoxSeamFill size={18} />,
+        permissions: ["products.read"],
+      },
+      {
+        title: "Collections",
+        link: "/products/categories",
+        icon: <FaTag size={18} />,
+        permissions: ["categories.read"],
+      },
+      {
+        title: "Reviews",
+        link: "/products/reviews",
+        icon: <FaStar size={18} />,
+        permissions: ["reviews.read"],
+        planFeature: "productReviews",
+      },
+      {
+        title: "Barcodes",
+        link: "/products/barcodes",
+        icon: <BarcodeIcon size={18} />,
+        permissions: ["products.read"],
+        planFeature: "barcodes",
+      },
+    ],
   },
   {
     title: "Sales",
