@@ -5,15 +5,33 @@ import { useSession } from "next-auth/react";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { Button } from "@/shared/ui/button";
-import { FiLink, FiPlus, FiCopy, FiCheck, FiToggleLeft, FiToggleRight, FiTrash2, FiExternalLink } from "react-icons/fi";
-import { usePaymentLinks, type CreatePaymentLinkPayload } from "../hooks/use-payment-links";
+import {
+  FiLink,
+  FiPlus,
+  FiCopy,
+  FiCheck,
+  FiToggleLeft,
+  FiToggleRight,
+  FiTrash2,
+  FiExternalLink,
+} from "react-icons/fi";
+import {
+  usePaymentLinks,
+  type CreatePaymentLinkPayload,
+} from "../hooks/use-payment-links";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/shared/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/shared/ui/select";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -40,10 +58,14 @@ function CopyButton({ value }: { value: string }) {
   return (
     <button
       onClick={onCopy}
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+      className="inline-flex items-center gap-1 text-xs transition-colors text-muted-foreground hover:text-foreground"
       title="Copy link"
     >
-      {copied ? <FiCheck className="h-3.5 w-3.5 text-green-600" /> : <FiCopy className="h-3.5 w-3.5" />}
+      {copied ? (
+        <FiCheck className="h-3.5 w-3.5 text-green-600" />
+      ) : (
+        <FiCopy className="h-3.5 w-3.5" />
+      )}
       {copied ? "Copied!" : "Copy"}
     </button>
   );
@@ -115,8 +137,7 @@ export function PaymentLinksClient() {
     }
   };
 
-  const getPayUrl = (token: string) =>
-    `${STOREFRONT_BASE}/pay/${token}`;
+  const getPayUrl = (token: string) => `${STOREFRONT_BASE}/pay/${token}`;
 
   return (
     <div className="space-y-4">
@@ -130,7 +151,7 @@ export function PaymentLinksClient() {
           disabled={!activeStoreId}
           title={!activeStoreId ? "Select a store first" : undefined}
         >
-          <FiPlus className="h-4 w-4" />
+          <FiPlus className="w-4 h-4" />
           New Link
         </Button>
       </PageHeader>
@@ -155,27 +176,34 @@ export function PaymentLinksClient() {
         />
 
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 gap-3 text-center">
-            <FiLink className="h-8 w-8 text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center border border-dashed rounded-xl">
+            <FiLink className="w-8 h-8 text-muted-foreground" />
             <div>
               <p className="font-medium">No payment links yet</p>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Create a link and share it on social media, WhatsApp, or email.
               </p>
             </div>
-            <Button onClick={() => setCreateOpen(true)} variant="outline" className="mt-2 gap-1.5">
-              <FiPlus className="h-4 w-4" />
+            <Button
+              onClick={() => setCreateOpen(true)}
+              variant="outline"
+              className="mt-2 gap-1.5"
+            >
+              <FiPlus className="w-4 h-4" />
               Create your first link
             </Button>
           </div>
         ) : (
-          <div className="divide-y rounded-xl border overflow-hidden">
+          <div className="overflow-hidden border divide-y rounded-xl">
             {filtered.map((link) => {
               const payUrl = getPayUrl(link.token);
               const isActive = link.status === "active";
 
               return (
-                <div key={link.id} className="flex items-start gap-4 px-4 py-4 bg-card hover:bg-muted/30 transition-colors">
+                <div
+                  key={link.id}
+                  className="flex items-start gap-4 px-4 py-4 transition-colors bg-card hover:bg-muted/30"
+                >
                   {/* Status dot */}
                   <div className="mt-1.5 shrink-0">
                     <span
@@ -188,8 +216,10 @@ export function PaymentLinksClient() {
 
                   {/* Main content */}
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-medium text-sm truncate">{link.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-medium truncate">
+                        {link.title}
+                      </p>
                       <span
                         className={cn(
                           "text-[11px] px-1.5 py-0.5 rounded font-medium",
@@ -208,7 +238,7 @@ export function PaymentLinksClient() {
                       </p>
                     )}
 
-                    <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-3">
                       <span className="text-sm font-semibold tabular-nums">
                         {formatAmount(link.amountMinor, link.currency)}
                       </span>
@@ -219,13 +249,14 @@ export function PaymentLinksClient() {
                       )}
                       {link.expiresAt && (
                         <span className="text-xs text-muted-foreground">
-                          Expires {new Date(link.expiresAt).toLocaleDateString()}
+                          Expires{" "}
+                          {new Date(link.expiresAt).toLocaleDateString()}
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 pt-0.5">
-                      <span className="text-xs text-muted-foreground truncate max-w-xs">
+                      <span className="max-w-xs text-xs truncate text-muted-foreground">
                         {payUrl}
                       </span>
                       <CopyButton value={payUrl} />
@@ -233,7 +264,7 @@ export function PaymentLinksClient() {
                         href={payUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex items-center gap-1 text-xs transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <FiExternalLink className="h-3.5 w-3.5" />
                         Preview
@@ -254,9 +285,9 @@ export function PaymentLinksClient() {
                       }
                     >
                       {isActive ? (
-                        <FiToggleRight className="h-4 w-4 text-green-600" />
+                        <FiToggleRight className="w-4 h-4 text-green-600" />
                       ) : (
-                        <FiToggleLeft className="h-4 w-4 text-gray-400" />
+                        <FiToggleLeft className="w-4 h-4 text-gray-400" />
                       )}
                     </Button>
                     <Button
@@ -265,7 +296,7 @@ export function PaymentLinksClient() {
                       title="Delete"
                       onClick={() => remove.mutate(link.id)}
                     >
-                      <FiTrash2 className="h-4 w-4 text-destructive" />
+                      <FiTrash2 className="w-4 h-4 text-destructive" />
                     </Button>
                   </div>
                 </div>
@@ -309,7 +340,9 @@ export function PaymentLinksClient() {
               rows={2}
               className="resize-none"
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, description: e.target.value })
+              }
             />
           </div>
 
@@ -368,7 +401,9 @@ export function PaymentLinksClient() {
                 id="pl-expires"
                 type="date"
                 value={form.expiresAt}
-                onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, expiresAt: e.target.value })
+                }
               />
             </div>
           </div>

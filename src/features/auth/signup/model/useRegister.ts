@@ -4,6 +4,7 @@ import { isAxiosError } from "@/shared/api/axios";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { RegisterValues } from "./register.schema";
 import { registerApi } from "./register.api";
@@ -18,8 +19,17 @@ export const useRegister = () => {
       const res = await registerApi.register(values, slug);
 
       if (res.status === 201) {
-        toast.success("Account Created");
-        router.push("/verify-email");
+        const { user, backendTokens } = res.data;
+
+        await signIn("credentials", {
+          user: JSON.stringify(user),
+          backendTokens: JSON.stringify(backendTokens),
+          permissions: [],
+          redirect: false,
+        });
+
+        toast.success("Account created! Let's set up your store.");
+        router.push("/setup");
       }
     } catch (err) {
       if (isAxiosError(err) && err.response) {

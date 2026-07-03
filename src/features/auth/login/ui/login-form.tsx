@@ -117,13 +117,13 @@ function LoginForm() {
             <DividerWithText className="my-10" />
             <div className="text-center text-textSecondary text-md flex justify-center items-center space-x-1">
               <P>Don&apos;t have an account?</P>
-              <Link href="/" target="_blank">
+              <Link href="/signup">
                 <Button
                   variant="link"
                   className="text-buttonPrimary px-0 font-bold text-sm"
                   type="button"
                 >
-                  Book a demo
+                  Register
                 </Button>
               </Link>
             </div>
