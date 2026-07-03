@@ -32,7 +32,8 @@ export type PlanFeatureKey =
   | "taxSettings"
   | "webhooks"
   | "zohoIntegration"
-  | "loyaltyProgram";
+  | "loyaltyProgram"
+  | "paymentLinks";
 
 const PLAN_RANK: Record<PlanName, number> = {
   Free: 0,
@@ -55,6 +56,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   taxSettings: "Starter",
   // ── Growth ────────────────────────────────────────────────
   loyaltyProgram: "Growth",
+  paymentLinks: "Growth",
   analyticsDeep: "Growth",
   barcodes: "Growth",
   bulkActions: "Growth",

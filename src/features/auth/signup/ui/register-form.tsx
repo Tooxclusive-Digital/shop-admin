@@ -47,7 +47,13 @@ function RegisterForm() {
   });
 
   async function handleNext() {
-    const valid = await form.trigger(["firstName", "lastName", "email", "companyName", "terms"]);
+    const valid = await form.trigger([
+      "firstName",
+      "lastName",
+      "email",
+      "companyName",
+      "terms",
+    ]);
     if (valid) setStage(1);
   }
 
@@ -62,7 +68,7 @@ function RegisterForm() {
   const { control } = form;
 
   return (
-    <section className="w-full max-w-xl mx-auto p-6">
+    <section className="w-full max-w-xl p-6 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div>
@@ -70,16 +76,16 @@ function RegisterForm() {
           </div>
 
           {/* Simple stage indicator */}
-          <Progress value={stage === 0 ? 50 : 100} className="h-2 w-full" />
+          <Progress value={stage === 0 ? 50 : 100} className="w-full h-2" />
 
           <div className="space-y-1">
             {stage === 0 && (
-              <P className="text-center text-textSecondary mx-auto">
+              <P className="mx-auto text-center text-textSecondary">
                 Start your 21-day free trial. No credit card required.
               </P>
             )}
             {stage === 1 && (
-              <P className="text-center text-textSecondary mx-auto">
+              <P className="mx-auto text-center text-textSecondary">
                 Choose a secure password for your account.
               </P>
             )}
@@ -88,7 +94,7 @@ function RegisterForm() {
           {stage === 0 ? (
             <>
               {/* Step 1: User + company + terms + marketing */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <FormField
                   control={control}
                   name="firstName"
@@ -129,7 +135,7 @@ function RegisterForm() {
                         type="email"
                         {...field}
                         leftIcon={
-                          <Mail className="h-5 w-5 text-muted-foreground" />
+                          <Mail className="w-5 h-5 text-muted-foreground" />
                         }
                       />
                     </FormControl>
@@ -169,13 +175,13 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="terms"
-                            className="text-md text-textPrimary font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="font-medium leading-none text-md text-textPrimary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             I accept the{" "}
                             <Link href="/privacy">
                               <Button
                                 variant="link"
-                                className="text-buttonPrimary px-0 font-bold"
+                                className="px-0 font-bold text-buttonPrimary"
                               >
                                 Privacy Policy
                               </Button>
@@ -204,7 +210,7 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="allowMarketingEmails"
-                            className="text-md text-textSecondary leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="leading-none text-md text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             Send me product updates and occasional marketing
                             emails.
@@ -272,7 +278,7 @@ function RegisterForm() {
                   Back
                 </Button>
                 <Button type="submit" isLoading={form.formState.isSubmitting}>
-                  Start your 21-day free trial
+                  Start your 14 days free trial
                 </Button>
               </div>
             </div>
@@ -285,7 +291,7 @@ function RegisterForm() {
             <Link href="/login">
               <Button
                 variant="link"
-                className="text-buttonPrimary px-0 font-bold"
+                className="px-0 font-bold text-buttonPrimary"
               >
                 Login
               </Button>
