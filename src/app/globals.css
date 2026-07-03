@@ -35,6 +35,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -48,106 +49,124 @@
 :root {
   --radius: 0.625rem;
 
-  /* Neutral surfaces */
-  --background: oklch(0.98 0.01 255); /* near-white */
-  --foreground: oklch(0.22 0.02 255); /* rich charcoal */
+  /* ── Stripe HDS brand scale (light mode) ───────────────
+     primary    #533afd  brand-600
+     hover      #4032c8  brand-700
+     bg-active  #f5f5ff  brand-25
+     bg-subtle  #e8e9ff  brand-50
+     bg-tint    #d6d9fc  brand-100
+     ────────────────────────────────────────────────────── */
 
-  --card: oklch(0.99 0.005 255); /* ultra-clean white */
-  --card-foreground: oklch(0.2 0.02 255);
+  --background: #ffffff;
+  --foreground: #30313d;
 
-  --popover: oklch(0.99 0.01 255);
-  --popover-foreground: oklch(0.22 0.02 255);
+  --card: #ffffff;
+  --card-foreground: #30313d;
 
-  /* Premium brand primary — deep navy with subtle chroma */
-  --primary: #1a1a2e;
-  --primary-foreground: oklch(0.99 0.01 255);
+  --popover: #ffffff;
+  --popover-foreground: #30313d;
 
-  /* Secondary — softer premium lavender/steel */
-  --secondary: oklch(0.93 0.01 255); /* neutral cool grey */
-  --secondary-foreground: oklch(0.25 0.02 255);
-  /* Muted neutrals */
-  --muted: oklch(95.815% 0.00011 271.152);
-  --muted-foreground: oklch(59.649% 0.00007 271.152);
+  /* Primary — Stripe brand-700, hover = brand-800 */
+  --primary: #4032c8;
+  --primary-hover: #2e2b8c;
+  --primary-foreground: #ffffff;
 
-  /* Accents — subtle luxury blue glow */
-  --accent: oklch(0.94 0.01 255);
-  --accent-foreground: #1a1a2e;
+  /* Secondary */
+  --secondary: #f6f9fc;
+  --secondary-foreground: #30313d;
 
-  /* Destructive — premium orange-red (non-cheap) */
-  --destructive: oklch(0.63 0.22 30);
-  --destructive-foreground: oklch(0.98 0.01 255);
+  /* Muted */
+  --muted: #f6f9fc;
+  --muted-foreground: #6b7c93;
+
+  /* Accent — brand-25 bg, brand-600 text */
+  --accent: #f5f5ff;
+  --accent-foreground: #533afd;
+
+  /* Destructive — Stripe error scale */
+  --destructive: #d8351e;
+  --destructive-foreground: #ffffff;
 
   /* Borders & Inputs */
-  --border: oklch(0.88 0.01 255);
-  --input: oklch(0.88 0.01 255);
-  --ring: #1a1a2e;
+  --border: #e3e8ee;
+  --input: #e3e8ee;
+  --ring: #4032c8;
 
-  /* Dashboard Charts — premium professional palette */
-  --chart-1: oklch(0.45 0.07 260); /* deep navy */
-  --chart-2: oklch(0.62 0.09 200); /* teal */
-  --chart-3: oklch(0.7 0.12 150); /* mint */
-  --chart-4: oklch(0.78 0.12 75); /* gold */
-  --chart-5: oklch(0.55 0.13 20); /* terracotta */
+  /* Charts */
+  --chart-1: #4032c8;               /* brand-700 */
+  --chart-2: #9a9afe;               /* brand-300 */
+  --chart-3: oklch(0.70 0.12 150);  /* mint */
+  --chart-4: #f9b900;               /* lemon-200 */
+  --chart-5: #f3432a;               /* error-400 */
 
-  /* Sidebar — lighter minimal slate */
-  --sidebar-primary: #1a1a2e;
-  --sidebar-foreground: oklch(0.25 0.02 255);
-  --sidebar-primary: oklch(0.38 0.05 260);
-  --sidebar-primary-foreground: oklch(0.98 0.01 260);
-  --sidebar-accent: oklch(0.92 0.02 260);
-  --sidebar-accent-foreground: oklch(0.32 0.03 260);
-  --sidebar-border: oklch(0.86 0.01 255);
-  --sidebar-ring: oklch(0.55 0.02 260);
+  /* Sidebar — #f6f9fc tint, brand-25 active bg */
+  --sidebar: #f6f9fc;
+  --sidebar-foreground: #30313d;
+  --sidebar-primary: #4032c8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f5ff;
+  --sidebar-accent-foreground: #4032c8;
+  --sidebar-border: #e3e8ee;
+  --sidebar-ring: #4032c8;
 }
 
 .dark {
-  --background: oklch(0.17 0.01 255); /* deep slate */
-  --foreground: oklch(0.97 0.02 255);
+  /* ── Stripe HDS brandDark scale ────────────────────────
+     bg         #191a51  brandDark-950
+     card       #1c1b5a  brandDark-925
+     primary    #5d64fe  brandDark-500  (pops on dark)
+     active-bg  #222069  brandDark-900
+     active-fg  #92adff  brandDark-300
+     ────────────────────────────────────────────────────── */
 
-  --card: oklch(0.21 0.01 255);
-  --card-foreground: oklch(0.97 0.02 255);
+  --background: #191a51;
+  --foreground: #e4eaff;
 
-  --popover: oklch(0.21 0.01 255);
-  --popover-foreground: oklch(0.97 0.02 255);
+  --card: #1c1b5a;
+  --card-foreground: #e4eaff;
 
-  /* Primary — luxurious cobalt/navy glow */
-  --primary: #e8e8f0; /* light version for dark mode contrast */
-  --primary-foreground: #1a1a2e;
+  --popover: #1c1b5a;
+  --popover-foreground: #e4eaff;
 
-  /* Secondary — muted steel tone */
-  --secondary: oklch(0.26 0.01 255);
-  --secondary-foreground: oklch(0.9 0.02 255);
+  /* Primary — brandDark-500 (vivid on dark bg), hover = brand-600 */
+  --primary: #5d64fe;
+  --primary-hover: #533afd;
+  --primary-foreground: #ffffff;
 
-  --muted: oklch(0.26 0.005 255);
-  --muted-foreground: oklch(0.72 0.02 255);
+  --secondary: #222069;
+  --secondary-foreground: #c3d3ff;
 
-  --accent: oklch(0.3 0.007 260);
-  --accent-foreground: oklch(0.94 0.02 255);
+  --muted: #222069;
+  --muted-foreground: #92adff;
 
-  /* Destructive — sharp premium red-orange */
-  --destructive: oklch(0.55 0.22 30);
-  --destructive-foreground: oklch(0.98 0.02 255);
+  /* Accent — brandDark-900 bg, brandDark-300 text */
+  --accent: #222069;
+  --accent-foreground: #92adff;
 
-  --border: oklch(0.33 0.005 255);
-  --input: oklch(0.33 0.005 255);
-  --ring: oklch(0.65 0.02 260);
+  /* Destructive */
+  --destructive: #f3432a;
+  --destructive-foreground: #ffffff;
 
-  /* Charts — softer, refined, dark-mode friendly */
-  --chart-1: oklch(0.72 0.11 260);
-  --chart-2: oklch(0.75 0.12 200);
-  --chart-3: oklch(0.82 0.12 140);
-  --chart-4: oklch(0.78 0.15 85);
-  --chart-5: oklch(0.68 0.15 25);
+  --border: #2c2484;
+  --input: #2c2484;
+  --ring: #5d64fe;
 
-  /* Sidebar — subtle elevated panel */
-  --sidebar: oklch(0.21 0.005 255);
-  --sidebar-foreground: oklch(0.97 0.02 255);
-  --primary: #e8e8f0; /* light version for dark mode contrast */
-  --primary-foreground: #1a1a2e;
-  --sidebar-accent: oklch(0.28 0.01 260);
-  --sidebar-accent-foreground: oklch(0.92 0.02 255);
-  --sidebar-border: oklch(0.32 0.005 255);
-  --sidebar-ring: oklch(0.65 0.02 260);
+  /* Charts */
+  --chart-1: #7389ff;               /* brandDark-400 */
+  --chart-2: #92adff;               /* brandDark-300 */
+  --chart-3: oklch(0.82 0.12 140);  /* mint */
+  --chart-4: #f9b900;               /* lemon-200 */
+  --chart-5: #f3432a;               /* error-400 */
+
+  /* Sidebar — brandDark-925 panel */
+  --sidebar: #1c1b5a;
+  --sidebar-foreground: #e4eaff;
+  --sidebar-primary: #5d64fe;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #222069;
+  --sidebar-accent-foreground: #92adff;
+  --sidebar-border: #2c2484;
+  --sidebar-ring: #5d64fe;
 }
 
 @layer base {

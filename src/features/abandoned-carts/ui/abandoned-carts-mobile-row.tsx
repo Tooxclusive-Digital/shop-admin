@@ -1,0 +1,69 @@
+"use client";
+
+import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import type { AbandonedCart } from "../types/abandoned-cart.type";
+import { Badge } from "@/shared/ui/badge";
+import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { format, parseISO, isValid } from "date-fns";
+
+function fmt(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const d = parseISO(iso);
+  return isValid(d) ? format(d, "MMM d, yyyy · HH:mm") : "—";
+}
+
+export function AbandonedCartsMobileRow({
+  row,
+  onRowClick,
+}: DataTableMobileRowProps<AbandonedCart>) {
+  const c = row.original;
+  const name = [c.customerFirstName, c.customerLastName]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div
+      className={["p-4", onRowClick ? "cursor-pointer active:bg-muted/40" : ""].join(" ")}
+      onClick={() => onRowClick?.(c)}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-medium text-sm truncate">{name || "Guest"}</div>
+          <div className="text-xs text-muted-foreground truncate">
+            {c.customerEmail ?? "No email"}
+          </div>
+        </div>
+        <div className="shrink-0">
+          {c.recoverySentAt ? (
+            <Badge variant={"success" as any}>Sent</Badge>
+          ) : (
+            <Badge variant={"clean" as any}>Not sent</Badge>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Cart total</span>
+          <span className="text-sm font-medium tabular-nums">
+            {formatMoneyNGN(Number(c.total ?? 0), c.currency ?? undefined)}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Items</span>
+          <span className="text-sm">{c.itemCount ?? 0}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Abandoned</span>
+          <span className="text-sm text-muted-foreground">{fmt(c.abandonedAt)}</span>
+        </div>
+        {c.storeName && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-muted-foreground">Store</span>
+            <span className="text-sm">{c.storeName}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

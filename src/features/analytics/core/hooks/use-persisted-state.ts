@@ -1,29 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function usePersistedState<T>(
   key: string,
-  defaultValue: T
+  defaultValue: T,
 ): [T, (v: T) => void] {
-  const [state, setState] = useState<T>(() => {
-    if (typeof window === "undefined") return defaultValue;
+  // Always start with defaultValue so server and client first render match.
+  const [state, setState] = useState<T>(defaultValue);
 
-    try {
-      const stored = window.localStorage.getItem(key);
-      return stored ? (JSON.parse(stored) as T) : defaultValue;
-    } catch {
-      return defaultValue;
-    }
-  });
-
+  // After hydration, restore the persisted value if one exists.
   useEffect(() => {
     try {
-      window.localStorage.setItem(key, JSON.stringify(state));
+      const stored = window.localStorage.getItem(key);
+      if (stored !== null) setState(JSON.parse(stored) as T);
     } catch {
-      // ignore quota / private mode
+      // ignore parse / quota errors
     }
-  }, [key, state]);
+  }, [key]);
 
-  return [state, setState];
+  // Write to localStorage when the user explicitly changes the value.
+  const set = useCallback(
+    (v: T) => {
+      setState(v);
+      try {
+        window.localStorage.setItem(key, JSON.stringify(v));
+      } catch {
+        // ignore quota / private mode
+      }
+    },
+    [key],
+  );
+
+  return [state, set];
 }
