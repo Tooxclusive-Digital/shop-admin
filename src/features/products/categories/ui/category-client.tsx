@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
-import { Button } from "@/shared/ui/button";
 import { categoryColumns } from "./category-columns";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -20,7 +19,7 @@ export function CategoriesClient() {
   const { activeStoreId } = useStoreScope();
 
   const { permissions, session } = useAuthPermissions();
-  const { canCreate, canDelete, canUpdate } =
+  const { canDelete, canUpdate } =
     useCategoryPermissions(permissions);
 
   const { categories, isLoading } = useCategories(
@@ -69,17 +68,6 @@ export function CategoriesClient() {
               : undefined
           }
           mobileRow={CategoriesMobileRow}
-          toolbarRight={
-            canCreate && (
-              <Button
-                onClick={() =>
-                  router.push("/products/categories/new?tab=collections")
-                }
-              >
-                New collection
-              </Button>
-            )
-          }
         />
       </div>
     </section>

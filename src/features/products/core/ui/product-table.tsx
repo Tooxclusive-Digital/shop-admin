@@ -10,13 +10,9 @@ import { Tabs } from "@/shared/ui/tabs";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductCountsForTabs } from "../hooks/use-product-counts";
-import { Button } from "@/shared/ui/button";
-import { FaPlus } from "react-icons/fa6";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { ProductsMobileRow } from "./products-mobile-row";
-import { ExportMenu } from "@/shared/ui/export-menu";
 import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 
@@ -27,11 +23,8 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   const { activeStoreId } = useStoreScope();
   const router = useRouter();
 
-  /* permissions are needed here to determine whether to show the
-   "Add Product" button in the table toolbar, which is only 
-   shown on the main products page  */
   const { permissions, session, status: authStatus } = useAuthPermissions();
-  const { canCreate, canDelete, canUpdate } =
+  const { canDelete, canUpdate } =
     useProductPermissions(permissions);
 
   // Memoize so columns don't recreate on every render
@@ -77,26 +70,6 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
 
   const rows = data.length ? data : (list?.rows ?? []);
 
-  // only show the “Add Product” button when this is the main page table
-  const toolbarRight = !data.length ? (
-    <>
-      <Link href="/products/new?tab=products">
-        {canCreate && (
-          <Button className="w-full">
-            <FaPlus /> Add Product
-          </Button>
-        )}
-      </Link>
-      <ExportMenu
-        exportPath="/api/catalog/products/export-products"
-        query={{
-          storeId: activeStoreId || undefined,
-          status: "active",
-        }}
-      />
-    </>
-  ) : null;
-
   const chips: FilterChip<StatusTab>[] = [
     { value: "active", label: "Published", count: counts.active ?? 0 },
     { value: "draft", label: "Draft", count: counts.draft ?? 0 },
@@ -129,7 +102,6 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
             </>
           ) : null
         }
-        toolbarRight={toolbarRight}
       />
     </Tabs>
   );

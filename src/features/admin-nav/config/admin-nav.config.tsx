@@ -159,20 +159,20 @@ export const main: readonly MenuItem[] = [
       },
       {
         title: "Collections",
-        link: "/products/categories",
+        link: "/collections",
         icon: <FaTag size={18} />,
         permissions: ["categories.read"],
       },
       {
         title: "Reviews",
-        link: "/products/reviews",
+        link: "/reviews",
         icon: <FaStar size={18} />,
         permissions: ["reviews.read"],
         planFeature: "productReviews",
       },
       {
         title: "Barcodes",
-        link: "/products/barcodes",
+        link: "/barcodes",
         icon: <BarcodeIcon size={18} />,
         permissions: ["products.read"],
         planFeature: "barcodes",

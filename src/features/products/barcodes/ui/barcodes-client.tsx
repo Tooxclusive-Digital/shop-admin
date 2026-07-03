@@ -79,14 +79,6 @@ export function BarcodesClient() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-lg font-semibold">Barcode Management</h2>
-        <p className="text-sm text-muted-foreground">
-          Generate and print barcodes for all variants in this store.
-        </p>
-      </div>
-
       {/* Actions */}
       <div className="rounded-lg border p-6 space-y-4">
         <h3 className="text-sm font-semibold">Store-wide actions</h3>
