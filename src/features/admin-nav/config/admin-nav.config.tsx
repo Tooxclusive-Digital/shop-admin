@@ -203,6 +203,7 @@ export const main: readonly MenuItem[] = [
         link: "/sales/payment-links",
         icon: <FaCreditCard size={18} />,
         permissions: ["orders.read"],
+        planFeature: "paymentLinks",
       },
     ],
   },
