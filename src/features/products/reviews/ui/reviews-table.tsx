@@ -81,6 +81,12 @@ export function ReviewsTable() {
 
   return (
     <section className="space-y-4">
+      <FilterChips<StatusTab>
+        value={statusTab}
+        onChange={setStatusTab}
+        chips={chips}
+        wrap
+      />
       <DataTable
         columns={cols}
         data={reviews}
@@ -94,14 +100,6 @@ export function ReviewsTable() {
             setOpen(true);
           },
         }}
-        toolbarLeft={
-          <FilterChips<StatusTab>
-            value={statusTab}
-            onChange={setStatusTab}
-            chips={chips}
-            wrap
-          />
-        }
         toolbarRight={
           <Input
             value={searchInput}

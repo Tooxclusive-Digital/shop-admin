@@ -54,21 +54,19 @@ export function DispatchesClient() {
 
   return (
     <section className="space-y-4">
+      <FilterChips<StatusFilter>
+        value={statusFilter}
+        onChange={setStatusFilter}
+        chips={chips}
+        wrap={false}
+        scrollable
+      />
       <DataTable
         columns={dispatchesColumns}
         data={isLoading ? [] : dispatches}
         filterKey="search"
         filterPlaceholder="Search by order number, customer..."
         mobileRow={DispatchMobileRow}
-        toolbarLeft={
-          <FilterChips<StatusFilter>
-            value={statusFilter}
-            onChange={setStatusFilter}
-            chips={chips}
-            wrap={false}
-            scrollable
-          />
-        }
       />
 
       {!isLoading && dispatches.length === 0 ? (

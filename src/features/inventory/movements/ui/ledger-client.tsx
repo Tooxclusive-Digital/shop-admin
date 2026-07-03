@@ -61,21 +61,19 @@ export default function LedgerClient() {
   };
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4">
+      <FilterChips<LedgerTab>
+        value={tab}
+        onChange={setTab}
+        chips={chips}
+        wrap={false}
+        scrollable
+      />
       <DataTable
         columns={ledgerColumns()}
         data={isLoading ? [] : rows}
         showSearch={false}
         mobileRow={LedgerMobileRow}
-        toolbarLeft={
-          <FilterChips<LedgerTab>
-            value={tab}
-            onChange={setTab}
-            chips={chips}
-            wrap={false}
-            scrollable
-          />
-        }
         toolbarRight={
           <Input
             value={qInput}
