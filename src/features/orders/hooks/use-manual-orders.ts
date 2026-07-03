@@ -44,6 +44,11 @@ export function useManualOrders(
           sellable: number;
           sufficient: boolean;
           shortfall: number;
+          availableElsewhere: {
+            locationId: string;
+            locationName: string;
+            sellable: number;
+          }[];
         }[];
       };
     },
