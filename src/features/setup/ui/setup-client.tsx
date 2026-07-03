@@ -211,7 +211,7 @@ const STEP_TITLES = [
 
 export default function SetupClient() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
@@ -281,11 +281,6 @@ export default function SetupClient() {
     if (!payload.industry?.trim()) delete payload.industry;
     if (!payload.companySize) delete payload.companySize;
     if (!payload.useCase) delete payload.useCase;
-
-    if (!session?.backendTokens?.accessToken) {
-      setSubmitError("Session not ready. Please wait a moment and try again.");
-      return;
-    }
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -691,8 +686,8 @@ export default function SetupClient() {
                       : "Continue"}
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Setting up…" : "Launch my store"}
+                  <Button type="submit" disabled={isSubmitting || sessionStatus === "loading"}>
+                    {isSubmitting ? "Setting up…" : sessionStatus === "loading" ? "Loading…" : "Launch my store"}
                   </Button>
                 )}
               </div>
