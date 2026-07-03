@@ -13,7 +13,7 @@ import { FormModal } from "@/shared/ui/form-modal";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/shared/ui/select";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -325,19 +325,22 @@ export function PaymentLinksClient() {
 
             <div className="space-y-1.5">
               <Label htmlFor="pl-currency">Currency</Label>
-              <NativeSelect
-                id="pl-currency"
+              <Select
                 value={form.currency}
-                onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                className="w-full"
+                onValueChange={(v) => setForm({ ...form, currency: v })}
               >
-                <NativeSelectOption value="NGN">NGN</NativeSelectOption>
-                <NativeSelectOption value="USD">USD</NativeSelectOption>
-                <NativeSelectOption value="GBP">GBP</NativeSelectOption>
-                <NativeSelectOption value="EUR">EUR</NativeSelectOption>
-                <NativeSelectOption value="GHS">GHS</NativeSelectOption>
-                <NativeSelectOption value="KES">KES</NativeSelectOption>
-              </NativeSelect>
+                <SelectTrigger id="pl-currency" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="NGN">NGN</SelectItem>
+                  <SelectItem value="USD">USD</SelectItem>
+                  <SelectItem value="GBP">GBP</SelectItem>
+                  <SelectItem value="EUR">EUR</SelectItem>
+                  <SelectItem value="GHS">GHS</SelectItem>
+                  <SelectItem value="KES">KES</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
