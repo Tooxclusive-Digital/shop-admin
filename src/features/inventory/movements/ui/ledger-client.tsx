@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Input } from "@/shared/ui/input";
 import { useDebounceCallback } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
@@ -57,65 +56,46 @@ export default function LedgerClient() {
   const emptyDescription = () => {
     if (q.trim()) return "Try a different search term.";
     if (tab === "transfers") return "Completed transfers will appear here.";
-    if (tab === "adjustments")
-      return "Manual stock adjustments will appear here.";
+    if (tab === "adjustments") return "Manual stock adjustments will appear here.";
     return "Once orders reserve or deduct stock, movements will appear here.";
   };
 
   return (
     <section className="space-y-6">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as LedgerTab)}>
-        <DataTable
-          columns={ledgerColumns()}
-          data={isLoading ? [] : rows}
-          showSearch={false}
-          mobileRow={LedgerMobileRow}
-          toolbarLeft={
-            <>
-              <div className="sm:hidden -mx-3 px-3 min-w-0">
-                <FilterChips<LedgerTab>
-                  value={tab}
-                  onChange={setTab}
-                  chips={chips}
-                  wrap={false}
-                  scrollable
-                />
-              </div>
-
-              <div className="hidden sm:block">
-                <TabsList>
-                  <TabsTrigger value="all">All</TabsTrigger>
-                  <TabsTrigger value="deductions">Deductions</TabsTrigger>
-                  <TabsTrigger value="reservations">Reservations</TabsTrigger>
-                  <TabsTrigger value="releases">Releases</TabsTrigger>
-                  <TabsTrigger value="transfers">Transfers</TabsTrigger>
-                  <TabsTrigger value="adjustments">Adjustments</TabsTrigger>
-                </TabsList>
-              </div>
-            </>
-          }
-          toolbarRight={
-            <div className="w-full sm:w-[360px]">
-              <Input
-                value={qInput}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setQInput(value);
-                  debounced(value);
-                }}
-                placeholder="Search note or meta..."
-              />
-            </div>
-          }
-        />
-
-        {!isLoading && rows.length === 0 ? (
-          <EmptyState
-            title={q.trim() ? "No results" : "No ledger movements"}
-            description={emptyDescription()}
+      <DataTable
+        columns={ledgerColumns()}
+        data={isLoading ? [] : rows}
+        showSearch={false}
+        mobileRow={LedgerMobileRow}
+        toolbarLeft={
+          <FilterChips<LedgerTab>
+            value={tab}
+            onChange={setTab}
+            chips={chips}
+            wrap={false}
+            scrollable
           />
-        ) : null}
-      </Tabs>
+        }
+        toolbarRight={
+          <Input
+            value={qInput}
+            onChange={(e) => {
+              const value = e.target.value;
+              setQInput(value);
+              debounced(value);
+            }}
+            placeholder="Search note or meta..."
+            className="w-full sm:w-72"
+          />
+        }
+      />
+
+      {!isLoading && rows.length === 0 ? (
+        <EmptyState
+          title={q.trim() ? "No results" : "No ledger movements"}
+          description={emptyDescription()}
+        />
+      ) : null}
     </section>
   );
 }
