@@ -12,7 +12,6 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useAdminCustomers } from "../hooks/use-admin-customers";
 import { adminCustomersColumns } from "./admin-customers-columns";
-import { FaUsers } from "react-icons/fa";
 import { CreateCustomerSheet } from "./create-customer-modal";
 import { FaPlus } from "react-icons/fa6";
 import { Button } from "@/shared/ui/button";
@@ -113,7 +112,7 @@ export default function AdminCustomersClient() {
           tooltip="Search customers by name, email, phone. View details and manage status."
         />
         <EmptyState
-          icon={<FaUsers />}
+          illustration={{ src: "/illustrations/loving.svg", alt: "" }}
           title="No customers yet"
           description="Customers will appear here once they sign up or place an order."
           primaryAction={{

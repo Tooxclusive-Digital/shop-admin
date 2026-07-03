@@ -43,7 +43,24 @@ export default function ContactEmailsClient() {
   const rows = data?.rows ?? [];
   const hasData = rows.length > 0;
 
-  if (authStatus === "loading" || isLoading) return <Loading />;
+  if (authStatus === "loading" || isLoading || counts.isLoading) return <Loading />;
+
+  if (counts.all === 0) {
+    return (
+      <section className="space-y-6">
+        <PageHeader
+          title="Contact Emails"
+          description="View and manage messages submitted from your storefront contact forms."
+          tooltip="New messages appear here. Open a message to mark it as read."
+        />
+        <EmptyState
+          illustration={{ src: "/illustrations/reading-side.svg", alt: "" }}
+          title="No messages yet"
+          description="When a customer submits your storefront contact form, their message will show up here for you to read and respond to."
+        />
+      </section>
+    );
+  }
 
   const chips: FilterChip<ContactEmailTab>[] = [
     { value: "all", label: "All", count: counts.all },

@@ -15,6 +15,7 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { ProductsMobileRow } from "./products-mobile-row";
 import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type StatusTab = "active" | "draft" | "archived";
 
@@ -70,6 +71,21 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
 
   const rows = data.length ? data : (list?.rows ?? []);
 
+  const totalProducts =
+    (counts.active ?? 0) + (counts.draft ?? 0) + (counts.archived ?? 0);
+
+  // No products at all yet — replace the table with guidance instead of an empty grid.
+  if (totalProducts === 0) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
+        title="No products yet"
+        description="This is where your catalogue will live. Add a product with pricing, images, and inventory, and it'll show up here — ready to publish to your storefront."
+        primaryAction={{ label: "Add product", href: "/products/new" }}
+      />
+    );
+  }
+
   const chips: FilterChip<StatusTab>[] = [
     { value: "active", label: "Published", count: counts.active ?? 0 },
     { value: "draft", label: "Draft", count: counts.draft ?? 0 },
@@ -89,6 +105,10 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
             ? (product) => router.push(`/products/${product.id}`)
             : undefined
         }
+        emptyState={{
+          title: "No products in this view",
+          description: "Try a different status tab or search term.",
+        }}
         toolbarLeft={
           !data.length ? (
             <>

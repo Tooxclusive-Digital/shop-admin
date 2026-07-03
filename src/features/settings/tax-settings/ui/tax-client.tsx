@@ -23,6 +23,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TaxMobileRow } from "./tax-mobile-row";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type Tab = "active" | "inactive" | "all";
 
@@ -76,7 +77,7 @@ export function TaxClient() {
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
 
-  const [tab, setTab] = useState<Tab>("active");
+  const [tab, setTab] = useState<Tab>("all");
 
   const activeParam =
     tab === "all" ? undefined : tab === "active" ? true : false;
@@ -136,6 +137,39 @@ export function TaxClient() {
 
   if (isLoading) return <Loading />;
 
+  if (tab === "all" && taxes.length === 0) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Tax Settings"
+          description="Manage your tax settings"
+          tooltip="Configure tax rates that are automatically applied to invoices."
+        />
+        <EmptyState
+          illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
+          title="No tax rates yet"
+          description="Add a tax rate and it'll be applied automatically to invoices and checkout — mark one as default to have it apply everywhere by default."
+          primaryAction={{
+            label: "Add tax",
+            onClick: () => {
+              setMode("create");
+              setSelected(null);
+              setOpen(true);
+            },
+          }}
+        />
+        <TaxFormModal
+          open={open}
+          onClose={() => setOpen(false)}
+          mode={mode}
+          initialValues={selected}
+          onSubmit={onSubmit}
+          isSubmitting={createTax.isPending || updateTax.isPending}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -171,6 +205,13 @@ export function TaxClient() {
           columns={cols}
           data={taxes}
           mobileRow={TaxMobileRow}
+          emptyState={{
+            title:
+              tab === "active"
+                ? "No active tax rates"
+                : "No inactive tax rates",
+            description: "Switch tabs or add a new tax rate.",
+          }}
           tableMeta={{
             onEdit: (row: Tax) => {
               setSelected(row);

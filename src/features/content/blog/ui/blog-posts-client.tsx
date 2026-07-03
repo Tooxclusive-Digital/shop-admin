@@ -6,7 +6,6 @@ import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useSession } from "next-auth/react";
-import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { useGetBlogPosts } from "../hooks/use-blog-post";
 import { blogPostColumns } from "./blog-posts-column";
 import type { BlogPostListRow } from "../types/blog-post.type";
@@ -15,10 +14,10 @@ import Link from "next/link";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useBlogPostCountsForTabs } from "../hooks/use-blog-post-count";
-import { TabLabel } from "@/shared/ui/tab-label";
 import { BlogPostsMobileRow } from "./blog-posts-mobile-row";
 import { ExportMenu } from "@/shared/ui/export-menu";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type StatusTab = "all" | "published" | "draft";
 
@@ -48,11 +47,11 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
     storeId: activeStoreId || undefined,
   });
 
-  if (authStatus === "loading" || isListLoading) return <Loading />;
+  if (authStatus === "loading" || isListLoading || tabCounts.isLoading)
+    return <Loading />;
 
   const rows = data.length ? data : (list?.rows ?? []);
 
-  // ✅ Mobile chips (same pattern as products)
   const chips: FilterChip<StatusTab>[] = [
     { value: "published", label: "Published", count: tabCounts.published },
     { value: "draft", label: "Draft", count: tabCounts.draft },
@@ -76,6 +75,27 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
     </div>
   ) : null;
 
+  if (!data.length && tabCounts.all === 0) {
+    return (
+      <section className="space-y-4">
+        <PageHeader
+          title="Blog posts"
+          description="Write posts and link products to drive SEO and sales."
+          tooltip="Posts can link products; categories can be derived from linked products."
+        >
+          {toolbarRight}
+        </PageHeader>
+
+        <EmptyState
+          illustration={{ src: "/illustrations/reading.svg", alt: "" }}
+          title="No blog posts yet"
+          description="Write your first post to share updates, guides, or product stories — and drive SEO traffic to your store."
+          primaryAction={{ label: "Add Post", href: "/content/blog/new" }}
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4">
       {!data.length && (
@@ -83,13 +103,11 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
           title="Blog posts"
           description="Write posts and link products to drive SEO and sales."
           tooltip="Posts can link products; categories can be derived from linked products."
-        />
+        >
+          {toolbarRight}
+        </PageHeader>
       )}
-
-      <Tabs
-        value={statusTab}
-        onValueChange={(v) => setStatusTab(v as StatusTab)}
-      >
+      <div className="mt-12">
         <DataTable
           columns={blogPostColumns}
           data={rows}
@@ -99,37 +117,22 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
           pageSizeOptions={[10, 20, 50, 100]}
           allowCustomPageSize
           mobileRow={BlogPostsMobileRow}
+          emptyState={{
+            title: "No posts in this view",
+            description: "Try a different status tab or search term.",
+          }}
           toolbarLeft={
             !data.length ? (
-              <>
-                {/* ✅ Mobile chips */}
-                <FilterChips<StatusTab>
-                  value={statusTab}
-                  onChange={setStatusTab}
-                  chips={chips}
-                  wrap
-                />
-
-                {/* ✅ Desktop tabs */}
-                <div className="hidden sm:block">
-                  <TabsList>
-                    <TabsTrigger value="published">
-                      <TabLabel label="Published" count={tabCounts.published} />
-                    </TabsTrigger>
-                    <TabsTrigger value="draft">
-                      <TabLabel label="Draft" count={tabCounts.draft} />
-                    </TabsTrigger>
-                    <TabsTrigger value="all">
-                      <TabLabel label="All" count={tabCounts.all} />
-                    </TabsTrigger>
-                  </TabsList>
-                </div>
-              </>
+              <FilterChips<StatusTab>
+                value={statusTab}
+                onChange={setStatusTab}
+                chips={chips}
+                wrap
+              />
             ) : null
           }
-          toolbarRight={toolbarRight}
         />
-      </Tabs>
+      </div>
     </section>
   );
 }

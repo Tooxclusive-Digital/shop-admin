@@ -105,6 +105,9 @@ export function InvoicePaymentsAccordion({
                 columns={cols}
                 data={payments}
                 mobileRow={PaymentsMobileRow}
+                emptyState={{
+                  title: "No payments recorded yet",
+                }}
                 // ✅ pass receipt handler + loading to mobile row via table meta
                 tableMeta={{
                   onReceipt,

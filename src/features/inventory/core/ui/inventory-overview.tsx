@@ -210,6 +210,11 @@ export function InventoryOverview() {
           filterKey="productName"
           filterPlaceholder="Search by product name or SKU..."
           mobileRow={InventoryMobileRow}
+          emptyState={{
+            title: "No inventory at this location",
+            description:
+              "Products with stock tracked at this location will appear here. Add products or transfer stock in to get started.",
+          }}
           tableMeta={{
             locationId: tabsValue,
             storeId: activeStoreId || undefined,

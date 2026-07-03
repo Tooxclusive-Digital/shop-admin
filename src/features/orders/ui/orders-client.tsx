@@ -19,6 +19,7 @@ import { OrdersMobileRow } from "./orders-mobile-row";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 const VALID_TABS: OrderTab[] = [
   "draft",
@@ -69,9 +70,29 @@ export default function OrdersClient() {
 
   const { data, isLoading } = useGetOrders(session, axios, params);
 
-  if (authStatus === "loading") return <Loading />;
+  if (authStatus === "loading" || counts.isLoading) return <Loading />;
 
   const rows = data?.rows ?? [];
+
+  if (counts.all === 0) {
+    return (
+      <section className="space-y-6 w-full">
+        <PageHeader
+          title="Orders"
+          description="View and manage customer orders."
+          tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
+        >
+          {canCreateManual && <CreateManualOrderButton />}
+        </PageHeader>
+
+        <EmptyState
+          illustration={{ src: "/illustrations/running.svg", alt: "" }}
+          title="No orders yet"
+          description="Orders will appear here as soon as a customer checks out on your storefront. Selling in person or over chat? You can also create an order manually on their behalf."
+        />
+      </section>
+    );
+  }
 
   const orderChips: FilterChip<OrderTab>[] = [
     { value: "all", label: "All", count: counts.all },

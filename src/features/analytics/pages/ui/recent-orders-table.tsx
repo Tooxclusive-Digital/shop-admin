@@ -75,6 +75,10 @@ export function RecentOrdersTable() {
         disableRowSelection
         mobileRow={RecentOrdersMobileRow}
         onRowClick={(o) => router.push(`/sales/orders/${o.id}`)}
+        emptyState={{
+          title: "No orders in this range",
+          description: "Try a wider date range once you have more orders.",
+        }}
       />
     </div>
   );

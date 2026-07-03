@@ -27,4 +27,10 @@ export const onboardingTaskLabels: Record<
     description: "Create products with prices and images to start selling.",
     url: "/products?tab=products",
   },
+
+  tax_review: {
+    label: "Review your tax settings",
+    description: "Add tax rates so checkout totals are calculated correctly.",
+    url: "/settings/tax-settings",
+  },
 };

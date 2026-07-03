@@ -12,7 +12,6 @@ import {
 import { InventoryLocationFormValues } from "../schema/inventory-locations.schema";
 import { InventoryLocationFormModal } from "./inventory-location-form-modal";
 import PageHeader from "@/shared/ui/page-header";
-import { FaWarehouse } from "react-icons/fa6";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
@@ -122,7 +121,7 @@ export default function InventoryLocationsSection() {
 
       {!hasLocations ? (
         <EmptyState
-          icon={<FaWarehouse />}
+          illustration={{ src: "/illustrations/strolling.svg", alt: "" }}
           title="No locations yet"
           description="Create a warehouse or store location to start tracking inventory."
           primaryAction={{ label: "Create location", onClick: openCreate }}

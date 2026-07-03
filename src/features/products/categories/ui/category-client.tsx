@@ -12,6 +12,7 @@ import { useCategories } from "../hooks/use-categories";
 import { CategoriesMobileRow } from "./categories-mobile-row";
 import { useCategoryPermissions } from "../hooks/use-category-permissions";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 export function CategoriesClient() {
   const router = useRouter();
@@ -54,6 +55,20 @@ export function CategoriesClient() {
 
   if (isLoading) return <Loading />;
 
+  if (rows.length === 0) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/plant.svg", alt: "" }}
+        title="No collections yet"
+        description="Collections group related products together — like 'Summer Sale' or 'Best Sellers' — so shoppers can browse by theme instead of scrolling your entire catalogue. Create one and start adding products to it."
+        primaryAction={{
+          label: "New collection",
+          href: "/products/categories/new?tab=collections",
+        }}
+      />
+    );
+  }
+
   return (
     <section className="space-y-4">
       <div className="mt-10">
@@ -68,6 +83,9 @@ export function CategoriesClient() {
               : undefined
           }
           mobileRow={CategoriesMobileRow}
+          emptyState={{
+            title: "No collections match your search",
+          }}
         />
       </div>
     </section>

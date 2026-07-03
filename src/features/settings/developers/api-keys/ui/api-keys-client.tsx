@@ -60,6 +60,7 @@ export default function ApiKeysClient() {
 
       {rows.length === 0 ? (
         <EmptyState
+          illustration={{ src: "/illustrations/swinging.svg", alt: "" }}
           title="No API keys yet"
           description="Create an API key to access API endpoints."
           primaryAction={{

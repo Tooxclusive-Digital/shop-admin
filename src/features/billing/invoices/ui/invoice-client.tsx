@@ -15,6 +15,7 @@ import { useGetInvoices } from "../hooks/use-invoices";
 import { useInvoiceCountsForTabs } from "../hooks/use-invoice-counts";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { InvoicesMobileRow } from "./invoices-mobile-row";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type Tab = "draft" | "issued" | "paid" | "all";
 
@@ -85,7 +86,26 @@ export function InvoiceClient() {
   // then in DataTable
   const empty = EMPTY_STATE[tab];
 
-  if (isLoading) return <Loading />;
+  if (isLoading || counts.isLoading) return <Loading />;
+
+  if (counts.all === 0) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Invoices"
+          description="View and manage invoices"
+          tooltip="Invoices are the financial record. Drafts can be edited; issued invoices are locked."
+        />
+
+        <EmptyState
+          illustration={{ src: "/illustrations/sleek.svg", alt: "" }}
+          title="No invoices yet"
+          description="Invoices are generated from quotes and orders, not created from scratch here. Once you convert a quote or confirm an order that needs billing, its invoice will show up in this list."
+          secondaryAction={{ label: "Go to Orders", href: "/sales/orders" }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

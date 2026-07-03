@@ -41,24 +41,24 @@ export function PlanGate({
   return (
     <div
       className={cn(
-        "relative min-h-[320px] flex items-center justify-center rounded-xl overflow-hidden border border-border bg-sidebar",
+        "relative min-h-80 flex items-center justify-center rounded-xl overflow-hidden border border-border bg-sidebar",
         className,
       )}
     >
       {/* Blurred preview */}
-      <div className="absolute inset-0 pointer-events-none select-none blur-sm opacity-25">
+      <div className="absolute inset-0 opacity-25 pointer-events-none select-none blur-sm">
         {children}
       </div>
 
       {/* Gate card */}
-      <div className="relative z-10 flex flex-col items-center text-center gap-5 p-8 max-w-xs">
-        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 border border-primary/20">
+      <div className="relative z-10 flex flex-col items-center max-w-xs gap-5 p-8 text-center">
+        <div className="flex items-center justify-center w-12 h-12 border rounded-full bg-primary/10 border-primary/20">
           <Lock className="w-5 h-5 text-primary" />
         </div>
 
         <div className="space-y-1.5">
           <p className="text-[15px] font-semibold text-foreground">{title}</p>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {subtitle}
           </p>
         </div>

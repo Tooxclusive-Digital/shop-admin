@@ -64,5 +64,6 @@ export function useQuoteCountsForTabs(
     inProgress: queries[2].data ?? 0,
     converted: queries[3].data ?? 0,
     archived: queries[4].data ?? 0,
+    isLoading: enabled && queries.some((q) => q.isLoading),
   };
 }

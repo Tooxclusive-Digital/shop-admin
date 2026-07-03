@@ -50,5 +50,6 @@ export function useContactEmailCountsForTabs(
     read: queries[2].data ?? 0,
     archived: queries[3].data ?? 0,
     spam: queries[4].data ?? 0,
+    isLoading: enabled && queries.some((q) => q.isLoading),
   };
 }

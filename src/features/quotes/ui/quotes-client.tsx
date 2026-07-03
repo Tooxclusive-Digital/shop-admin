@@ -19,6 +19,7 @@ import { QuotesMobileRow } from "./quotes-mobile-row";
 import { Button } from "@/shared/ui/button";
 import { Plus } from "lucide-react";
 import { CreateQuoteModal } from "./create-quote-modal";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type QuoteTab = "all" | "new" | "in_progress" | "converted" | "archived";
 
@@ -99,10 +100,39 @@ export default function QuotesClient() {
 
   const { data, isLoading } = useGetQuotes(session, axios, params);
 
-  if (authStatus === "loading") return <Loading />;
+  if (authStatus === "loading" || counts.isLoading) return <Loading />;
 
   const rows: Quote[] = data?.rows ?? [];
   const empty = EMPTY_STATE[tab];
+
+  if (counts.all === 0) {
+    return (
+      <section className="space-y-6">
+        <PageHeader
+          title="Quote Requests"
+          description="View and manage customer quote requests."
+          tooltip="New = just submitted. In progress = being handled. Converted = turned into an order/invoice. Archived = hidden from active work."
+        >
+          <Button onClick={() => setOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            New Quote
+          </Button>
+        </PageHeader>
+
+        <EmptyState
+          illustration={{ src: "/illustrations/sitting-reading.svg", alt: "" }}
+          title="No quote requests yet"
+          description="When a customer asks for custom pricing, or you start one on their behalf, it'll show up here for you to review, price, and turn into an order or invoice."
+          primaryAction={{
+            label: "New Quote",
+            onClick: () => setOpen(true),
+          }}
+        />
+
+        <CreateQuoteModal open={open} onClose={() => setOpen(false)} />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">

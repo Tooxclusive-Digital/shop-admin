@@ -15,7 +15,6 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaStore } from "react-icons/fa";
-import { BsFillBoxSeamFill } from "react-icons/bs";
 
 type StatusFilter = DispatchStatus | "all";
 
@@ -39,7 +38,7 @@ export function DispatchesClient() {
     axios,
   );
 
-  if (authStatus === "loading") return <Loading />;
+  if (authStatus === "loading" || isLoading) return <Loading />;
 
   if (!activeStoreId) {
     return (
@@ -52,15 +51,37 @@ export function DispatchesClient() {
     );
   }
 
+  if (statusFilter === "all" && dispatches.length === 0) {
+    return (
+      <section className="mt-10 space-y-4">
+        <EmptyState
+          illustration={{ src: "/illustrations/sprinting.svg", alt: "" }}
+          title="No dispatches yet"
+          description="When an order is ready to ship, it'll land here for you to pack and dispatch."
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="mt-10 space-y-4">
       <DataTable
         columns={dispatchesColumns}
-        data={isLoading ? [] : dispatches}
+        data={dispatches}
         filterKey="search"
         filterPlaceholder="Search by order number, customer..."
         mobileRow={DispatchMobileRow}
         toolbarClassName="pb-8"
+        emptyState={{
+          title:
+            statusFilter === "pending"
+              ? "No pending dispatches"
+              : "No dispatches found",
+          description:
+            statusFilter === "pending"
+              ? "When orders are ready to ship, they will appear here."
+              : "No dispatches match the selected filter.",
+        }}
         toolbarLeft={
           <FilterChips<StatusFilter>
             value={statusFilter}
@@ -71,22 +92,6 @@ export function DispatchesClient() {
           />
         }
       />
-
-      {!isLoading && dispatches.length === 0 ? (
-        <EmptyState
-          icon={<BsFillBoxSeamFill />}
-          title={
-            statusFilter === "pending"
-              ? "No pending dispatches"
-              : "No dispatches found"
-          }
-          description={
-            statusFilter === "pending"
-              ? "When orders are ready to ship, they will appear here."
-              : "No dispatches match the selected filter."
-          }
-        />
-      ) : null}
     </section>
   );
 }

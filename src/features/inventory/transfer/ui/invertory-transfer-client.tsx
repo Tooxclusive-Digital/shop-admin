@@ -9,7 +9,6 @@ import { DataTable } from "@/shared/ui/data-table";
 import { transfersColumns } from "./invertory-transfer-column";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { FaExchangeAlt, FaStore } from "react-icons/fa";
 import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
 
 const InventoryTransferClient = () => {
@@ -32,7 +31,7 @@ const InventoryTransferClient = () => {
   if (!activeStoreId) {
     return (
       <EmptyState
-        icon={<FaStore />}
+        illustration={{ src: "/illustrations/sitting.svg", alt: "" }}
         title="No store selected"
         description="Select or create a store to view inventory transfers."
         secondaryAction={{ label: "Manage stores", href: "/settings/stores" }}
@@ -45,7 +44,7 @@ const InventoryTransferClient = () => {
     return (
       <section className="space-y-6">
         <EmptyState
-          icon={<FaExchangeAlt />}
+          illustration={{ src: "/illustrations/roller-skating.svg", alt: "" }}
           title="No transfers yet"
           description="Inventory transfers between locations will appear here."
           secondaryAction={{

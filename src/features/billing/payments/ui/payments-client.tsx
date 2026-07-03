@@ -11,6 +11,7 @@ import { useGeneratePaymentReceiptPdf } from "../hooks/use-payment-receipt";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DataTable } from "@/shared/ui/data-table";
 import { PaymentsMobileRow } from "./payments-mobile-row";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 export function PaymentsClient() {
   const { data: session } = useSession();
@@ -41,6 +42,24 @@ export function PaymentsClient() {
   };
 
   if (isLoading) return <Loading />;
+
+  if (payments.length === 0) {
+    return (
+      <div className="space-y-4">
+        <PageHeader
+          title="Payments"
+          description="View payments recorded against invoices and orders."
+        />
+
+        <EmptyState
+          illustration={{ src: "/illustrations/dancing.svg", alt: "" }}
+          title="No payments yet"
+          description="Once a customer pays an invoice or an order gets settled, the payment will be recorded here — with a receipt you can pull up any time."
+          secondaryAction={{ label: "Go to Invoices", href: "/sales/invoices" }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

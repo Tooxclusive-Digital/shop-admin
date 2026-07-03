@@ -69,6 +69,10 @@ export function AnalyticsTopPagesTable() {
           showSearch={false}
           disableRowSelection
           mobileRow={TopPagesMobileRow}
+          emptyState={{
+            title: "No page view data for this range",
+            description: "Try a wider date range once you have more traffic.",
+          }}
         />
       )}
     </div>

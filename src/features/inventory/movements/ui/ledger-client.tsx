@@ -40,7 +40,7 @@ export default function LedgerClient() {
 
   const { data, isLoading } = useGetLedger(session, axios, params);
 
-  if (authStatus === "loading") return <Loading />;
+  if (authStatus === "loading" || isLoading) return <Loading />;
 
   const rows = data?.rows ?? [];
 
@@ -60,14 +60,30 @@ export default function LedgerClient() {
     return "Once orders reserve or deduct stock, movements will appear here.";
   };
 
+  if (tab === "all" && !q.trim() && rows.length === 0) {
+    return (
+      <section className="space-y-4 mt-10">
+        <EmptyState
+          illustration={{ src: "/illustrations/moshing.svg", alt: "" }}
+          title="No stock movements yet"
+          description="Every reservation, deduction, transfer, and manual adjustment to your inventory gets logged here, so you can trace exactly where your stock went."
+        />
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-4 mt-10">
       <DataTable
         columns={ledgerColumns()}
-        data={isLoading ? [] : rows}
+        data={rows}
         showSearch={false}
         mobileRow={LedgerMobileRow}
         toolbarClassName="pb-8"
+        emptyState={{
+          title: q.trim() ? "No results" : "No ledger movements",
+          description: emptyDescription(),
+        }}
         toolbarLeft={
           <FilterChips<LedgerTab>
             value={tab}
@@ -90,13 +106,6 @@ export default function LedgerClient() {
           />
         }
       />
-
-      {!isLoading && rows.length === 0 ? (
-        <EmptyState
-          title={q.trim() ? "No results" : "No ledger movements"}
-          description={emptyDescription()}
-        />
-      ) : null}
     </section>
   );
 }

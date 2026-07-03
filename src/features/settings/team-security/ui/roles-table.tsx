@@ -14,6 +14,9 @@ export function RolesTable({ data }: { data: RoleRow[] }) {
       filterKey="name"
       filterPlaceholder="Search roles..."
       mobileRow={RolesMobileRow}
+      emptyState={{
+        title: "No roles match your search",
+      }}
     />
   );
 }

@@ -20,6 +20,9 @@ export function UsersTable({
       filterKey="user"
       filterPlaceholder="Search users..."
       mobileRow={UsersMobileRow}
+      emptyState={{
+        title: "No users match your search",
+      }}
       // ✅ so the mobile row can call onEdit without coupling to column defs
       tableMeta={{ onEdit }}
     />

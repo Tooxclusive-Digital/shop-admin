@@ -10,7 +10,6 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useStoreTransferHistory } from "../hooks/use-store-transfer-history";
 import { storeTransferHistoryColumns } from "./store-transfer-history-columns";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { FaStore, FaHistory } from "react-icons/fa";
 
 export function StoreTransferHistoryTable() {
   const { data: session, status: authStatus } = useSession();
@@ -35,7 +34,7 @@ export function StoreTransferHistoryTable() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        icon={<FaStore />}
+        illustration={{ src: "/illustrations/sitting.svg", alt: "" }}
         title="No store selected"
         description="Select a store to view its transfer history."
         secondaryAction={{ label: "Manage stores", href: "/settings/stores" }}
@@ -50,7 +49,7 @@ export function StoreTransferHistoryTable() {
     return (
       <section className="space-y-4">
         <EmptyState
-          icon={<FaHistory />}
+          illustration={{ src: "/illustrations/doggie.svg", alt: "" }}
           title="No transfer history yet"
           description="Once transfers are created for this store, activity will show up here."
           secondaryAction={{

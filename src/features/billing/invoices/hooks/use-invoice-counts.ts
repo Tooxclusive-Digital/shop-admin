@@ -44,5 +44,6 @@ export function useInvoiceCountsForTabs(
     draft: queries[1].data ?? 0,
     issued: queries[2].data ?? 0,
     paid: queries[3].data ?? 0,
+    isLoading: enabled && queries.some((q) => q.isLoading),
   };
 }

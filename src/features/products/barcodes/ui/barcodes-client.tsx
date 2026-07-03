@@ -3,14 +3,19 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
 import { Barcode, Printer, RefreshCw, AlertTriangle } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
   useBulkGenerateForStore,
   useGenerateLabelsPdf,
 } from "../hooks/use-barcodes";
+import { useProductCountsForTabs } from "../../core/hooks/use-product-counts";
 import { toast } from "sonner";
+import Loading from "@/shared/ui/loading";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type RunResult = {
   total: number;
@@ -27,10 +32,37 @@ type RunResult = {
 };
 export function BarcodesClient() {
   const { activeStoreId } = useStoreScope();
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
   const bulkGenerate = useBulkGenerateForStore();
   const generatePdf = useGenerateLabelsPdf();
   const [lastResult, setLastResult] = useState<RunResult | null>(null);
   const [showRegenWarning, setShowRegenWarning] = useState(false);
+
+  const { counts, isLoading: isCountLoading } = useProductCountsForTabs(
+    session,
+    axios,
+    {
+      storeId: activeStoreId || undefined,
+      statuses: [{ key: "all", status: undefined }],
+    },
+  );
+  const totalProducts = counts.all ?? 0;
+
+  if (activeStoreId && isCountLoading) {
+    return <Loading />;
+  }
+
+  if (activeStoreId && !isCountLoading && totalProducts === 0) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/coffee.svg", alt: "" }}
+        title="No products to generate barcodes for"
+        description="Barcodes are generated per product variant, so there's nothing to do here until you've added at least one product. Add your products first, then come back to generate and print their barcodes."
+        primaryAction={{ label: "Add product", href: "/products/new" }}
+      />
+    );
+  }
 
   const handleGenerateMissing = async () => {
     if (!activeStoreId) return;

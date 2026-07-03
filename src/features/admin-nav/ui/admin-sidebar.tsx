@@ -8,11 +8,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { FiChevronDown } from "react-icons/fi";
 import { Lock } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
   filterMenu,
   flattenSingleSubMenus,
@@ -33,7 +29,10 @@ import { useGetMySubscription } from "@/features/subscription/hooks/use-subscrip
 const TOPBAR_HEIGHT = "3.5rem";
 
 const isLinkOrDescendant = (pathname: string, link?: string, exact?: boolean) =>
-  !!link && (exact ? pathname === link : pathname === link || pathname.startsWith(link + "/"));
+  !!link &&
+  (exact
+    ? pathname === link
+    : pathname === link || pathname.startsWith(link + "/"));
 
 const navItemVariants: Variants = {
   hidden: { opacity: 0, x: -6 },
@@ -138,7 +137,12 @@ export default function AdminSidebar() {
       if (isDivider(item)) continue;
       const hasActiveSub = (item.subItems ?? []).some(
         (s) =>
-          !isDivider(s) && isLinkOrDescendant(pathname, (s as NavItem).link, (s as NavItem).exact),
+          !isDivider(s) &&
+          isLinkOrDescendant(
+            pathname,
+            (s as NavItem).link,
+            (s as NavItem).exact,
+          ),
       );
       if (hasActiveSub) return item.title;
     }
@@ -202,7 +206,7 @@ export default function AdminSidebar() {
             (item.subItems ?? []).some(
               (s) =>
                 !isDivider(s) &&
-                isLinkOrDescendant(pathname, (s as NavItem).link, (s as NavItem).exact),
+                isLinkOrDescendant(pathname, (s as NavItem).link),
             );
 
           const topBadge = hasSub
@@ -253,7 +257,10 @@ export default function AdminSidebar() {
               {item.locked ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Link href={`/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`} className="block">
+                    <Link
+                      href={`/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`}
+                      className="block"
+                    >
                       {TopLevelContent}
                     </Link>
                   </TooltipTrigger>
@@ -304,7 +311,6 @@ export default function AdminSidebar() {
                           const isActiveSub = isLinkOrDescendant(
                             pathname,
                             sub.link,
-                            sub.exact,
                           );
                           const subBadge = getItemBadge(sub);
                           return (
@@ -321,10 +327,13 @@ export default function AdminSidebar() {
                                   <TooltipTrigger asChild>
                                     <Link
                                       href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                      className="flex items-center justify-between px-3 py-2 text-sm rounded transition-colors hover:bg-muted/50 text-muted-foreground/60 font-medium"
+                                      className="flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors rounded hover:bg-muted/50 text-muted-foreground/60"
                                     >
                                       <span>{sub.title}</span>
-                                      <Lock size={11} className="text-muted-foreground/40" />
+                                      <Lock
+                                        size={11}
+                                        className="text-muted-foreground/40"
+                                      />
                                     </Link>
                                   </TooltipTrigger>
                                   <TooltipContent side="right">

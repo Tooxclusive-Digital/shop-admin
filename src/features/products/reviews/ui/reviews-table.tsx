@@ -14,6 +14,7 @@ import { useDebounceCallback } from "@/shared/hooks/use-debounce";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { ReviewsMobileRow } from "./reviews-mobile-row";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 type StatusTab = "all" | "approved" | "pending";
 
@@ -73,6 +74,17 @@ export function ReviewsTable() {
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
+  // No reviews at all yet (and no search narrowing the result) — replace the table with guidance.
+  if (!search.trim() && (counts.all ?? 0) === 0) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        title="No reviews yet"
+        description="Once customers start reviewing products they've bought, their feedback will land here for you to read, approve, and respond to before it goes live on your storefront."
+      />
+    );
+  }
+
   const chips: FilterChip<StatusTab>[] = [
     { value: "pending", label: "Pending", count: counts.pending },
     { value: "approved", label: "Approved", count: counts.approved },
@@ -89,6 +101,10 @@ export function ReviewsTable() {
         showSearch={false}
         mobileRow={ReviewsMobileRow}
         toolbarClassName="pb-8"
+        emptyState={{
+          title: "No reviews match this filter",
+          description: "Try a different status tab or search term.",
+        }}
         toolbarLeft={
           <FilterChips<StatusTab>
             value={statusTab}

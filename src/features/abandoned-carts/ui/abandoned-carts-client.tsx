@@ -21,6 +21,7 @@ import {
 import { abandonedCartsColumns } from "./abandoned-carts-columns";
 import { AbandonedCartsMobileRow } from "./abandoned-carts-mobile-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -164,7 +165,26 @@ export default function AbandonedCartsClient() {
     axios,
   );
 
-  if (authStatus === "loading") return <Loading />;
+  if (authStatus === "loading" || isLoading) return <Loading />;
+
+  const carts = data ?? [];
+
+  if (carts.length === 0) {
+    return (
+      <section className="space-y-6">
+        <PageHeader
+          title="Abandoned carts"
+          description="Customers who added items but didn't complete checkout. Recovery emails send automatically 1 hour after abandonment."
+        />
+
+        <EmptyState
+          illustration={{ src: "/illustrations/rolling.svg", alt: "" }}
+          title="No abandoned carts"
+          description="When a customer adds items to their cart and leaves without checking out for over an hour, it'll show up here — and a recovery email goes out automatically."
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">
@@ -175,7 +195,7 @@ export default function AbandonedCartsClient() {
 
       <DataTable
         columns={abandonedCartsColumns}
-        data={data ?? []}
+        data={carts}
         filterKey="search"
         filterPlaceholder="Search by customer or email..."
         showSearch

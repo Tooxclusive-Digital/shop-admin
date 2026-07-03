@@ -17,6 +17,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetCampaigns } from "../hooks/use-campaigns";
 import type { Campaign, CampaignStatus } from "../types/campaign.types";
+import { EmptyState } from "@/shared/ui/empty-state";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -197,6 +198,33 @@ export default function CampaignsClient() {
 
   const rows = data?.rows ?? [];
   const empty = EMPTY_STATE[tab];
+
+  if (tab === "all" && !isLoading && rows.length === 0) {
+    return (
+      <section className="space-y-6">
+        <PageHeader
+          title="Campaigns"
+          description="Create and manage your email campaigns."
+          tooltip="Draft = in progress. Scheduled = queued to send. Sent = delivered to recipients."
+        >
+          <Button onClick={() => router.push("/marketing/campaigns/new")}>
+            <Plus className="mr-2 h-4 w-4" />
+            New Campaign
+          </Button>
+        </PageHeader>
+
+        <EmptyState
+          illustration={{ src: "/illustrations/float.svg", alt: "" }}
+          title="No campaigns yet"
+          description="Send a one-off email to your customers or subscribers — new arrivals, a promotion, a newsletter — and track opens and clicks once it goes out."
+          primaryAction={{
+            label: "New Campaign",
+            href: "/marketing/campaigns/new",
+          }}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-6">

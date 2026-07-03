@@ -53,5 +53,6 @@ export function useOrderCountsForTabs(
     refunded: queries[6].data ?? 0,
     fulfilled: queries[7].data ?? 0,
     cancelled: queries[8].data ?? 0,
+    isLoading: enabled && queries.some((q) => q.isLoading),
   };
 }

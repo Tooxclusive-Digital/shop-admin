@@ -19,6 +19,10 @@ export function TopProductsDataTable({
       filterKey="product"
       filterPlaceholder="Search products..."
       mobileRow={TopProductsMobileRow}
+      emptyState={{
+        title: "No product sales in this range",
+        description: "Try a wider date range once you have more sales.",
+      }}
     />
   );
 }

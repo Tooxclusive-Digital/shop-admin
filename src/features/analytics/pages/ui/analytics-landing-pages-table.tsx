@@ -67,6 +67,10 @@ export function AnalyticsLandingPagesTable() {
           filterPlaceholder="Search by page title or path…"
           showSearch={false}
           mobileRow={LandingPagesMobileRow}
+          emptyState={{
+            title: "No landing page data for this range",
+            description: "Try a wider date range once you have more traffic.",
+          }}
         />
       )}
     </div>
