@@ -32,8 +32,8 @@ import { useGetMySubscription } from "@/features/subscription/hooks/use-subscrip
 
 const TOPBAR_HEIGHT = "3.5rem";
 
-const isLinkOrDescendant = (pathname: string, link?: string) =>
-  !!link && (pathname === link || pathname.startsWith(link + "/"));
+const isLinkOrDescendant = (pathname: string, link?: string, exact?: boolean) =>
+  !!link && (exact ? pathname === link : pathname === link || pathname.startsWith(link + "/"));
 
 const navItemVariants: Variants = {
   hidden: { opacity: 0, x: -6 },
@@ -138,7 +138,7 @@ export default function AdminSidebar() {
       if (isDivider(item)) continue;
       const hasActiveSub = (item.subItems ?? []).some(
         (s) =>
-          !isDivider(s) && isLinkOrDescendant(pathname, (s as NavItem).link),
+          !isDivider(s) && isLinkOrDescendant(pathname, (s as NavItem).link, (s as NavItem).exact),
       );
       if (hasActiveSub) return item.title;
     }
@@ -202,7 +202,7 @@ export default function AdminSidebar() {
             (item.subItems ?? []).some(
               (s) =>
                 !isDivider(s) &&
-                isLinkOrDescendant(pathname, (s as NavItem).link),
+                isLinkOrDescendant(pathname, (s as NavItem).link, (s as NavItem).exact),
             );
 
           const topBadge = hasSub
@@ -304,6 +304,7 @@ export default function AdminSidebar() {
                           const isActiveSub = isLinkOrDescendant(
                             pathname,
                             sub.link,
+                            sub.exact,
                           );
                           const subBadge = getItemBadge(sub);
                           return (

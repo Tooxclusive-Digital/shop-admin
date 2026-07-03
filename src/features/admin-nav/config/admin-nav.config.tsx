@@ -52,6 +52,7 @@ export type NavItem = {
   badgeKey?: BadgeKey;
   locked?: boolean;
   requiredPlan?: string;
+  exact?: boolean;
 };
 
 type DividerItem = {
@@ -243,6 +244,7 @@ export const main: readonly MenuItem[] = [
         link: "/inventory",
         icon: <MdOutlineInventory2 size={18} />,
         permissions: ["inventory.read"],
+        exact: true,
       },
       {
         title: "Stock Movements",
