@@ -237,13 +237,35 @@ export const main: readonly MenuItem[] = [
   {
     title: "Inventory",
     icon: <MdOutlineInventory2 size={18} />,
-    link: "/inventory",
-    permissions: [
-      "inventory.read",
-      "inventory.transfers.read",
-      "inventory.adjustments.read",
+    subItems: [
+      {
+        title: "Overview",
+        link: "/inventory",
+        icon: <MdOutlineInventory2 size={18} />,
+        permissions: ["inventory.read"],
+      },
+      {
+        title: "Stock Movements",
+        link: "/inventory/movements",
+        icon: <MdOutlineInventory2 size={18} />,
+        permissions: ["inventory.adjustments.read"],
+      },
+      {
+        title: "Transfers",
+        link: "/inventory/transfers",
+        icon: <MdOutlineInventory2 size={18} />,
+        permissions: ["inventory.transfers.read"],
+        planFeature: "multiLocation",
+      },
+      {
+        title: "Dispatches",
+        link: "/inventory/dispatches",
+        icon: <MdOutlineInventory2 size={18} />,
+        permissions: ["inventory.read"],
+        planFeature: "dispatch",
+        badgeKey: "dispatchesCount",
+      },
     ],
-    badgeKey: "dispatchesCount",
   },
   {
     title: "Analytics",
