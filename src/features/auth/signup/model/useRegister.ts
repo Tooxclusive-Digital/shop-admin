@@ -19,12 +19,12 @@ export const useRegister = () => {
       const res = await registerApi.register(values, slug);
 
       if (res.status === 201) {
-        const { user, backendTokens } = res.data;
+        const { user, backendTokens, permissions } = res.data.data;
 
-        await signIn("credentials", {
+await signIn("credentials", {
           user: JSON.stringify(user),
           backendTokens: JSON.stringify(backendTokens),
-          permissions: [],
+          permissions: JSON.stringify(permissions ?? []),
           redirect: false,
         });
 

@@ -215,6 +215,7 @@ export default function SetupClient() {
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
+
   const [step, setStep] = useState(1);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -292,7 +293,9 @@ export default function SetupClient() {
         await completeSetup({});
         router.push("/dashboard");
       } else if (res !== undefined) {
-        setSubmitError("Store created but could not confirm. Please try again.");
+        setSubmitError(
+          "Store created but could not confirm. Please try again.",
+        );
       }
     } catch (e: unknown) {
       setSubmitError((e as Error)?.message ?? "Failed to create store");
@@ -686,8 +689,15 @@ export default function SetupClient() {
                       : "Continue"}
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={isSubmitting || sessionStatus === "loading"}>
-                    {isSubmitting ? "Setting up…" : sessionStatus === "loading" ? "Loading…" : "Launch my store"}
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting || sessionStatus === "loading"}
+                  >
+                    {isSubmitting
+                      ? "Setting up…"
+                      : sessionStatus === "loading"
+                        ? "Loading…"
+                        : "Launch my store"}
                   </Button>
                 )}
               </div>

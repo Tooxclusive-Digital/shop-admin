@@ -36,18 +36,21 @@ export const authOptions: NextAuthOptions = {
         const { user, backendTokens, permissions } = credentials as {
           user: string;
           backendTokens: string;
-          permissions: string[];
+          permissions: string;
         };
 
         const parsedUser = JSON.parse(user);
         const parsedBackendTokens = JSON.parse(backendTokens);
+        const parsedPermissions: string[] = permissions
+          ? JSON.parse(permissions)
+          : [];
 
         if (!parsedUser || !parsedBackendTokens) return null;
 
         return {
           ...parsedUser,
           backendTokens: parsedBackendTokens,
-          permissions,
+          permissions: parsedPermissions,
         };
       },
     }),
