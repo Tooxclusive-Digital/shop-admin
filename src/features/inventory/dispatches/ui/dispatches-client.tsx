@@ -53,7 +53,7 @@ export function DispatchesClient() {
   }
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 mt-6">
       <DataTable
         columns={dispatchesColumns}
         data={isLoading ? [] : dispatches}
