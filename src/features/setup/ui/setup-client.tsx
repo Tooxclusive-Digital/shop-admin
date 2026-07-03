@@ -13,6 +13,7 @@ import {
   useCompleteSetup,
   useCreateStoreWithDomains,
 } from "../hooks/use-setup";
+import { useSession } from "next-auth/react";
 import { slugify } from "@/shared/utils/slugify";
 import { cn } from "@/lib/utils";
 
@@ -210,6 +211,7 @@ const STEP_TITLES = [
 
 export default function SetupClient() {
   const router = useRouter();
+  const { data: session } = useSession();
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
@@ -280,13 +282,22 @@ export default function SetupClient() {
     if (!payload.companySize) delete payload.companySize;
     if (!payload.useCase) delete payload.useCase;
 
+    if (!session?.backendTokens?.accessToken) {
+      setSubmitError("Session not ready. Please wait a moment and try again.");
+      return;
+    }
+
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const res: any = await createStore(payload, () => setSubmitError(null));
+      const res: any = await createStore(payload, (msg) =>
+        setSubmitError(msg ?? "Failed to create store"),
+      );
       const storeId = res?.store?.id ?? res?.data?.store?.id;
       if (storeId) {
         await completeSetup({});
         router.push("/dashboard");
+      } else if (res !== undefined) {
+        setSubmitError("Store created but could not confirm. Please try again.");
       }
     } catch (e: unknown) {
       setSubmitError((e as Error)?.message ?? "Failed to create store");
