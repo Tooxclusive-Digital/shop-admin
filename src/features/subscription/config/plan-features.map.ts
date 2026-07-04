@@ -10,6 +10,7 @@ export type PlanFeatureKey =
   | "apiAccess"
   | "barcodes"
   | "blogPosts"
+  | "bundles"
   | "bulkActions"
   | "customDomain"
   | "customOrders"
@@ -59,6 +60,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   paymentLinks: "Growth",
   analyticsDeep: "Growth",
   barcodes: "Growth",
+  bundles: "Growth",
   bulkActions: "Growth",
   customerGroups: "Growth",
   facebookPixel: "Growth",

@@ -162,7 +162,11 @@ export default function AdminSidebar() {
       (m) =>
         !isDivider(m) &&
         !(m as NavItem).subItems?.length &&
-        isLinkOrDescendant(pathname, (m as NavItem).link),
+        isLinkOrDescendant(
+          pathname,
+          (m as NavItem).link,
+          (m as NavItem).exact,
+        ),
     );
     if (activeTopNoSub) setOpenSection(null);
   }, [activeSectionTitle, filteredMenu, pathname]);
@@ -200,13 +204,17 @@ export default function AdminSidebar() {
           const hasSub = Boolean(item.subItems?.length);
           const isSectionOpen = hasSub && openSection === item.title;
           const isActiveTopLevel =
-            !hasSub && isLinkOrDescendant(pathname, item.link);
+            !hasSub && isLinkOrDescendant(pathname, item.link, item.exact);
           const isActiveParent =
             hasSub &&
             (item.subItems ?? []).some(
               (s) =>
                 !isDivider(s) &&
-                isLinkOrDescendant(pathname, (s as NavItem).link),
+                isLinkOrDescendant(
+                  pathname,
+                  (s as NavItem).link,
+                  (s as NavItem).exact,
+                ),
             );
 
           const topBadge = hasSub
@@ -311,6 +319,7 @@ export default function AdminSidebar() {
                           const isActiveSub = isLinkOrDescendant(
                             pathname,
                             sub.link,
+                            sub.exact,
                           );
                           const subBadge = getItemBadge(sub);
                           return (

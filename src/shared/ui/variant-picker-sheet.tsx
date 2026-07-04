@@ -15,9 +15,20 @@ import { useVariantSearch } from "@/shared/hooks/use-variant-search";
 import { Search, Package, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const ngn = new Intl.NumberFormat("en-NG", {
+  style: "currency",
+  currency: "NGN",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export type PickedItem = {
   variantId: string;
   quantity: number;
+  productName?: string | null;
+  title?: string;
+  sku?: string | null;
+  unitPrice?: number | null;
 };
 
 type SelectedMeta = {
@@ -27,6 +38,7 @@ type SelectedMeta = {
   sku: string | null;
   imageUrl: string | null;
   available: number;
+  unitPrice: number | null;
 };
 
 type Props = {
@@ -68,6 +80,13 @@ export function VariantPickerSheet({
 
   const selectedIds = Object.keys(selected);
   const totalQty = Object.values(selected).reduce((s, v) => s + v.quantity, 0);
+  const totalPrice = Object.values(selected).reduce(
+    (s, v) => s + (v.unitPrice ?? 0) * v.quantity,
+    0,
+  );
+  const hasAllPrices =
+    selectedIds.length > 0 &&
+    Object.values(selected).every((v) => v.unitPrice != null);
   const displayError = externalError ?? internalError;
 
   const toggle = (v: (typeof options)[0]) => {
@@ -87,6 +106,7 @@ export function VariantPickerSheet({
           sku: v.sku,
           imageUrl: v.imageUrl,
           available: v.available,
+          unitPrice: v.suggestedUnitPrice ?? null,
         },
       };
     });
@@ -135,6 +155,10 @@ export function VariantPickerSheet({
       selectedIds.map((variantId) => ({
         variantId,
         quantity: selected[variantId].quantity,
+        productName: selected[variantId].productName,
+        title: selected[variantId].title,
+        sku: selected[variantId].sku,
+        unitPrice: selected[variantId].unitPrice,
       })),
     );
   };
@@ -230,17 +254,23 @@ export function VariantPickerSheet({
                         {v.title}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </p>
-                      <p
-                        className={cn(
-                          "mt-0.5 text-xs",
-                          outOfStock
-                            ? "text-destructive"
-                            : "text-muted-foreground",
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs">
+                        {v.suggestedUnitPrice != null && (
+                          <span className="font-medium text-foreground">
+                            {ngn.format(v.suggestedUnitPrice)}
+                          </span>
                         )}
-                      >
-                        {outOfStock
-                          ? "Out of stock"
-                          : `${v.available} in stock`}
+                        <span
+                          className={cn(
+                            outOfStock
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {outOfStock
+                            ? "Out of stock"
+                            : `${v.available} in stock`}
+                        </span>
                       </p>
                     </button>
 
@@ -287,6 +317,15 @@ export function VariantPickerSheet({
             <p className="flex-1 text-xs text-muted-foreground">
               {selectedIds.length} variant{selectedIds.length !== 1 ? "s" : ""}{" "}
               · {totalQty} unit{totalQty !== 1 ? "s" : ""}
+              {hasAllPrices && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <span className="font-medium text-foreground">
+                    {ngn.format(totalPrice)} combined
+                  </span>
+                </>
+              )}
             </p>
           ) : (
             <div className="flex-1" />

@@ -85,7 +85,11 @@ export function filterMenu(
 
       if (item.planFeature && userPlanName) {
         if (!planHasFeature(userPlanName, item.planFeature)) {
-          return { ...item, locked: true, requiredPlan: FEATURE_MIN_PLAN[item.planFeature] };
+          return {
+            ...item,
+            locked: true,
+            requiredPlan: FEATURE_MIN_PLAN[item.planFeature],
+          };
         }
       }
 
@@ -94,7 +98,9 @@ export function filterMenu(
         : undefined;
 
       if (!item.link) {
-        const hasClickableChild = (visibleSubs ?? []).some((s) => !isDivider(s));
+        const hasClickableChild = (visibleSubs ?? []).some(
+          (s) => !isDivider(s),
+        );
         if (!hasClickableChild) return null;
       }
 
@@ -132,7 +138,11 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
     const subs = item.subItems;
     if (subs && subs.length === 1 && !isDivider(subs[0])) {
       const onlyChild = subs[0] as NavItem;
-      return { ...onlyChild, icon: item.icon ?? onlyChild.icon, subItems: undefined };
+      return {
+        ...onlyChild,
+        icon: item.icon ?? onlyChild.icon,
+        subItems: undefined,
+      };
     }
     return item;
   });
@@ -157,12 +167,20 @@ export const main: readonly MenuItem[] = [
         link: "/products",
         icon: <BsFillBoxSeamFill size={18} />,
         permissions: ["products.read"],
+        exact: true,
       },
       {
         title: "Collections",
         link: "/collections",
         icon: <FaTag size={18} />,
         permissions: ["categories.read"],
+      },
+      {
+        title: "Bundles",
+        link: "/products/bundles",
+        icon: <BsFillBoxSeamFill size={18} />,
+        permissions: ["products.read"],
+        planFeature: "bundles",
       },
       {
         title: "Reviews",

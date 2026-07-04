@@ -12,6 +12,7 @@ import {
 export type GetProductsParams = {
   search?: string;
   status?: string;
+  productType?: "simple" | "variable" | "bundle";
   limit?: number;
   offset?: number;
   storeId?: string | null;
@@ -36,6 +37,7 @@ export function useGetProducts(
   const normalizedParams: GetProductsParams = {
     search: params.search?.trim() || undefined,
     status: params.status || undefined,
+    productType: params.productType || undefined,
     limit: params.limit ?? 500,
     offset: params.offset ?? 0,
     storeId: params.storeId || undefined,

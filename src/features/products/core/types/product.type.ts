@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type ProductStatus = "draft" | "active" | "archived";
-export type ProductType = "simple" | "variable";
+export type ProductType = "simple" | "variable" | "bundle";
 
 export type ProductListRow = {
   id: string;
