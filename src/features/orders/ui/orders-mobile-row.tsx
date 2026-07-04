@@ -5,6 +5,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Order, OrderWithItems } from "../types/order.type";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { Badge } from "@/shared/ui/badge";
+import { ChannelBadge } from "./order-channel-badge";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   if (status === "paid") return <Badge variant="success">Paid</Badge>;
@@ -46,7 +47,7 @@ export function OrdersMobileRow({
           </Link>
 
           <div className="mt-1 text-xs text-muted-foreground">
-            {o.createdAt ? new Date(o.createdAt).toLocaleString() : "—"}
+            {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : "—"}
           </div>
         </div>
 
@@ -65,7 +66,7 @@ export function OrdersMobileRow({
 
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Channel</span>
-          <span className="text-sm font-medium">{o.channel ?? "—"}</span>
+          <ChannelBadge channel={o.channel} className="text-sm font-medium" />
         </div>
 
         <div className="flex items-center justify-between gap-3">

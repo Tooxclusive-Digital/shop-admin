@@ -3,6 +3,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Pie, PieChart, Sector, Label } from "recharts";
 import type { PieSectorDataItem } from "recharts/types/polar/Pie";
 
@@ -29,6 +30,7 @@ import {
 } from "../../core/hooks/use-preset-range";
 import { usePersistedState } from "../../core/hooks/use-persisted-state";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 
 type OrdersByChannelPoint = {
   channel: string; // "online" | "manual" | "pos" | "unknown"
@@ -228,6 +230,7 @@ export function CommerceOrdersByChannelPie({
           {data.map((r) => {
             const pct =
               totalRevenueMinor > 0 ? Number(r.value) / totalRevenueMinor : 0;
+            const option = CHANNEL_OPTIONS_BY_VALUE[r.channel];
 
             return (
               <div
@@ -235,10 +238,26 @@ export function CommerceOrdersByChannelPie({
                 className="flex items-center justify-between text-sm"
               >
                 <div className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: `var(--color-${r.channelKey})` }}
-                  />
+                  {option?.type === "icon" ? (
+                    <option.Icon
+                      className="h-3.5 w-3.5"
+                      style={{ color: option.color }}
+                    />
+                  ) : option?.type === "image" ? (
+                    <Image
+                      src={option.src}
+                      alt=""
+                      width={14}
+                      height={14}
+                      className="h-3.5 w-3.5 object-contain"
+                      unoptimized
+                    />
+                  ) : (
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: `var(--color-${r.channelKey})` }}
+                    />
+                  )}
                   <span className="text-muted-foreground">{r.label}</span>
                 </div>
 

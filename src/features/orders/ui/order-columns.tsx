@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import type { Order, OrderWithItems } from "../types/order.type";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import Link from "next/link";
+import { ChannelBadge } from "./order-channel-badge";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   if (status === "paid") return <Badge variant="success">Paid</Badge>;
@@ -41,7 +42,11 @@ export const orderColumns: ColumnDef<Order>[] = [
     header: "Status",
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
-  { accessorKey: "channel", header: "Channel" },
+  {
+    accessorKey: "channel",
+    header: "Channel",
+    cell: ({ row }) => <ChannelBadge channel={row.original.channel} />,
+  },
   {
     accessorKey: "deliveryMethodType",
     header: "Delivery",
@@ -68,7 +73,7 @@ export const orderColumns: ColumnDef<Order>[] = [
     header: "Created",
     cell: ({ row }) =>
       row.original.createdAt
-        ? new Date(row.original.createdAt).toLocaleString()
+        ? new Date(row.original.createdAt).toLocaleDateString()
         : "—",
   },
 ];

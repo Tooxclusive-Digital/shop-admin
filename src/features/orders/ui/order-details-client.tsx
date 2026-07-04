@@ -30,6 +30,7 @@ import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { OrderPaymentsCard } from "./order-payments-card";
 import { LoyaltyOrderCard } from "./loyalty-order-card";
+import { ChannelBadge } from "./order-channel-badge";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   if (status === "paid") return <Badge>Paid</Badge>;
@@ -173,7 +174,9 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <div className="text-xs text-muted-foreground">Channel</div>
-                  <div className="text-sm">{order.channel ?? "—"}</div>
+                  <div className="text-sm">
+                    <ChannelBadge channel={order.channel} />
+                  </div>
                 </div>
 
                 <div>

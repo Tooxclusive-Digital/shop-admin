@@ -34,31 +34,7 @@ import { currencyOptions } from "../../settings/account/config/general-settings.
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
-import {
-  FaWhatsapp,
-  FaInstagram,
-  FaFacebook,
-  FaAmazon,
-} from "react-icons/fa6";
-import { MdStorefront } from "react-icons/md";
-import type { IconType } from "react-icons";
-
-type ChannelOption =
-  | { value: string; label: string; type: "icon"; Icon: IconType; color: string }
-  | { value: string; label: string; type: "image"; src: string };
-
-const CHANNEL_OPTIONS: ChannelOption[] = [
-  { value: "manual",    label: "Walk-in",   type: "icon",  Icon: MdStorefront, color: "#6366f1" },
-  { value: "whatsapp",  label: "WhatsApp",  type: "icon",  Icon: FaWhatsapp,   color: "#25d366" },
-  { value: "instagram", label: "Instagram", type: "icon",  Icon: FaInstagram,  color: "#e1306c" },
-  { value: "facebook",  label: "Facebook",  type: "icon",  Icon: FaFacebook,   color: "#1877f2" },
-  { value: "tiktok",    label: "TikTok",    type: "image", src: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-5275-7010-b00c-c1a2c8e8ae8d-tiktok_3621450.png" },
-  { value: "chowdeck",  label: "Chowdeck",  type: "image", src: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-f372-70b0-9589-593ac589e774-PMuBVFDy_400x400-removebg-preview.png" },
-  { value: "glovo",     label: "Glovo",     type: "image", src: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee1-1c01-77a3-bf28-ad7e2b3d8718-79e17f236280471.Y3JvcCwxMjczLDk5NSwyNzQsMA-removebg-preview.png" },
-  { value: "jumia",     label: "Jumia",     type: "image", src: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-1a58-7105-842c-c45a1b0e3a87-Jumia_Group-Logo.png" },
-  { value: "konga",     label: "Konga",     type: "image", src: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-794d-7810-8c6a-52738dd9c9ca-Konga-Logo-1000-x-700-removebg-preview.png" },
-  { value: "amazon",    label: "Amazon",    type: "icon",  Icon: FaAmazon,     color: "#ff9900" },
-];
+import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
 
 export function ManualOrderFormSheet({
   open,
