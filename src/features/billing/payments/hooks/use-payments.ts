@@ -36,6 +36,9 @@ export type FinalizePendingOrderBankTransferInput = {
   paymentId: string;
   reference?: string | null;
   evidenceRequired?: boolean;
+  // Client-side only, used to invalidate the order's own cache entry after
+  // confirming — not sent to the backend (which only needs paymentId).
+  orderId?: string | null;
 };
 
 export function useGetPayments(
@@ -78,21 +81,6 @@ export function useGetPendingOrderPaymentsForReview(
   });
 }
 
-export function useGetPendingOrderPayment(
-  paymentId: string | undefined,
-  session: Session | null,
-  axios: AxiosInstance,
-) {
-  return useQuery({
-    queryKey: ["payment-review", paymentId],
-    enabled: !!paymentId && !!session?.backendTokens?.accessToken,
-    queryFn: async () => {
-      const res = await axios.get(`/api/payments/${paymentId}/review`);
-      return res.data.data;
-    },
-  });
-}
-
 export function useGetPaymentEvidence(
   paymentId: string | undefined,
   session: Session | null,
@@ -116,11 +104,15 @@ export function useFinalizePendingOrderBankTransferPayment(
 
   return useMutation({
     mutationFn: async (
-      payload: FinalizePendingOrderBankTransferInput,
+      input: FinalizePendingOrderBankTransferInput,
     ): Promise<any> => {
       const res = await axios.post(
         "/api/payments/admin/orders/bank-transfer/finalize",
-        payload,
+        {
+          paymentId: input.paymentId,
+          reference: input.reference,
+          evidenceRequired: input.evidenceRequired,
+        },
       );
       return res.data.data;
     },
@@ -141,6 +133,16 @@ export function useFinalizePendingOrderBankTransferPayment(
       queryClient.invalidateQueries({
         queryKey: ["billing", "payments", "list"],
       });
+
+      // ✅ Confirming payment can change the order's status (e.g.
+      // pending_payment -> paid), so the order detail view needs refreshing
+      // too, not just the payments list.
+      if (variables.orderId) {
+        queryClient.invalidateQueries({
+          queryKey: ["orders", variables.orderId],
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }

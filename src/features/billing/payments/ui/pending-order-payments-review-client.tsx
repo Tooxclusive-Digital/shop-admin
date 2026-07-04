@@ -3,7 +3,6 @@
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
-import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -23,28 +22,17 @@ export function PendingOrderPaymentsReviewClient() {
 
   if (rows.length === 0) {
     return (
-      <div className="space-y-4">
-        <PageHeader
-          title="Pending Bank Transfer Reviews"
-          description="Review uploaded proof and approve order payments."
-        />
-        <EmptyState
-          illustration={{ src: "/illustrations/laying.svg", alt: "" }}
-          title="All caught up"
-          description="No bank transfer proof is waiting on your review right now. New submissions will show up here."
-        />
-      </div>
+      <EmptyState
+        illustration={{ src: "/illustrations/laying.svg", alt: "" }}
+        title="All caught up"
+        description="No bank transfer proof is waiting on your review right now. New submissions will show up here."
+      />
     );
   }
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Pending Bank Transfer Reviews"
-        description="Review uploaded proof and approve order payments."
-      />
-
-      <div className="mt-6">
+      <div className="mt-2">
         <DataTable
           columns={[
             {
@@ -74,15 +62,16 @@ export function PendingOrderPaymentsReviewClient() {
               id: "action",
               header: "Action",
               cell: ({ row }) => {
-                const paymentId = row.original.paymentId;
+                const orderId = row.original.orderId;
+                if (!orderId) return null;
 
                 return (
                   <Button asChild variant="outline">
                     <Link
-                      href={`/sales/payments/review/${paymentId}`}
+                      href={`/sales/orders/${orderId}`}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      Review
+                      Review on order
                     </Link>
                   </Button>
                 );

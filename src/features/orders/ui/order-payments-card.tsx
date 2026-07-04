@@ -8,11 +8,17 @@ import { format } from "date-fns";
 import { H3 } from "@/shared/ui/typography";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
-import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
+import {
+  useGetPayments,
+  useGetPaymentEvidence,
+  useFinalizePendingOrderBankTransferPayment,
+} from "@/features/billing/payments/hooks/use-payments";
 import { useGeneratePaymentReceiptPdf } from "@/features/billing/payments/hooks/use-payment-receipt";
 import { Button } from "@/shared/ui/button";
 import { IoMdPrint } from "react-icons/io";
 import { useState } from "react";
+import type { Payment } from "@/features/billing/payments/types/payment.type";
+import { toast } from "sonner";
 
 const METHOD_LABEL: Record<string, string> = {
   bank_transfer: "Bank Transfer",
@@ -21,6 +27,90 @@ const METHOD_LABEL: Record<string, string> = {
   gateway: "Gateway",
   other: "Other",
 };
+
+// ── Pending bank-transfer review (evidence + confirm) ──────────────────────
+
+function PendingBankTransferPayment({
+  payment,
+  session,
+  axios,
+}: {
+  payment: Payment;
+  session: Session | null;
+  axios: AxiosInstance;
+}) {
+  const { data: evidence = [] } = useGetPaymentEvidence(
+    payment.id,
+    session,
+    axios,
+  );
+  const finalize = useFinalizePendingOrderBankTransferPayment(session, axios);
+
+  return (
+    <div className="border rounded-lg p-3 space-y-3">
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <div className="flex flex-col min-w-0">
+          <span className="font-medium">Bank Transfer</span>
+          <span className="text-xs text-muted-foreground">
+            {payment.createdAt
+              ? format(new Date(payment.createdAt), "dd MMM yyyy")
+              : "—"}
+            {payment.reference ? ` · ${payment.reference}` : ""}
+          </span>
+        </div>
+        <span className="font-semibold shrink-0">
+          {formatMoneyNGN(
+            Number(minorToMajor(payment.amountMinor ?? 0)),
+            payment.currency,
+          )}
+        </span>
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium text-muted-foreground">
+          Uploaded evidence
+        </p>
+        {evidence.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No payment evidence uploaded yet.
+          </p>
+        ) : (
+          evidence.map((file) => (
+            <a
+              key={file.id}
+              href={file.url}
+              target="_blank"
+              rel="noreferrer"
+              className="block text-sm text-primary underline truncate"
+            >
+              {file.fileName}
+            </a>
+          ))
+        )}
+      </div>
+
+      <Button
+        size="sm"
+        className="w-full"
+        isLoading={finalize.isPending}
+        onClick={() =>
+          finalize.mutate(
+            {
+              paymentId: payment.id,
+              evidenceRequired: true,
+              orderId: payment.orderId,
+            },
+            {
+              onSuccess: () => toast.success("Payment confirmed"),
+            },
+          )
+        }
+      >
+        Confirm Payment
+      </Button>
+    </div>
+  );
+}
 
 export function OrderPaymentsCard({
   orderId,
@@ -45,7 +135,11 @@ export function OrderPaymentsCard({
   );
 
   const succeeded = payments.filter((p) => p.status === "succeeded");
-  if (succeeded.length === 0) return null;
+  const pendingReview = payments.filter(
+    (p) => p.status === "pending" && p.method === "bank_transfer",
+  );
+
+  if (succeeded.length === 0 && pendingReview.length === 0) return null;
 
   const paidMinor = succeeded.reduce(
     (sum, p) => sum + (p.amountMinor ?? 0),
@@ -71,6 +165,22 @@ export function OrderPaymentsCard({
           {succeeded.length} recorded
         </span>
       </div>
+
+      {pendingReview.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">
+            Awaiting review
+          </p>
+          {pendingReview.map((p) => (
+            <PendingBankTransferPayment
+              key={p.id}
+              payment={p}
+              session={session}
+              axios={axios}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="space-y-2">
         {succeeded.map((p) => (
