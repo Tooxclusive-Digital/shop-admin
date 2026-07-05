@@ -53,14 +53,15 @@ export function productColumns({
         <SortableHeader column={column} title="Product" />
       ),
       cell: ({ row }) => {
-        const { name, status } = row.original;
+        const { name, status, productType } = row.original;
+        const href =
+          productType === "bundle"
+            ? `/products/bundles/${row.original.id}`
+            : `/products/${row.original.id}?tab=products`;
         return (
           <div className="font-medium">
             {canUpdate ? (
-              <Link
-                href={`/products/${row.original.id}?tab=products`}
-                className="text-primary font-bold"
-              >
+              <Link href={href} className="text-primary font-bold">
                 {name}
                 <span className="font-bold">
                   {status === "draft" && " - Draft"}
@@ -79,12 +80,39 @@ export function productColumns({
       },
     },
     {
+      accessorKey: "productType",
+      header: () => <div>Type</div>,
+      cell: ({ row }) => {
+        const type = row.original.productType;
+        return (
+          <Badge variant={type === "bundle" ? "info" : "muted"}>
+            {type === "bundle"
+              ? "Bundle"
+              : type === "variable"
+                ? "Variable"
+                : "Simple"}
+          </Badge>
+        );
+      },
+      enableSorting: false,
+    },
+    {
       accessorKey: "price_html",
       header: ({ column }) => <SortableHeader column={column} title="Price" />,
       cell: ({ row }) => {
         const priceHtml = row.original.price_html;
 
         if (!priceHtml) {
+          if (row.original.productType === "bundle") {
+            return (
+              <div
+                className="text-xs text-muted-foreground"
+                title="A bundle's price is calculated from whatever variants the customer picks for each component, minus its discount — not a fixed price, so there's nothing to show here."
+              >
+                Priced per component
+              </div>
+            );
+          }
           return <div className="text-muted-foreground">—</div>;
         }
 

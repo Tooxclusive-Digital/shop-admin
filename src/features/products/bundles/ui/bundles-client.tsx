@@ -39,7 +39,7 @@ export function BundlesClient() {
     <section className="space-y-4">
       <PageHeader
         title="Bundles"
-        description="Sell a fixed set of products together at one price."
+        description="Sell a curated set of products together — customers pick their own variant for each item."
         tooltip="Bundles are built from your existing products. Stock is drawn from each component's real inventory — you never manage bundle stock separately."
       >
         <Button onClick={() => router.push("/products/bundles/new")}>
@@ -52,7 +52,7 @@ export function BundlesClient() {
         <EmptyState
           illustration={{ src: "/illustrations/dog-jump.svg", alt: "" }}
           title="No bundles yet"
-          description="Group a few of your products into a bundle — like 'Starter Kit' or 'Gift Set' — and sell them together at a set price."
+          description="Group a few of your products into a bundle — like 'Starter Kit' or 'Gift Set' — with a discount off the combined price."
           primaryAction={{
             label: "New bundle",
             href: "/products/bundles/new",

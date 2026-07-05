@@ -7,6 +7,7 @@ export type ProductListRow = {
   name: string;
   createdAt: string | Date;
   status: ProductStatus;
+  productType: ProductType;
 
   stock: number;
   minPrice: number | null;

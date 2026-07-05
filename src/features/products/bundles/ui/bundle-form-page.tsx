@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
@@ -21,44 +21,39 @@ import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { Package, Plus, X } from "lucide-react";
-import { VariantPickerSheet } from "@/shared/ui/variant-picker-sheet";
+import { ProductPickerSheet } from "@/shared/ui/product-picker-sheet";
+import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
+import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
   useCreateBundle,
-  useGetBundleDetail,
   useUpdateBundle,
-  useUpdateBundleItems,
+  useGetBundleComponents,
+  useUpdateBundleComponents,
 } from "../hooks/use-bundles";
-import type { BundleComponent } from "../types/bundle.type";
+import { useGetProduct } from "@/features/products/core/hooks/use-product";
+import type { BundleComponentProduct } from "../types/bundle.type";
 import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
 import { toast } from "sonner";
 
-const ngn = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 type ComponentRow = {
-  componentVariantId: string;
+  componentProductId: string;
   quantity: number;
   productName: string;
-  variantTitle: string | null;
-  sku: string | null;
-  unitPrice: number | null;
+  slug: string;
+  imageUrl: string | null;
 };
 
-function detailToRows(items: BundleComponent[]): ComponentRow[] {
+function detailToRows(items: BundleComponentProduct[]): ComponentRow[] {
   return items.map((i) => ({
-    componentVariantId: i.componentVariantId,
+    componentProductId: i.componentProductId,
     quantity: i.quantity,
     productName: i.productName,
-    variantTitle: i.variantTitle,
-    sku: i.sku,
-    unitPrice: i.regularPrice != null ? Number(i.regularPrice) : null,
+    slug: i.productSlug,
+    imageUrl: i.imageUrl,
   }));
 }
 
@@ -69,24 +64,28 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   const axios = useAxiosAuth();
   const mode = bundleId ? "edit" : "create";
 
-  const { data: bundle, isLoading: isBundleLoading } = useGetBundleDetail(
-    bundleId ?? null,
+  const { data: componentsDetail, isLoading: isComponentsLoading } =
+    useGetBundleComponents(bundleId ?? null, session, axios);
+  const { data: bundleProduct, isLoading: isProductLoading } = useGetProduct(
+    bundleId ?? "",
     session,
-    axios,
   );
 
   const createBundle = useCreateBundle(axios);
   const updateBundle = useUpdateBundle(axios);
-  const updateBundleItems = useUpdateBundleItems(axios);
+  const updateBundleComponents = useUpdateBundleComponents(axios);
+  const { createCategory } = useCategories(session, axios, activeStoreId);
 
   const form = useForm<BundleFormValues>({
     resolver: zodResolver(BundleSchema),
     defaultValues: {
       name: "",
       description: "",
-      regularPrice: "",
-      salePrice: "",
-      sku: "",
+      discountPercent: "0",
+      whyYouWillLoveIt: "",
+      howItFeelsAndLooks: "",
+      details: "",
+      categoryIds: [],
     },
   });
 
@@ -97,34 +96,33 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   const [hydrated, setHydrated] = useState(mode === "create");
 
   useEffect(() => {
-    if (mode !== "edit" || !bundle || hydrated) return;
+    if (mode !== "edit" || !componentsDetail || !bundleProduct || hydrated) {
+      return;
+    }
+
+    const md = (bundleProduct as any).metadata ?? {};
 
     form.reset({
-      name: bundle.name,
-      description: bundle.description ?? "",
-      regularPrice: bundle.regularPrice ?? "",
-      salePrice: bundle.salePrice ?? "",
-      sku: bundle.sku ?? "",
+      name: bundleProduct.name,
+      description: bundleProduct.description ?? "",
+      discountPercent: String(componentsDetail.discountPercent),
+      whyYouWillLoveIt: md.why_you_will_love_it ?? "",
+      howItFeelsAndLooks: md.how_it_feels_and_looks ?? "",
+      details: md.details ?? "",
+      categoryIds: (bundleProduct as any).categoryIds ?? [],
     });
-    setComponents(detailToRows(bundle.bundleItems));
+    setComponents(detailToRows(componentsDetail.components));
     setHydrated(true);
-  }, [mode, bundle, hydrated, form]);
+  }, [mode, componentsDetail, bundleProduct, hydrated, form]);
 
   const isSubmitting =
     createBundle.isPending ||
     updateBundle.isPending ||
-    updateBundleItems.isPending;
+    updateBundleComponents.isPending;
 
-  const componentsTotal = components.reduce(
-    (sum, c) => sum + (c.unitPrice ?? 0) * c.quantity,
-    0,
-  );
-  const hasAllComponentPrices =
-    components.length > 0 && components.every((c) => c.unitPrice != null);
-
-  const removeComponent = (variantId: string) => {
+  const removeComponent = (productId: string) => {
     setComponents((prev) =>
-      prev.filter((c) => c.componentVariantId !== variantId),
+      prev.filter((c) => c.componentProductId !== productId),
     );
   };
 
@@ -139,10 +137,20 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
       return;
     }
 
-    const bundleItems = components.map((c) => ({
-      componentVariantId: c.componentVariantId,
+    const items = components.map((c) => ({
+      componentProductId: c.componentProductId,
       quantity: c.quantity,
     }));
+    const discountPercent = Number(values.discountPercent);
+
+    const metadata: Record<string, string> = {
+      how_it_feels_and_looks: values.howItFeelsAndLooks ?? "",
+      why_you_will_love_it: values.whyYouWillLoveIt ?? "",
+      details: values.details ?? "",
+    };
+    Object.keys(metadata).forEach((k) => {
+      if (metadata[k].trim() === "") delete metadata[k];
+    });
 
     try {
       if (mode === "create") {
@@ -150,30 +158,41 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           setFormError("Select a store first");
           return;
         }
-        await createBundle.mutateAsync({
+        const created = await createBundle.mutateAsync({
           storeId: activeStoreId,
           productType: "bundle",
           status: "active",
           name: values.name.trim(),
           description: values.description?.trim() || null,
-          sku: values.sku?.trim() || undefined,
-          regularPrice: values.regularPrice.trim(),
-          salePrice: values.salePrice?.trim() || undefined,
-          bundleItems,
+          metadata,
+          categoryIds: values.categoryIds ?? [],
+        });
+        await updateBundleComponents.mutateAsync({
+          bundleId: created.id,
+          items,
+          discountPercent,
         });
         toast.success("Bundle created");
       } else if (bundleId) {
+        if (!activeStoreId) {
+          setFormError("Select a store first");
+          return;
+        }
         await updateBundle.mutateAsync({
           bundleId,
           input: {
+            storeId: activeStoreId,
             name: values.name.trim(),
             description: values.description?.trim() || null,
-            sku: values.sku?.trim() || undefined,
-            regularPrice: values.regularPrice.trim(),
-            salePrice: values.salePrice?.trim() || undefined,
+            metadata,
+            categoryIds: values.categoryIds ?? [],
           },
         });
-        await updateBundleItems.mutateAsync({ bundleId, items: bundleItems });
+        await updateBundleComponents.mutateAsync({
+          bundleId,
+          items,
+          discountPercent,
+        });
         toast.success("Bundle updated");
       }
       goBack();
@@ -183,28 +202,18 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     }
   };
 
-  const regularPriceValue = useWatch({
-    control: form.control,
-    name: "regularPrice",
-  });
-
-  if (mode === "edit" && isBundleLoading) return <Loading />;
+  if (mode === "edit" && (isComponentsLoading || isProductLoading)) {
+    return <Loading />;
+  }
 
   const totalUnits = components.reduce((sum, c) => sum + c.quantity, 0);
-  const bundlePriceNumber = Number(regularPriceValue);
-  const savings =
-    hasAllComponentPrices &&
-    regularPriceValue?.trim() &&
-    !Number.isNaN(bundlePriceNumber)
-      ? componentsTotal - bundlePriceNumber
-      : null;
 
   return (
     <>
       <section className="space-y-6">
         <PageHeader
           title={mode === "create" ? "New bundle" : "Edit bundle"}
-          description="Sell a fixed set of products together at one price. Stock is drawn from each component's real inventory."
+          description="Sell a curated set of products together — the customer picks their own variant for each item, with one combined price."
         />
 
         <Form {...form}>
@@ -240,45 +249,96 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   )}
                 />
 
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    name="regularPrice"
-                    control={form.control}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel required>Bundle price</FormLabel>
-                        <FormControl>
-                          <Input type="number" min="0" step="0.01" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    name="salePrice"
-                    control={form.control}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Sale price</FormLabel>
-                        <FormControl>
-                          <Input type="number" min="0" step="0.01" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                <FormField
+                  name="discountPercent"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Bundle discount (%)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="1"
+                          {...field}
+                        />
+                      </FormControl>
+                      <p className="text-xs text-muted-foreground">
+                        The bundle price is the sum of whatever variants the
+                        customer picks for each component, minus this
+                        discount — not a fixed price.
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="rounded-lg border p-4 space-y-2">
+                  <Label>Categories</Label>
+                  <CategoryCheckboxPicker
+                    name="categoryIds"
+                    onCreateCategory={async (payload, setError) => {
+                      return createCategory(payload, setError);
+                    }}
                   />
                 </div>
 
                 <FormField
-                  name="sku"
+                  name="whyYouWillLoveIt"
                   control={form.control}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>SKU</FormLabel>
+                      <FormLabel>Why you will love it</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="Auto-generated if left blank"
-                          {...field}
+                        <Textarea
+                          placeholder="Key benefits, reasons to buy, unique selling points..."
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                          className="h-32 resize-none"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  name="howItFeelsAndLooks"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>How it feels and looks</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Write how the bundle feels, looks, fit, texture..."
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                          className="h-32 resize-none"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  name="details"
+                  control={form.control}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Details</FormLabel>
+                      <FormControl>
+                        <TiptapEditor
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          placeholder="Write your post…"
                         />
                       </FormControl>
                       <FormMessage />
@@ -328,30 +388,40 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     <div className="flex flex-col items-center gap-2 py-10 border border-dashed rounded-lg">
                       <Package className="w-6 h-6 text-muted-foreground/40" />
                       <p className="text-xs text-center text-muted-foreground">
-                        Add at least 2 products to build this bundle
+                        Add at least 2 products to build this bundle.
+                        Customers pick the variant for each on the storefront.
                       </p>
                     </div>
                   ) : (
                     <ul className="space-y-1.5">
                       {components.map((c) => (
                         <li
-                          key={c.componentVariantId}
-                          className="flex items-center justify-between gap-3 px-3 py-2 text-sm border rounded-lg"
+                          key={c.componentProductId}
+                          className="flex items-center gap-3 px-3 py-2 text-sm border rounded-lg"
                         >
-                          <div className="min-w-0">
+                          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+                            {c.imageUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={c.imageUrl}
+                                alt={c.productName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Package className="w-4 h-4 text-muted-foreground/40" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
                             <p className="font-medium truncate">
                               {c.productName}
                             </p>
                             <p className="text-xs truncate text-muted-foreground">
-                              {c.variantTitle ? `${c.variantTitle} · ` : ""}
-                              {c.sku ?? "—"} · Qty {c.quantity}
-                              {c.unitPrice != null &&
-                                ` · ${ngn.format(c.unitPrice)} each`}
+                              {c.slug} · Qty {c.quantity}
                             </p>
                           </div>
                           <button
                             type="button"
-                            onClick={() => removeComponent(c.componentVariantId)}
+                            onClick={() => removeComponent(c.componentProductId)}
                             className="shrink-0 text-muted-foreground hover:text-destructive"
                             aria-label="Remove component"
                           >
@@ -382,36 +452,10 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">
-                        Total units
+                        Total units per bundle
                       </span>
                       <span className="font-medium">{totalUnits}</span>
                     </div>
-                    {hasAllComponentPrices && (
-                      <div className="flex items-center justify-between pt-2 text-sm border-t">
-                        <span className="text-muted-foreground">
-                          Combined value
-                        </span>
-                        <span className="font-semibold">
-                          {ngn.format(componentsTotal)}
-                        </span>
-                      </div>
-                    )}
-                    {savings != null && (
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">
-                          {savings >= 0 ? "Customer saves" : "Above full price"}
-                        </span>
-                        <span
-                          className={
-                            savings >= 0
-                              ? "font-semibold text-green-600"
-                              : "font-semibold text-destructive"
-                          }
-                        >
-                          {ngn.format(Math.abs(savings))}
-                        </span>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
@@ -420,30 +464,26 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         </Form>
       </section>
 
-      <VariantPickerSheet
+      <ProductPickerSheet
         storeId={activeStoreId}
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         title="Add bundle components"
-        description="Pick the products included in this bundle and how many of each."
+        description="Pick the products included in this bundle and how many of each. Customers choose the variant for each one at checkout."
         submitLabel="Add"
+        excludeIds={components.map((c) => c.componentProductId)}
         onSubmit={(picked) => {
           setComponents((prev) => {
-            const byId = new Map(prev.map((c) => [c.componentVariantId, c]));
             const next = [...prev];
-
             for (const p of picked) {
-              if (byId.has(p.variantId)) continue;
               next.push({
-                componentVariantId: p.variantId,
+                componentProductId: p.productId,
                 quantity: p.quantity,
-                productName: p.productName ?? "Product",
-                variantTitle: p.title ?? null,
-                sku: p.sku ?? null,
-                unitPrice: p.unitPrice ?? null,
+                productName: p.productName,
+                slug: p.slug,
+                imageUrl: p.imageUrl,
               });
             }
-
             return next;
           });
           setComponentsError(null);

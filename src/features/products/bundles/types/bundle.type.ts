@@ -1,46 +1,44 @@
-export type BundleComponent = {
-  componentVariantId: string;
-  quantity: number;
-  sortOrder: number;
-  productName: string;
-  variantTitle: string | null;
-  sku: string | null;
-  regularPrice: string;
-};
-
-export type BundleDetail = {
-  id: string;
-  name: string;
-  description: string | null;
-  status: "draft" | "active" | "archived";
-  sku: string | null;
-  regularPrice: string | null;
-  salePrice: string | null;
-  bundleItems: BundleComponent[];
-};
-
-export type BundleItemInput = {
-  componentVariantId: string;
-  quantity: number;
-};
-
 export type CreateBundlePayload = {
   storeId: string;
   productType: "bundle";
   name: string;
   description?: string | null;
   status?: "draft" | "active" | "archived";
-  sku?: string;
-  regularPrice: string;
-  salePrice?: string;
-  bundleItems: BundleItemInput[];
+  metadata?: Record<string, unknown>;
+  categoryIds?: string[];
 };
 
 export type UpdateBundlePayload = {
+  // Required by UpdateProductDto server-side (no @IsOptional there).
+  storeId: string;
   name?: string;
   description?: string | null;
   status?: "draft" | "active" | "archived";
-  sku?: string;
-  regularPrice?: string;
-  salePrice?: string;
+  metadata?: Record<string, unknown>;
+  categoryIds?: string[];
+};
+
+// ── Premium (mix-and-match) bundle components ──────────────────────────────
+// A component here is a whole PRODUCT — the customer picks its own variant
+// on the storefront — not one fixed variant like the legacy BundleComponent
+// above.
+
+export type BundleComponentProduct = {
+  id: string;
+  componentProductId: string;
+  quantity: number;
+  sortOrder: number;
+  productName: string;
+  productSlug: string;
+  imageUrl: string | null;
+};
+
+export type BundleComponentsDetail = {
+  components: BundleComponentProduct[];
+  discountPercent: number;
+};
+
+export type BundleComponentInput = {
+  componentProductId: string;
+  quantity: number;
 };

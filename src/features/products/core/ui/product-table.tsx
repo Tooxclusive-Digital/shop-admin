@@ -25,8 +25,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   const router = useRouter();
 
   const { permissions, session, status: authStatus } = useAuthPermissions();
-  const { canDelete, canUpdate } =
-    useProductPermissions(permissions);
+  const { canDelete, canUpdate } = useProductPermissions(permissions);
 
   // Memoize so columns don't recreate on every render
   const columns = useMemo(
@@ -102,7 +101,12 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
         mobileRow={ProductsMobileRow}
         onRowClick={
           canUpdate
-            ? (product) => router.push(`/products/${product.id}`)
+            ? (product) =>
+                router.push(
+                  product.productType === "bundle"
+                    ? `/products/bundles/${product.id}`
+                    : `/products/${product.id}`,
+                )
             : undefined
         }
         emptyState={{
