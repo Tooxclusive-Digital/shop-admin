@@ -1,9 +1,10 @@
 // features/admin-nav/ui/admin-top-nav.tsx
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail } from "lucide-react";
+import { Mail, Sparkles } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { FaCog } from "react-icons/fa";
@@ -14,6 +15,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { AndreaPanel } from "@/features/andrea/ui/andrea-panel";
 
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -21,6 +23,7 @@ export function AdminTopNav() {
   const { data: session } = useSession();
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
+  const [andreaOpen, setAndreaOpen] = useState(false);
 
   const permissions = session?.permissions ?? [];
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -84,6 +87,15 @@ export function AdminTopNav() {
           </Link>
         )}
 
+        <button
+          type="button"
+          onClick={() => setAndreaOpen(true)}
+          className="flex items-center justify-center text-gray-600 hover:text-primary"
+          aria-label="Open Andrea"
+        >
+          <Sparkles size={20} />
+        </button>
+
         <Link href="/settings" aria-label="Settings">
           <FaCog
             size={21}
@@ -100,6 +112,8 @@ export function AdminTopNav() {
           role={session?.user?.role || ""}
         />
       </div>
+
+      <AndreaPanel open={andreaOpen} onOpenChange={setAndreaOpen} />
     </div>
   );
 }

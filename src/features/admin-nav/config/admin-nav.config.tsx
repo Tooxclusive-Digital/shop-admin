@@ -159,6 +159,34 @@ export const main: readonly MenuItem[] = [
     link: "/dashboard",
   },
   {
+    title: "Orders",
+    icon: <MdShoppingCart size={18} />,
+    link: "/sales/orders",
+    subItems: [
+      {
+        title: "Orders",
+        link: "/sales/orders",
+        icon: <MdShoppingCart size={18} />,
+        permissions: ["orders.read"],
+        badgeKey: "ordersCount",
+      },
+      {
+        title: "Abandoned Carts",
+        link: "/sales/abandoned-carts",
+        icon: <MdShoppingCart size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "abandonedCarts",
+      },
+      {
+        title: "Payment Links",
+        link: "/sales/payment-links",
+        icon: <FaCreditCard size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "paymentLinks",
+      },
+    ],
+  },
+  {
     title: "Products",
     icon: <BsFillBoxSeamFill size={18} />,
     subItems: [
@@ -195,33 +223,6 @@ export const main: readonly MenuItem[] = [
         icon: <BarcodeIcon size={18} />,
         permissions: ["products.read"],
         planFeature: "barcodes",
-      },
-    ],
-  },
-  {
-    title: "Sales",
-    icon: <MdShoppingCart size={18} />,
-    subItems: [
-      {
-        title: "Orders",
-        link: "/sales/orders",
-        icon: <MdShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        badgeKey: "ordersCount",
-      },
-      {
-        title: "Abandoned Carts",
-        link: "/sales/abandoned-carts",
-        icon: <MdShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "abandonedCarts",
-      },
-      {
-        title: "Payment Links",
-        link: "/sales/payment-links",
-        icon: <FaCreditCard size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "paymentLinks",
       },
     ],
   },

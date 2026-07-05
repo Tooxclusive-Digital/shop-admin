@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { FiChevronDown } from "react-icons/fi";
 import { Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
@@ -162,11 +161,7 @@ export default function AdminSidebar() {
       (m) =>
         !isDivider(m) &&
         !(m as NavItem).subItems?.length &&
-        isLinkOrDescendant(
-          pathname,
-          (m as NavItem).link,
-          (m as NavItem).exact,
-        ),
+        isLinkOrDescendant(pathname, (m as NavItem).link, (m as NavItem).exact),
     );
     if (activeTopNoSub) setOpenSection(null);
   }, [activeSectionTitle, filteredMenu, pathname]);
@@ -241,14 +236,6 @@ export default function AdminSidebar() {
                 </span>
                 {item.locked ? (
                   <Lock size={12} className="text-muted-foreground/50" />
-                ) : hasSub ? (
-                  <motion.span
-                    animate={{ rotate: isSectionOpen ? 180 : 0 }}
-                    transition={{ duration: 0.2, ease: "easeInOut" }}
-                    style={{ display: "flex" }}
-                  >
-                    <FiChevronDown size={16} />
-                  </motion.span>
                 ) : null}
               </span>
             </div>
