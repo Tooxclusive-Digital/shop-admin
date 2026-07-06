@@ -65,18 +65,18 @@ function useMarkdownComponents(onNavigate: (href: string) => void) {
   };
 }
 
-type AndreaMessage = {
+type ZuriMessage = {
   id: string;
   role: "assistant" | "user";
   content: string;
 };
 
-const INITIAL_MESSAGES: AndreaMessage[] = [
+const INITIAL_MESSAGES: ZuriMessage[] = [
   {
     id: "welcome",
     role: "assistant",
     content:
-      "Hi, I'm Andrea. Ask me anything about your store — orders, inventory, bundles, or how a feature works.",
+      "Hi, I'm Zuri. Ask me anything about your store — orders, inventory, bundles, or how a feature works.",
   },
 ];
 
@@ -86,12 +86,12 @@ const SUGGESTED_PROMPTS = [
   "What plan am I on?",
 ];
 
-interface AndreaPanelProps {
+interface ZuriPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function AndreaPanel({ open, onOpenChange }: AndreaPanelProps) {
+export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
@@ -102,7 +102,7 @@ export function AndreaPanel({ open, onOpenChange }: AndreaPanelProps) {
     router.push(href);
   });
 
-  const [messages, setMessages] = useState<AndreaMessage[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<ZuriMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -304,7 +304,7 @@ export function AndreaPanel({ open, onOpenChange }: AndreaPanelProps) {
         <SheetHeader className="shrink-0 border-b p-4">
           <SheetTitle className="flex items-center gap-2 text-base">
             <Sparkles className="size-4 text-primary" />
-            Andrea
+            Zuri
           </SheetTitle>
           <p className="text-xs text-muted-foreground">
             Your store assistant
@@ -383,7 +383,7 @@ export function AndreaPanel({ open, onOpenChange }: AndreaPanelProps) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Andrea a question..."
+            placeholder="Ask Zuri a question..."
             rows={1}
             className="max-h-32 min-h-10 resize-none"
             disabled={isSending}

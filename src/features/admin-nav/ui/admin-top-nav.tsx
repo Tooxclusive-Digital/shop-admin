@@ -15,7 +15,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { AndreaPanel } from "@/features/andrea/ui/andrea-panel";
+import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
 
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -23,7 +23,7 @@ export function AdminTopNav() {
   const { data: session } = useSession();
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
-  const [andreaOpen, setAndreaOpen] = useState(false);
+  const [zuriOpen, setZuriOpen] = useState(false);
 
   const permissions = session?.permissions ?? [];
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -89,9 +89,9 @@ export function AdminTopNav() {
 
         <button
           type="button"
-          onClick={() => setAndreaOpen(true)}
+          onClick={() => setZuriOpen(true)}
           className="flex items-center justify-center text-gray-600 hover:text-primary"
-          aria-label="Open Andrea"
+          aria-label="Open Zuri"
         >
           <Sparkles size={20} />
         </button>
@@ -113,7 +113,7 @@ export function AdminTopNav() {
         />
       </div>
 
-      <AndreaPanel open={andreaOpen} onOpenChange={setAndreaOpen} />
+      <ZuriPanel open={zuriOpen} onOpenChange={setZuriOpen} />
     </div>
   );
 }
