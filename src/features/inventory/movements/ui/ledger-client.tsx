@@ -30,7 +30,7 @@ export default function LedgerClient() {
 
   const params = useMemo(
     (): LedgerQueryParams => ({
-      limit: 50,
+      limit: 500,
       offset: 0,
       tab,
       q: q.trim() || undefined,
@@ -56,7 +56,8 @@ export default function LedgerClient() {
   const emptyDescription = () => {
     if (q.trim()) return "Try a different search term.";
     if (tab === "transfers") return "Completed transfers will appear here.";
-    if (tab === "adjustments") return "Manual stock adjustments will appear here.";
+    if (tab === "adjustments")
+      return "Manual stock adjustments will appear here.";
     return "Once orders reserve or deduct stock, movements will appear here.";
   };
 

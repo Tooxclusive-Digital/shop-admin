@@ -186,7 +186,7 @@ export default function CampaignsClient() {
     () => ({
       storeId: activeStoreId ?? "",
       status: tab === "all" ? undefined : (tab as CampaignStatus),
-      limit: 50,
+      limit: 500,
       offset: 0,
     }),
     [tab, activeStoreId],

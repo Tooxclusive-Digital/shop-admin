@@ -30,7 +30,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
 
   const query = useMemo(
     () => ({
-      limit: 50,
+      limit: 500,
       offset: 0,
       status: statusTab === "all" ? undefined : statusTab,
       storeId: activeStoreId || undefined,

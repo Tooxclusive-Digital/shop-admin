@@ -89,7 +89,7 @@ export default function QuotesClient() {
 
   const params = useMemo<ListQuotesParams>(
     () => ({
-      limit: 50,
+      limit: 500,
       offset: 0,
       status: TAB_TO_STATUS[tab],
       storeId: activeStoreId || "",

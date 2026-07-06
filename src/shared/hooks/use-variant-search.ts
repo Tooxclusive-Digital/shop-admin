@@ -22,7 +22,7 @@ export function useVariantSearch(
       searchStoreVariantsApi(axios, {
         storeId: storeId!,
         search,
-        limit: 50,
+        limit: 500,
         requireStock,
       }),
   });

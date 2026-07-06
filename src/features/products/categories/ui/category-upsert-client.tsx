@@ -77,14 +77,14 @@ export function CategoryUpsertClient({
   const { categories, createCategory, storeKey } = useCategories(
     session,
     axiosForServer,
-    activeStoreId
+    activeStoreId,
   );
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const [loadedCategory, setLoadedCategory] = useState<Category | null>(
-    initial ?? null
+    initial ?? null,
   );
 
   // image display
@@ -94,7 +94,7 @@ export function CategoryUpsertClient({
 
   // pending presigned upload info to attach on submit
   const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(
-    null
+    null,
   );
 
   // ✅ tells backend to clear imageMediaId on update
@@ -138,11 +138,11 @@ export function CategoryUpsertClient({
         {
           params: {
             storeId: activeStoreId,
-            limit: 50,
+            limit: 500,
             offset: 0,
             search: undefined,
           },
-        }
+        },
       );
       return res.data;
     },
@@ -226,7 +226,7 @@ export function CategoryUpsertClient({
             storeId: activeStoreId,
             folder: "categories",
             files: [{ fileName, mimeType }],
-          }
+          },
         );
 
         const uploads =
@@ -248,7 +248,7 @@ export function CategoryUpsertClient({
         if (!putRes.ok) {
           const txt = await putRes.text().catch(() => "");
           throw new Error(
-            `S3 upload failed (${putRes.status}): ${txt || "unknown"}`
+            `S3 upload failed (${putRes.status}): ${txt || "unknown"}`,
           );
         }
 
@@ -273,7 +273,7 @@ export function CategoryUpsertClient({
         setSubmitError(e?.message ?? "Upload failed");
       }
     },
-    [activeStoreId, form]
+    [activeStoreId, form],
   );
 
   const clearPendingImage = useCallback(() => {
@@ -359,7 +359,7 @@ export function CategoryUpsertClient({
         if (!id) throw new Error("Category created but no id returned.");
 
         router.push(
-          afterSubmitPath ? afterSubmitPath(id) : "/products?tab=collections"
+          afterSubmitPath ? afterSubmitPath(id) : "/products?tab=collections",
         );
         return;
       } catch (err: any) {
@@ -383,7 +383,7 @@ export function CategoryUpsertClient({
       router.push(
         afterSubmitPath
           ? afterSubmitPath(categoryId)
-          : "/products?tab=collections"
+          : "/products?tab=collections",
       );
       return;
     } catch (err: any) {
@@ -581,7 +581,7 @@ export function CategoryUpsertClient({
                           value={field.value ?? ""}
                           onChange={(e) =>
                             field.onChange(
-                              e.target.value ? e.target.value : null
+                              e.target.value ? e.target.value : null,
                             )
                           }
                         >
@@ -606,7 +606,7 @@ export function CategoryUpsertClient({
                   {...getRootProps()}
                   className={cn(
                     "border rounded-lg w-full flex flex-col items-center justify-center p-6",
-                    "border-dashed cursor-pointer hover:border-primary"
+                    "border-dashed cursor-pointer hover:border-primary",
                   )}
                 >
                   <input {...getInputProps()} />

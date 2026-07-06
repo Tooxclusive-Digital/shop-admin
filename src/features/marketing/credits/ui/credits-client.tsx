@@ -116,7 +116,7 @@ export default function CreditsClient() {
   const params = useMemo(
     () => ({
       channel: tab === "all" ? undefined : (tab as CreditChannel),
-      limit: 50,
+      limit: 500,
       offset: 0,
     }),
     [tab],

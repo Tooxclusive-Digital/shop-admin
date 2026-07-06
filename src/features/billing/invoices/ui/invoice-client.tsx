@@ -47,7 +47,7 @@ export function InvoiceClient() {
     {
       storeId: activeStoreId,
       status: tab === "all" ? undefined : tab,
-      limit: 50,
+      limit: 500,
       offset: 0,
     },
     session,

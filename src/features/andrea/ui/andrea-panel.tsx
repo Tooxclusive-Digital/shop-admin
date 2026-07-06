@@ -243,10 +243,21 @@ export function AndreaPanel({ open, onOpenChange }: AndreaPanelProps) {
           try {
             const parsed = JSON.parse(payload) as {
               token?: string;
+              correctedMessage?: string;
               error?: string;
             };
             if (parsed.error) throw new Error(parsed.error);
             if (parsed.token) appendToken(parsed.token);
+            if (parsed.correctedMessage !== undefined) {
+              streamedAny = true;
+              setIsSending(false);
+              const corrected = parsed.correctedMessage;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, content: corrected } : m,
+                ),
+              );
+            }
           } catch {
             // Ignore malformed SSE chunks rather than breaking the stream.
           }

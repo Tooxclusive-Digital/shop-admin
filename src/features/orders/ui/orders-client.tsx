@@ -60,7 +60,7 @@ export default function OrdersClient() {
 
   const params = useMemo<ListOrdersParams>(
     () => ({
-      limit: 50,
+      limit: 500,
       offset: 0,
       status: ORDER_TAB_TO_STATUS[tab],
       storeId: activeStoreId,
@@ -76,7 +76,7 @@ export default function OrdersClient() {
 
   if (counts.all === 0) {
     return (
-      <section className="space-y-6 w-full">
+      <section className="w-full space-y-6">
         <PageHeader
           title="Orders"
           description="View and manage customer orders."
@@ -177,7 +177,7 @@ export default function OrdersClient() {
   const empty = EMPTY_STATE[tab];
 
   return (
-    <section className="space-y-6 w-full">
+    <section className="w-full space-y-6">
       <PageHeader
         title="Orders"
         description="View and manage customer orders."
@@ -208,7 +208,7 @@ export default function OrdersClient() {
                 wrap
               />
 
-              {/* <div className="hidden sm:block w-full sm:w-auto overflow-x-auto">
+              {/* <div className="hidden w-full overflow-x-auto sm:block sm:w-auto">
                 <TabsList className="w-max whitespace-nowrap">
                   <TabsTrigger value="draft">
                     <TabLabel label="Draft" count={counts.draft} />

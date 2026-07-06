@@ -50,7 +50,7 @@ export function ReviewsTable() {
           : undefined;
 
     return {
-      limit: 50,
+      limit: 500,
       offset: 0,
       isApproved,
       search: search.trim() || undefined,

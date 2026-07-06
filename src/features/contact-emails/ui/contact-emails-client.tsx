@@ -31,7 +31,7 @@ export default function ContactEmailsClient() {
 
   const params = useMemo(
     () => ({
-      limit: 50,
+      limit: 500,
       offset: 0,
       status: CONTACT_EMAIL_TAB_TO_STATUS[tab],
       storeId: activeStoreId,
@@ -43,7 +43,8 @@ export default function ContactEmailsClient() {
   const rows = data?.rows ?? [];
   const hasData = rows.length > 0;
 
-  if (authStatus === "loading" || isLoading || counts.isLoading) return <Loading />;
+  if (authStatus === "loading" || isLoading || counts.isLoading)
+    return <Loading />;
 
   if (counts.all === 0) {
     return (
