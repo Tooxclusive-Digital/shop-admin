@@ -56,6 +56,7 @@ export type ListOrdersParams = {
   search?: string;
   status?: OrderStatus;
   channel?: OrderChannel;
+  storeId?: string | null;
 };
 
 export type OrderItem = {

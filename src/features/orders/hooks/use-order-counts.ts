@@ -21,7 +21,7 @@ export function useOrderCountsForTabs(
   axios: AxiosInstance,
   storeId: string | null,
 ) {
-  const enabled = !!session?.backendTokens?.accessToken; // add && !!storeId if required
+  const enabled = !!session?.backendTokens?.accessToken && !!storeId;
 
   const queries = useQueries({
     queries: [
