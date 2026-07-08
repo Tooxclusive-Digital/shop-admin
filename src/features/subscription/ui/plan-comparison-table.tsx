@@ -21,6 +21,7 @@ const PLAN_PRICES: Record<PlanName, string> = {
   Starter: "₦8,000",
   Growth: "₦18,000",
   Pro: "₦35,000",
+  Enterprise: "Custom",
 };
 
 const PLAN_DESCRIPTIONS: Record<PlanName, string> = {
@@ -28,6 +29,7 @@ const PLAN_DESCRIPTIONS: Record<PlanName, string> = {
   Starter: "Small businesses",
   Growth: "Growing teams",
   Pro: "Scale without limits",
+  Enterprise: "Custom solutions for large organizations",
 };
 
 export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
@@ -146,7 +148,7 @@ export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
 
                     {/* Plan values */}
                     {PLAN_NAMES.map((plan) => {
-                      const value = feature[plan];
+                      const value = feature[plan as keyof typeof feature];
                       const isCurrent = currentPlanName === plan;
 
                       return (
