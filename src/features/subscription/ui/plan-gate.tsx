@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { usePlanFeature } from "../hooks/use-plan-feature";
-import type { PlanFeatureKey } from "../config/plan-features.map";
+import {
+  describeRequiredPlan,
+  type PlanFeatureKey,
+  type PlanName,
+} from "../config/plan-features.map";
 import { cn } from "@/lib/utils";
 
 interface PlanGateProps {
@@ -23,7 +27,7 @@ export function PlanGate({
   className,
   featureName,
 }: PlanGateProps) {
-  const { hasAccess, isLoading, currentPlan, requiredPlan } =
+  const { hasAccess, isLoading, currentPlan, requiredPlan, isSuspended } =
     usePlanFeature(feature);
   const router = useRouter();
 
@@ -31,12 +35,18 @@ export function PlanGate({
   if (hasAccess) return <>{children}</>;
   if (mode === "hide") return null;
 
-  const title = featureName
-    ? `${featureName} requires ${requiredPlan}`
-    : `${requiredPlan} plan required`;
-  const subtitle = featureName
-    ? `Upgrade to ${requiredPlan} to unlock ${featureName}.`
-    : `You're on the ${currentPlan} plan. Upgrade to unlock this feature.`;
+  const requiredPlanLabel = describeRequiredPlan(requiredPlan as PlanName);
+
+  const title = isSuspended
+    ? "Your subscription has lapsed"
+    : featureName
+      ? `${featureName} requires the ${requiredPlanLabel}`
+      : `Requires the ${requiredPlanLabel}`;
+  const subtitle = isSuspended
+    ? "Renew your subscription to restore access."
+    : featureName
+      ? `Upgrade to the ${requiredPlanLabel} to unlock ${featureName}.`
+      : `You're on the ${currentPlan} plan. Upgrade to unlock this feature.`;
 
   return (
     <div
@@ -68,7 +78,7 @@ export function PlanGate({
           size="sm"
           className="px-5"
         >
-          Upgrade to {requiredPlan}
+          {isSuspended ? "Renew subscription" : `Upgrade to ${requiredPlan}`}
         </Button>
       </div>
     </div>

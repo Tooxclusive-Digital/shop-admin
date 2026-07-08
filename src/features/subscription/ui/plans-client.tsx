@@ -1,4 +1,4 @@
-/* eslint-disable react-hooks/immutability */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // features/subscriptions/components/plans-client.tsx
 "use client";
 
@@ -25,12 +25,10 @@ import {
   useGetMySubscription,
   useInitiateSubscription,
 } from "../hooks/use-subscriptions";
-import {
-  PLAN_COMPARISON,
-  PLAN_NAMES,
-  type PlanName,
-} from "../config/plan-features";
+import { PLAN_COMPARISON, type PlanName } from "../config/plan-features";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
+import { EnterpriseBankDetails } from "./enterprise-bank-details";
+import { usePaystackCheckout } from "../hooks/use-paystack-checkout";
 
 const POPULAR_PLAN = "Growth";
 
@@ -42,6 +40,7 @@ export default function PlansClient() {
     "monthly",
   );
   const [detailPlan, setDetailPlan] = useState<PlanName | null>(null);
+  const [enterpriseDialogOpen, setEnterpriseDialogOpen] = useState(false);
   const [upgradingPlanId, setUpgradingPlanId] = useState<string | null>(null);
 
   const { data: plans = [], isLoading: plansLoading } = useGetPlans(
@@ -50,23 +49,69 @@ export default function PlansClient() {
   );
   const { data: subscription } = useGetMySubscription(session, axios);
   const initiateSubscription = useInitiateSubscription(session, axios);
+  const { resumeCheckout } = usePaystackCheckout(session, axios);
 
   if (authStatus === "loading" || plansLoading) return <Loading />;
 
-  const visiblePlans = plans.filter(
-    (p) => !isEnterprisePlan(p.name) && p.name !== "Free",
-  );
+  const isEnterpriseUser = isEnterprisePlan(subscription?.plan.name ?? "");
+
+  const visiblePlans = plans.filter((plan) => {
+    if (plan.name === "Free") return false;
+
+    if (isEnterpriseUser) {
+      // Replace Starter with Enterprise
+      return plan.name !== "Starter";
+    }
+
+    return !isEnterprisePlan(plan.name);
+  });
 
   // ── Handle upgrade ────────────────────────────────────────
+  // somewhere loaded once, e.g. in a small hook or at module scope
+  function loadPaystackScript(): Promise<void> {
+    if (typeof window === "undefined") return Promise.resolve();
+    if ((window as any).PaystackPop) return Promise.resolve();
+
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://js.paystack.co/v2/inline.js";
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Failed to load Paystack"));
+      document.body.appendChild(script);
+    });
+  }
+
   const handleUpgrade = async (planId: string, planName: string) => {
+    if (isEnterpriseUser && !isEnterprisePlan(planName)) {
+      toast.error("Contact your account manager to change plans.");
+      return;
+    }
+
     setUpgradingPlanId(planId);
+
+    if (isEnterprisePlan(planName)) {
+      setEnterpriseDialogOpen(true);
+      setUpgradingPlanId(null);
+      return;
+    }
+
     try {
       const result = await initiateSubscription.mutateAsync({
         planId,
         billingCycle,
       });
-      // redirect to Paystack checkout
-      window.location.href = result.authorizationUrl;
+
+      await resumeCheckout(result.accessCode, {
+        onSuccess: () => {
+          toast.success(`You're now on ${planName}!`);
+          setUpgradingPlanId(null);
+        },
+        onCancel: () => setUpgradingPlanId(null),
+        onError: (message) => {
+          toast.error(message);
+          setUpgradingPlanId(null);
+        },
+      });
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : `Failed to upgrade to ${planName}`,
@@ -76,6 +121,14 @@ export default function PlansClient() {
   };
 
   const getPrice = (plan: SubscriptionPlan) => {
+    if (isEnterprisePlan(plan.name)) {
+      return {
+        amount: plan.monthlyPriceNGN,
+        suffix: "/month",
+        saving: 0,
+      };
+    }
+
     if (billingCycle === "annual" && plan.annualPriceNGN > 0) {
       return {
         amount: Math.round(plan.annualPriceNGN / 12),
@@ -87,6 +140,7 @@ export default function PlansClient() {
         ),
       };
     }
+
     return {
       amount: plan.monthlyPriceNGN,
       suffix: "/month",
@@ -117,6 +171,9 @@ export default function PlansClient() {
         </span>
         <button
           type="button"
+          role="switch"
+          aria-checked={billingCycle === "annual"}
+          aria-label="Toggle annual billing"
           onClick={() =>
             setBillingCycle((c) => (c === "monthly" ? "annual" : "monthly"))
           }
@@ -146,12 +203,23 @@ export default function PlansClient() {
       </div>
 
       {/* ── Plan cards ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {visiblePlans.map((plan) => {
           const isCurrent = subscription?.plan.name === plan.name;
           const isPopular = plan.name === POPULAR_PLAN;
           const price = getPrice(plan);
           const isUpgrading = upgradingPlanId === plan.id;
+          const isCurrentEnterprise = isCurrent && isEnterprisePlan(plan.name);
+
+          // Enterprise users can't self-serve downgrade — must go through
+          // their account manager. Other plans stay visible but locked.
+          const isLockedForEnterprise =
+            isEnterpriseUser && !isEnterprisePlan(plan.name);
+
+          const isDisabled =
+            (isCurrent && !isCurrentEnterprise) ||
+            upgradingPlanId !== null ||
+            isLockedForEnterprise;
 
           return (
             <div
@@ -159,6 +227,7 @@ export default function PlansClient() {
               className={cn(
                 "relative rounded-2xl border p-6 flex flex-col gap-5",
                 "transition-shadow hover:shadow-md",
+                isLockedForEnterprise && "opacity-60",
                 isPopular
                   ? "border-primary shadow-lg shadow-primary/10 ring-1 ring-primary"
                   : "border-border",
@@ -167,13 +236,9 @@ export default function PlansClient() {
             >
               {/* Popular badge */}
               {isPopular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span
-                    className="inline-flex items-center gap-1 bg-primary
-                    text-primary-foreground text-xs font-semibold px-3 py-1
-                    rounded-full shadow"
-                  >
-                    <Sparkles className="h-3 w-3" />
+                <div className="absolute -translate-x-1/2 -top-3 left-1/2">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-full shadow bg-primary text-primary-foreground">
+                    <Sparkles className="w-3 h-3" />
                     Most popular
                   </span>
                 </div>
@@ -182,10 +247,7 @@ export default function PlansClient() {
               {/* Current plan badge */}
               {isCurrent && (
                 <div className="absolute -top-3 right-4">
-                  <span
-                    className="inline-flex items-center bg-green-500 text-white
-                    text-xs font-semibold px-3 py-1 rounded-full shadow"
-                  >
+                  <span className="inline-flex items-center px-3 py-1 text-xs font-semibold text-white bg-green-500 rounded-full shadow">
                     Current plan
                   </span>
                 </div>
@@ -193,7 +255,7 @@ export default function PlansClient() {
 
               {/* Plan name + description */}
               <div className="space-y-1">
-                <p className="font-bold text-lg">{plan.name}</p>
+                <p className="text-lg font-bold">{plan.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {plan.description}
                 </p>
@@ -205,19 +267,19 @@ export default function PlansClient() {
                   <span className="text-4xl font-extrabold tracking-tight">
                     ₦{price.amount.toLocaleString()}
                   </span>
-                  <span className="text-sm text-muted-foreground mb-1">
+                  <span className="mb-1 text-sm text-muted-foreground">
                     {price.suffix}
                   </span>
                 </div>
                 {price.saving > 0 && (
-                  <p className="text-xs text-green-600 font-medium">
+                  <p className="text-xs font-medium text-green-600">
                     Save {price.saving}% vs monthly
                   </p>
                 )}
               </div>
 
               {/* Key features */}
-              <ul className="space-y-2 flex-1">
+              <ul className="flex-1 space-y-2">
                 {getKeyFeatures(plan.name as PlanName).map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
@@ -227,16 +289,26 @@ export default function PlansClient() {
               </ul>
 
               {/* Actions */}
-              <div className="space-y-2 pt-2">
+              <div className="pt-2 space-y-2">
                 <Button
                   className="w-full"
                   variant={isPopular && !isCurrent ? "default" : "outline"}
-                  disabled={isCurrent || isUpgrading}
+                  disabled={isDisabled}
                   isLoading={isUpgrading}
-                  onClick={() => handleUpgrade(plan.id, plan.name)}
+                  onClick={() =>
+                    isCurrentEnterprise
+                      ? setEnterpriseDialogOpen(true)
+                      : handleUpgrade(plan.id, plan.name)
+                  }
                   size="lg"
                 >
-                  {isCurrent ? "Current plan" : `Get ${plan.name}`}
+                  {isCurrentEnterprise
+                    ? "View bank details"
+                    : isCurrent
+                      ? "Current plan"
+                      : isLockedForEnterprise
+                        ? "Contact account manager"
+                        : `Get ${plan.name}`}
                 </Button>
 
                 <button
@@ -255,14 +327,40 @@ export default function PlansClient() {
         })}
       </div>
 
+      <Dialog
+        open={enterpriseDialogOpen}
+        onOpenChange={setEnterpriseDialogOpen}
+      >
+        <DialogContent className="sm:max-w-md w-[85%]">
+          <DialogHeader>
+            <DialogTitle>Complete Enterprise Payment</DialogTitle>
+          </DialogHeader>
+
+          <EnterpriseBankDetails companyName={session?.user?.firstName} />
+
+          <Button
+            className="w-full"
+            onClick={() => setEnterpriseDialogOpen(false)}
+          >
+            Close
+          </Button>
+        </DialogContent>
+      </Dialog>
+
       {/* ── Feature detail modal ── */}
       {detailPlan && (
         <PlanDetailModal
           planName={detailPlan}
           currentPlanName={subscription?.plan.name}
           planId={plans.find((p) => p.name === detailPlan)?.id ?? ""}
+          isEnterpriseUser={isEnterpriseUser}
+          companyName={session?.user?.firstName}
           onClose={() => setDetailPlan(null)}
           onUpgrade={handleUpgrade}
+          onViewBankDetails={() => {
+            setDetailPlan(null);
+            setEnterpriseDialogOpen(true);
+          }}
           isUpgrading={upgradingPlanId !== null}
         />
       )}
@@ -302,6 +400,14 @@ function getKeyFeatures(planName: PlanName): string[] {
       "API access & webhooks",
       "Priority & dedicated support",
     ],
+    Enterprise: [
+      "Unlimited stores",
+      "Unlimited team members",
+      "Custom credits/month",
+      "Everything in Pro",
+      "Dedicated account manager",
+      "Custom integrations & features",
+    ],
   };
   return features[planName] ?? [];
 }
@@ -311,18 +417,26 @@ function PlanDetailModal({
   planName,
   currentPlanName,
   planId,
+  isEnterpriseUser,
+  companyName,
   onClose,
   onUpgrade,
+  onViewBankDetails,
   isUpgrading,
 }: {
   planName: PlanName;
   currentPlanName?: string;
   planId: string;
+  isEnterpriseUser: boolean;
+  companyName?: string;
   onClose: () => void;
   onUpgrade: (planId: string, planName: string) => void;
+  onViewBankDetails: () => void;
   isUpgrading: boolean;
 }) {
   const isCurrent = currentPlanName === planName;
+  const isCurrentEnterprise = isCurrent && isEnterprisePlan(planName);
+  const isLockedForEnterprise = isEnterpriseUser && !isEnterprisePlan(planName);
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -331,10 +445,10 @@ function PlanDetailModal({
           <DialogTitle>{planName} — Full feature list</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="py-2 space-y-4">
           {PLAN_COMPARISON.categories.map((category) => {
             const hasAny = category.features.some((f) => {
-              const val = f[planName];
+              const val = f[planName as keyof typeof f];
               return val !== false && val !== "—" && val !== "0";
             });
 
@@ -342,12 +456,12 @@ function PlanDetailModal({
 
             return (
               <div key={category.label} className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <p className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
                   {category.label}
                 </p>
                 <ul className="space-y-1.5">
                   {category.features.map((f) => {
-                    const val = f[planName];
+                    const val = f[planName as keyof typeof f];
                     const isIncluded =
                       val !== false && val !== "—" && val !== "0";
 
@@ -368,7 +482,7 @@ function PlanDetailModal({
                           {f.label}
                         </div>
                         {typeof val === "string" && val !== "—" && (
-                          <span className="text-xs text-muted-foreground font-medium">
+                          <span className="text-xs font-medium text-muted-foreground">
                             {val}
                           </span>
                         )}
@@ -381,7 +495,17 @@ function PlanDetailModal({
           })}
         </div>
 
-        {!isCurrent && (
+        {isCurrentEnterprise ? (
+          <Button className="w-full mt-2" onClick={onViewBankDetails}>
+            View bank details
+          </Button>
+        ) : isCurrent ? null : isEnterprisePlan(planName) ? (
+          <EnterpriseBankDetails companyName={companyName} />
+        ) : isLockedForEnterprise ? (
+          <p className="mt-2 text-sm text-center text-muted-foreground">
+            Contact your account manager to change plans.
+          </p>
+        ) : (
           <Button
             className="w-full mt-2"
             disabled={isUpgrading}

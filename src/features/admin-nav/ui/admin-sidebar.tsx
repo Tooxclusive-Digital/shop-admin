@@ -24,6 +24,10 @@ import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-co
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import {
+  describeRequiredPlan,
+  type PlanName,
+} from "@/features/subscription/config/plan-features.map";
 
 const TOPBAR_HEIGHT = "3.5rem";
 
@@ -50,6 +54,11 @@ const subItemVariants: Variants = {
     transition: { delay: i * 0.03, duration: 0.15, ease: "easeOut" as const },
   }),
 };
+
+function lockTooltipText(item: NavItem) {
+  if (item.lockReason === "suspended") return "Renew your subscription to unlock";
+  return `Requires the ${describeRequiredPlan(item.requiredPlan as PlanName)}`;
+}
 
 export default function AdminSidebar() {
   const { data: session } = useSession();
@@ -88,8 +97,11 @@ export default function AdminSidebar() {
       : (subscription?.plan.name ?? "Free");
 
   const filteredMenu = useMemo(
-    () => flattenSingleSubMenus(filterMenu(main, userPermissions, planName)),
-    [userPermissions, planName],
+    () =>
+      flattenSingleSubMenus(
+        filterMenu(main, userPermissions, planName, subscription),
+      ),
+    [userPermissions, planName, subscription],
   );
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
@@ -260,7 +272,7 @@ export default function AdminSidebar() {
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side="right">
-                    Requires {item.requiredPlan} plan
+                    {lockTooltipText(item)}
                   </TooltipContent>
                 </Tooltip>
               ) : hasSub ? (
@@ -333,7 +345,7 @@ export default function AdminSidebar() {
                                     </Link>
                                   </TooltipTrigger>
                                   <TooltipContent side="right">
-                                    Requires {sub.requiredPlan} plan
+                                    {lockTooltipText(sub as NavItem)}
                                   </TooltipContent>
                                 </Tooltip>
                               ) : (

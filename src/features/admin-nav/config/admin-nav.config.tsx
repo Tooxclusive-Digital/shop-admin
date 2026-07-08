@@ -34,6 +34,7 @@ import {
   PlanFeatureKey,
   FEATURE_MIN_PLAN,
   planHasFeature,
+  isSubscriptionUsable,
 } from "@/features/subscription/config/plan-features.map";
 
 /** -----------------------------
@@ -52,6 +53,7 @@ export type NavItem = {
   badgeKey?: BadgeKey;
   locked?: boolean;
   requiredPlan?: string;
+  lockReason?: "plan" | "suspended";
   exact?: boolean;
 };
 
@@ -76,25 +78,42 @@ export function filterMenu(
   menu: readonly MenuItem[],
   userPermissions: readonly string[],
   userPlanName?: string,
+  subscription?: { status: string; currentPeriodEnd: string | null } | null,
 ): MenuItem[] {
+  const subscriptionUsable = isSubscriptionUsable(subscription);
+
   const filtered = menu
     .map<MenuItem | null>((item) => {
       if (isDivider(item)) return item;
 
       if (!hasPermission(userPermissions, item.permissions)) return null;
 
-      if (item.planFeature && userPlanName) {
-        if (!planHasFeature(userPlanName, item.planFeature)) {
+      if (item.planFeature) {
+        const planOk = userPlanName
+          ? planHasFeature(userPlanName, item.planFeature)
+          : false;
+
+        if (!subscriptionUsable) {
           return {
             ...item,
             locked: true,
             requiredPlan: FEATURE_MIN_PLAN[item.planFeature],
+            lockReason: "suspended",
+          };
+        }
+
+        if (!planOk) {
+          return {
+            ...item,
+            locked: true,
+            requiredPlan: FEATURE_MIN_PLAN[item.planFeature],
+            lockReason: "plan",
           };
         }
       }
 
       const visibleSubs = item.subItems
-        ? filterMenu(item.subItems, userPermissions, userPlanName)
+        ? filterMenu(item.subItems, userPermissions, userPlanName, subscription)
         : undefined;
 
       if (!item.link) {
@@ -169,6 +188,7 @@ export const main: readonly MenuItem[] = [
         icon: <MdShoppingCart size={18} />,
         permissions: ["orders.read"],
         badgeKey: "ordersCount",
+        planFeature: "orders",
       },
       {
         title: "Abandoned Carts",

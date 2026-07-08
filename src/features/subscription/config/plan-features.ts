@@ -13,6 +13,7 @@ export const PLAN_COMPARISON = {
           Starter: "1",
           Growth: "3",
           Pro: "Unlimited",
+          Enterprise: "Unlimited",
         },
         {
           key: "maxTeamMembers",
@@ -21,6 +22,7 @@ export const PLAN_COMPARISON = {
           Starter: "5",
           Growth: "10",
           Pro: "Unlimited",
+          Enterprise: "Unlimited",
         },
         {
           key: "multiLocation",
@@ -29,6 +31,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -42,6 +45,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "inventory",
@@ -50,6 +54,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "bulkActions",
@@ -58,6 +63,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "quotes",
@@ -74,6 +80,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -87,6 +94,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "customerGroups",
@@ -95,6 +103,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -108,6 +117,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "bankTransfer",
@@ -116,6 +126,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "invoicing",
@@ -124,6 +135,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "taxSettings",
@@ -132,6 +144,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -145,6 +158,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "shippingIntegrations",
@@ -153,6 +167,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -166,6 +181,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "sms",
@@ -174,6 +190,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "monthlyCredits",
@@ -182,6 +199,7 @@ export const PLAN_COMPARISON = {
           Starter: "500",
           Growth: "2,000",
           Pro: "5,000",
+          Enterprise: "10,000",
         },
         {
           key: "subscriberManagement",
@@ -190,6 +208,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -203,6 +222,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "analyticsRetention",
@@ -211,6 +231,7 @@ export const PLAN_COMPARISON = {
           Starter: "—",
           Growth: "90 days",
           Pro: "365 days",
+          Enterprise: "365 days",
         },
         {
           key: "revenueReports",
@@ -219,6 +240,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "staffActivityLogs",
@@ -227,6 +249,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -240,6 +263,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "customDomain",
@@ -248,6 +272,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "blogModule",
@@ -256,6 +281,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "productReviews",
@@ -264,6 +290,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -277,6 +304,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "facebookPixel",
@@ -285,6 +313,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "zohoIntegration",
@@ -293,6 +322,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "apiAccess",
@@ -301,6 +331,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "webhooks",
@@ -309,6 +340,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
@@ -322,6 +354,7 @@ export const PLAN_COMPARISON = {
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "prioritySupport",
@@ -330,6 +363,7 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "dedicatedSupport",
@@ -338,11 +372,18 @@ export const PLAN_COMPARISON = {
           Starter: false,
           Growth: false,
           Pro: true,
+          Enterprise: true,
         },
       ],
     },
   ],
 } as const;
 
-export const PLAN_NAMES = ["Free", "Starter", "Growth", "Pro"] as const;
+export const PLAN_NAMES = [
+  "Free",
+  "Starter",
+  "Growth",
+  "Pro",
+  "Enterprise",
+] as const;
 export type PlanName = (typeof PLAN_NAMES)[number];

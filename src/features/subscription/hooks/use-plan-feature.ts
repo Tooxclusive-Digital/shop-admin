@@ -4,6 +4,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useGetMySubscription } from "./use-subscriptions";
 import {
   planHasFeature,
+  isSubscriptionUsable,
   FEATURE_MIN_PLAN,
   type PlanFeatureKey,
 } from "../config/plan-features.map";
@@ -25,19 +26,14 @@ export function usePlanFeature(feature: PlanFeatureKey) {
       currentPlan: subscription.plan.name,
       requiredPlan: FEATURE_MIN_PLAN[feature],
       isTrialing: true,
+      isSuspended: false,
     };
   }
 
   const planName = subscription?.plan.name ?? "Free";
-  const isActive = ["active", "trialing"].includes(subscription?.status ?? "");
+  const subscriptionUsable = isSubscriptionUsable(subscription);
 
-  const isInGracePeriod =
-    !!subscription?.currentPeriodEnd &&
-    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
-      10 * 24 * 60 * 60 * 1000;
-
-  const hasAccess =
-    (isActive || isInGracePeriod) && planHasFeature(planName, feature);
+  const hasAccess = subscriptionUsable && planHasFeature(planName, feature);
 
   return {
     hasAccess,
@@ -45,5 +41,8 @@ export function usePlanFeature(feature: PlanFeatureKey) {
     currentPlan: planName,
     requiredPlan: FEATURE_MIN_PLAN[feature],
     isTrialing: false,
+    // Access failed because the subscription itself has lapsed, not
+    // because the plan tier is too low — the gate copy should say so.
+    isSuspended: !subscriptionUsable,
   };
 }

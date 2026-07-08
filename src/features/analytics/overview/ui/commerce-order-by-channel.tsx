@@ -121,7 +121,7 @@ export function CommerceOrdersByChannelPie({
 
   return (
     <Card className="px-3">
-      <div className="flex items-center gap-2 space-y-0 py-3 sm:flex-row">
+      <div className="flex items-center gap-2 py-3 space-y-0 sm:flex-row">
         <div className="grid flex-1 gap-1">
           <CardTitle>Sales by channel</CardTitle>
           <CardDescription>{desc}</CardDescription>
@@ -206,14 +206,14 @@ export function CommerceOrdersByChannelPie({
                       <tspan
                         x={cx}
                         y={cy}
-                        className="fill-foreground text-lg font-semibold"
+                        className="text-lg font-semibold fill-foreground"
                       >
                         {new Intl.NumberFormat().format(totalOrders)}
                       </tspan>
                       <tspan
                         x={cx}
                         y={cy + 18}
-                        className="fill-muted-foreground text-xs"
+                        className="text-xs fill-muted-foreground"
                       >
                         Total sales
                       </tspan>
@@ -227,14 +227,14 @@ export function CommerceOrdersByChannelPie({
 
         {/* ✅ Legend/list under chart */}
         <div className="mt-4 space-y-2">
-          {data.map((r) => {
+          {data.map((r, i) => {
             const pct =
               totalRevenueMinor > 0 ? Number(r.value) / totalRevenueMinor : 0;
             const option = CHANNEL_OPTIONS_BY_VALUE[r.channel];
 
             return (
               <div
-                key={r.channelKey}
+                key={`${r.channelKey}-${i}`}
                 className="flex items-center justify-between text-sm"
               >
                 <div className="flex items-center gap-2">
@@ -255,7 +255,9 @@ export function CommerceOrdersByChannelPie({
                   ) : (
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: `var(--color-${r.channelKey})` }}
+                      style={{
+                        backgroundColor: `var(--color-${r.channelKey})`,
+                      }}
                     />
                   )}
                   <span className="text-muted-foreground">{r.label}</span>
@@ -265,7 +267,7 @@ export function CommerceOrdersByChannelPie({
                   <span className="font-medium">
                     {formatMoneyNGN(Number(r.value) / 100, "NGN")}
                   </span>
-                  <span className="text-xs text-muted-foreground w-12 text-right">
+                  <span className="w-12 text-xs text-right text-muted-foreground">
                     {pct.toFixed(0)}%
                   </span>
                 </div>

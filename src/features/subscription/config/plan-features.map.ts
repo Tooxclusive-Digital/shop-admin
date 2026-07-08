@@ -1,6 +1,11 @@
 // features/subscriptions/config/plan-features.map.ts
 import { ENTERPRISE_PLAN_NAME } from "./plan-tier";
-export type PlanName = "Free" | "Starter" | "Growth" | "Pro" | typeof ENTERPRISE_PLAN_NAME;
+export type PlanName =
+  | "Free"
+  | "Starter"
+  | "Growth"
+  | "Pro"
+  | typeof ENTERPRISE_PLAN_NAME;
 
 export type PlanFeatureKey =
   | "abandonedCarts"
@@ -34,7 +39,8 @@ export type PlanFeatureKey =
   | "webhooks"
   | "zohoIntegration"
   | "loyaltyProgram"
-  | "paymentLinks";
+  | "paymentLinks"
+  | "orders";
 
 const PLAN_RANK: Record<PlanName, number> = {
   Free: 0,
@@ -47,6 +53,7 @@ const PLAN_RANK: Record<PlanName, number> = {
 export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   // ── Free ──────────────────────────────────────────────────
   analyticsBasic: "Free",
+  orders: "Free",
   // ── Starter ───────────────────────────────────────────────
   customOrders: "Starter",
 
@@ -91,4 +98,35 @@ export function planHasFeature(
   const userRank = PLAN_RANK[planName as PlanName] ?? 0;
   const requiredRank = PLAN_RANK[FEATURE_MIN_PLAN[feature]];
   return userRank >= requiredRank;
+}
+
+// "Growth" -> "Growth plan or higher"; the top tier has nothing above it,
+// so it reads as just "Enterprise plan".
+export function describeRequiredPlan(planName: PlanName): string {
+  const isTopTier = planName === ENTERPRISE_PLAN_NAME;
+  return isTopTier ? `${planName} plan` : `${planName} plan or higher`;
+}
+
+// ── Subscription status/grace-period gate ────────────────────
+// Mirrors the backend PlanGuard's grace window (see plan.guard.ts).
+// Kept as a single source of truth so nav, page gates, and any
+// future check all agree on what "usable" means.
+const GRACE_PERIOD_MS = 8 * 24 * 60 * 60 * 1000;
+
+export function isSubscriptionUsable(
+  subscription?: {
+    status: string;
+    currentPeriodEnd: string | null;
+  } | null,
+): boolean {
+  if (!subscription) return false;
+
+  if (["active", "trialing"].includes(subscription.status)) return true;
+
+  if (!subscription.currentPeriodEnd) return false;
+
+  return (
+    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
+    GRACE_PERIOD_MS
+  );
 }
