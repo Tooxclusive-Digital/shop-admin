@@ -7,6 +7,7 @@ import {
   MdArticle,
   MdCreditScore,
   MdEmail,
+  MdLocalOffer,
 } from "react-icons/md";
 import {
   FaReceipt,
@@ -333,6 +334,12 @@ export const main: readonly MenuItem[] = [
         link: "/marketing/campaigns",
         icon: <MdEmail size={18} />,
         planFeature: "emailCampaigns",
+      },
+      {
+        title: "Discounts",
+        link: "/marketing/discounts",
+        icon: <MdLocalOffer size={18} />,
+        planFeature: "discountCodes",
       },
       {
         title: "Credits",
