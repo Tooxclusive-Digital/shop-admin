@@ -21,6 +21,7 @@ import { StatusBadge } from "./status-badge";
 import type { CompanySubscription } from "../types/subscriptions.types";
 import { BillingHistory } from "./billing-history";
 import { isEnterprisePlan } from "../config/plan-tier";
+import { EnterpriseBankDetails } from "./enterprise-bank-details";
 
 export default function BillingClient() {
   const { data: session, status: authStatus } = useSession();
@@ -271,12 +272,22 @@ function CurrentPlanSection({
             </Button>
           )}
 
-          {isCustom && (
+          {isCustom && !isPastDue && (
             <p className="text-xs text-muted-foreground">
               You are on a custom enterprise plan. Contact us to make changes.
             </p>
           )}
         </div>
+
+        {isCustom && isPastDue && (
+          <div className="px-6 py-4 border-t space-y-3">
+            <p className="text-sm">
+              Your Enterprise subscription is past due. Enterprise plans are
+              billed manually — renew using the details below.
+            </p>
+            <EnterpriseBankDetails />
+          </div>
+        )}
       </div>
     </div>
   );
