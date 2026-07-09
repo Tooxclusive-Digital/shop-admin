@@ -18,12 +18,21 @@ import {
   useSendCampaign,
   useSendTestCampaign,
   useDeleteCampaign,
+  useDownloadReportPdf,
+  useDownloadReportCsv,
 } from "../hooks/use-campaigns";
 import { CampaignPreview } from "./campaign-preview";
 import { Input } from "@/shared/ui/input";
 import type { CampaignBuilderValues } from "../schema/campaign.schema";
 import type { CampaignStatus } from "../types/campaign.types";
 import { DeleteCampaignAlert } from "./delete-campaign-alert";
+import { Download } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -65,6 +74,9 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   const sendCampaign = useSendCampaign(session, axios);
   const sendTest = useSendTestCampaign(session, axios);
   const deleteCampaign = useDeleteCampaign(session, axios);
+  const downloadPdf = useDownloadReportPdf(session, axios);
+  const downloadCsv = useDownloadReportCsv(session, axios);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   if (isLoading || authStatus === "loading") return <Loading />;
 
@@ -122,6 +134,43 @@ export default function CampaignDetailClient({ campaignId }: Props) {
       toast.success(`Test email sent to ${testEmail}`);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to send test");
+    }
+  };
+
+  // ── Download report ──────────────────────────────────────
+  const handleDownloadPdf = async () => {
+    setIsDownloading(true);
+    try {
+      const result = await downloadPdf.mutateAsync(campaign.id);
+      window.open(result.pdfUrl, "_blank");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to generate report",
+      );
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handleDownloadCsv = async () => {
+    setIsDownloading(true);
+    try {
+      const result = await downloadCsv.mutateAsync(campaign.id);
+      const blob = new Blob([result.csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to generate report",
+      );
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -236,7 +285,30 @@ export default function CampaignDetailClient({ campaignId }: Props) {
           {/* Stats — only show if sent */}
           {isSent && (
             <div className="rounded-lg border p-5 space-y-4">
-              <SectionHeading>Campaign stats</SectionHeading>
+              <div className="flex items-center justify-between">
+                <SectionHeading>Campaign stats</SectionHeading>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isDownloading}
+                      isLoading={isDownloading}
+                    >
+                      <Download className="size-4" />
+                      Download report
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={handleDownloadPdf}>
+                      Download as PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDownloadCsv}>
+                      Download as CSV
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <StatCard
                   label="Sent"

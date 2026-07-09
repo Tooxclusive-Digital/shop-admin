@@ -20,9 +20,7 @@ export function useGetStorePaymentMethods(
           params: { storeId },
         }
       );
-      // expect { data: rows } or rows; normalize like you did
-      const payload: any = res.data;
-      return (payload?.data ?? payload ?? []) as StorePaymentMethodRow[];
+      return res.data.data as StorePaymentMethodRow[];
     },
   });
 }

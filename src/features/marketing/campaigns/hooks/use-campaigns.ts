@@ -209,6 +209,40 @@ export function useSendTestCampaign(
   });
 }
 
+export function useDownloadReportPdf(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useMutation({
+    mutationFn: async (
+      id: string,
+    ): Promise<{ pdfUrl: string; fileName: string }> => {
+      const res = await axios.get(`/api/campaigns/${id}/report/pdf`);
+      return res.data.data;
+    },
+    onError: (err) => {
+      throw new Error(getErrorMessage(err));
+    },
+  });
+}
+
+export function useDownloadReportCsv(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useMutation({
+    mutationFn: async (
+      id: string,
+    ): Promise<{ csv: string; fileName: string }> => {
+      const res = await axios.get(`/api/campaigns/${id}/report/csv`);
+      return res.data.data;
+    },
+    onError: (err) => {
+      throw new Error(getErrorMessage(err));
+    },
+  });
+}
+
 export function useAudienceCount(
   session: Session | null,
   axios: AxiosInstance,
