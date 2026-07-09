@@ -1,0 +1,115 @@
+"use client";
+
+import type { ColumnDef } from "@tanstack/react-table";
+import { Badge } from "@/shared/ui/badge";
+import { RowActions } from "@/shared/ui/row-actions";
+import type { DiscountCode } from "../types/discount.type";
+
+const TYPE_LABEL: Record<DiscountCode["type"], string> = {
+  percentage: "Percentage",
+  fixed: "Fixed amount",
+  free_shipping: "Free shipping",
+};
+
+function formatValue(row: DiscountCode) {
+  if (row.type === "free_shipping") return "Free shipping";
+  if (row.type === "percentage") return `${Number(row.value ?? 0)}%`;
+  return `₦${Number(row.value ?? 0).toLocaleString()}`;
+}
+
+function isExpired(row: DiscountCode) {
+  return !!row.endsAt && new Date(row.endsAt) < new Date();
+}
+
+export const discountColumns = ({
+  onEdit,
+  onViewRedemptions,
+}: {
+  onEdit: (row: DiscountCode) => void;
+  onViewRedemptions: (row: DiscountCode) => void;
+}): ColumnDef<DiscountCode>[] => [
+  {
+    accessorKey: "code",
+    header: "Code",
+    cell: ({ row }) => (
+      <div className="space-y-0.5">
+        <div className="font-mono font-medium">{row.original.code}</div>
+        {row.original.description && (
+          <div className="text-xs text-muted-foreground">
+            {row.original.description}
+          </div>
+        )}
+      </div>
+    ),
+  },
+  {
+    id: "type",
+    header: "Type",
+    cell: ({ row }) => (
+      <div className="text-sm space-y-0.5">
+        <div>{TYPE_LABEL[row.original.type]}</div>
+        <div className="text-xs text-muted-foreground">
+          {formatValue(row.original)}
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "usage",
+    header: "Usage",
+    cell: ({ row }) => {
+      const r = row.original;
+      return (
+        <span className="text-sm">
+          {r.timesRedeemed}
+          {r.usageLimitTotal != null ? ` / ${r.usageLimitTotal}` : ""}
+        </span>
+      );
+    },
+  },
+  {
+    id: "eligibility",
+    header: "Eligibility",
+    cell: ({ row }) => (
+      <span className="text-sm">
+        {row.original.eligibility === "first_time_customer"
+          ? "First-time customers"
+          : "All customers"}
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const r = row.original;
+      if (isExpired(r)) return <Badge variant="secondary">Expired</Badge>;
+      return r.isActive ? (
+        <Badge>Active</Badge>
+      ) : (
+        <Badge variant="secondary">Inactive</Badge>
+      );
+    },
+  },
+  {
+    id: "actions",
+    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
+    cell: ({ row }) => (
+      <div className="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          className="text-xs text-muted-foreground underline underline-offset-2"
+          onClick={() => onViewRedemptions(row.original)}
+        >
+          Usage
+        </button>
+        <RowActions
+          row={row.original}
+          onEdit={() => onEdit(row.original)}
+          deleteEndpoint={`/api/discounts/${row.original.id}?storeId=${row.original.storeId}`}
+          refetchKey={["marketing", "discounts"]}
+        />
+      </div>
+    ),
+  },
+];
