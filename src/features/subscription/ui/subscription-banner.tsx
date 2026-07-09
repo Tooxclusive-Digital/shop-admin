@@ -9,6 +9,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { useGetMySubscription } from "../hooks/use-subscriptions";
+import { isEnterprisePlan } from "../config/plan-tier";
 
 export function SubscriptionBanner() {
   const { data: session } = useSession();
@@ -32,7 +33,14 @@ export function SubscriptionBanner() {
   const { trialDaysLeft, trialActive } = getTrialInfo(subscription.trialEndsAt);
   if (status === "active" && !trialActive) return null;
 
-  const config = getBannerConfig(status, trialDaysLeft);
+  // A company can reach "expired" two different ways: a trial that never
+  // converted, or a real paid subscription that lapsed past its grace
+  // period. currentPeriodEnd is only ever set once a company has had a
+  // real billing cycle — use it to tell a lapsed payer from a lapsed trial.
+  const wasEverPaid = !!subscription.currentPeriodEnd;
+  const isCustom = isEnterprisePlan(subscription.plan.name);
+
+  const config = getBannerConfig(status, trialDaysLeft, wasEverPaid, isCustom);
   if (!config) return null;
 
   const isDismissible = status === "trialing" || status === "active";
@@ -100,7 +108,12 @@ function getTrialInfo(trialEndsAt: string | null) {
 }
 
 // ── Banner config per status ──────────────────────────────────
-function getBannerConfig(status: string, trialDaysLeft: number | null) {
+function getBannerConfig(
+  status: string,
+  trialDaysLeft: number | null,
+  wasEverPaid: boolean,
+  isCustom: boolean,
+) {
   switch (status) {
     case "trialing":
       return {
@@ -125,9 +138,10 @@ function getBannerConfig(status: string, trialDaysLeft: number | null) {
       return {
         Icon: CreditCard,
         href: "/billing",
-        message:
-          "Payment failed. Please update your payment method to avoid losing access.",
-        cta: "Fix payment",
+        message: isCustom
+          ? "Your subscription is past due. Renew by bank transfer to avoid losing access."
+          : "Payment failed. Please update your payment method to avoid losing access.",
+        cta: isCustom ? "View bank details" : "Fix payment",
         className: "bg-red-500/10 text-red-500 font-bold",
         buttonClassName: "",
       };
@@ -135,10 +149,17 @@ function getBannerConfig(status: string, trialDaysLeft: number | null) {
     case "expired":
       return {
         Icon: AlertTriangle,
-        href: "/billing/plans",
-        message:
-          "Your trial has expired. Choose a plan to continue using MyCenta.",
-        cta: "Choose a plan",
+        href: isCustom ? "/billing" : "/billing/plans",
+        message: wasEverPaid
+          ? isCustom
+            ? "Your subscription has lapsed. Renew by bank transfer to restore access."
+            : "Your subscription has lapsed. Renew your plan to restore access."
+          : "Your trial has expired. Choose a plan to continue using MyCenta.",
+        cta: wasEverPaid
+          ? isCustom
+            ? "View bank details"
+            : "Renew"
+          : "Choose a plan",
         className: "bg-red-600 text-white",
         buttonClassName: "border-white text-white hover:bg-red-700",
       };
