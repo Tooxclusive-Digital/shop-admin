@@ -3,9 +3,11 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Checkbox } from "@/shared/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -17,8 +19,13 @@ import { CreateApiKeySchema } from "../schema/create-api-key.schema";
 import { useCreateApiKey } from "../hooks/use-api-keys";
 import { isAxiosError } from "@/shared/api/axios";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
-import { STOREFRONT_API_SCOPES } from "@/shared/constants/storefront-scopes";
+import { API_SCOPES, type ApiScope } from "../config/api-scopes";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+
+const defaultScopes = () =>
+  new Set<ApiScope>(
+    API_SCOPES.filter((s) => s.defaultChecked).map((s) => s.scope)
+  );
 
 export function CreateApiKeyModal({
   open,
@@ -29,23 +36,39 @@ export function CreateApiKeyModal({
 }) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
-  const { activeStoreId } = useStoreScope(); // ✅ your store scope
+  const { activeStoreId } = useStoreScope();
   const create = useCreateApiKey(session, axios);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [planUpgradeNeeded, setPlanUpgradeNeeded] = useState(false);
   const [createdRawKey, setCreatedRawKey] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [prefix, setPrefix] = useState("pk_live");
   const [allowedOrigins, setAllowedOrigins] = useState("");
+  const [scopes, setScopes] = useState<Set<ApiScope>>(defaultScopes);
 
-  const canSubmit = useMemo(() => name.trim().length >= 2, [name]);
+  const canSubmit = useMemo(
+    () => name.trim().length >= 2 && scopes.size > 0,
+    [name, scopes]
+  );
 
   const reset = () => {
     setSubmitError(null);
+    setPlanUpgradeNeeded(false);
     setCreatedRawKey(null);
     setName("");
     setPrefix("pk_live");
     setAllowedOrigins("");
+    setScopes(defaultScopes());
+  };
+
+  const toggleScope = (scope: ApiScope, checked: boolean) => {
+    setScopes((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(scope);
+      else next.delete(scope);
+      return next;
+    });
   };
 
   const copy = async () => {
@@ -55,6 +78,7 @@ export function CreateApiKeyModal({
 
   const submit = async () => {
     setSubmitError(null);
+    setPlanUpgradeNeeded(false);
 
     const parsed = CreateApiKeySchema.safeParse({
       name,
@@ -72,7 +96,7 @@ export function CreateApiKeyModal({
       const res = await create.mutateAsync({
         name: v.name,
         prefix: v.prefix,
-        scopes: STOREFRONT_API_SCOPES,
+        scopes: Array.from(scopes),
         allowedOrigins: v.allowedOrigins,
         storeId: activeStoreId,
       });
@@ -80,13 +104,16 @@ export function CreateApiKeyModal({
       setCreatedRawKey(res.rawKey);
     } catch (err: any) {
       if (isAxiosError(err) && err.response) {
+        const code =
+          err.response.data?.error?.code ?? err.response.data?.code;
+        if (code === "PLAN_UPGRADE_REQUIRED") {
+          setPlanUpgradeNeeded(true);
+          return;
+        }
         setSubmitError(getErrorMessage(err.response.data?.error));
-        return {
-          error: getErrorMessage(err.response.data?.error),
-        };
-      } else {
-        return { error: getErrorMessage(err) };
+        return;
       }
+      setSubmitError(getErrorMessage(err));
     }
   };
 
@@ -136,7 +163,7 @@ export function CreateApiKeyModal({
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Storefront Name"
+                placeholder="Respond.io integration"
               />
             </div>
 
@@ -151,29 +178,69 @@ export function CreateApiKeyModal({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium">Scopes</label>
-              <div className="flex flex-wrap gap-1">
-                {STOREFRONT_API_SCOPES.map((s) => (
-                  <span
-                    key={s}
-                    className="rounded bg-muted px-2 py-1 text-xs font-mono"
+              <label className="text-xs font-medium">Permissions</label>
+              <div className="space-y-2 rounded-md border p-3">
+                {API_SCOPES.map((s) => (
+                  <label
+                    key={s.scope}
+                    className="flex items-start gap-2 cursor-pointer"
                   >
-                    {s}
-                  </span>
+                    <Checkbox
+                      checked={scopes.has(s.scope)}
+                      onCheckedChange={(checked) =>
+                        toggleScope(s.scope, checked === true)
+                      }
+                      className="mt-0.5"
+                    />
+                    <span className="space-y-0.5">
+                      <span className="block text-sm font-medium leading-none">
+                        {s.label}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {s.description}
+                      </span>
+                    </span>
+                  </label>
                 ))}
               </div>
+              {scopes.size === 0 ? (
+                <p className="text-xs text-red-600">
+                  Select at least one permission.
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-medium">
-                Allowed origins (comma separated)
+                Allowed origins (comma separated, optional)
               </label>
               <Input
                 value={allowedOrigins}
                 onChange={(e) => setAllowedOrigins(e.target.value)}
                 placeholder="https://example.com, http://localhost:3000"
               />
+              <p className="text-xs text-muted-foreground">
+                Leave empty for server-to-server integrations.
+              </p>
             </div>
+
+            <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+              Each API call made with this key uses 1 credit from your
+              balance.
+            </p>
+
+            {planUpgradeNeeded ? (
+              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-700 dark:bg-amber-950/40">
+                API access is available on the Growth plan and above.{" "}
+                <Link
+                  href="/billing/plans"
+                  className="font-medium underline underline-offset-2"
+                >
+                  Upgrade your plan
+                </Link>{" "}
+                to create API keys.
+              </div>
+            ) : null}
 
             {submitError ? (
               <p className="text-sm text-red-600">{submitError}</p>
