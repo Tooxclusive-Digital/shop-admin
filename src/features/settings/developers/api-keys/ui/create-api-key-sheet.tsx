@@ -39,7 +39,6 @@ export function CreateApiKeySheet({
   const [createdRawKey, setCreatedRawKey] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [prefix, setPrefix] = useState("pk_live");
-  const [allowedOrigins, setAllowedOrigins] = useState("");
   const [scopes, setScopes] = useState<Set<ApiScope>>(defaultScopes);
 
   const canSubmit = useMemo(
@@ -53,7 +52,6 @@ export function CreateApiKeySheet({
     setCreatedRawKey(null);
     setName("");
     setPrefix("pk_live");
-    setAllowedOrigins("");
     setScopes(defaultScopes());
   };
 
@@ -86,7 +84,6 @@ export function CreateApiKeySheet({
     const parsed = CreateApiKeySchema.safeParse({
       name,
       prefix,
-      allowedOrigins,
     });
 
     if (!parsed.success) {
@@ -100,7 +97,6 @@ export function CreateApiKeySheet({
         name: v.name,
         prefix: v.prefix,
         scopes: Array.from(scopes),
-        allowedOrigins: v.allowedOrigins,
         storeId: activeStoreId,
       });
 
@@ -203,20 +199,6 @@ export function CreateApiKeySheet({
                 Select at least one permission.
               </p>
             ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-medium">
-              Allowed origins (comma separated, optional)
-            </label>
-            <Input
-              value={allowedOrigins}
-              onChange={(e) => setAllowedOrigins(e.target.value)}
-              placeholder="https://example.com, http://localhost:3000"
-            />
-            <p className="text-xs text-muted-foreground">
-              Leave empty for server-to-server integrations.
-            </p>
           </div>
 
           <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
