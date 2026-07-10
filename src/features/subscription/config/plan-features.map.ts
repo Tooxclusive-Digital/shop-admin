@@ -22,6 +22,7 @@ export type PlanFeatureKey =
   | "customerGroups"
   | "dispatch"
   | "discountCodes"
+  | "seoGeneration"
   | "emailCampaigns"
   | "facebookPixel"
   | "googleAnalytics"
@@ -67,6 +68,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   loyaltyProgram: "Growth",
   paymentLinks: "Growth",
   discountCodes: "Growth",
+  seoGeneration: "Growth",
   analyticsDeep: "Growth",
   barcodes: "Growth",
   bundles: "Growth",
