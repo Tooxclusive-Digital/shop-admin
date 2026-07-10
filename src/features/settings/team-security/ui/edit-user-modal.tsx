@@ -9,11 +9,19 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Badge } from "@/shared/ui/badge";
 import { UserIcon } from "lucide-react";
 import Image from "next/image";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "../types/user.type";
 import { useUserStores } from "../../stores/core/hooks/use-accessible-stores";
+import { useUserRoles } from "../hooks/use-user-roles";
 
 type Props = {
   open: boolean;
@@ -26,9 +34,15 @@ export function EditUserModal({ open, onClose, user }: Props) {
   const axiosInstance = useAxiosAuth();
   const queryClient = useQueryClient();
   const [storeIds, setStoreIds] = useState<string[]>([]);
+  const [companyRoleId, setCompanyRoleId] = useState<string>("");
   const { data: userStores = [], isLoading: loadingUserStores } = useUserStores(
     open ? user?.id : undefined, // 👈 only fetch when modal is open
   );
+  const {
+    data: roles = [],
+    isLoading: rolesLoading,
+    isError: rolesIsError,
+  } = useUserRoles(open);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -39,11 +53,19 @@ export function EditUserModal({ open, onClose, user }: Props) {
     }
   }, [user?.id, loadingUserStores]);
 
+  useEffect(() => {
+    if (open && user) {
+      setCompanyRoleId(user.companyRoleId ?? "");
+    }
+  }, [open, user?.id]);
+
   const toggleStore = (id: string) => {
     setStoreIds((prev) =>
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
     );
   };
+
+  const isOwner = user?.role === "owner";
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -54,11 +76,23 @@ export function EditUserModal({ open, onClose, user }: Props) {
 
     try {
       await axiosInstance.patch(`/api/auth/${user.id}/stores`, { storeIds });
+
+      // Owner's role can't be reassigned from here — every company must
+      // keep exactly one owner, and this modal has no path to hand that
+      // off safely (no "transfer ownership" confirmation/flow).
+      if (!isOwner && companyRoleId && companyRoleId !== user.companyRoleId) {
+        await axiosInstance.patch(`/api/auth/edit-user-role/${user.id}`, {
+          companyRoleId,
+        });
+      }
+
       await queryClient.invalidateQueries({ queryKey: ["users"] });
       onClose();
     } catch (err: any) {
       setSubmitError(
-        err?.response?.data?.message ?? "Failed to update store access.",
+        err?.response?.data?.error?.message ??
+          err?.response?.data?.message ??
+          "Failed to update user.",
       );
     } finally {
       setIsSubmitting(false);
@@ -73,7 +107,7 @@ export function EditUserModal({ open, onClose, user }: Props) {
       onClose={onClose}
       mode="edit"
       title="Edit user"
-      description="Manage store access for this user."
+      description="Manage this user's role and store access."
       onSubmit={onSubmit}
       isSubmitting={isSubmitting}
       submitLabel="Save changes"
@@ -105,6 +139,33 @@ export function EditUserModal({ open, onClose, user }: Props) {
           <Badge variant="outline" className="ml-auto shrink-0">
             {user.role}
           </Badge>
+        </div>
+
+        {/* Role */}
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">Role</p>
+          {isOwner ? (
+            <p className="text-xs text-muted-foreground">
+              The account owner&apos;s role can&apos;t be changed here.
+            </p>
+          ) : rolesLoading ? (
+            <div className="w-full rounded-md h-9 bg-muted animate-pulse" />
+          ) : rolesIsError ? (
+            <p className="text-xs text-destructive">Failed to load roles.</p>
+          ) : (
+            <Select value={companyRoleId} onValueChange={setCompanyRoleId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select role" />
+              </SelectTrigger>
+              <SelectContent className="capitalize">
+                {roles.map((r: { id: string; name: string; displayName?: string }) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.displayName ?? r.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* Store access */}
