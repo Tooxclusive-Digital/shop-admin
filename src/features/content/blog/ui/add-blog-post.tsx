@@ -42,6 +42,9 @@ import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { SeoScoreCard } from "./seo-score-card";
 import { SeoQuickPanel } from "./seo-quick-panel";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { toast } from "sonner";
 
 type AddBlogPostProps = {
   afterCreatePath?: (id: string) => string;
@@ -53,6 +56,9 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
   const { createBlogPost } = useCreateBlogPost();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { generate: generateSeo, isGenerating: isGeneratingSeo } =
+    useGenerateSeo(axios);
 
   // cover preview (base64)
   const [uploadedCover, setUploadedCover] = useState<string | null>(null);
@@ -143,6 +149,35 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       products: values.products ?? [],
       storeId: activeStoreId || undefined,
     } as any;
+  };
+
+  const handleGenerateSeo = async () => {
+    if (!activeStoreId) return;
+    const title = form.getValues("title");
+    const excerpt = form.getValues("excerpt");
+    const contentHtml = form.getValues("content");
+
+    if (!title?.trim()) {
+      toast.error("Add a post title first");
+      return;
+    }
+
+    const result = await generateSeo({
+      entityType: "blogPost",
+      storeId: activeStoreId,
+      title,
+      excerpt: excerpt ?? undefined,
+      content: contentHtml ?? undefined,
+    });
+
+    if (result) {
+      form.setValue("seoTitle", result.seoTitle, { shouldDirty: true });
+      form.setValue("seoDescription", result.seoDescription, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate SEO copy");
+    }
   };
 
   const onSubmit: SubmitHandler<any> = async (values) => {
@@ -248,6 +283,8 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
                   form={form}
                   allowSlugEdit={true} // set false in edit mode if you want slug locked
                   autoSuggest={true}
+                  onGenerateSeo={handleGenerateSeo}
+                  isGeneratingSeo={isGeneratingSeo}
                 />
                 <FormField
                   control={form.control}

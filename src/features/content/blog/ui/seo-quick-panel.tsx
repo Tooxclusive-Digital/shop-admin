@@ -5,13 +5,7 @@ import * as React from "react";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/shared/ui/dialog";
+import { FormSheet } from "@/shared/ui/form-sheet";
 import {
   FormField,
   FormItem,
@@ -21,6 +15,7 @@ import {
 } from "@/shared/ui/form";
 import type { UseFormReturn } from "react-hook-form";
 import { cn } from "@/lib/utils";
+import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 
 function stripHtmlToText(html: string) {
   return (html || "")
@@ -55,6 +50,11 @@ type SeoQuickPanelProps = {
   /** Used for Google-like preview */
   siteUrl?: string; // e.g. "https://example.com"
   slugPrefix?: string; // e.g. "blog" => https://example.com/blog/{slug}
+
+  /** Optional AI "Generate with AI" quick action, injected by the parent
+   * so this panel stays provider-agnostic (no axios/store dependency here). */
+  onGenerateSeo?: () => void;
+  isGeneratingSeo?: boolean;
 };
 
 export function SeoQuickPanel({
@@ -64,6 +64,8 @@ export function SeoQuickPanel({
   autoSuggest = true,
   siteUrl = "https://example.com",
   slugPrefix = "post",
+  onGenerateSeo,
+  isGeneratingSeo,
 }: SeoQuickPanelProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -76,21 +78,21 @@ export function SeoQuickPanel({
 
   const contentText = React.useMemo(
     () => stripHtmlToText(contentHtml || ""),
-    [contentHtml]
+    [contentHtml],
   );
 
   // Suggestions (used only when empty)
   const suggestedSeoTitle = React.useMemo(
     () => truncate(postTitle || "", 60),
-    [postTitle]
+    [postTitle],
   );
   const suggestedSeoDescription = React.useMemo(
     () => truncate(contentText || "", 160),
-    [contentText]
+    [contentText],
   );
   const suggestedSlug = React.useMemo(
     () => slugify(postTitle || ""),
-    [postTitle]
+    [postTitle],
   );
 
   // Auto-fill only if empty (keeps user edits)
@@ -141,18 +143,18 @@ export function SeoQuickPanel({
   }, [siteUrl, slugPrefix, effectiveSlug]);
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("space-y-4 ", className)}>
       {/* ✅ SERP-like preview (no badges/counters here) */}
-      <div className="space-y-2">
+      <div className="space-y-2 ">
         <div className="text-[11px] text-muted-foreground break-all">
           {previewUrl}
         </div>
 
-        <div className="text-base font-semibold text-primary leading-snug">
+        <div className="text-base font-semibold leading-snug text-primary">
           {effectiveSeoTitle || "—"}
         </div>
 
-        <div className="text-sm text-muted-foreground leading-relaxed">
+        <div className="text-sm leading-relaxed text-muted-foreground">
           {effectiveSeoDescription || "—"}
         </div>
 
@@ -163,184 +165,181 @@ export function SeoQuickPanel({
         </div>
       </div>
 
-      {/* ✅ Modal contains char checks + score + focus keyword (optional) */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[760px]">
-          <DialogHeader>
-            <DialogTitle>SEO settings</DialogTitle>
-          </DialogHeader>
-
-          <div className="">
-            {/* Right: SERP preview only */}
-            <div className="space-y-4 mb-5">
-              <div className=" space-y-2">
-                <div className="text-xs text-muted-foreground break-all">
-                  {previewUrl}
-                </div>
-                <div className="text-lg font-semibold text-primary leading-snug">
-                  {effectiveSeoTitle || "—"}
-                </div>
-                <div className="text-xs text-muted-foreground leading-relaxed">
-                  {effectiveSeoDescription || "—"}
-                </div>
-              </div>
+      {/* ✅ Sheet contains char checks + score + focus keyword (optional) */}
+      <FormSheet
+        open={open}
+        title="SEO settings"
+        onClose={() => setOpen(false)}
+        onSubmit={(e) => {
+          e.preventDefault();
+          setOpen(false);
+        }}
+        submitLabel="Done"
+        cancelLabel="Close"
+      >
+        <div className="space-y-5 max-w-[95%]">
+          {/* SERP preview */}
+          <div className="space-y-2">
+            <div className="text-xs break-all text-muted-foreground">
+              {previewUrl}
             </div>
-            {/* Left: fields */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Optional Focus Keyword field (only if you have it in your form schema) */}
-              {"focusKeyword" in (form.getValues() as any) ? (
-                <FormField
-                  control={form.control}
-                  name="focusKeyword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Focus keyword</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. waterproof mattress protector"
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ) : null}
-
-              {/* SEO title */}
-              <FormField
-                control={form.control}
-                name="seoTitle"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between gap-3">
-                      <FormLabel>SEO title</FormLabel>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {(field.value ?? "").length}/70
-                      </span>
-                    </div>
-                    <FormControl>
-                      <Input
-                        placeholder="Defaults to post title"
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* SEO description */}
-              <FormField
-                control={form.control}
-                name="seoDescription"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between gap-3">
-                      <FormLabel>SEO description</FormLabel>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {(field.value ?? "").length}/160
-                      </span>
-                    </div>
-                    <FormControl>
-                      <Textarea
-                        className="h-28 resize-none"
-                        placeholder="Defaults to the first 160 chars of content"
-                        value={field.value ?? ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Slug */}
-              <FormField
-                control={form.control}
-                name="slug"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between gap-3">
-                      <FormLabel>Permalink</FormLabel>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {(field.value ?? "").length}/240
-                      </span>
-                    </div>
-
-                    <FormControl>
-                      <Input
-                        value={field.value ?? ""}
-                        onChange={(e) =>
-                          field.onChange(slugify(e.target.value))
-                        }
-                        readOnly={!allowSlugEdit}
-                        className={!allowSlugEdit ? "bg-muted/40" : undefined}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Quick actions */}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="clean"
-                  onClick={() => {
-                    form.setValue("seoTitle", suggestedSeoTitle, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                >
-                  Use post title
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="clean"
-                  onClick={() => {
-                    form.setValue("seoDescription", suggestedSeoDescription, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                >
-                  Use first 160 chars of content
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="clean"
-                  onClick={() => {
-                    form.setValue("slug", suggestedSlug, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                  disabled={!allowSlugEdit}
-                >
-                  Regenerate permalink
-                </Button>
-              </div>
+            <div className="text-lg font-semibold leading-snug text-primary">
+              {effectiveSeoTitle || "—"}
+            </div>
+            <div className="text-xs leading-relaxed text-muted-foreground max-w-[90%]">
+              {effectiveSeoDescription || "—"}
             </div>
           </div>
 
-          <DialogFooter className="gap-2">
+          {/* Optional Focus Keyword field (only if you have it in your form schema) */}
+          {"focusKeyword" in (form.getValues() as any) ? (
+            <FormField
+              control={form.control}
+              name="focusKeyword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Focus keyword</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. waterproof mattress protector"
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
+
+          {/* SEO title */}
+          <FormField
+            control={form.control}
+            name="seoTitle"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between gap-3">
+                  <FormLabel>SEO title</FormLabel>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {(field.value ?? "").length}/70
+                  </span>
+                </div>
+                <FormControl>
+                  <Input
+                    placeholder="Defaults to post title"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* SEO description */}
+          <FormField
+            control={form.control}
+            name="seoDescription"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between gap-3">
+                  <FormLabel>SEO description</FormLabel>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {(field.value ?? "").length}/160
+                  </span>
+                </div>
+                <FormControl>
+                  <Textarea
+                    className="resize-none h-28"
+                    placeholder="Defaults to the first 160 chars of content"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Slug */}
+          <FormField
+            control={form.control}
+            name="slug"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between gap-3">
+                  <FormLabel>Permalink</FormLabel>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {(field.value ?? "").length}/240
+                  </span>
+                </div>
+
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(slugify(e.target.value))}
+                    readOnly={!allowSlugEdit}
+                    className={!allowSlugEdit ? "bg-muted/40" : undefined}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div>
+            {onGenerateSeo ? (
+              <GenerateSeoButton
+                onGenerate={onGenerateSeo}
+                isGenerating={isGeneratingSeo}
+              />
+            ) : null}
+          </div>
+
+          {/* Quick actions */}
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="clean"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                form.setValue("seoTitle", suggestedSeoTitle, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
             >
-              Done
+              Use post title
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+            <Button
+              type="button"
+              variant="clean"
+              onClick={() => {
+                form.setValue("seoDescription", suggestedSeoDescription, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+            >
+              Use first 160 chars of content
+            </Button>
+
+            <Button
+              type="button"
+              variant="clean"
+              onClick={() => {
+                form.setValue("slug", suggestedSlug, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+              disabled={!allowSlugEdit}
+            >
+              Regenerate permalink
+            </Button>
+          </div>
+        </div>
+      </FormSheet>
     </div>
   );
 }

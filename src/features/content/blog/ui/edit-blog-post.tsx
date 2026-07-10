@@ -40,6 +40,10 @@ import { CreateBlogPostSchema } from "../schema/create-blog-post.schema";
 import { useSession } from "next-auth/react";
 import { SeoScoreCard } from "./seo-score-card";
 import { SeoQuickPanel } from "./seo-quick-panel";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { toast } from "sonner";
 
 type EditBlogPostProps = {
   postId: string;
@@ -51,9 +55,13 @@ type EditBlogPostProps = {
 export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
   const router = useRouter();
   const { data: session } = useSession();
+  const { activeStoreId } = useStoreScope();
   const { data: post, isLoading } = useGetBlogPost(postId, session);
   const { updateBlogPost } = useUpdateBlogPost(postId);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const axios = useAxiosAuth();
+  const { generate: generateSeo, isGenerating: isGeneratingSeo } =
+    useGenerateSeo(axios);
 
   // cover image preview (existing URL or new base64)
   const [uploadedCover, setUploadedCover] = useState<string | null>(null);
@@ -165,6 +173,35 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
       // linked products
       products: values.products ?? [],
     } as any;
+  };
+
+  const handleGenerateSeo = async () => {
+    if (!activeStoreId) return;
+    const title = form.getValues("title");
+    const excerpt = form.getValues("excerpt");
+    const contentHtml = form.getValues("content");
+
+    if (!title?.trim()) {
+      toast.error("Add a post title first");
+      return;
+    }
+
+    const result = await generateSeo({
+      entityType: "blogPost",
+      storeId: activeStoreId,
+      title,
+      excerpt: excerpt ?? undefined,
+      content: contentHtml ?? undefined,
+    });
+
+    if (result) {
+      form.setValue("seoTitle", result.seoTitle, { shouldDirty: true });
+      form.setValue("seoDescription", result.seoDescription, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate SEO copy");
+    }
   };
 
   const onSubmit: SubmitHandler<any> = async (values) => {
@@ -298,6 +335,8 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
                   form={form}
                   allowSlugEdit={true} // set false in edit mode if you want slug locked
                   autoSuggest={true}
+                  onGenerateSeo={handleGenerateSeo}
+                  isGeneratingSeo={isGeneratingSeo}
                 />
                 <FormField
                   control={form.control}
