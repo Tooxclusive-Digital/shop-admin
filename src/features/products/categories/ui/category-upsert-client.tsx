@@ -41,6 +41,9 @@ import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { CategoryProductsTableLite } from "./category-products";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSession } from "next-auth/react";
+import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { BackButton } from "@/shared/ui/back-button";
 import { FaPlus } from "react-icons/fa6";
@@ -79,6 +82,8 @@ export function CategoryUpsertClient({
     axiosForServer,
     activeStoreId,
   );
+  const { generate: generateSeo, isGenerating: isGeneratingSeo } =
+    useGenerateSeo(axiosForServer);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -338,6 +343,33 @@ export function CategoryUpsertClient({
     } as any;
   };
 
+  const handleGenerateSeo = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    const description = form.getValues("description");
+
+    if (!name?.trim()) {
+      toast.error("Add a category name first");
+      return;
+    }
+
+    const result = await generateSeo({
+      entityType: "category",
+      storeId: activeStoreId,
+      name,
+      description: description ?? undefined,
+    });
+
+    if (result) {
+      form.setValue("metaTitle", result.seoTitle, { shouldDirty: true });
+      form.setValue("metaDescription", result.seoDescription, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate SEO copy");
+    }
+  };
+
   const onSubmit: SubmitHandler<any> = async (values) => {
     setSubmitError(null);
 
@@ -486,7 +518,13 @@ export function CategoryUpsertClient({
               </div>
 
               <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>SEO</SectionHeading>
+                <div className="flex items-center justify-between">
+                  <SectionHeading>SEO</SectionHeading>
+                  <GenerateSeoButton
+                    onGenerate={handleGenerateSeo}
+                    isGenerating={isGeneratingSeo}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}

@@ -41,6 +41,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
+import { toast } from "sonner";
 import {
   PresignedUpload,
   sanitizeFileName,
@@ -71,6 +74,8 @@ export function EditProduct({ productId }: Props) {
   const { data: product, isLoading } = useGetProduct(productId, session);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const { createCategory } = useCategories(session, axios, activeStoreId);
+  const { generate: generateSeo, isGenerating: isGeneratingSeo } =
+    useGenerateSeo(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
@@ -339,6 +344,33 @@ export function EditProduct({ productId }: Props) {
           }
         : {}),
     };
+  };
+
+  const handleGenerateSeo = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    const description = form.getValues("description");
+
+    if (!name?.trim()) {
+      toast.error("Add a product name first");
+      return;
+    }
+
+    const result = await generateSeo({
+      entityType: "product",
+      storeId: activeStoreId,
+      name,
+      description: description ?? undefined,
+    });
+
+    if (result) {
+      form.setValue("seoTitle", result.seoTitle, { shouldDirty: true });
+      form.setValue("seoDescription", result.seoDescription, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate SEO copy");
+    }
   };
 
   const onSubmit: SubmitHandler<any> = async (values) => {
@@ -747,7 +779,13 @@ export function EditProduct({ productId }: Props) {
               </div>
 
               <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>SEO</SectionHeading>
+                <div className="flex items-center justify-between">
+                  <SectionHeading>SEO</SectionHeading>
+                  <GenerateSeoButton
+                    onGenerate={handleGenerateSeo}
+                    isGenerating={isGeneratingSeo}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}
