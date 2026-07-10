@@ -42,6 +42,8 @@ import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { useGenerateProductContent } from "../hooks/use-generate-product-content";
+import { GenerateProductContentButton } from "./generate-product-content-button";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
 import {
@@ -73,9 +75,15 @@ export function EditProduct({ productId }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: product, isLoading } = useGetProduct(productId, session);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
-  const { createCategory } = useCategories(session, axios, activeStoreId);
+  const { createCategory, categories } = useCategories(
+    session,
+    axios,
+    activeStoreId,
+  );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axios);
+  const { generate: generateProductContent, isGenerating: isGeneratingContent } =
+    useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
@@ -370,6 +378,41 @@ export function EditProduct({ productId }: Props) {
       });
     } else {
       toast.error("Failed to generate SEO copy");
+    }
+  };
+
+  const handleGenerateContent = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    const description = form.getValues("description");
+    const categoryIds: string[] = form.getValues("categoryIds") ?? [];
+    const categoryNames = categories
+      .filter((c) => categoryIds.includes(c.id))
+      .map((c) => c.name);
+
+    if (!name?.trim()) {
+      toast.error("Add a product name first");
+      return;
+    }
+
+    const result = await generateProductContent({
+      storeId: activeStoreId,
+      name,
+      description: description ?? undefined,
+      categoryNames,
+    });
+
+    if (result) {
+      form.setValue("description", result.description, { shouldDirty: true });
+      form.setValue("details", result.details, { shouldDirty: true });
+      form.setValue("howItFeelsAndLooks", result.howItFeelsAndLooks, {
+        shouldDirty: true,
+      });
+      form.setValue("whyYouWillLoveIt", result.whyYouWillLoveIt, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate product content");
     }
   };
 
@@ -721,7 +764,13 @@ export function EditProduct({ productId }: Props) {
               ) : null}
 
               <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>Product details</SectionHeading>
+                <div className="flex items-center justify-between">
+                  <SectionHeading>Product details</SectionHeading>
+                  <GenerateProductContentButton
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGeneratingContent}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}
