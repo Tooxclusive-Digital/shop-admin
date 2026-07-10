@@ -40,6 +40,8 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
+import { useGenerateProductContent } from "../hooks/use-generate-product-content";
+import { GenerateProductContentButton } from "./generate-product-content-button";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -69,9 +71,15 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const axios = useAxiosAuth();
   const router = useRouter();
   const { createProduct } = useCreateProduct();
-  const { createCategory } = useCategories(session, axios, activeStoreId);
+  const { createCategory, categories } = useCategories(
+    session,
+    axios,
+    activeStoreId,
+  );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axios);
+  const { generate: generateProductContent, isGenerating: isGeneratingContent } =
+    useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -301,6 +309,41 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       });
     } else {
       toast.error("Failed to generate SEO copy");
+    }
+  };
+
+  const handleGenerateContent = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    const description = form.getValues("description");
+    const categoryIds = (form.getValues("categoryIds") ?? []) as string[];
+    const categoryNames = categories
+      .filter((c) => categoryIds.includes(c.id))
+      .map((c) => c.name);
+
+    if (!name?.trim()) {
+      toast.error("Add a product name first");
+      return;
+    }
+
+    const result = await generateProductContent({
+      storeId: activeStoreId,
+      name,
+      description: description ?? undefined,
+      categoryNames,
+    });
+
+    if (result) {
+      form.setValue("description", result.description, { shouldDirty: true });
+      form.setValue("details", result.details, { shouldDirty: true });
+      form.setValue("howItFeelsAndLooks", result.howItFeelsAndLooks, {
+        shouldDirty: true,
+      });
+      form.setValue("whyYouWillLoveIt", result.whyYouWillLoveIt, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate product content");
     }
   };
 
@@ -861,7 +904,13 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
               {/* Product details */}
               <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>Product details</SectionHeading>
+                <div className="flex items-center justify-between">
+                  <SectionHeading>Product details</SectionHeading>
+                  <GenerateProductContentButton
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGeneratingContent}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}
