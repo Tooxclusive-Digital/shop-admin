@@ -24,6 +24,8 @@ import { TaxMobileRow } from "./tax-mobile-row";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
 
 type Tab = "active" | "inactive" | "all";
 
@@ -76,6 +78,9 @@ export function TaxClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canCreateTax, canUpdateTax, canDeleteTax } =
+    useBillingPermissions(permissions);
 
   const [tab, setTab] = useState<Tab>("all");
 
@@ -107,8 +112,10 @@ export function TaxClient() {
         onSetDefault: async (row) => {
           await setDefault.mutateAsync(row.id);
         },
+        canEdit: canUpdateTax,
+        canDelete: canDeleteTax,
       }),
-    [setDefault],
+    [setDefault, canUpdateTax, canDeleteTax],
   );
 
   const onSubmit = async (values: TaxValues) => {
@@ -149,14 +156,18 @@ export function TaxClient() {
           illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
           title="No tax rates yet"
           description="Add a tax rate and it'll be applied automatically to invoices and checkout — mark one as default to have it apply everywhere by default."
-          primaryAction={{
-            label: "Add tax",
-            onClick: () => {
-              setMode("create");
-              setSelected(null);
-              setOpen(true);
-            },
-          }}
+          primaryAction={
+            canCreateTax
+              ? {
+                  label: "Add tax",
+                  onClick: () => {
+                    setMode("create");
+                    setSelected(null);
+                    setOpen(true);
+                  },
+                }
+              : undefined
+          }
         />
         <TaxFormModal
           open={open}
@@ -177,15 +188,17 @@ export function TaxClient() {
         description="Manage your tax settings"
         tooltip="Configure tax rates that are automatically applied to invoices."
       >
-        <Button
-          onClick={() => {
-            setMode("create");
-            setSelected(null);
-            setOpen(true);
-          }}
-        >
-          Add tax
-        </Button>
+        {canCreateTax && (
+          <Button
+            onClick={() => {
+              setMode("create");
+              setSelected(null);
+              setOpen(true);
+            }}
+          >
+            Add tax
+          </Button>
+        )}
       </PageHeader>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
@@ -222,6 +235,8 @@ export function TaxClient() {
               await setDefault.mutateAsync(row.id);
             },
             refetchKey: ["billing", "taxes", "list", "all"],
+            canEdit: canUpdateTax,
+            canDelete: canDeleteTax,
           }}
         />
       </div>

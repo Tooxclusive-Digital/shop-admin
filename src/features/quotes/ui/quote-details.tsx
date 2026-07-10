@@ -37,6 +37,8 @@ import { RefreshCcw } from "lucide-react";
 import { useZohoEnabled } from "@/features/settings/integrations/zoho/hooks/use-zoho-enbled";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DownloadQuotePdfButton } from "./download-quote-pdf";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useQuotePermissions } from "../hooks/use-quote-permissions";
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
   if (status === "new") return <Badge>New</Badge>;
@@ -60,6 +62,8 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const { isEnabled: zohoEnabled } = useZohoEnabled(activeStoreId);
   const [convertOpen, setConvertOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useQuotePermissions(permissions);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
   if (!data) return null;
@@ -106,9 +110,11 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
           </div>
         ) : (
           <div className="flex gap-3">
-            <Button variant="clean" onClick={() => setAddItemsOpen(true)}>
-              Add Item
-            </Button>
+            {canUpdate && (
+              <Button variant="clean" onClick={() => setAddItemsOpen(true)}>
+                Add Item
+              </Button>
+            )}
 
             <DownloadQuotePdfButton
               quoteId={quoteId}
@@ -116,7 +122,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
               axios={axios}
             />
 
-            {zohoEnabled && (
+            {zohoEnabled && canUpdate && (
               <Button
                 variant="secondary"
                 onClick={handleSendToZoho}
@@ -139,12 +145,14 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
               </Button>
             )}
 
-            <Button
-              onClick={() => setConvertOpen(true)}
-              disabled={quote.status === "archived"}
-            >
-              Create Order
-            </Button>
+            {canUpdate && (
+              <Button
+                onClick={() => setConvertOpen(true)}
+                disabled={quote.status === "archived"}
+              >
+                Create Order
+              </Button>
+            )}
           </div>
         )}
       </PageHeader>
@@ -202,7 +210,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
                 </>
               ) : null}
 
-              {!convertedOrderId && (
+              {!convertedOrderId && canUpdate && (
                 <>
                   <Separator />
 
@@ -258,6 +266,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
                 itemIds: [itemId],
               });
             }}
+            canEdit={canUpdate}
           />
         </div>
       </div>

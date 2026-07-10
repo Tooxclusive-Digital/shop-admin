@@ -34,9 +34,14 @@ function fmtDate(raw: any) {
 
 export function BlogPostsMobileRow({
   row,
+  table,
   onRowClick,
 }: DataTableMobileRowProps<BlogPostListRow>) {
   const p = row.original;
+  const meta = (table.options.meta ?? {}) as {
+    canUpdate?: boolean;
+    canDelete?: boolean;
+  };
 
   const status = (p.status ?? "draft") as BlogPostStatus;
   const editHref = `/content/blog/edit/${p.id}`;
@@ -113,6 +118,8 @@ export function BlogPostsMobileRow({
             editHref={editHref}
             deleteEndpoint={`/api/blog-posts/${p.id}`}
             refetchKey="blog-posts"
+            canEdit={meta.canUpdate}
+            canDelete={meta.canDelete}
           />
         </div>
       </div>

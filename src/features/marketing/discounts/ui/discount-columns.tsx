@@ -24,9 +24,13 @@ function isExpired(row: DiscountCode) {
 export const discountColumns = ({
   onEdit,
   onViewRedemptions,
+  canEdit = true,
+  canDelete = true,
 }: {
   onEdit: (row: DiscountCode) => void;
   onViewRedemptions: (row: DiscountCode) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }): ColumnDef<DiscountCode>[] => [
   {
     accessorKey: "code",
@@ -108,6 +112,8 @@ export const discountColumns = ({
           onEdit={() => onEdit(row.original)}
           deleteEndpoint={`/api/discounts/${row.original.id}?storeId=${row.original.storeId}`}
           refetchKey={["marketing", "discounts"]}
+          canEdit={canEdit}
+          canDelete={canDelete}
         />
       </div>
     ),

@@ -16,6 +16,8 @@ export function ShippingOptionMobileRow({
     onEdit?: (row: ShippingOption) => void;
     onDelete?: (row: ShippingOption) => void;
     onToggle?: (row: ShippingOption) => void;
+    canUpdate?: boolean;
+    canDelete?: boolean;
   };
 
   const coverageLabel = () => {
@@ -33,21 +35,30 @@ export function ShippingOptionMobileRow({
             <div className="min-w-0">
               <div className="text-sm font-semibold truncate">{opt.name}</div>
               <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                <button
-                  type="button"
-                  onClick={() => meta.onToggle?.(opt)}
-                  className="focus:outline-none"
-                >
+                {meta.canUpdate !== false ? (
+                  <button
+                    type="button"
+                    onClick={() => meta.onToggle?.(opt)}
+                    className="focus:outline-none"
+                  >
+                    <Badge
+                      variant={opt.isActive ? "default" : "secondary"}
+                      className={cn(
+                        "h-5 px-2 text-[10px] cursor-pointer",
+                        opt.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
+                      )}
+                    >
+                      {opt.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </button>
+                ) : (
                   <Badge
                     variant={opt.isActive ? "default" : "secondary"}
-                    className={cn(
-                      "h-5 px-2 text-[10px] cursor-pointer",
-                      opt.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
-                    )}
+                    className="h-5 px-2 text-[10px]"
                   >
                     {opt.isActive ? "Active" : "Inactive"}
                   </Badge>
-                </button>
+                )}
                 <span className="text-muted-foreground/60">•</span>
                 <span className="truncate">{coverageLabel()}</span>
               </div>
@@ -58,22 +69,26 @@ export function ShippingOptionMobileRow({
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => meta.onEdit?.(opt)}
-              >
-                <FaPen className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive"
-                onClick={() => meta.onDelete?.(opt)}
-              >
-                <FaTrash className="h-3.5 w-3.5" />
-              </Button>
+              {meta.canUpdate !== false && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => meta.onEdit?.(opt)}
+                >
+                  <FaPen className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              {meta.canDelete !== false && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:text-destructive"
+                  onClick={() => meta.onDelete?.(opt)}
+                >
+                  <FaTrash className="h-3.5 w-3.5" />
+                </Button>
+              )}
             </div>
           </div>
 

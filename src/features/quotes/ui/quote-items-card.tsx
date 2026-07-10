@@ -23,6 +23,7 @@ type Props = {
   isUpdating?: boolean;
   onChangeQuantity?: (itemId: string, quantity: number) => void;
   onRemoveItem?: (itemId: string) => void;
+  canEdit?: boolean;
 };
 
 export function QuoteItemsCard({
@@ -31,6 +32,7 @@ export function QuoteItemsCard({
   isUpdating,
   onChangeQuantity,
   onRemoveItem,
+  canEdit = true,
 }: Props) {
   const [editingItemId, setEditingItemId] = React.useState<string | null>(null);
   const [draftQty, setDraftQty] = React.useState<string>("");
@@ -91,54 +93,62 @@ export function QuoteItemsCard({
                 <div className="mt-2 flex items-center justify-between">
                   {/* LEFT */}
                   <div className="flex items-center gap-2">
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8"
-                      disabled={isUpdating || qty <= 1}
-                      onClick={() => onChangeQuantity?.(it.id, qty - 1)}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </Button>
+                    {canEdit ? (
+                      <>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8"
+                          disabled={isUpdating || qty <= 1}
+                          onClick={() => onChangeQuantity?.(it.id, qty - 1)}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
 
-                    {isEditing ? (
-                      <Input
-                        autoFocus
-                        value={draftQty}
-                        onChange={(e) => setDraftQty(e.target.value)}
-                        onBlur={() => commitQty(it.id, qty)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            commitQty(it.id, qty);
-                          }
-                        }}
-                        className="h-8 w-16 text-center"
-                        inputMode="numeric"
-                      />
+                        {isEditing ? (
+                          <Input
+                            autoFocus
+                            value={draftQty}
+                            onChange={(e) => setDraftQty(e.target.value)}
+                            onBlur={() => commitQty(it.id, qty)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                commitQty(it.id, qty);
+                              }
+                            }}
+                            className="h-8 w-16 text-center"
+                            inputMode="numeric"
+                          />
+                        ) : (
+                          <button
+                            className="min-w-12 text-sm font-medium text-center hover:underline"
+                            onClick={() => {
+                              setEditingItemId(it.id);
+                              setDraftQty(String(qty));
+                            }}
+                          >
+                            {qty}
+                          </button>
+                        )}
+
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8"
+                          disabled={isUpdating}
+                          onClick={() => onChangeQuantity?.(it.id, qty + 1)}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+
+                        {isUpdating && (
+                          <Loader2 className="h-4 w-4 animate-spin ml-1 text-muted-foreground" />
+                        )}
+                      </>
                     ) : (
-                      <button
-                        className="min-w-12 text-sm font-medium text-center hover:underline"
-                        onClick={() => {
-                          setEditingItemId(it.id);
-                          setDraftQty(String(qty));
-                        }}
-                      >
+                      <span className="min-w-12 text-sm font-medium text-center">
                         {qty}
-                      </button>
-                    )}
-
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      className="h-8 w-8"
-                      disabled={isUpdating}
-                      onClick={() => onChangeQuantity?.(it.id, qty + 1)}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-
-                    {isUpdating && (
-                      <Loader2 className="h-4 w-4 animate-spin ml-1 text-muted-foreground" />
+                      </span>
                     )}
                   </div>
 
@@ -148,14 +158,16 @@ export function QuoteItemsCard({
                       {formatMoneyNGN(lineTotal, currency)}
                     </div>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive"
-                      onClick={() => onRemoveItem?.(it.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive"
+                        onClick={() => onRemoveItem?.(it.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>

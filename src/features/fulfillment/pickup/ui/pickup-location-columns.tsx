@@ -8,8 +8,10 @@ import type { PickupLocation } from "../types/pickup-location.type";
 
 export const pickupLocationColumns = ({
   onEdit,
+  canEdit = true,
 }: {
   onEdit: (row: PickupLocation) => void;
+  canEdit?: boolean;
 }): ColumnDef<PickupLocation>[] => [
   { accessorKey: "name", header: "Name" },
   {
@@ -42,6 +44,8 @@ export const pickupLocationColumns = ({
         // use your backend: PATCH /:id/deactivate (RowActions might assume DELETE; if so, use a custom action button instead)
         deleteEndpoint={`/api/pickup/admin/${row.original.id}`}
         refetchKey="pickup locations"
+        canEdit={canEdit}
+        canDelete={canEdit}
       />
     ),
   },

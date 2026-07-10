@@ -10,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import GenericSheet from "@/shared/ui/generic-sheet";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useOrderPermissions } from "@/features/orders/hooks/use-order-permissions";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { format, parseISO, isValid } from "date-fns";
@@ -33,10 +34,12 @@ function CartDetailSheetContent({
   cartId,
   session,
   axios,
+  canSendRecovery,
 }: {
   cartId: string;
   session: any;
   axios: any;
+  canSendRecovery: boolean;
 }) {
   const { data, isLoading } = useGetAbandonedCartDetail(cartId, session, axios);
   const { mutate: sendRecovery, isPending } = useSendCartRecovery(
@@ -133,7 +136,7 @@ function CartDetailSheetContent({
       </div>
 
       {/* CTA */}
-      {data.customerEmail ? (
+      {data.customerEmail && canSendRecovery ? (
         <Button
           className="w-full"
           onClick={() => sendRecovery(cartId)}
@@ -144,7 +147,7 @@ function CartDetailSheetContent({
             ? "Resend recovery email"
             : "Send recovery email"}
         </Button>
-      ) : (
+      ) : data.customerEmail ? null : (
         <p className="py-1 text-xs text-center text-muted-foreground">
           No customer email — cannot send recovery email for guest carts.
         </p>
@@ -154,7 +157,8 @@ function CartDetailSheetContent({
 }
 
 export default function AbandonedCartsClient() {
-  const { session, status: authStatus } = useAuthPermissions();
+  const { session, status: authStatus, permissions } = useAuthPermissions();
+  const { canUpdate: canSendRecovery } = useOrderPermissions(permissions);
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
   const [selectedCart, setSelectedCart] = useState<AbandonedCart | null>(null);
@@ -236,6 +240,7 @@ export default function AbandonedCartsClient() {
             cartId={selectedCart.id}
             session={session}
             axios={axios}
+            canSendRecovery={canSendRecovery}
           />
         )}
       </GenericSheet>

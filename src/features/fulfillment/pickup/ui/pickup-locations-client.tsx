@@ -25,6 +25,8 @@ import {
   SHIPPING_TAB_CHIPS,
   type ShippingTab,
 } from "@/features/fulfillment/shipping-tabs";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useShippingPermissions } from "@/features/fulfillment/hooks/use-shipping-permissions";
 
 type Mode = "create" | "edit";
 
@@ -38,6 +40,8 @@ export default function PickupLocationsClient({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canCreate, canUpdate } = useShippingPermissions(permissions);
 
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("create");
@@ -87,21 +91,21 @@ export default function PickupLocationsClient({
   return (
     <>
       <DataTable
-        columns={pickupLocationColumns({ onEdit: openEdit })}
+        columns={pickupLocationColumns({ onEdit: openEdit, canEdit: canUpdate })}
         data={isLoading ? [] : locations}
         filterKey="name"
         filterPlaceholder="Filter pickup locations..."
         mobileRow={PickupLocationMobileRow}
-        tableMeta={{ onEdit: openEdit }}
+        tableMeta={{ onEdit: openEdit, canEdit: canUpdate }}
         emptyState={{
           title: "No pickup locations yet",
           description: "Create a pickup location to enable pickup checkout.",
-          action: (
+          action: canCreate ? (
             <Button size="sm" onClick={openCreate}>
               <FaPlus className="w-3 h-3 mr-1" />
               Create pickup location
             </Button>
-          ),
+          ) : undefined,
         }}
         toolbarLeft={
           tab !== undefined && onTabChange ? (
@@ -115,10 +119,12 @@ export default function PickupLocationsClient({
           ) : undefined
         }
         toolbarRight={
-          <Button onClick={openCreate}>
-            <FaPlus className="w-3 h-3 mr-1" />
-            Create pickup location
-          </Button>
+          canCreate ? (
+            <Button onClick={openCreate}>
+              <FaPlus className="w-3 h-3 mr-1" />
+              Create pickup location
+            </Button>
+          ) : undefined
         }
       />
 

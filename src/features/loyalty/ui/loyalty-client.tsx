@@ -19,6 +19,8 @@ import {
   useUpsertLoyaltySettings,
 } from "../hooks/use-loyalty";
 import type { TopCustomer } from "../types/loyalty.types";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
 
 function initials(first: string | null, last: string | null) {
   return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";
@@ -63,6 +65,8 @@ function SettingsForm() {
   const axios = useAxiosAuth();
   const { data: settings, isLoading } = useGetLoyaltySettings(session, axios);
   const { mutate: save, isPending } = useUpsertLoyaltySettings(axios);
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useCustomerPermissions(permissions);
 
   const [earnRate, setEarnRate] = useState<string>("");
   const [earnAmount, setEarnAmount] = useState<string>("");
@@ -207,9 +211,11 @@ function SettingsForm() {
               </p>
             </div>
           </div>
-          <Button size="sm" variant="outline" onClick={startEdit}>
-            Edit rates
-          </Button>
+          {canUpdate && (
+            <Button size="sm" variant="outline" onClick={startEdit}>
+              Edit rates
+            </Button>
+          )}
         </div>
       )}
     </div>

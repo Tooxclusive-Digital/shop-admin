@@ -11,10 +11,14 @@ export const shippingOptionColumns = ({
   onEdit,
   onDelete,
   onToggle,
+  canUpdate = true,
+  canDelete = true,
 }: {
   onEdit: (row: ShippingOption) => void;
   onDelete: (row: ShippingOption) => void;
   onToggle: (row: ShippingOption) => void;
+  canUpdate?: boolean;
+  canDelete?: boolean;
 }): ColumnDef<ShippingOption>[] => [
   {
     accessorKey: "name",
@@ -44,46 +48,55 @@ export const shippingOptionColumns = ({
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) => (
-      <button
-        type="button"
-        onClick={() => onToggle(row.original)}
-        className="focus:outline-none"
-        title={row.original.isActive ? "Click to deactivate" : "Click to activate"}
-      >
-        <Badge
-          variant={row.original.isActive ? "default" : "secondary"}
-          className={cn(
-            "cursor-pointer",
-            row.original.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
-          )}
+    cell: ({ row }) =>
+      canUpdate ? (
+        <button
+          type="button"
+          onClick={() => onToggle(row.original)}
+          className="focus:outline-none"
+          title={row.original.isActive ? "Click to deactivate" : "Click to activate"}
         >
+          <Badge
+            variant={row.original.isActive ? "default" : "secondary"}
+            className={cn(
+              "cursor-pointer",
+              row.original.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
+            )}
+          >
+            {row.original.isActive ? "Active" : "Inactive"}
+          </Badge>
+        </button>
+      ) : (
+        <Badge variant={row.original.isActive ? "default" : "secondary"}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
-      </button>
-    ),
+      ),
   },
   {
     id: "actions",
     header: () => <p className="text-right ml-auto pr-1">Actions</p>,
     cell: ({ row }) => (
       <div className="flex items-center justify-end gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => onEdit(row.original)}
-        >
-          <FaPen className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 text-destructive hover:text-destructive"
-          onClick={() => onDelete(row.original)}
-        >
-          <FaTrash className="h-3.5 w-3.5" />
-        </Button>
+        {canUpdate && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => onEdit(row.original)}
+          >
+            <FaPen className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {canDelete && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-destructive hover:text-destructive"
+            onClick={() => onDelete(row.original)}
+          >
+            <FaTrash className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
     ),
   },

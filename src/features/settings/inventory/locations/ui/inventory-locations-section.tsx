@@ -17,11 +17,16 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { DataTable } from "@/shared/ui/data-table";
 import { inventoryLocationColumns } from "./inventory-location-columns";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
 
 export default function InventoryLocationsSection() {
   const { activeStoreId } = useStoreScope();
   const { locations, isLoading, fetchError, createLocation } =
     useInventoryLocations();
+  const { permissions } = useAuthPermissions();
+  const { canCreateLocation, canUpdateLocation, canDeleteLocation } =
+    useInventoryPermissions(permissions);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
@@ -124,15 +129,27 @@ export default function InventoryLocationsSection() {
           illustration={{ src: "/illustrations/strolling.svg", alt: "" }}
           title="No locations yet"
           description="Create a warehouse or store location to start tracking inventory."
-          primaryAction={{ label: "Create location", onClick: openCreate }}
+          primaryAction={
+            canCreateLocation
+              ? { label: "Create location", onClick: openCreate }
+              : undefined
+          }
         />
       ) : (
         <DataTable
-          columns={inventoryLocationColumns(openEdit)}
+          columns={inventoryLocationColumns(
+            openEdit,
+            canUpdateLocation,
+            canDeleteLocation,
+          )}
           data={locations}
           filterKey="name"
           filterPlaceholder="Search locations..."
-          toolbarRight={<Button onClick={openCreate}>Create location</Button>}
+          toolbarRight={
+            canCreateLocation ? (
+              <Button onClick={openCreate}>Create location</Button>
+            ) : undefined
+          }
         />
       )}
 

@@ -20,11 +20,16 @@ import {
   useGetDiscountCodes,
   useUpdateDiscountCode,
 } from "../hooks/use-discounts";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useDiscountPermissions } from "../hooks/use-discount-permissions";
 
 export default function DiscountsClient() {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canCreate, canUpdate, canDelete } =
+    useDiscountPermissions(permissions);
 
   const { data: discounts = [], isLoading } = useGetDiscountCodes(
     { storeId: activeStoreId },
@@ -55,8 +60,10 @@ export default function DiscountsClient() {
           setRedemptionsTarget(row);
           setRedemptionsOpen(true);
         },
+        canEdit: canUpdate,
+        canDelete,
       }),
-    []
+    [canUpdate, canDelete]
   );
 
   const onSubmit = async (values: DiscountValues) => {
@@ -106,20 +113,23 @@ export default function DiscountsClient() {
           title="Discounts"
           description="Create discount codes your customers can redeem at checkout."
         >
-          <Button onClick={openCreate}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Discount
-          </Button>
+          {canCreate && (
+            <Button onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Discount
+            </Button>
+          )}
         </PageHeader>
 
         <EmptyState
           illustration={{ src: "/illustrations/float.svg", alt: "" }}
           title="No discount codes yet"
           description="Create a percentage, fixed-amount, or free-shipping code and share it with customers — track redemptions as they come in."
-          primaryAction={{
-            label: "Create Discount",
-            onClick: openCreate,
-          }}
+          primaryAction={
+            canCreate
+              ? { label: "Create Discount", onClick: openCreate }
+              : undefined
+          }
         />
 
         <DiscountFormSheet
@@ -140,10 +150,12 @@ export default function DiscountsClient() {
         title="Discounts"
         description="Create discount codes your customers can redeem at checkout."
       >
-        <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" />
-          Create Discount
-        </Button>
+        {canCreate && (
+          <Button onClick={openCreate}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create Discount
+          </Button>
+        )}
       </PageHeader>
 
       <DataTable
@@ -154,12 +166,12 @@ export default function DiscountsClient() {
         emptyState={{
           title: "No discount codes yet",
           description: "Create a discount code to get started.",
-          action: (
+          action: canCreate ? (
             <Button onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
               Create Discount
             </Button>
-          ),
+          ) : undefined,
         }}
       />
 

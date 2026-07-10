@@ -9,9 +9,13 @@ import type { Tax } from "../types/tax.type";
 export const taxColumns = ({
   onEdit,
   onSetDefault,
+  canEdit = true,
+  canDelete = true,
 }: {
   onEdit: (row: Tax) => void;
   onSetDefault: (row: Tax) => void;
+  canEdit?: boolean;
+  canDelete?: boolean;
 }): ColumnDef<Tax>[] => [
   { accessorKey: "name", header: "Name" },
   {
@@ -36,7 +40,7 @@ export const taxColumns = ({
     cell: ({ row }) =>
       row.original.isDefault ? (
         <Badge variant="outline">Default</Badge>
-      ) : (
+      ) : canEdit ? (
         <Button
           variant="secondary"
           size="sm"
@@ -44,7 +48,7 @@ export const taxColumns = ({
         >
           Set default
         </Button>
-      ),
+      ) : null,
   },
   {
     id: "type",
@@ -70,6 +74,8 @@ export const taxColumns = ({
         onEdit={() => onEdit(row.original)}
         deleteEndpoint={`/api/taxes/${row.original.id}`} // DELETE deactivate
         refetchKey={["billing", "taxes", "list", "all"]}
+        canEdit={canEdit}
+        canDelete={canDelete}
       />
     ),
   },

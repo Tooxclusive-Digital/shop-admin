@@ -23,6 +23,8 @@ import { RecordPaymentSheet } from "./record-payment-modal";
 import { IssueInvoiceSheet } from "./issue-invoice-sheet";
 import { InvoicePaymentsAccordion } from "../../payments/ui/invoice-payments-accordion";
 import { BackButton } from "@/shared/ui/back-button";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useBillingPermissions } from "../../hooks/use-billing-permissions";
 
 function DateField({
   label,
@@ -79,6 +81,9 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canUpdateDraft, canIssue, canRecordPayment } =
+    useBillingPermissions(permissions);
   const [open, setOpen] = useState(false);
   const [issueSheetOpen, setIssueSheetOpen] = useState(false);
 
@@ -144,28 +149,32 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         <div className="flex gap-2">
           {isDraft ? (
             <>
-              <Button
-                variant="clean"
-                onClick={saveHeaderDates}
-                disabled={updateDraft.isPending || !hasHeaderEdits}
-              >
-                {updateDraft.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                <span className="ml-2">Save</span>
-              </Button>
+              {canUpdateDraft && (
+                <Button
+                  variant="clean"
+                  onClick={saveHeaderDates}
+                  disabled={updateDraft.isPending || !hasHeaderEdits}
+                >
+                  {updateDraft.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  <span className="ml-2">Save</span>
+                </Button>
+              )}
 
-              <Button onClick={() => setIssueSheetOpen(true)} disabled={issue.isPending}>
-                <Check className="h-4 w-4" />
-                <span className="ml-2">Issue invoice</span>
-              </Button>
+              {canIssue && (
+                <Button onClick={() => setIssueSheetOpen(true)} disabled={issue.isPending}>
+                  <Check className="h-4 w-4" />
+                  <span className="ml-2">Issue invoice</span>
+                </Button>
+              )}
             </>
           ) : (
             inv.status !== "void" && (
               <div className="flex gap-2">
-                {inv.balanceMinor > 0 && !inv.zohoOrganizationId && (
+                {inv.balanceMinor > 0 && !inv.zohoOrganizationId && canRecordPayment && (
                   <Button onClick={() => setOpen(true)}>Record payment</Button>
                 )}
                 <DownloadInvoicePdfButton
@@ -216,7 +225,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
             />
           </div>
 
-          {isDraft ? (
+          {isDraft && canUpdateDraft ? (
             <div className="flex justify-end">
               <Button
                 variant="clean"
@@ -242,6 +251,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         lines={lines}
         taxes={taxes}
         isDraft={isDraft}
+        canEdit={canUpdateDraft}
       />
 
       <RecordPaymentSheet
