@@ -21,7 +21,10 @@ const BLOG_STATUS_STYLES: Record<BlogPostStatus, string> = {
   published: "bg-green-100 text-green-700",
 };
 
-export const blogPostColumns: ColumnDef<BlogPostListRow>[] = [
+export const blogPostColumns = (
+  canUpdate = true,
+  canDelete = true,
+): ColumnDef<BlogPostListRow>[] => [
   {
     accessorKey: "coverImageUrl",
     header: () => <div className="w-10" />,
@@ -29,7 +32,7 @@ export const blogPostColumns: ColumnDef<BlogPostListRow>[] = [
       const url = row.original.coverImageUrl;
 
       return (
-        <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
+        <div className="relative flex items-center justify-center w-10 h-10 overflow-hidden border rounded-md bg-muted">
           {url ? (
             <Image
               src={url}
@@ -48,17 +51,17 @@ export const blogPostColumns: ColumnDef<BlogPostListRow>[] = [
 
   {
     accessorKey: "title",
-    header: ({ column }) => <SortableHeader column={column} title="Post" />,
+    header: () => <div className="text-left">Title</div>,
     cell: ({ row }) => (
       <div className="font-medium">
         <Link
           href={`/content/blog/edit/${row.original.id}`}
-          className="text-primary font-bold"
+          className="font-bold text-primary"
         >
           {row.original.title}
         </Link>
 
-        <div className="text-xs text-muted-foreground mt-1">
+        <div className="mt-1 text-xs text-muted-foreground">
           /{row.original.slug}
         </div>
       </div>
@@ -133,6 +136,8 @@ export const blogPostColumns: ColumnDef<BlogPostListRow>[] = [
           editHref={`/content/blog/edit/${id}`}
           deleteEndpoint={`/api/blog-posts/${id}`}
           refetchKey="blog-posts"
+          canEdit={canUpdate}
+          canDelete={canDelete}
         />
       );
     },

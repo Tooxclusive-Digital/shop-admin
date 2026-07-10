@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "./upload-image-modal";
 import axios from "axios";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useMediaPermissions } from "../hooks/use-media-permissions";
 
 type PresignResp = {
   uploads: Array<{ key: string; uploadUrl: string; url: string }>;
@@ -28,6 +30,10 @@ export function FilesHeaderActions() {
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canUpload } = useMediaPermissions(permissions);
+
+  if (!canUpload) return null;
 
   return (
     <>

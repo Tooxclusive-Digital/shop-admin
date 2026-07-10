@@ -41,6 +41,8 @@ import {
 } from "@/features/fulfillment/shipping-tabs";
 import { FaPlus, FaChevronDown } from "react-icons/fa6";
 import { toast } from "sonner";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useShippingPermissions } from "@/features/fulfillment/hooks/use-shipping-permissions";
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 
@@ -283,6 +285,9 @@ export default function ShippingOptionsClient({
   const { mutateAsync: update } = useUpdateShippingOption(session, axios);
   const { mutateAsync: remove } = useDeleteShippingOption(session, axios);
   const { mutateAsync: toggle } = useToggleShippingOption(session, axios);
+  const { permissions } = useAuthPermissions();
+  const { canCreate, canUpdate, canDelete } =
+    useShippingPermissions(permissions);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
@@ -338,6 +343,8 @@ export default function ShippingOptionsClient({
     onEdit: openEdit,
     onDelete: handleDelete,
     onToggle: handleToggle,
+    canUpdate,
+    canDelete,
   });
 
   return (
@@ -352,17 +359,19 @@ export default function ShippingOptionsClient({
           onEdit: openEdit,
           onDelete: handleDelete,
           onToggle: handleToggle,
+          canUpdate,
+          canDelete,
         }}
         emptyState={{
           title: "No shipping options yet",
           description:
             "Add shipping options that customers can choose at checkout.",
-          action: (
+          action: canCreate ? (
             <Button size="sm" onClick={openCreate}>
               <FaPlus className="w-3 h-3 mr-2" />
               Add Option
             </Button>
-          ),
+          ) : undefined,
         }}
         toolbarLeft={
           <FilterChips<ShippingTab>
@@ -374,10 +383,12 @@ export default function ShippingOptionsClient({
           />
         }
         toolbarRight={
-          <Button onClick={openCreate}>
-            <FaPlus className="w-3 h-3 mr-2" />
-            Add Option
-          </Button>
+          canCreate ? (
+            <Button onClick={openCreate}>
+              <FaPlus className="w-3 h-3 mr-2" />
+              Add Option
+            </Button>
+          ) : undefined
         }
       />
 

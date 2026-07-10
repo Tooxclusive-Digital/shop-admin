@@ -15,10 +15,14 @@ import { DataTable } from "@/shared/ui/data-table";
 import { ApiKeysMobileRow } from "./api-keys-mobile-row";
 import type { ApiKeyRow } from "../types/api-keys.type";
 import { apiKeysColumns } from "./api-keys.columns";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useApiKeyPermissions } from "../hooks/use-api-key-permissions";
 
 export default function ApiKeysClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { permissions } = useAuthPermissions();
+  const { canCreate, canRevoke } = useApiKeyPermissions(permissions);
 
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -50,7 +54,9 @@ export default function ApiKeysClient() {
           title="API Keys"
           description="Create and revoke keys for tenant access."
         />
-        <Button onClick={() => setCreateOpen(true)}>Create key</Button>
+        {canCreate && (
+          <Button onClick={() => setCreateOpen(true)}>Create key</Button>
+        )}
       </div>
 
       <CreateApiKeyModal
@@ -63,10 +69,11 @@ export default function ApiKeysClient() {
           illustration={{ src: "/illustrations/swinging.svg", alt: "" }}
           title="No API keys yet"
           description="Create an API key to access API endpoints."
-          primaryAction={{
-            label: "Create key",
-            onClick: () => setCreateOpen(true),
-          }}
+          primaryAction={
+            canCreate
+              ? { label: "Create key", onClick: () => setCreateOpen(true) }
+              : undefined
+          }
         />
       ) : (
         <DataTable
@@ -78,6 +85,7 @@ export default function ApiKeysClient() {
           tableMeta={{
             onRevoke: (id: string) => revoke.mutate(id),
             revokePending: revoke.isPending,
+            canRevoke,
           }}
         />
       )}

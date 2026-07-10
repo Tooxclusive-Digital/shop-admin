@@ -31,6 +31,10 @@ type RowActionsProps<T> = {
 
   editLabel?: string;
   className?: string;
+
+  /** Defaults to true so existing callers are unaffected. */
+  canEdit?: boolean;
+  canDelete?: boolean;
 };
 
 export function RowActions<T>({
@@ -41,7 +45,11 @@ export function RowActions<T>({
   editLabel = "Edit",
   className,
   editHref,
+  canEdit = true,
+  canDelete = true,
 }: RowActionsProps<T>) {
+  if (!canEdit && !canDelete) return null;
+
   return (
     <div className={`flex items-center justify-end pr-4 ${className ?? ""}`}>
       <DropdownMenu>
@@ -57,37 +65,40 @@ export function RowActions<T>({
 
         <DropdownMenuContent align="end" className="w-40 bg-white">
           {/* Edit */}
-          {editHref ? (
-            <DropdownMenuItem>
-              <Link
-                className="text-xs text-primary hover:underline font-semibold"
-                href={editHref}
-              >
-                {editLabel}
-              </Link>
-            </DropdownMenuItem>
-          ) : onEdit ? (
-            <DropdownMenuItem>
-              <Button
-                variant="link"
-                className="h-auto p-0 text-xs"
-                onClick={() => onEdit(row)}
-              >
-                {editLabel}
-              </Button>
-            </DropdownMenuItem>
-          ) : null}
+          {canEdit &&
+            (editHref ? (
+              <DropdownMenuItem>
+                <Link
+                  className="text-xs text-primary hover:underline font-semibold"
+                  href={editHref}
+                >
+                  {editLabel}
+                </Link>
+              </DropdownMenuItem>
+            ) : onEdit ? (
+              <DropdownMenuItem>
+                <Button
+                  variant="link"
+                  className="h-auto p-0 text-xs"
+                  onClick={() => onEdit(row)}
+                >
+                  {editLabel}
+                </Button>
+              </DropdownMenuItem>
+            ) : null)}
 
           {/* Delete (kept destructive & confirmed) */}
-          <DropdownMenuItem
-            onSelect={(e) => e.preventDefault()} // prevent menu close before dialog
-            className="text-destructive focus:text-destructive px-4 hover:bg-none"
-          >
-            <DeleteIconDialog
-              endpoint={deleteEndpoint}
-              refetchKey={refetchKey}
-            />
-          </DropdownMenuItem>
+          {canDelete && (
+            <DropdownMenuItem
+              onSelect={(e) => e.preventDefault()} // prevent menu close before dialog
+              className="text-destructive focus:text-destructive px-4 hover:bg-none"
+            >
+              <DeleteIconDialog
+                endpoint={deleteEndpoint}
+                refetchKey={refetchKey}
+              />
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

@@ -26,6 +26,8 @@ import {
 } from "../schema/customer.schema";
 import { FaEdit } from "react-icons/fa";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 
 type Props = {
   customer: CustomerDetail;
@@ -40,6 +42,8 @@ function fmt(d?: string | Date | null) {
 export function CustomerDetailsCard({ customer }: Props) {
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState("");
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useCustomerPermissions(permissions);
 
   const editCustomerDetails = useUpdateMutation({
     endpoint: `/api/admin/customers/${customer.id}`,
@@ -98,10 +102,12 @@ export function CustomerDetailsCard({ customer }: Props) {
             </div>
           </div>
 
-          <Button onClick={() => setOpen(true)} variant={"link"}>
-            {" "}
-            <FaEdit />
-          </Button>
+          {canUpdate && (
+            <Button onClick={() => setOpen(true)} variant={"link"}>
+              {" "}
+              <FaEdit />
+            </Button>
+          )}
         </CardHeader>
 
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">

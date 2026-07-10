@@ -38,6 +38,8 @@ import {
   useUpsertGatewayConfig,
 } from "../hooks/use-store-payment-methods";
 import Image from "next/image";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { usePaymentMethodPermissions } from "../hooks/use-payment-method-permissions";
 // -----------------------------
 // helpers
 // -----------------------------
@@ -110,6 +112,7 @@ function PaymentMethodCard(props: {
   save: (key: string) => void;
   togglePending: boolean;
   savePending: boolean;
+  canWrite: boolean;
 }) {
   const {
     cfg,
@@ -123,6 +126,7 @@ function PaymentMethodCard(props: {
     save,
     togglePending,
     savePending,
+    canWrite,
   } = props;
 
   const key = cfg.key;
@@ -151,7 +155,7 @@ function PaymentMethodCard(props: {
           <Switch
             checked={enabledCard}
             onCheckedChange={(v) => toggleEnabled(key, v)}
-            disabled={togglePending}
+            disabled={togglePending || !canWrite}
           />
         </div>
 
@@ -162,7 +166,7 @@ function PaymentMethodCard(props: {
       </div>
       {/* bottom row: settings (left) + status badge (right) */}
       <div className="mt-4 flex items-center justify-between gap-3">
-        {hasSettings ? (
+        {hasSettings && canWrite ? (
           <Dialog
             open={!!openByKey[key]}
             onOpenChange={(open) =>
@@ -278,6 +282,8 @@ export function PaymentMethodsClient() {
   const qc = useQueryClient();
   const { activeStoreId } = useStoreScope();
   const { data: session } = useSession();
+  const { permissions } = useAuthPermissions();
+  const { canWrite } = usePaymentMethodPermissions(permissions);
 
   const accessToken = session?.backendTokens?.accessToken as string | undefined;
   const enabled = Boolean(activeStoreId && accessToken);
@@ -478,6 +484,7 @@ export function PaymentMethodsClient() {
                 save={save}
                 togglePending={toggleMutation.isPending}
                 savePending={upsertGateway.isPending || upsertBank.isPending}
+                canWrite={canWrite}
               />
             ))}
           </div>
@@ -499,6 +506,7 @@ export function PaymentMethodsClient() {
                 save={save}
                 togglePending={toggleMutation.isPending}
                 savePending={upsertGateway.isPending || upsertBank.isPending}
+                canWrite={canWrite}
               />
             ))}
           </div>

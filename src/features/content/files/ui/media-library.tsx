@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetMediaFiles } from "../hooks/use-media";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useMediaPermissions } from "../hooks/use-media-permissions";
 
 export type MediaItem = {
   id: string;
@@ -57,6 +59,8 @@ export function MediaLibrary({
   session,
 }: MediaLibraryProps) {
   const { activeStoreId } = useStoreScope();
+  const { permissions } = useAuthPermissions();
+  const { canUpload } = useMediaPermissions(permissions);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -278,7 +282,7 @@ export function MediaLibrary({
           </span>
 
           <div style={{ display: "flex", gap: 4 }}>
-            {(["library", "upload"] as const).map((tab) => (
+            {(canUpload ? (["library", "upload"] as const) : (["library"] as const)).map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -491,7 +495,7 @@ export function MediaLibrary({
                               </div>
                             )}
 
-                            <button
+                            {canUpload && <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleDelete(item.id);
@@ -523,7 +527,7 @@ export function MediaLibrary({
                               ) : (
                                 <Trash2 size={11} color="#fff" />
                               )}
-                            </button>
+                            </button>}
                           </div>
                         );
                       })}

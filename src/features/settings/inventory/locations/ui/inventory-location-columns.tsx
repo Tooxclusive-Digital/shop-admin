@@ -7,7 +7,9 @@ import { InventoryLocation } from "../types/inventory-location.type";
 import { RowActions } from "@/shared/ui/row-actions";
 
 export const inventoryLocationColumns = (
-  onEdit: (loc: InventoryLocation) => void
+  onEdit: (loc: InventoryLocation) => void,
+  canEdit = true,
+  canDelete = true,
 ): ColumnDef<InventoryLocation>[] => [
   {
     accessorKey: "name",
@@ -55,6 +57,8 @@ export const inventoryLocationColumns = (
           onEdit={onEdit}
           deleteEndpoint={`/api/inventory/locations/${row.original.id}`}
           refetchKey="inventory-locations"
+          canEdit={canEdit}
+          canDelete={canDelete}
         />
       </div>
     ),

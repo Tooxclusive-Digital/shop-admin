@@ -10,6 +10,8 @@ import {
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { ConfirmDispatchSheet } from "./confirm-dispatch-sheet";
 import { toast } from "sonner";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useOrderPermissions } from "@/features/orders/hooks/use-order-permissions";
 
 export function DispatchRowActions({
   dispatch,
@@ -19,8 +21,11 @@ export function DispatchRowActions({
   const axios = useAxiosAuth();
   const confirmMut = useConfirmDispatch(axios);
   const [open, setOpen] = useState(false);
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useOrderPermissions(permissions);
 
   if (dispatch.status !== "pending") return null;
+  if (!canUpdate) return null;
 
   const error =
     (confirmMut.error as any)?.response?.data?.error?.message ??

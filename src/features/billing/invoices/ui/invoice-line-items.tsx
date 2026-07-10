@@ -35,16 +35,19 @@ export function InvoiceLineItemsTable({
   lines,
   taxes,
   isDraft,
+  canEdit = true,
 }: {
   invoiceId: string;
   inv: any;
   lines: any[];
   taxes: any[];
   isDraft: boolean;
+  canEdit?: boolean;
 }) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const updateLine = useUpdateInvoiceLine(session, axios);
+  const editable = isDraft && canEdit;
 
   const [draftEdits, setDraftEdits] = useState<Record<string, DraftEdit>>({});
 
@@ -83,7 +86,7 @@ export function InvoiceLineItemsTable({
       return <span className="text-sm text-muted-foreground">—</span>;
     }
 
-    if (!isDraft) {
+    if (!editable) {
       return (
         <span className="text-sm text-muted-foreground">
           {taxes.find((t: any) => t.id === taxId)?.name ?? "No tax"}

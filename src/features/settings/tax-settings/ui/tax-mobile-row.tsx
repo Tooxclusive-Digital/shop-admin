@@ -21,6 +21,8 @@ export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
     onEdit?: (tax: Tax) => void;
     onSetDefault?: (tax: Tax) => void;
     refetchKey?: any;
+    canEdit?: boolean;
+    canDelete?: boolean;
   };
 
   return (
@@ -45,7 +47,7 @@ export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
             </span>
           </div>
 
-          {!t.isDefault ? (
+          {!t.isDefault && meta.canEdit ? (
             <div className="mt-3">
               <Button
                 size="sm"
@@ -70,6 +72,8 @@ export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
             onEdit={() => meta.onEdit?.(t)}
             deleteEndpoint={`/api/taxes/${t.id}`}
             refetchKey={meta.refetchKey ?? ["billing", "taxes", "list", "all"]}
+            canEdit={meta.canEdit}
+            canDelete={meta.canDelete}
           />
         </div>
       </div>

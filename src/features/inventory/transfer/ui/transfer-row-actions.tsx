@@ -8,6 +8,8 @@ import { UpdateTransferStatusModal } from "./update-transfer-status-modal";
 
 import { useRouter } from "next/navigation";
 import { FaEdit } from "react-icons/fa";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
 
 export function TransferStatusActions({
   transfer,
@@ -16,8 +18,12 @@ export function TransferStatusActions({
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { permissions } = useAuthPermissions();
+  const { canUpdateTransfer } = useInventoryPermissions(permissions);
 
   const isPending = transfer.status === "pending";
+
+  if (!canUpdateTransfer) return null;
 
   return (
     <div className="flex gap-2">

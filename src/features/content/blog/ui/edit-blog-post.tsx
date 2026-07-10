@@ -44,6 +44,8 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { toast } from "sonner";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useBlogPermissions } from "../hooks/use-blog-permissions";
 
 type EditBlogPostProps = {
   postId: string;
@@ -58,6 +60,8 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
   const { activeStoreId } = useStoreScope();
   const { data: post, isLoading } = useGetBlogPost(postId, session);
   const { updateBlogPost } = useUpdateBlogPost(postId);
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useBlogPermissions(permissions);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const axios = useAxiosAuth();
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
@@ -230,13 +234,15 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
         title="Edit blog post"
         description="Update your post, cover image, and linked products."
       >
-        <Button
-          type="submit"
-          form="edit-blog-post-form"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Saving..." : "Save changes"}
-        </Button>
+        {canUpdate && (
+          <Button
+            type="submit"
+            form="edit-blog-post-form"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Saving..." : "Save changes"}
+          </Button>
+        )}
       </PageHeader>
 
       <Form {...form}>

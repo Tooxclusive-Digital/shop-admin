@@ -39,6 +39,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 
 export type UpdateAddressPayload = Partial<CreateAddressPayload>;
 
@@ -53,6 +55,8 @@ function asText(v: string | null | undefined) {
 export function CustomerAddressesCard({ customer }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useCustomerPermissions(permissions);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [serverError, setServerError] = useState("");
 
@@ -155,7 +159,7 @@ export function CustomerAddressesCard({ customer }: Props) {
               Billing and shipping addresses for this customer.
             </div>
           </div>
-          <Button onClick={openCreate}>Add address</Button>
+          {canUpdate && <Button onClick={openCreate}>Add address</Button>}
         </section>
 
         <div className="space-y-3 mt-10">
@@ -175,9 +179,11 @@ export function CustomerAddressesCard({ customer }: Props) {
                         <Badge variant="secondary" className="h-5 text-[11px]">Default billing</Badge>
                       )}
                     </div>
-                    <Button variant="link" size="sm" onClick={() => openEdit(a)}>
-                      <FaEdit />
-                    </Button>
+                    {canUpdate && (
+                      <Button variant="link" size="sm" onClick={() => openEdit(a)}>
+                        <FaEdit />
+                      </Button>
+                    )}
                   </div>
 
                   <div className="text-sm">

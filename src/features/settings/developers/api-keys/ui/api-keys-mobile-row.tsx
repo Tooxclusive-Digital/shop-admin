@@ -16,6 +16,7 @@ export function ApiKeysMobileRow({
   const meta = (table.options.meta ?? {}) as {
     onRevoke?: (id: string) => void;
     revokePending?: boolean;
+    canRevoke?: boolean;
   };
 
   const origins = k.allowedOrigins ?? [];
@@ -47,22 +48,24 @@ export function ApiKeysMobileRow({
           </div>
         </div>
 
-        <div
-          className="shrink-0"
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onPointerDown={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!k.isActive || Boolean(meta.revokePending)}
-            onClick={() => meta.onRevoke?.(k.id)}
+        {meta.canRevoke !== false && (
+          <div
+            className="shrink-0"
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
           >
-            Revoke
-          </Button>
-        </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!k.isActive || Boolean(meta.revokePending)}
+              onClick={() => meta.onRevoke?.(k.id)}
+            >
+              Revoke
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

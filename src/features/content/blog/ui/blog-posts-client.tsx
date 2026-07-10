@@ -18,6 +18,8 @@ import { BlogPostsMobileRow } from "./blog-posts-mobile-row";
 import { ExportMenu } from "@/shared/ui/export-menu";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useBlogPermissions } from "../hooks/use-blog-permissions";
 
 type StatusTab = "all" | "published" | "draft";
 
@@ -25,6 +27,8 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
+  const { permissions } = useAuthPermissions();
+  const { canCreate, canUpdate, canDelete } = useBlogPermissions(permissions);
 
   const [statusTab, setStatusTab] = useState<StatusTab>("published");
 
@@ -61,9 +65,11 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
   // ✅ toolbarRight: side-by-side on mobile, stacked on desktop
   const toolbarRight = !data.length ? (
     <div className="flex gap-2">
-      <Link href="/content/blog/new" className="flex-1">
-        <Button className="w-full">Add Post</Button>
-      </Link>
+      {canCreate && (
+        <Link href="/content/blog/new" className="flex-1">
+          <Button className="w-full">Add Post</Button>
+        </Link>
+      )}
 
       <ExportMenu
         exportPath="/api/blog-posts/export-posts"
@@ -90,7 +96,11 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
           illustration={{ src: "/illustrations/reading.svg", alt: "" }}
           title="No blog posts yet"
           description="Write your first post to share updates, guides, or product stories — and drive SEO traffic to your store."
-          primaryAction={{ label: "Add Post", href: "/content/blog/new" }}
+          primaryAction={
+            canCreate
+              ? { label: "Add Post", href: "/content/blog/new" }
+              : undefined
+          }
         />
       </section>
     );
@@ -109,7 +119,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
       )}
       <div className="mt-12">
         <DataTable
-          columns={blogPostColumns}
+          columns={blogPostColumns(canUpdate, canDelete)}
           data={rows}
           filterKey="title"
           filterPlaceholder="Search by post title..."
@@ -117,6 +127,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
           pageSizeOptions={[10, 20, 50, 100]}
           allowCustomPageSize
           mobileRow={BlogPostsMobileRow}
+          tableMeta={{ canUpdate, canDelete }}
           emptyState={{
             title: "No posts in this view",
             description: "Try a different status tab or search term.",

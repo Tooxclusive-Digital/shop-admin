@@ -16,6 +16,7 @@ export function PickupLocationMobileRow({
 
   const meta = (table.options.meta ?? {}) as {
     onEdit?: (row: PickupLocation) => void;
+    canEdit?: boolean;
   };
 
   return (
@@ -62,6 +63,8 @@ export function PickupLocationMobileRow({
                 onEdit={() => meta.onEdit?.(p)}
                 deleteEndpoint={`/api/pickup/admin/${p.id}`}
                 refetchKey="pickup locations"
+                canEdit={meta.canEdit}
+                canDelete={meta.canEdit}
               />
             </div>
           </div>
