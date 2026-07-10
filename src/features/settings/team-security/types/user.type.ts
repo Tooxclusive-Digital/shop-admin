@@ -1,4 +1,13 @@
-export type UserRole = "owner" | "manager" | "staff" | "support";
+export type UserRole =
+  | "owner"
+  | "manager"
+  | "staff"
+  | "support"
+  | "sales"
+  | "marketing"
+  | "warehouse_staff"
+  | "inventory_manager"
+  | "accountant";
 
 export interface User {
   id: string;
@@ -8,7 +17,7 @@ export interface User {
   email: string;
   avatar?: string | null;
   role: UserRole;
-  companyRoleId: UserRole;
+  companyRoleId: string;
   status?: "active" | "inactive" | "invited";
   lastLogin?: string | null;
 }

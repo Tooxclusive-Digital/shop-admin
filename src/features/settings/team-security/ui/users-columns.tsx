@@ -63,6 +63,9 @@ export const usersColumns = ({
         support: "Support",
         inventory_manager: "Inventory Manager",
         warehouse_staff: "Warehouse Staff",
+        sales: "Sales",
+        marketing: "Marketing",
+        accountant: "Accountant",
       };
 
       const label = roleLabels[row.original.role] ?? "Unknown";

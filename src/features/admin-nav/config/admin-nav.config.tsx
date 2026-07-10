@@ -340,6 +340,7 @@ export const main: readonly MenuItem[] = [
         link: "/marketing/discounts",
         icon: <MdLocalOffer size={18} />,
         planFeature: "discountCodes",
+        permissions: ["discounts.read"],
       },
       {
         title: "Credits",
