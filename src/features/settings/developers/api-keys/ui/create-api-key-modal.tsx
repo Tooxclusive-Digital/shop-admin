@@ -8,7 +8,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { FormSheet } from "@/shared/ui/form-sheet";
+import { FormModal } from "@/shared/ui/form-modal";
 
 import { CreateApiKeySchema } from "../schema/create-api-key.schema";
 import { useCreateApiKey } from "../hooks/use-api-keys";
@@ -22,7 +22,7 @@ const defaultScopes = () =>
     API_SCOPES.filter((s) => s.defaultChecked).map((s) => s.scope)
   );
 
-export function CreateApiKeySheet({
+export function CreateApiKeyModal({
   open,
   onClose,
 }: {
@@ -117,7 +117,7 @@ export function CreateApiKeySheet({
   };
 
   return (
-    <FormSheet
+    <FormModal
       open={open}
       title="Create API key"
       description="Scoped access for external integrations like chat assistants."
@@ -223,6 +223,6 @@ export function CreateApiKeySheet({
           ) : null}
         </div>
       )}
-    </FormSheet>
+    </FormModal>
   );
 }

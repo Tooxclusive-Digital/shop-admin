@@ -9,7 +9,7 @@ import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Button } from "@/shared/ui/button";
 import { useGetApiKeys, useRevokeApiKey } from "../hooks/use-api-keys";
-import { CreateApiKeySheet } from "./create-api-key-sheet";
+import { CreateApiKeyModal } from "./create-api-key-modal";
 
 import { DataTable } from "@/shared/ui/data-table";
 import { ApiKeysMobileRow } from "./api-keys-mobile-row";
@@ -59,7 +59,7 @@ export default function ApiKeysClient() {
         )}
       </div>
 
-      <CreateApiKeySheet
+      <CreateApiKeyModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
       />
