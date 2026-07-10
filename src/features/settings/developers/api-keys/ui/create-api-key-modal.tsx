@@ -148,7 +148,7 @@ export function CreateApiKeyModal({
           </div>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="space-y-1">
             <label className="text-xs font-medium">Name</label>
             <Input
@@ -170,7 +170,7 @@ export function CreateApiKeyModal({
 
           <div className="space-y-1">
             <label className="text-xs font-medium">Permissions</label>
-            <div className="space-y-2 rounded-md border p-3">
+            <div className="space-y-1.5 rounded-md border p-2.5">
               {API_SCOPES.map((s) => (
                 <label
                   key={s.scope}
@@ -183,7 +183,7 @@ export function CreateApiKeyModal({
                     }
                     className="mt-0.5"
                   />
-                  <span className="space-y-0.5">
+                  <span className="space-y-0">
                     <span className="block text-sm font-medium leading-none">
                       {s.label}
                     </span>
@@ -201,7 +201,7 @@ export function CreateApiKeyModal({
             ) : null}
           </div>
 
-          <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+          <p className="rounded-md bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
             Each API call made with this key uses 1 credit from your balance.
           </p>
 
