@@ -40,11 +40,11 @@ function LoginForm() {
   }
 
   return (
-    <section className="w-full max-w-md mx-auto p-4">
+    <section className="w-full max-w-lg p-4 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {sessionExpired && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <div className="px-4 py-3 text-sm border rounded-md border-amber-200 bg-amber-50 text-amber-800">
               Your session has expired. Please log in again.
             </div>
           )}
@@ -66,7 +66,7 @@ function LoginForm() {
                       type="email"
                       {...field}
                       leftIcon={
-                        <Mail className="h-5 w-5 text-muted-foreground" />
+                        <Mail className="w-5 h-5 text-muted-foreground" />
                       }
                     />
                   </FormControl>
@@ -99,7 +99,7 @@ function LoginForm() {
               <Link href="/forgot-password">
                 <Button
                   variant="link"
-                  className="text-buttonPrimary px-0 font-bold text-sm"
+                  className="px-0 text-sm font-bold text-buttonPrimary"
                 >
                   Forgot password?
                 </Button>
@@ -117,12 +117,12 @@ function LoginForm() {
             </div>
             <DividerWithText className="my-6" />
             <GoogleAuthButton context="signin" />
-            <div className="text-center text-textSecondary text-md flex justify-center items-center space-x-1">
+            <div className="flex items-center justify-center space-x-1 text-center text-textSecondary text-md">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">
                 <Button
                   variant="link"
-                  className="text-buttonPrimary px-0 font-bold text-sm"
+                  className="px-0 text-sm font-bold text-buttonPrimary"
                   type="button"
                 >
                   Register

@@ -93,9 +93,9 @@ function RegisterForm() {
   const { control } = form;
 
   return (
-    <section className="w-full max-w-md p-4 mx-auto">
+    <section className="w-full max-w-lg p-4 mx-auto">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <H3 className="text-center">Create your account</H3>
           </div>
@@ -107,12 +107,12 @@ function RegisterForm() {
 
           <div className="space-y-1">
             {stage === 0 && (
-              <P className="mx-auto text-center text-textSecondary">
+              <P className="mx-auto text-sm text-center text-textSecondary">
                 Start your 21-day free trial. No credit card required.
               </P>
             )}
             {stage === 1 && (
-              <P className="mx-auto text-center text-textSecondary">
+              <P className="mx-auto text-sm text-center text-textSecondary">
                 Choose a secure password for your account.
               </P>
             )}
@@ -186,7 +186,7 @@ function RegisterForm() {
                 )}
               />
 
-              <div className="space-y-3">
+              <div className="mb-6 space-y-2">
                 <FormField
                   control={control}
                   name="terms"
@@ -203,7 +203,7 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="terms"
-                            className="font-medium leading-none text-md text-textPrimary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="text-sm font-medium leading-none text-textPrimary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             I accept the{" "}
                             <Link href="/privacy">
@@ -238,7 +238,7 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="allowMarketingEmails"
-                            className="leading-none text-md text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="text-sm leading-none text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             Send me product updates and occasional marketing
                             emails.
@@ -325,7 +325,7 @@ function RegisterForm() {
             </div>
           )}
 
-          <P className="text-right text-textSecondary text-md">
+          <P className="text-sm text-right text-textSecondary">
             Already have an Account?{" "}
             <Link href="/login">
               <Button
