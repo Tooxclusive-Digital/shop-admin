@@ -263,7 +263,12 @@ function RegisterForm() {
                 </Button>
               </div>
 
-              {!isGoogle && <GoogleAuthButton context="signup" />}
+              {!isGoogle && (
+                <>
+                  <DividerWithText className="my-6" />
+                  <GoogleAuthButton context="signup" />
+                </>
+              )}
             </>
           ) : (
             <div className="space-y-6">
@@ -319,8 +324,6 @@ function RegisterForm() {
               </div>
             </div>
           )}
-
-          <DividerWithText className="my-6" />
 
           <P className="text-right text-textSecondary text-md">
             Already have an Account?{" "}

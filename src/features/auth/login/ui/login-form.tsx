@@ -115,8 +115,8 @@ function LoginForm() {
                 Log In
               </Button>
             </div>
-            <GoogleAuthButton context="signin" />
             <DividerWithText className="my-6" />
+            <GoogleAuthButton context="signin" />
             <div className="text-center text-textSecondary text-md flex justify-center items-center space-x-1">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">
