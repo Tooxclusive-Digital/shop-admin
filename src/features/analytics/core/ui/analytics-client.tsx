@@ -21,14 +21,19 @@ import { SellThroughTable } from "@/features/analytics/extended/ui/sell-through-
 import { NewVsReturningChart } from "@/features/analytics/extended/ui/new-vs-returning-chart";
 import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
 import PageHeader from "@/shared/ui/page-header";
 import { usePersistedState } from "../hooks/use-persisted-state";
 
-type AnalyticsTab = "commerce" | "products" | "customers" | "fulfillment";
+type AnalyticsSection =
+  | "sales"
+  | "website"
+  | "products"
+  | "customers"
+  | "fulfillment";
 
-const ANALYTICS_TABS: FilterChip<AnalyticsTab>[] = [
-  { value: "commerce", label: "Commerce" },
+const SECTIONS: FilterChip<AnalyticsSection>[] = [
+  { value: "sales", label: "Sales" },
+  { value: "website", label: "Website" },
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
@@ -38,10 +43,37 @@ function toIso(d: Date) {
   return d.toISOString();
 }
 
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: AnalyticsSection;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section id={`analytics-${id}`} className="scroll-mt-28">
+      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
+      {description ? (
+        <p className="mb-4 text-xs text-muted-foreground">{description}</p>
+      ) : (
+        <div className="mb-4" />
+      )}
+      {children}
+    </section>
+  );
+}
+
 export function AnalyticsClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
-  const [activeTab, setActiveTab] = React.useState<AnalyticsTab>("commerce");
+  const [activeSection, setActiveSection] =
+    React.useState<AnalyticsSection>("sales");
+  // suppress scroll-spy while a chip-initiated smooth scroll is in flight
+  const scrollingTo = React.useRef<AnalyticsSection | null>(null);
 
   const [extRange, setExtRange] = React.useState<DateRange>({
     from: subDays(new Date(), 30),
@@ -82,6 +114,37 @@ export function AnalyticsClient() {
   const newVsRet = useNewVsReturning({ ...baseParams, bucket: "day" }, session);
   const fulfillment = useFulfillmentStats(baseParams, session);
 
+  // scroll-spy: highlight the chip for the section under the header
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (scrollingTo.current) return;
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const id = visible[0]?.target.id.replace("analytics-", "");
+        if (id) setActiveSection(id as AnalyticsSection);
+      },
+      { rootMargin: "-120px 0px -60% 0px" },
+    );
+    for (const s of SECTIONS) {
+      const el = document.getElementById(`analytics-${s.value}`);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  const jumpTo = (section: AnalyticsSection) => {
+    setActiveSection(section);
+    scrollingTo.current = section;
+    document
+      .getElementById(`analytics-${section}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.setTimeout(() => {
+      scrollingTo.current = null;
+    }, 800);
+  };
+
   const rangeLabel =
     extRange.from && extRange.to
       ? `${format(extRange.from, "MMM d")} – ${format(extRange.to, "MMM d, yyyy")}`
@@ -111,88 +174,80 @@ export function AnalyticsClient() {
         </div>
       </div>
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) => setActiveTab(v as AnalyticsTab)}
-      >
-        {/* Mobile */}
-        <div className="sm:hidden">
-          <FilterChips<AnalyticsTab>
-            value={activeTab}
-            onChange={setActiveTab}
-            chips={ANALYTICS_TABS}
-            wrap
-          />
-        </div>
+      {/* ── Sticky section nav ── */}
+      <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <FilterChips<AnalyticsSection>
+          value={activeSection}
+          onChange={jumpTo}
+          chips={SECTIONS}
+          wrap
+        />
+      </div>
 
-        {/* Desktop */}
-        <div className="hidden sm:block">
-          <TabsList>
-            <TabsTrigger value="commerce">Commerce</TabsTrigger>
-            <TabsTrigger value="products">Products</TabsTrigger>
-            <TabsTrigger value="customers">Customers</TabsTrigger>
-            <TabsTrigger value="fulfillment">Fulfillment</TabsTrigger>
-          </TabsList>
-        </div>
+      <div className="space-y-10">
+        <Section id="sales" title="Sales">
+          <div className="space-y-6">
+            <SalesAnalyticsClient range={commerceRange} />
+          </div>
+        </Section>
 
-        {/* ── Commerce ── */}
-        <TabsContent value="commerce" className="mt-6 space-y-6">
-          <SalesAnalyticsClient range={commerceRange} />
+        <Section
+          id="website"
+          title="Website"
+          description={`Visits, conversion, and traffic sources for ${rangeLabel}`}
+        >
           <AnalyticsOverviewFeature range={commerceRange} />
-        </TabsContent>
+        </Section>
 
-        {/* ── Products ── */}
-        <TabsContent value="products" className="mt-6 space-y-6">
-          <div>
-            <h3 className="mb-1 text-sm font-semibold">ABC Classification</h3>
-            <p className="mb-4 text-xs text-muted-foreground">
-              A = top 70% revenue · B = next 20% · C = bottom 10%
-            </p>
-            <AbcClassificationTable data={abc.data} isLoading={abc.isLoading} />
+        <Section id="products" title="Products">
+          <div className="space-y-6">
+            <div>
+              <h4 className="mb-1 text-sm font-semibold">
+                ABC Classification
+              </h4>
+              <p className="mb-4 text-xs text-muted-foreground">
+                A = top 70% revenue · B = next 20% · C = bottom 10%
+              </p>
+              <AbcClassificationTable
+                data={abc.data}
+                isLoading={abc.isLoading}
+              />
+            </div>
+            <div>
+              <h4 className="mb-1 text-sm font-semibold">Sell-Through Rate</h4>
+              <p className="mb-4 text-xs text-muted-foreground">
+                Units sold ÷ (units sold + units available) for {rangeLabel}
+              </p>
+              <SellThroughTable
+                data={sellThrough.data}
+                isLoading={sellThrough.isLoading}
+              />
+            </div>
           </div>
-          <div>
-            <h3 className="mb-1 text-sm font-semibold">Sell-Through Rate</h3>
-            <p className="mb-4 text-xs text-muted-foreground">
-              Units sold ÷ (units sold + units available) for {rangeLabel}
-            </p>
-            <SellThroughTable
-              data={sellThrough.data}
-              isLoading={sellThrough.isLoading}
-            />
-          </div>
-        </TabsContent>
+        </Section>
 
-        {/* ── Customers ── */}
-        <TabsContent value="customers" className="mt-6 space-y-6">
-          <div>
-            <h3 className="mb-1 text-sm font-semibold">New vs Returning</h3>
-            <p className="mb-4 text-xs text-muted-foreground">
-              Customer acquisition and retention for {rangeLabel}
-            </p>
-            <NewVsReturningChart
-              data={newVsRet.data}
-              isLoading={newVsRet.isLoading}
-            />
-          </div>
-        </TabsContent>
+        <Section
+          id="customers"
+          title="Customers"
+          description={`Customer acquisition and retention for ${rangeLabel}`}
+        >
+          <NewVsReturningChart
+            data={newVsRet.data}
+            isLoading={newVsRet.isLoading}
+          />
+        </Section>
 
-        {/* ── Fulfillment ── */}
-        <TabsContent value="fulfillment" className="mt-6 space-y-6">
-          <div>
-            <h3 className="mb-1 text-sm font-semibold">
-              Fulfillment Performance
-            </h3>
-            <p className="mb-4 text-xs text-muted-foreground">
-              Based on time between order placed and status reaching fulfilled
-              for {rangeLabel}
-            </p>
-            <FulfillmentCards
-              data={fulfillment.data}
-              isLoading={fulfillment.isLoading}
-            />
-          </div>
-        </TabsContent>
-      </Tabs>
+        <Section
+          id="fulfillment"
+          title="Fulfillment"
+          description={`Based on time between order placed and status reaching fulfilled for ${rangeLabel}`}
+        >
+          <FulfillmentCards
+            data={fulfillment.data}
+            isLoading={fulfillment.isLoading}
+          />
+        </Section>
+      </div>
     </div>
   );
 }
