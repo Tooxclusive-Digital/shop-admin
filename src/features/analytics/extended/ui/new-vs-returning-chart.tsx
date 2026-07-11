@@ -11,8 +11,7 @@ import {
 } from "@/shared/ui/chart";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
-import { FiUserPlus, FiUsers } from "react-icons/fi";
-import { TbCurrencyNaira } from "react-icons/tb";
+import { UserPlus, Users, Banknote } from "lucide-react";
 
 const chartConfig = {
   newCustomers: { label: "New", color: "var(--chart-1)" },
@@ -33,7 +32,7 @@ export function NewVsReturningChart({
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-[110px] rounded-xl border bg-white animate-pulse"
+              className="h-[110px] rounded-xl border bg-card animate-pulse"
             />
           ))}
         </div>
@@ -59,25 +58,25 @@ export function NewVsReturningChart({
     {
       label: "New customers",
       value: new Intl.NumberFormat().format(totalNew),
-      icon: <FiUserPlus size={14} />,
+      icon: <UserPlus className="h-4 w-4" />,
       iconColor: "text-violet-500",
     },
     {
       label: "Returning customers",
       value: new Intl.NumberFormat().format(totalReturning),
-      icon: <FiUsers size={14} />,
+      icon: <Users className="h-4 w-4" />,
       iconColor: "text-blue-500",
     },
     {
       label: "New revenue",
       value: formatMoneyNGN(totalRevNew, "NGN"),
-      icon: <TbCurrencyNaira size={14} />,
+      icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
     },
     {
       label: "Returning revenue",
       value: formatMoneyNGN(totalRevReturning, "NGN"),
-      icon: <TbCurrencyNaira size={14} />,
+      icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-indigo-500",
     },
   ];
@@ -88,7 +87,7 @@ export function NewVsReturningChart({
         {cards.map((s) => (
           <div
             key={s.label}
-            className="rounded-xl border bg-white p-4 min-h-[110px] flex flex-col justify-between"
+            className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-muted-foreground">

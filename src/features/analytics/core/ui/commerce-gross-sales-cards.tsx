@@ -1,10 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { TbTargetArrow } from "react-icons/tb";
-import { FiShoppingCart } from "react-icons/fi";
-import { MdOutlineLocalShipping } from "react-icons/md";
-import { PiPauseCircleBold } from "react-icons/pi";
+import { Target, ShoppingCart, Truck } from "lucide-react";
+import { PauseCircle } from "lucide-react";
 import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
@@ -66,7 +64,7 @@ function Stat({
   isLoading?: boolean;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-4 min-h-[110px] flex flex-col justify-between">
+    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
@@ -112,7 +110,7 @@ export function CommerceGrossSalesCards({
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="min-h-[110px] rounded-xl border bg-white animate-pulse"
+            className="min-h-[110px] rounded-xl border bg-card animate-pulse"
           />
         ))}
       </div>
@@ -127,21 +125,21 @@ export function CommerceGrossSalesCards({
           ((d.grossSalesMinor ?? 0) as number) / 100,
           "NGN",
         )}
-        icon={<TbTargetArrow size={14} />}
+        icon={<Target className="h-4 w-4" />}
         iconColor="text-emerald-500"
         deltaPct={d.deltas?.grossSalesMinor?.changePct ?? null}
       />
       <Stat
         label="Orders fulfilled"
         value={fmtInt((d.fulfilledOrders ?? 0) as number)}
-        icon={<MdOutlineLocalShipping size={14} />}
+        icon={<Truck className="h-4 w-4" />}
         iconColor="text-indigo-500"
         deltaPct={d.deltas?.fulfilledOrders?.changePct ?? null}
       />
       <Stat
         label="Orders on hold"
         value={fmtInt((d.onHoldOrders ?? 0) as number)}
-        icon={<PiPauseCircleBold size={14} />}
+        icon={<PauseCircle className="h-4 w-4" />}
         iconColor="text-amber-500"
         deltaPct={d.deltas?.onHoldOrders?.changePct ?? null}
         invertDeltaGood
@@ -149,7 +147,7 @@ export function CommerceGrossSalesCards({
       <Stat
         label="Total orders"
         value={fmtInt((d.totalOrders ?? 0) as number)}
-        icon={<FiShoppingCart size={14} />}
+        icon={<ShoppingCart className="h-4 w-4" />}
         iconColor="text-violet-500"
         deltaPct={d.deltas?.totalOrders?.changePct ?? null}
       />

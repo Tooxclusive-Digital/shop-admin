@@ -13,6 +13,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   useTrafficSources,
   useConversionFunnel,
+  useWebTimeseries,
 } from "../hooks/use-web-insights";
 import { TrafficSourcesCard } from "./traffic-sources-card";
 import { ConversionFunnelCard } from "./conversion-funnel-card";
@@ -46,12 +47,17 @@ export function AnalyticsOverviewFeature({
     { ...range, storeId: activeStoreId },
     session,
   );
+  const timeseries = useWebTimeseries(
+    { ...range, storeId: activeStoreId },
+    session,
+  );
 
   return (
     <div className="space-y-6">
       <AnalyticsOverviewCards
         data={overview.data ?? null}
         isLoading={overview.isLoading}
+        timeseries={timeseries.data ?? null}
       />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>

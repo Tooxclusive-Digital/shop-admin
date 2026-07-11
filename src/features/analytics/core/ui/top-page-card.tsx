@@ -16,14 +16,14 @@ export function TopPagesCard({
 
   if (!rows?.length) {
     return (
-      <div className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
         No page data available
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border p-4">
+    <div className="rounded-xl border bg-card p-4">
       {/* Clickable header */}
 
       <Link
