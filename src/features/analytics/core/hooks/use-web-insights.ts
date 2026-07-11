@@ -11,10 +11,13 @@ export type TrafficSourceRow = {
   source: string;
   visits: number;
   share: number;
+  previousVisits: number;
+  changePct: number | null;
 };
 
 export type TrafficSources = {
   total: number;
+  previousTotal: number;
   sources: TrafficSourceRow[];
 };
 
@@ -67,6 +70,31 @@ export function useConversionFunnel(params: RangeParams, session: Session) {
     enabled: useEnabled(session, params),
     queryFn: async () => {
       const res = await axios.get("/api/analytics/dashboard/funnel", {
+        params: normalized,
+      });
+      return res.data.data ?? res.data;
+    },
+  });
+}
+
+export type WebTimeseriesPoint = {
+  t: string;
+  pageViews: number;
+  visits: number;
+};
+
+export function useWebTimeseries(
+  params: RangeParams & { bucket?: "hour" | "day" },
+  session: Session,
+) {
+  const axios = useAxiosAuth();
+  const normalized = { ...cleanParams(params), bucket: params.bucket ?? "day" };
+
+  return useQuery<WebTimeseriesPoint[]>({
+    queryKey: ["analytics-dashboard-timeseries", normalized],
+    enabled: useEnabled(session, params),
+    queryFn: async () => {
+      const res = await axios.get("/api/analytics/dashboard/timeseries", {
         params: normalized,
       });
       return res.data.data ?? res.data;

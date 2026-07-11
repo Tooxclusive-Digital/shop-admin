@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { FiShoppingCart, FiUserPlus, FiUsers } from "react-icons/fi";
-import { TbTargetArrow } from "react-icons/tb";
+import { ShoppingCart, UserPlus, Users, Target } from "lucide-react";
+
 import { useCommerceCards } from "../hooks/use-commerce-overview";
 import {
   Select,
@@ -140,7 +140,7 @@ export function CommerceSalesCards({
           value={
             cards.isLoading ? "" : formatMoneyNGN(d?.totalSalesMinor, "NGN")
           }
-          icon={<TbTargetArrow size={18} />}
+          icon={<Target className="h-4 w-4" />}
           iconBg="bg-indigo-600"
           cardBg="bg-indigo-50"
           deltaPct={d?.deltas?.totalSalesMinor?.changePct ?? null}
@@ -149,7 +149,7 @@ export function CommerceSalesCards({
         <Stat
           label="Total orders"
           value={cards.isLoading ? "" : fmtInt(d?.totalOrders ?? 0)}
-          icon={<FiShoppingCart size={18} />}
+          icon={<ShoppingCart className="h-4 w-4" />}
           iconBg="bg-violet-600"
           cardBg="bg-violet-50"
           deltaPct={d?.deltas?.totalOrders?.changePct ?? null}
@@ -158,7 +158,7 @@ export function CommerceSalesCards({
         <Stat
           label="New customers"
           value={cards.isLoading ? "" : fmtInt(d?.newCustomers ?? 0)}
-          icon={<FiUserPlus size={18} />}
+          icon={<UserPlus className="h-4 w-4" />}
           iconBg="bg-purple-600"
           cardBg="bg-purple-50"
           deltaPct={d?.deltas?.newCustomers?.changePct ?? null}
@@ -167,7 +167,7 @@ export function CommerceSalesCards({
         <Stat
           label="Web visits"
           value={cards.isLoading ? "" : fmtInt(d?.webVisits ?? 0)}
-          icon={<FiUsers size={18} />}
+          icon={<Users className="h-4 w-4" />}
           iconBg="bg-indigo-500"
           cardBg="bg-indigo-100"
           deltaPct={d?.deltas?.webVisits?.changePct ?? null}

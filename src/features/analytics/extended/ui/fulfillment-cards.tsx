@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { FiClock, FiCheckCircle, FiPackage } from "react-icons/fi";
+import { Clock, CheckCircle2, Package } from "lucide-react";
 import type { Delta, FulfillmentStats } from "../types/extended-analytics.type";
 
 function fmtPct(p: number | null) {
@@ -60,7 +60,7 @@ function StatCard({
   invertGood?: boolean;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-4 min-h-[110px] flex flex-col justify-between">
+    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
@@ -93,7 +93,7 @@ export function FulfillmentCards({
         {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={i}
-            className="min-h-[100px] rounded-xl border bg-white animate-pulse"
+            className="min-h-[100px] rounded-xl border bg-card animate-pulse"
           />
         ))}
       </div>
@@ -119,7 +119,7 @@ export function FulfillmentCards({
         value={avgDisplay}
         subvalue={`prev: ${prevDisplay}`}
         delta={data.avgFulfillmentHours}
-        icon={<FiClock size={14} />}
+        icon={<Clock className="h-4 w-4" />}
         iconColor="text-amber-500"
         invertGood
       />
@@ -128,14 +128,14 @@ export function FulfillmentCards({
         value={`${(data.onTimeRate.current * 100).toFixed(1)}%`}
         subvalue="within 48h"
         delta={data.onTimeRate}
-        icon={<FiCheckCircle size={14} />}
+        icon={<CheckCircle2 className="h-4 w-4" />}
         iconColor="text-emerald-500"
       />
       <StatCard
         label="Orders Fulfilled"
         value={new Intl.NumberFormat().format(data.totalFulfilled.current)}
         delta={data.totalFulfilled}
-        icon={<FiPackage size={14} />}
+        icon={<Package className="h-4 w-4" />}
         iconColor="text-blue-500"
       />
     </div>

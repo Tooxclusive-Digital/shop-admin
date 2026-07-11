@@ -1,8 +1,7 @@
 "use client";
 
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
-import { TbCurrencyNaira } from "react-icons/tb";
-import { FiPercent, FiTag, FiAlertCircle, FiShoppingBag } from "react-icons/fi";
+import { Banknote, Percent, Tag, AlertCircle, ShoppingBag } from "lucide-react";
 import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
 import type {
   Delta,
@@ -69,7 +68,7 @@ function Card({
   prevLabel,
 }: CardConfig) {
   return (
-    <div className="rounded-xl border bg-white p-4 min-h-[110px] flex flex-col justify-between">
+    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground truncate pr-2">
           {label}
@@ -110,7 +109,7 @@ export function ExtendedSalesCards({
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="min-h-[110px] rounded-xl border bg-white animate-pulse"
+            className="min-h-[110px] rounded-xl border bg-card animate-pulse"
           />
         ))}
       </div>
@@ -122,7 +121,7 @@ export function ExtendedSalesCards({
       label: "Gross Sales",
       value: fmtCompactMajor(data.grossSalesMinor.current / 100, "NGN"),
       delta: data.grossSalesMinor,
-      icon: <TbCurrencyNaira size={14} />,
+      icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-violet-500",
       prevLabel: fmtCompactMajor(data.grossSalesMinor.previous / 100, "NGN"),
     },
@@ -130,7 +129,7 @@ export function ExtendedSalesCards({
       label: "Net Sales",
       value: fmtCompactMajor(data.netSalesMinor.current / 100, "NGN"),
       delta: data.netSalesMinor,
-      icon: <FiShoppingBag size={14} />,
+      icon: <ShoppingBag className="h-4 w-4" />,
       iconColor: "text-blue-500",
       prevLabel: fmtCompactMajor(data.netSalesMinor.previous / 100, "NGN"),
     },
@@ -138,7 +137,7 @@ export function ExtendedSalesCards({
       label: "Avg Order Value",
       value: fmtCompactMajor(data.aov.current / 100, "NGN"),
       delta: data.aov,
-      icon: <TbCurrencyNaira size={14} />,
+      icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
       prevLabel: fmtCompactMajor(data.aov.previous / 100, "NGN"),
     },
@@ -146,7 +145,7 @@ export function ExtendedSalesCards({
       label: "Discounts",
       value: fmtCompactMajor(data.discountTotalMinor.current / 100, "NGN"),
       delta: data.discountTotalMinor,
-      icon: <FiTag size={14} />,
+      icon: <Tag className="h-4 w-4" />,
       iconColor: "text-amber-500",
       invertGood: true,
       prevLabel: fmtCompactMajor(data.discountTotalMinor.previous / 100, "NGN"),
@@ -155,7 +154,7 @@ export function ExtendedSalesCards({
       label: "Refunded Orders",
       value: new Intl.NumberFormat().format(data.refundedOrdersCount.current),
       delta: data.refundedOrdersCount,
-      icon: <FiAlertCircle size={14} />,
+      icon: <AlertCircle className="h-4 w-4" />,
       iconColor: "text-rose-500",
       invertGood: true,
       prevLabel: new Intl.NumberFormat().format(
@@ -166,7 +165,7 @@ export function ExtendedSalesCards({
       label: "Refund Rate",
       value: `${(data.refundRate.current * 100).toFixed(1)}%`,
       delta: data.refundRate,
-      icon: <FiPercent size={14} />,
+      icon: <Percent className="h-4 w-4" />,
       iconColor: "text-pink-500",
       invertGood: true,
       prevLabel: `${(data.refundRate.previous * 100).toFixed(1)}%`,
