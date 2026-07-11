@@ -10,6 +10,12 @@ import { AnalyticsOverviewCards } from "./analytics-overview-cards";
 import { LandingPagesCard } from "./landing-card";
 import { TopPagesCard } from "./top-page-card";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import {
+  useTrafficSources,
+  useConversionFunnel,
+} from "../hooks/use-web-insights";
+import { TrafficSourcesCard } from "./traffic-sources-card";
+import { ConversionFunnelCard } from "./conversion-funnel-card";
 
 export function AnalyticsOverviewFeature({
   range,
@@ -32,6 +38,14 @@ export function AnalyticsOverviewFeature({
     { ...range, limit: 5, storeId: activeStoreId },
     session,
   );
+  const sources = useTrafficSources(
+    { ...range, limit: 8, storeId: activeStoreId },
+    session,
+  );
+  const funnel = useConversionFunnel(
+    { ...range, storeId: activeStoreId },
+    session,
+  );
 
   return (
     <div className="space-y-6">
@@ -50,6 +64,10 @@ export function AnalyticsOverviewFeature({
           rows={landings.data ?? null}
           isLoading={landings.isLoading}
         />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <ConversionFunnelCard data={funnel.data} isLoading={funnel.isLoading} />
+        <TrafficSourcesCard data={sources.data} isLoading={sources.isLoading} />
       </div>
     </div>
   );
