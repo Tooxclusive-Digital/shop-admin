@@ -122,5 +122,14 @@ export function GoogleAuthButton({
 
   if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return null;
 
-  return <div ref={slot} className="flex w-full justify-center" />;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-gray-200" />
+        <span className="select-none text-sm text-gray-600">or</span>
+        <span className="h-px flex-1 bg-gray-200" />
+      </div>
+      <div ref={slot} className="flex w-full justify-center" />
+    </div>
+  );
 }

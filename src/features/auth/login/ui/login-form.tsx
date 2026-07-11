@@ -40,7 +40,7 @@ function LoginForm() {
   }
 
   return (
-    <section className="w-full max-w-lg mx-auto p-6">
+    <section className="w-full max-w-md mx-auto p-4">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {sessionExpired && (
@@ -115,7 +115,6 @@ function LoginForm() {
                 Log In
               </Button>
             </div>
-            <DividerWithText className="my-6" text="or" />
             <GoogleAuthButton context="signin" />
             <DividerWithText className="my-6" />
             <div className="text-center text-textSecondary text-md flex justify-center items-center space-x-1">

@@ -93,7 +93,7 @@ function RegisterForm() {
   const { control } = form;
 
   return (
-    <section className="w-full max-w-xl p-6 mx-auto">
+    <section className="w-full max-w-md p-4 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div>
@@ -263,12 +263,7 @@ function RegisterForm() {
                 </Button>
               </div>
 
-              {!isGoogle && (
-                <>
-                  <DividerWithText className="my-4" text="or" />
-                  <GoogleAuthButton context="signup" />
-                </>
-              )}
+              {!isGoogle && <GoogleAuthButton context="signup" />}
             </>
           ) : (
             <div className="space-y-6">
