@@ -13,10 +13,18 @@ export const useRegister = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const register = async (values: RegisterValues) => {
+  const register = async (values: RegisterValues, googleTicket?: string) => {
     const slug = values.companyName.trim().toLowerCase().replace(/\s+/g, "-");
     try {
-      const res = await registerApi.register(values, slug);
+      const res = googleTicket
+        ? await registerApi.registerWithGoogle({
+            companyName: values.companyName,
+            firstName: values.firstName,
+            lastName: values.lastName,
+            allowMarketingEmails: values.allowMarketingEmails,
+            ticket: googleTicket,
+          })
+        : await registerApi.register(values, slug);
 
       if (res.status === 201) {
         const { user, backendTokens, permissions } = res.data.data;

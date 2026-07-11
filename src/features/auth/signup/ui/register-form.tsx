@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import Link from "next/link";
@@ -25,10 +26,14 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Progress } from "@/shared/ui/progress";
 import { useRegister } from "../model/useRegister";
+import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
 
 function RegisterForm() {
   const { register, error } = useRegister();
   const [stage, setStage] = useState<0 | 1>(0);
+  const searchParams = useSearchParams();
+  const googleTicket = searchParams.get("gticket");
+  const isGoogle = !!googleTicket;
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(RegisterSchema),
@@ -46,6 +51,20 @@ function RegisterForm() {
     shouldUnregister: false,
   });
 
+  // Google signup: identity comes from the verified ticket — prefill the
+  // profile fields and satisfy the schema's password requirement with a
+  // throwaway value (the backend ignores it and generates its own).
+  useEffect(() => {
+    if (!isGoogle) return;
+    form.setValue("email", searchParams.get("gemail") ?? "");
+    form.setValue("firstName", searchParams.get("gfirst") ?? "");
+    form.setValue("lastName", searchParams.get("glast") ?? "");
+    const filler = `G!${googleTicket?.slice(-14) ?? "google-signup"}a1`;
+    form.setValue("password", filler);
+    form.setValue("passwordConfirmation", filler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGoogle]);
+
   async function handleNext() {
     const valid = await form.trigger([
       "firstName",
@@ -54,7 +73,13 @@ function RegisterForm() {
       "companyName",
       "terms",
     ]);
-    if (valid) setStage(1);
+    if (!valid) return;
+    if (isGoogle) {
+      // no password step for Google signups — submit directly
+      await form.handleSubmit(onSubmit)();
+      return;
+    }
+    setStage(1);
   }
 
   function handleBack() {
@@ -62,30 +87,32 @@ function RegisterForm() {
   }
 
   async function onSubmit(values: RegisterValues) {
-    await register(values);
+    await register(values, googleTicket ?? undefined);
   }
 
   const { control } = form;
 
   return (
-    <section className="w-full max-w-xl p-6 mx-auto">
+    <section className="w-full max-w-lg p-4 mx-auto">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
           <div>
             <H3 className="text-center">Create your account</H3>
           </div>
 
           {/* Simple stage indicator */}
-          <Progress value={stage === 0 ? 50 : 100} className="w-full h-2" />
+          {!isGoogle && (
+            <Progress value={stage === 0 ? 50 : 100} className="w-full h-2" />
+          )}
 
           <div className="space-y-1">
             {stage === 0 && (
-              <P className="mx-auto text-center text-textSecondary">
+              <P className="mx-auto text-sm text-center text-textSecondary">
                 Start your 21-day free trial. No credit card required.
               </P>
             )}
             {stage === 1 && (
-              <P className="mx-auto text-center text-textSecondary">
+              <P className="mx-auto text-sm text-center text-textSecondary">
                 Choose a secure password for your account.
               </P>
             )}
@@ -134,6 +161,7 @@ function RegisterForm() {
                       <Input
                         type="email"
                         {...field}
+                        disabled={isGoogle}
                         leftIcon={
                           <Mail className="w-5 h-5 text-muted-foreground" />
                         }
@@ -158,7 +186,7 @@ function RegisterForm() {
                 )}
               />
 
-              <div className="space-y-3">
+              <div className="mb-6 space-y-2">
                 <FormField
                   control={control}
                   name="terms"
@@ -175,7 +203,7 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="terms"
-                            className="font-medium leading-none text-md text-textPrimary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="text-sm font-medium leading-none text-textPrimary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             I accept the{" "}
                             <Link href="/privacy">
@@ -210,7 +238,7 @@ function RegisterForm() {
                           />
                           <label
                             htmlFor="allowMarketingEmails"
-                            className="leading-none text-md text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            className="text-sm leading-none text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
                             Send me product updates and occasional marketing
                             emails.
@@ -223,11 +251,24 @@ function RegisterForm() {
                 />
               </div>
 
+              {isGoogle && error ? <FormError message={error} /> : null}
+
               <div className="flex justify-end gap-3">
-                <Button type="button" onClick={handleNext}>
-                  Next
+                <Button
+                  type="button"
+                  onClick={handleNext}
+                  isLoading={form.formState.isSubmitting}
+                >
+                  {isGoogle ? "Start your 14 days free trial" : "Next"}
                 </Button>
               </div>
+
+              {!isGoogle && (
+                <>
+                  <DividerWithText className="my-6" />
+                  <GoogleAuthButton context="signup" />
+                </>
+              )}
             </>
           ) : (
             <div className="space-y-6">
@@ -284,9 +325,7 @@ function RegisterForm() {
             </div>
           )}
 
-          <DividerWithText className="my-6" />
-
-          <P className="text-right text-textSecondary text-md">
+          <P className="text-sm text-right text-textSecondary">
             Already have an Account?{" "}
             <Link href="/login">
               <Button
