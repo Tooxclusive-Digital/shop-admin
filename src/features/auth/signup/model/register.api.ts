@@ -9,4 +9,27 @@ export const registerApi = {
       { withCredentials: true }
     );
   },
+
+  async registerWithGoogle(values: {
+    companyName: string;
+    firstName: string;
+    lastName: string;
+    allowMarketingEmails?: boolean;
+    ticket: string;
+  }) {
+    const slug = values.companyName.trim().toLowerCase().replace(/\s+/g, "-");
+    return axiosInstance.post(
+      "/api/companies/register/google",
+      {
+        companyName: values.companyName,
+        slug,
+        country: "Nigeria",
+        firstName: values.firstName,
+        lastName: values.lastName,
+        allowMarketingEmails: values.allowMarketingEmails,
+        ticket: values.ticket,
+      },
+      { withCredentials: true }
+    );
+  },
 };

@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
 import { Mail } from "lucide-react";
 import FormError from "@/shared/ui/form-error";
 import Link from "next/link";
@@ -114,7 +115,9 @@ function LoginForm() {
                 Log In
               </Button>
             </div>
-            <DividerWithText className="my-10" />
+            <DividerWithText className="my-6" text="or" />
+            <GoogleAuthButton context="signin" />
+            <DividerWithText className="my-6" />
             <div className="text-center text-textSecondary text-md flex justify-center items-center space-x-1">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">
