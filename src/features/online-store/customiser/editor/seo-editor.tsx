@@ -9,7 +9,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAutosaveDraft } from "../context/autosave-context";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
-import { ActionRow, LabeledInput, Panel } from "../helpers/helpers";
+import { LabeledInput, Panel, useFieldFocus } from "../helpers/helpers";
 
 function ImagePreview({
   src,
@@ -62,11 +62,9 @@ export function SeoEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave, flush } = useAutosaveDraft();
+  const { autosave } = useAutosaveDraft();
   const { activeStoreId } = useStoreScope();
-
-  const baseSeoTitle = (resolved as any)?.seo?.title ?? "";
-  const baseSeoDescription = (resolved as any)?.seo?.description ?? "";
+  const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   const baseFaviconIco = (resolved as any)?.seo?.favicon?.ico ?? "";
   const baseFaviconPng = (resolved as any)?.seo?.favicon?.png ?? "";
@@ -132,25 +130,35 @@ export function SeoEditor({
 
   const previewFaviconPng = draft.seoFaviconPng || baseFaviconPng;
 
-  function saveSeo(toast = true) {
+  function autosaveSeo(overrides?: {
+    title?: string;
+    description?: string;
+    favicon?: Partial<GeneratedFavicons>;
+  }) {
     autosave(
       {
         seo: {
           ...(resolved as any)?.seo,
-          title: draft.seoTitle,
-          description: draft.seoDescription,
+          title: overrides?.title ?? draft.seoTitle,
+          description: overrides?.description ?? draft.seoDescription,
           favicon: {
-            ico: draft.seoFaviconIco || baseFaviconIco,
-            png: draft.seoFaviconPng || baseFaviconPng,
-            svg: draft.seoFaviconSvg || baseFaviconSvg,
-            appleTouch: draft.seoFaviconAppleTouch || baseFaviconApple,
+            ico:
+              overrides?.favicon?.ico ??
+              (draft.seoFaviconIco || baseFaviconIco),
+            png:
+              overrides?.favicon?.png ??
+              (draft.seoFaviconPng || baseFaviconPng),
+            svg:
+              overrides?.favicon?.svg ??
+              (draft.seoFaviconSvg || baseFaviconSvg),
+            appleTouch:
+              overrides?.favicon?.appleTouch ??
+              (draft.seoFaviconAppleTouch || baseFaviconApple),
           },
         },
       },
-      { debounceMs: 0 }
+      { debounceMs: 800 }
     );
-
-    flush({ toastOnSuccess: toast });
   }
 
   return (
@@ -161,13 +169,25 @@ export function SeoEditor({
       <LabeledInput
         label="Site title"
         value={draft.seoTitle}
-        onChange={(v) => setDraft((d) => ({ ...d, seoTitle: v }))}
+        onChange={(v) => {
+          setDraft((d) => ({ ...d, seoTitle: v }));
+          autosaveSeo({ title: v });
+        }}
+        fieldId="seo.title"
+        onFocusField={onFocusField}
+        onBlurField={onBlurField}
       />
 
       <LabeledInput
         label="Site description"
         value={draft.seoDescription}
-        onChange={(v) => setDraft((d) => ({ ...d, seoDescription: v }))}
+        onChange={(v) => {
+          setDraft((d) => ({ ...d, seoDescription: v }));
+          autosaveSeo({ description: v });
+        }}
+        fieldId="seo.description"
+        onFocusField={onFocusField}
+        onBlurField={onBlurField}
       />
 
       {/* -------- Site Icon -------- */}
@@ -194,22 +214,6 @@ export function SeoEditor({
         </div>
       </div>
 
-      <ActionRow
-        onReset={() =>
-          setDraft((d) => ({
-            ...d,
-            seoTitle: baseSeoTitle,
-            seoDescription: baseSeoDescription,
-            seoFaviconIco: baseFaviconIco,
-            seoFaviconPng: baseFaviconPng,
-            seoFaviconSvg: baseFaviconSvg,
-            seoFaviconAppleTouch: baseFaviconApple,
-          }))
-        }
-        onSave={() => saveSeo(true)}
-        saveLabel="Save SEO"
-      />
-
       {/* -------- Upload: Site Icon -------- */}
       <UploadImageModal
         open={uploadOpen === "siteIcon"}
@@ -232,6 +236,14 @@ export function SeoEditor({
               seoFaviconSvg: fav.svg ?? d.seoFaviconSvg,
               seoFaviconAppleTouch: fav.appleTouch ?? d.seoFaviconAppleTouch,
             }));
+            autosaveSeo({
+              favicon: {
+                ico: fav.ico ?? draft.seoFaviconIco,
+                png: fav.png ?? draft.seoFaviconPng,
+                svg: fav.svg ?? draft.seoFaviconSvg,
+                appleTouch: fav.appleTouch ?? draft.seoFaviconAppleTouch,
+              },
+            });
           } finally {
             setIsUploading(false);
           }

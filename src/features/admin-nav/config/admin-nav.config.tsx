@@ -434,7 +434,7 @@ export const main: readonly MenuItem[] = [
 
   // ── Account & Setup ───────────────────────────────────────
   {
-    title: "Online Store",
+    title: "Website",
     link: "/online-store",
     icon: <FaGlobe size={18} />,
     permissions: ["stores.read"],

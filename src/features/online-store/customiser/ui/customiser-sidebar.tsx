@@ -11,7 +11,6 @@ import {
   LayoutTemplate,
   PanelTop,
   PanelBottom,
-  Settings,
   FileText,
   Mail,
   Menu,
@@ -54,7 +53,6 @@ const SECTIONS = [
     hint: "Links, newsletter, payments, WhatsApp",
   },
   { id: "seo", label: "SEO", icon: Search, hint: "Title, OG, canonical" },
-  { id: "advanced", label: "Advanced", icon: Settings, hint: "Toggles" },
   { id: "about", label: "About", icon: FileText, hint: "About page sections" },
   { id: "contact", label: "Contact", icon: Mail, hint: "Contact sections" },
 ] as const;
@@ -157,31 +155,10 @@ export function CustomiserSidebar({
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
 }) {
-  const router = useRouter();
   const visibleSections = getVisibleSections({ resolved, headerMenu });
 
   return (
     <aside className="hidden md:flex w-80 shrink-0 border-r bg-white flex-col">
-      <div className="flex items-center justify-between px-4 py-3 border-b">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold truncate">
-            Storefront customisation
-          </h2>
-          <p className="text-xs text-muted-foreground truncate">
-            Edit and preview your storefront
-          </p>
-        </div>
-
-        <Button
-          variant="link"
-          onClick={() => router.push("/online-store")}
-          className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label="Close customiser"
-        >
-          <X size={20} className="size-8" />
-        </Button>
-      </div>
-
       <SidebarNav
         active={active}
         onSelect={onSelect}
@@ -241,10 +218,8 @@ export function CustomiserSidebarMobile({
 
         <SheetContent side="left" className="w-[320px] p-0">
           <SheetHeader className="px-4 py-3 border-b">
-            <SheetTitle>Storefront customisation</SheetTitle>
-            <SheetDescription>
-              Edit and preview your storefront
-            </SheetDescription>
+            <SheetTitle>Website</SheetTitle>
+            <SheetDescription>Edit and preview your website</SheetDescription>
           </SheetHeader>
 
           <SidebarNav

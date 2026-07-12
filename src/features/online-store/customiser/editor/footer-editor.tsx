@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { Panel, LabeledInput, ActionRow } from "../helpers/helpers";
+import { Panel, LabeledInput } from "../helpers/helpers";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
@@ -22,11 +22,6 @@ type SocialPlatform =
   | "linkedin"
   | "youtube";
 type SocialLink = { platform: SocialPlatform; href: string };
-
-function getSocialHref(footer: any, platform: SocialPlatform) {
-  const arr: SocialLink[] = Array.isArray(footer?.social) ? footer.social : [];
-  return arr.find((s) => s.platform === platform)?.href ?? "";
-}
 
 function buildSocialArray(draft: DraftState): SocialLink[] {
   const items: Array<SocialLink | null> = [
@@ -68,30 +63,32 @@ export function FooterEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave, flush } = useAutosaveDraft();
+  const { autosave } = useAutosaveDraft();
 
   const baseFooter: any = (resolved as any)?.footer ?? {};
 
-  // Base values (resolved)
-  const baseNewsletterEnabled = !!baseFooter?.newsletter?.enabled;
-  const baseWhatsappEnabled = !!baseFooter?.whatsapp?.enabled;
-  const baseWhatsappPhone = baseFooter?.whatsapp?.agents?.[0]?.phone ?? "";
-
-  const baseSocial = baseFooter?.social ?? [];
-
-  const baseFacebook = getSocialHref(baseSocial, "facebook");
-  const baseInstagram = getSocialHref(baseSocial, "instagram");
-  const baseTwitter = getSocialHref(baseSocial, "twitter");
-  const baseLinkedin = getSocialHref(baseSocial, "linkedin");
-  const baseYoutube = getSocialHref(baseSocial, "youtube");
   const baseContactsLines = Array.isArray(baseFooter?.contacts?.lines)
     ? baseFooter.contacts.lines
     : [];
   // Draft-first preview (optional)
   const socialPreview = buildSocialArray(draft);
 
-  function saveFooter(toast = true) {
-    const nextSocial = buildSocialArray(draft);
+  function autosaveFooter(
+    overrides?: Partial<{
+      footerNewsletterEnabled: boolean;
+      footerWhatsappEnabled: boolean;
+      footerWhatsappPhone: string;
+      footerFacebookHref: string;
+      footerInstagramHref: string;
+      footerTwitterHref: string;
+      footerLinkedinHref: string;
+      footerYoutubeHref: string;
+      footerContactsLines: string[];
+    }>,
+    opts?: { debounceMs?: number }
+  ) {
+    const merged: DraftState = { ...draft, ...overrides };
+    const nextSocial = buildSocialArray(merged);
     const baseAgent0 = (baseFooter?.whatsapp?.agents?.[0] ?? {}) as any;
 
     autosave(
@@ -103,34 +100,31 @@ export function FooterEditor({
 
           newsletter: {
             ...(baseFooter?.newsletter ?? {}),
-            enabled: !!draft.footerNewsletterEnabled,
+            enabled: !!merged.footerNewsletterEnabled,
           },
 
           whatsapp: {
             ...(baseFooter?.whatsapp ?? {}),
-            enabled: !!draft.footerWhatsappEnabled,
+            enabled: !!merged.footerWhatsappEnabled,
             agents: [
               {
                 ...baseAgent0,
-                phone: normalizePhone(draft.footerWhatsappPhone || ""),
+                phone: normalizePhone(merged.footerWhatsappPhone || ""),
               },
             ],
           },
 
-          // ✅ NEW: contacts
           contacts: {
             ...(baseFooter?.contacts ?? {}),
-            title: draft.footerContactsTitle ?? "Contact",
-            lines: (draft.footerContactsLines ?? [])
+            title: merged.footerContactsTitle ?? "Contact",
+            lines: (merged.footerContactsLines ?? [])
               .map((l) => l.trim())
               .filter(Boolean),
           },
         },
       },
-      { debounceMs: 0 }
+      { debounceMs: opts?.debounceMs ?? 800 }
     );
-
-    flush({ toastOnSuccess: toast });
   }
 
   return (
@@ -152,12 +146,11 @@ export function FooterEditor({
             type="checkbox"
             className="h-4 w-4"
             checked={!!draft.footerNewsletterEnabled}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                footerNewsletterEnabled: e.target.checked,
-              }))
-            }
+            onChange={(e) => {
+              const v = e.target.checked;
+              setDraft((d) => ({ ...d, footerNewsletterEnabled: v }));
+              autosaveFooter({ footerNewsletterEnabled: v }, { debounceMs: 0 });
+            }}
           />
         </label>
 
@@ -173,12 +166,11 @@ export function FooterEditor({
             type="checkbox"
             className="h-4 w-4"
             checked={!!draft.footerWhatsappEnabled}
-            onChange={(e) =>
-              setDraft((d) => ({
-                ...d,
-                footerWhatsappEnabled: e.target.checked,
-              }))
-            }
+            onChange={(e) => {
+              const v = e.target.checked;
+              setDraft((d) => ({ ...d, footerWhatsappEnabled: v }));
+              autosaveFooter({ footerWhatsappEnabled: v }, { debounceMs: 0 });
+            }}
           />
         </label>
       </div>
@@ -188,7 +180,10 @@ export function FooterEditor({
         <LabeledInput
           label="WhatsApp phone (international format)"
           value={draft.footerWhatsappPhone || ""}
-          onChange={(v) => setDraft((d) => ({ ...d, footerWhatsappPhone: v }))}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, footerWhatsappPhone: v }));
+            autosaveFooter({ footerWhatsappPhone: v });
+          }}
           placeholder="e.g. 2348165295314"
         />
         <div className="text-xs text-muted-foreground mt-1">
@@ -207,7 +202,10 @@ export function FooterEditor({
             label="Facebook"
             value={draft.footerFacebookHref || ""}
             placeholder="https://facebook.com/yourpage"
-            onChange={(v) => setDraft((d) => ({ ...d, footerFacebookHref: v }))}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, footerFacebookHref: v }));
+              autosaveFooter({ footerFacebookHref: v });
+            }}
           />
 
           <SocialRow
@@ -215,9 +213,10 @@ export function FooterEditor({
             label="Instagram"
             value={draft.footerInstagramHref || ""}
             placeholder="https://instagram.com/yourhandle"
-            onChange={(v) =>
-              setDraft((d) => ({ ...d, footerInstagramHref: v }))
-            }
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, footerInstagramHref: v }));
+              autosaveFooter({ footerInstagramHref: v });
+            }}
           />
 
           <SocialRow
@@ -225,7 +224,10 @@ export function FooterEditor({
             label="Twitter / X"
             value={draft.footerTwitterHref || ""}
             placeholder="https://x.com/yourhandle"
-            onChange={(v) => setDraft((d) => ({ ...d, footerTwitterHref: v }))}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, footerTwitterHref: v }));
+              autosaveFooter({ footerTwitterHref: v });
+            }}
           />
 
           <SocialRow
@@ -233,7 +235,10 @@ export function FooterEditor({
             label="LinkedIn"
             value={draft.footerLinkedinHref || ""}
             placeholder="https://linkedin.com/company/yourcompany"
-            onChange={(v) => setDraft((d) => ({ ...d, footerLinkedinHref: v }))}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, footerLinkedinHref: v }));
+              autosaveFooter({ footerLinkedinHref: v });
+            }}
           />
 
           <SocialRow
@@ -241,7 +246,10 @@ export function FooterEditor({
             label="YouTube"
             value={draft.footerYoutubeHref || ""}
             placeholder="https://youtube.com/@yourchannel"
-            onChange={(v) => setDraft((d) => ({ ...d, footerYoutubeHref: v }))}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, footerYoutubeHref: v }));
+              autosaveFooter({ footerYoutubeHref: v });
+            }}
           />
         </div>
 
@@ -272,29 +280,30 @@ export function FooterEditor({
                   className="flex-1 rounded-md border px-3 py-2 text-sm"
                   value={line}
                   placeholder="e.g. info@example.com"
-                  onChange={(e) =>
-                    setDraft((d) => {
-                      const lines = [
-                        ...(d.footerContactsLines ?? baseContactsLines),
-                      ];
-                      lines[idx] = e.target.value;
-                      return { ...d, footerContactsLines: lines };
-                    })
-                  }
+                  onChange={(e) => {
+                    const lines = [
+                      ...(draft.footerContactsLines ?? baseContactsLines),
+                    ];
+                    lines[idx] = e.target.value;
+                    setDraft((d) => ({ ...d, footerContactsLines: lines }));
+                    autosaveFooter({ footerContactsLines: lines });
+                  }}
                 />
 
                 <Button
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      footerContactsLines: (
-                        d.footerContactsLines ?? baseContactsLines
-                      ).filter((_: any, i: any) => i !== idx),
-                    }))
-                  }
+                  onClick={() => {
+                    const lines = (
+                      draft.footerContactsLines ?? baseContactsLines
+                    ).filter((_: any, i: any) => i !== idx);
+                    setDraft((d) => ({ ...d, footerContactsLines: lines }));
+                    autosaveFooter(
+                      { footerContactsLines: lines },
+                      { debounceMs: 0 }
+                    );
+                  }}
                 >
                   Remove
                 </Button>
@@ -320,25 +329,6 @@ export function FooterEditor({
           Add line
         </Button>
       </div>
-
-      <ActionRow
-        onReset={() =>
-          setDraft((d) => ({
-            ...d,
-            footerNewsletterEnabled: baseNewsletterEnabled,
-            footerWhatsappEnabled: baseWhatsappEnabled,
-            footerWhatsappPhone: baseWhatsappPhone,
-
-            footerFacebookHref: baseFacebook,
-            footerInstagramHref: baseInstagram,
-            footerTwitterHref: baseTwitter,
-            footerLinkedinHref: baseLinkedin,
-            footerYoutubeHref: baseYoutube,
-          }))
-        }
-        onSave={() => saveFooter(true)}
-        saveLabel="Save footer"
-      />
     </Panel>
   );
 }

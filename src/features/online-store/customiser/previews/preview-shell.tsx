@@ -3,8 +3,17 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Search, User, ShoppingCart, Heart } from "lucide-react";
+import { Search, User, ShoppingCart, Heart, Mail } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import { buildMenu } from "../helpers/header-editor";
+import { fieldHighlightClass } from "../helpers/helpers";
+import type { PreviewBreakpoint } from "../types/customiser.type";
+
+const BREAKPOINT_WIDTH: Record<PreviewBreakpoint, string> = {
+  desktop: "100%",
+  tablet: "768px",
+  mobile: "390px",
+};
 
 export function PreviewShell({
   section,
@@ -18,6 +27,7 @@ export function PreviewShell({
   previewThemeVars,
   wishlistEnabled,
   navEnabled,
+  breakpoint = "desktop",
   children,
 }: {
   section: string;
@@ -31,6 +41,7 @@ export function PreviewShell({
   previewThemeVars?: React.CSSProperties;
   wishlistEnabled: boolean;
   navEnabled: boolean;
+  breakpoint?: PreviewBreakpoint;
   children: React.ReactNode;
 }) {
   const previewLogo = section === "appearance" ? draft.logoUrl : logoUrl;
@@ -43,14 +54,41 @@ export function PreviewShell({
   const previewWishlist = draft.wishlistEnabled ?? wishlistEnabled;
 
   const previewHeaderItems = buildMenu(draft.headerMenu) ?? headerItems;
+  const focusedField: string | null | undefined = draft?.focusedField;
+
+  // SEO edits don't affect the storefront's visual layout — show just the
+  // search-result card at the top instead of making merchants scroll past
+  // the whole page to find it at the bottom.
+  if (section === "seo") {
+    return (
+      <div
+        className="col-span-7 bg-muted/30 overflow-auto"
+        style={previewThemeVars}
+      >
+        <div className="p-2">
+          <div className="mx-auto max-w-[1100px]">{seoCard}</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className="col-span-8 bg-muted/30 overflow-auto"
+      className="relative col-span-7 bg-muted/30 overflow-auto"
       style={previewThemeVars}
     >
       <div className="p-2">
-        <div className="mx-auto max-w-[1100px] space-y-4">
+        <div
+          className={cn(
+            "mx-auto space-y-4 transition-[max-width] duration-200",
+            breakpoint === "desktop" && "max-w-[1100px]",
+          )}
+          style={
+            breakpoint !== "desktop"
+              ? { maxWidth: BREAKPOINT_WIDTH[breakpoint] }
+              : undefined
+          }
+        >
           <div className="rounded-xl border bg-white overflow-hidden">
             {/* Topbar */}
             {previewTopBarEnabled && (
@@ -59,6 +97,11 @@ export function PreviewShell({
                   "px-4 py-3 text-xs border-b text-center font-bold",
                   section === "header" &&
                     "ring-inset ring-2 ring-muted-foreground/30 ",
+                  fieldHighlightClass(
+                    focusedField,
+                    "header.announcementText",
+                  ),
+                  fieldHighlightClass(focusedField, "theme.primaryColor"),
                 )}
                 style={{
                   backgroundColor: "hsl(var(--preview-primary))",
@@ -92,9 +135,14 @@ export function PreviewShell({
                   )}
                 </div>
 
-                {/* Center: Nav */}
+                {/* Center: Nav — hidden at the simulated mobile width, like the real storefront */}
                 <div className="flex-1 flex justify-center">
-                  <nav className="hidden md:flex items-center gap-5 text-sm text-muted-foreground">
+                  <nav
+                    className={cn(
+                      "items-center gap-5 text-sm text-muted-foreground",
+                      breakpoint === "mobile" ? "hidden" : "flex",
+                    )}
+                  >
                     {previewHeaderItems.map((it: any, idx: number) => (
                       <span
                         key={idx}
@@ -146,7 +194,12 @@ export function PreviewShell({
                   : footer?.brand?.blurb) || "Footer description..."}
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div
+                className={cn(
+                  "grid gap-4",
+                  breakpoint === "mobile" ? "grid-cols-1" : "grid-cols-3",
+                )}
+              >
                 {(footer?.columns ?? [])
                   .slice(0, 3)
                   .map((col: any, idx: number) => (
@@ -170,6 +223,45 @@ export function PreviewShell({
                   ))}
               </div>
 
+              {/* Newsletter signup */}
+              {(section === "footer"
+                ? draft.footerNewsletterEnabled
+                : !!footer?.newsletter?.enabled) && (
+                <div
+                  className={cn(
+                    "space-y-2 rounded-lg border bg-muted/30 p-3",
+                    section === "footer" &&
+                      "ring-inset ring-2 ring-muted-foreground/30",
+                  )}
+                >
+                  <div className="text-xs font-medium">
+                    {footer?.newsletter?.title || "Subscribe to our emails"}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {footer?.newsletter?.description ||
+                      "Get news and updates."}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 flex items-center gap-2 rounded-md border bg-white px-3 py-2">
+                      <Mail className="size-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-xs text-muted-foreground">
+                        {footer?.newsletter?.placeholder || "Email"}
+                      </span>
+                    </div>
+                    <span
+                      className="shrink-0 rounded-md px-3 py-2 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: "hsl(var(--preview-primary))",
+                        color: "hsl(var(--preview-primary-foreground))",
+                      }}
+                    >
+                      {footer?.newsletter?.ctaLabel || "Subscribe"}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
                 <span>
                   {footer?.bottomBar?.leftText?.replace(
@@ -185,11 +277,29 @@ export function PreviewShell({
               </div>
             </div>
           </div>
-
-          {/* Optional extra card (SEO, etc.) */}
-          {seoCard}
         </div>
       </div>
+
+      {/* WhatsApp chat bubble — floats over the preview, like it does on the live storefront */}
+      {(section === "footer"
+        ? draft.footerWhatsappEnabled
+        : !!footer?.whatsapp?.enabled) && (
+        <div
+          className={cn(
+            "sticky bottom-4 z-10 flex justify-end pointer-events-none pr-4",
+          )}
+        >
+          <div
+            className={cn(
+              "pointer-events-auto flex size-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg",
+              section === "footer" &&
+                "ring-2 ring-offset-2 ring-muted-foreground/30",
+            )}
+          >
+            <FaWhatsapp className="size-6" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

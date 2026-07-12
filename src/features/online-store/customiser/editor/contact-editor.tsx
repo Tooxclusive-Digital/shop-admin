@@ -4,7 +4,7 @@
 import * as React from "react";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
-import { ActionRow, LabeledInput, Panel } from "../helpers/helpers";
+import { LabeledInput, Panel } from "../helpers/helpers";
 import { useAutosaveDraft } from "../context/autosave-context";
 
 /**
@@ -39,29 +39,29 @@ export function ContactEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave, flush } = useAutosaveDraft();
+  const { autosave } = useAutosaveDraft();
 
-  const contactSection = resolved?.pages?.contact?.sections?.[1];
-  const baseInfo: any = contactSection?.info ?? {};
+  function autosaveContact(overrides?: {
+    phone?: string;
+    email?: string;
+    address?: string;
+    instagram?: string;
+  }) {
+    const phone = overrides?.phone ?? draft.contactPhone;
+    const email = overrides?.email ?? draft.contactEmail;
+    const address = overrides?.address ?? draft.contactAddress;
+    const instagram = overrides?.instagram ?? draft.contactInstagram;
 
-  const basePhone = baseInfo?.phone?.[0] ?? "";
-  const baseEmail = baseInfo?.email?.[0] ?? "";
-  const baseAddress = baseInfo?.address ?? "";
-  const baseInstagram =
-    baseInfo?.social?.find((s: any) => s.platform === "instagram")?.handle ??
-    "";
-
-  function saveContact() {
     const nextInfo = {
-      phone: draft.contactPhone ? [draft.contactPhone] : [],
-      email: draft.contactEmail ? [draft.contactEmail] : [],
-      address: draft.contactAddress,
-      social: draft.contactInstagram
+      phone: phone ? [phone] : [],
+      email: email ? [email] : [],
+      address,
+      social: instagram
         ? [
             {
               platform: "instagram",
-              handle: normalizeInstagramHandle(draft.contactInstagram),
-              href: instagramHrefFromHandle(draft.contactInstagram),
+              handle: normalizeInstagramHandle(instagram),
+              href: instagramHrefFromHandle(instagram),
             },
           ]
         : [],
@@ -80,7 +80,7 @@ export function ContactEditor({
           ...(prev.layout ?? {}),
           map: {
             ...(prev.layout as any)?.map,
-            embedUrl: mapEmbedUrlFromAddress(draft.contactAddress),
+            embedUrl: mapEmbedUrlFromAddress(address),
           },
         },
       };
@@ -96,10 +96,8 @@ export function ContactEditor({
           },
         },
       },
-      { debounceMs: 0 }
+      { debounceMs: 800 }
     );
-
-    flush({ toastOnSuccess: true });
   }
 
   return (
@@ -110,48 +108,45 @@ export function ContactEditor({
       <LabeledInput
         label="Phone"
         value={draft.contactPhone}
-        onChange={(v) => setDraft((d) => ({ ...d, contactPhone: v }))}
+        onChange={(v) => {
+          setDraft((d) => ({ ...d, contactPhone: v }));
+          autosaveContact({ phone: v });
+        }}
         placeholder="+234 816 529 5314"
       />
 
       <LabeledInput
         label="Email"
         value={draft.contactEmail}
-        onChange={(v) => setDraft((d) => ({ ...d, contactEmail: v }))}
+        onChange={(v) => {
+          setDraft((d) => ({ ...d, contactEmail: v }));
+          autosaveContact({ email: v });
+        }}
         placeholder="info@yourcompany.com"
       />
 
       <LabeledInput
         label="Address"
         value={draft.contactAddress}
-        onChange={(v) => setDraft((d) => ({ ...d, contactAddress: v }))}
+        onChange={(v) => {
+          setDraft((d) => ({ ...d, contactAddress: v }));
+          autosaveContact({ address: v });
+        }}
         placeholder="Plot 8, Omorinre Johnson Street, Lekki Phase 1, Lagos"
       />
 
       <LabeledInput
         label="Instagram"
         value={draft.contactInstagram}
-        onChange={(v) =>
+        onChange={(v) => {
+          const normalized = normalizeInstagramHandle(v);
           setDraft((d) => ({
             ...d,
-            contactInstagram: normalizeInstagramHandle(v),
-          }))
-        }
+            contactInstagram: normalized,
+          }));
+          autosaveContact({ instagram: normalized });
+        }}
         placeholder="@yourcompany"
-      />
-
-      <ActionRow
-        onReset={() =>
-          setDraft((d) => ({
-            ...d,
-            contactPhone: basePhone,
-            contactEmail: baseEmail,
-            contactAddress: baseAddress,
-            contactInstagram: baseInstagram,
-          }))
-        }
-        onSave={saveContact}
-        saveLabel="Save contact details"
       />
     </Panel>
   );

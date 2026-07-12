@@ -23,6 +23,13 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
   const footer: any = resolved?.footer ?? {};
   const seo: any = resolved?.seo ?? {};
   const contact: any = resolved?.pages?.contact ?? {};
+  const contactSections = Array.isArray(contact?.sections)
+    ? contact.sections
+    : [];
+  const contactInfo = contactSections?.[1]?.info ?? {};
+  const contactSocial = Array.isArray(contactInfo?.social)
+    ? contactInfo.social
+    : [];
 
   const aboutSections = Array.isArray(resolved?.pages?.about?.sections)
     ? ((resolved.pages.about.sections as any[]) ?? [])
@@ -109,9 +116,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     aboutHero2BgAlt: s2?.background?.image?.alt ?? "",
 
     // ✅ Contact
-    contactPhone: contact.sections[1].info.phone ?? "",
-    contactEmail: contact.sections[1].info.email ?? "",
-    contactAddress: contact.sections[1].info.address ?? "",
-    contactInstagram: contact.sections[1].info.social[0].handle,
+    contactPhone: contactInfo?.phone ?? "",
+    contactEmail: contactInfo?.email ?? "",
+    contactAddress: contactInfo?.address ?? "",
+    contactInstagram: contactSocial?.[0]?.handle ?? "",
   } as DraftState;
 }

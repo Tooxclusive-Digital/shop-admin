@@ -4,33 +4,17 @@
 import * as React from "react";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
-import { Panel, LabeledInput, ActionRow } from "../helpers/helpers";
+import {
+  Panel,
+  LabeledInput,
+  useFieldFocus,
+  mergeAtIndex,
+} from "../helpers/helpers";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { Button } from "@/shared/ui/button";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
-
-/* -------------------------------------------------- */
-/* helpers                                            */
-/* -------------------------------------------------- */
-
-function mergeAtIndex(base: any[], index: number, patch: any) {
-  const next = [...base];
-  const current = next[index] ?? {};
-  next[index] = deepMerge(current, patch);
-  return next;
-}
-
-function deepMerge<T>(a: T, b: any): T {
-  if (Array.isArray(a) || Array.isArray(b)) return b as T;
-  if (a && typeof a === "object" && b && typeof b === "object") {
-    const out: any = { ...(a as any) };
-    for (const k of Object.keys(b)) out[k] = deepMerge(out[k], b[k]);
-    return out;
-  }
-  return (b ?? a) as T;
-}
 
 /* -------------------------------------------------- */
 /* editor                                             */
@@ -45,24 +29,23 @@ export function AboutEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave, flush } = useAutosaveDraft();
+  const { autosave } = useAutosaveDraft();
   const { activeStoreId } = useStoreScope();
+  const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   const aboutSections = Array.isArray(resolved?.pages?.about?.sections)
     ? (resolved.pages.about.sections as any[])
     : [];
 
-  const base0 = aboutSections?.[0] ?? {};
   const base1 = aboutSections?.[1] ?? {};
-
-  const base1Paragraphs: string[] = Array.isArray(base1?.content?.paragraphs)
-    ? base1.content.paragraphs
-    : [];
 
   const [uploadOpen, setUploadOpen] = React.useState<null | "split1Img">(null);
   const [isUploading, setIsUploading] = React.useState(false);
 
-  function autosaveAboutSections(nextSections: any[], toast = true) {
+  function autosaveAboutSections(
+    nextSections: any[],
+    opts?: { debounceMs?: number }
+  ) {
     autosave(
       {
         pages: {
@@ -73,9 +56,57 @@ export function AboutEditor({
           },
         },
       },
-      { debounceMs: 0 }
+      { debounceMs: opts?.debounceMs ?? 800 }
     );
-    flush({ toastOnSuccess: toast });
+  }
+
+  function autosaveHero0(overrides?: { title?: string; description?: string }) {
+    autosaveAboutSections(
+      mergeAtIndex(aboutSections, 0, {
+        content: {
+          title: overrides?.title ?? draft.aboutHero0Title,
+          description: overrides?.description ?? draft.aboutHero0Description,
+        },
+      })
+    );
+  }
+
+  function autosaveSplit1(
+    overrides?: {
+      title?: string;
+      paragraph1?: string;
+      paragraph2?: string;
+      paragraph3?: string;
+      ctaLabel?: string;
+      ctaHref?: string;
+      imgSrc?: string;
+      imgAlt?: string;
+    },
+    opts?: { debounceMs?: number }
+  ) {
+    const paragraphs = [
+      overrides?.paragraph1 ?? draft.aboutSplit1Paragraph1,
+      overrides?.paragraph2 ?? draft.aboutSplit1Paragraph2,
+      overrides?.paragraph3 ?? draft.aboutSplit1Paragraph3,
+    ].filter((x) => x?.trim().length > 0);
+
+    autosaveAboutSections(
+      mergeAtIndex(aboutSections, 1, {
+        content: {
+          title: overrides?.title ?? draft.aboutSplit1Title,
+          paragraphs,
+          cta: {
+            label: overrides?.ctaLabel ?? draft.aboutSplit1CtaLabel,
+            href: overrides?.ctaHref ?? draft.aboutSplit1CtaHref,
+          },
+        },
+        image: {
+          src: overrides?.imgSrc ?? draft.aboutSplit1ImgSrc ?? base1?.image?.src,
+          alt: overrides?.imgAlt ?? draft.aboutSplit1ImgAlt ?? base1?.image?.alt,
+        },
+      }),
+      opts
+    );
   }
 
   async function uploadAndGetUrl(
@@ -130,36 +161,25 @@ export function AboutEditor({
         <LabeledInput
           label="Title"
           value={draft.aboutHero0Title}
-          onChange={(v) => setDraft((d) => ({ ...d, aboutHero0Title: v }))}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutHero0Title: v }));
+            autosaveHero0({ title: v });
+          }}
+          fieldId="about.hero0.title"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <LabeledInput
           label="Description"
           value={draft.aboutHero0Description}
-          onChange={(v) =>
-            setDraft((d) => ({ ...d, aboutHero0Description: v }))
-          }
-        />
-
-        <ActionRow
-          onReset={() =>
-            setDraft((d) => ({
-              ...d,
-              aboutHero0Title: base0?.content?.title ?? "",
-              aboutHero0Description: base0?.content?.description ?? "",
-            }))
-          }
-          onSave={() => {
-            const nextSections = mergeAtIndex(aboutSections, 0, {
-              content: {
-                title: draft.aboutHero0Title,
-                description: draft.aboutHero0Description,
-              },
-            });
-
-            autosaveAboutSections(nextSections, true);
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutHero0Description: v }));
+            autosaveHero0({ description: v });
           }}
-          saveLabel="Save about hero"
+          fieldId="about.hero0.description"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
       </Panel>
 
@@ -173,40 +193,70 @@ export function AboutEditor({
         <LabeledInput
           label="Title"
           value={draft.aboutSplit1Title}
-          onChange={(v) => setDraft((d) => ({ ...d, aboutSplit1Title: v }))}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1Title: v }));
+            autosaveSplit1({ title: v });
+          }}
+          fieldId="about.split1.title"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <LabeledInput
           label="Paragraph 1"
           value={draft.aboutSplit1Paragraph1}
-          onChange={(v) =>
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }))
-          }
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }));
+            autosaveSplit1({ paragraph1: v });
+          }}
+          fieldId="about.split1.paragraphs"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
         <LabeledInput
           label="Paragraph 2"
           value={draft.aboutSplit1Paragraph2}
-          onChange={(v) =>
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }))
-          }
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }));
+            autosaveSplit1({ paragraph2: v });
+          }}
+          fieldId="about.split1.paragraphs"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
         <LabeledInput
           label="Paragraph 3"
           value={draft.aboutSplit1Paragraph3}
-          onChange={(v) =>
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }))
-          }
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }));
+            autosaveSplit1({ paragraph3: v });
+          }}
+          fieldId="about.split1.paragraphs"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <LabeledInput
           label="CTA label"
           value={draft.aboutSplit1CtaLabel}
-          onChange={(v) => setDraft((d) => ({ ...d, aboutSplit1CtaLabel: v }))}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1CtaLabel: v }));
+            autosaveSplit1({ ctaLabel: v });
+          }}
+          fieldId="about.split1.cta"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
         <LabeledInput
           label="CTA link"
           value={draft.aboutSplit1CtaHref}
-          onChange={(v) => setDraft((d) => ({ ...d, aboutSplit1CtaHref: v }))}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1CtaHref: v }));
+            autosaveSplit1({ ctaHref: v });
+          }}
+          fieldId="about.split1.cta"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <div className="flex gap-2">
@@ -219,47 +269,6 @@ export function AboutEditor({
             Upload image
           </Button>
         </div>
-
-        <ActionRow
-          onReset={() =>
-            setDraft((d) => ({
-              ...d,
-              aboutSplit1Title: base1?.content?.title ?? "",
-              aboutSplit1Paragraph1: base1Paragraphs?.[0] ?? "",
-              aboutSplit1Paragraph2: base1Paragraphs?.[1] ?? "",
-              aboutSplit1Paragraph3: base1Paragraphs?.[2] ?? "",
-              aboutSplit1CtaLabel: base1?.content?.cta?.label ?? "",
-              aboutSplit1CtaHref: base1?.content?.cta?.href ?? "",
-              aboutSplit1ImgSrc: base1?.image?.src ?? "",
-              aboutSplit1ImgAlt: base1?.image?.alt ?? "",
-            }))
-          }
-          onSave={() => {
-            const paragraphs = [
-              draft.aboutSplit1Paragraph1,
-              draft.aboutSplit1Paragraph2,
-              draft.aboutSplit1Paragraph3,
-            ].filter((x) => x?.trim().length > 0);
-
-            const nextSections = mergeAtIndex(aboutSections, 1, {
-              content: {
-                title: draft.aboutSplit1Title,
-                paragraphs,
-                cta: {
-                  label: draft.aboutSplit1CtaLabel,
-                  href: draft.aboutSplit1CtaHref,
-                },
-              },
-              image: {
-                src: draft.aboutSplit1ImgSrc || base1?.image?.src,
-                alt: draft.aboutSplit1ImgAlt || base1?.image?.alt,
-              },
-            });
-
-            autosaveAboutSections(nextSections, true);
-          }}
-          saveLabel="Save section"
-        />
       </Panel>
 
       {/* ---------------------------------- */}
@@ -281,6 +290,10 @@ export function AboutEditor({
               aboutSplit1ImgSrc: url,
               aboutSplit1ImgAlt: "About section image",
             }));
+            autosaveSplit1(
+              { imgSrc: url, imgAlt: "About section image" },
+              { debounceMs: 0 }
+            );
           } finally {
             setIsUploading(false);
           }

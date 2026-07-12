@@ -1,0 +1,111 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ExternalLink, Monitor, Tablet, Smartphone } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/lib/utils";
+import { friendlyTitle } from "../helpers/helpers";
+import type { StorefrontSectionId } from "./customiser-sidebar";
+import { SaveStatus } from "../helpers/save-status";
+import { ThemeLiveBadge } from "./theme-live-badge";
+import { PublishConfirmDialog } from "./publish-confirm-dialog";
+import { useLiveStoreUrl } from "../hooks/use-live-store-url";
+import type { PreviewBreakpoint } from "../types/customiser.type";
+
+const BREAKPOINTS: { id: PreviewBreakpoint; label: string; icon: typeof Monitor }[] = [
+  { id: "desktop", label: "Desktop", icon: Monitor },
+  { id: "tablet", label: "Tablet", icon: Tablet },
+  { id: "mobile", label: "Mobile", icon: Smartphone },
+];
+
+export function CustomiserTopBar({
+  section,
+  storeId,
+  breakpoint,
+  onBreakpointChange,
+}: {
+  section: StorefrontSectionId;
+  storeId: string;
+  breakpoint: PreviewBreakpoint;
+  onBreakpointChange: (bp: PreviewBreakpoint) => void;
+}) {
+  const router = useRouter();
+  const [publishOpen, setPublishOpen] = React.useState(false);
+  const { url: liveStoreUrl } = useLiveStoreUrl(storeId);
+
+  return (
+    <div className="sticky top-0 z-20 flex items-center gap-4 border-b bg-white px-4 py-3">
+      {/* Back */}
+      <Button
+        variant="ghost"
+        className="h-9 w-9 shrink-0 p-0"
+        onClick={() => router.push("/online-store")}
+        aria-label="Back to Website"
+      >
+        <ArrowLeft className="size-4" />
+      </Button>
+
+      {/* Title + section + status */}
+      <div className="min-w-0 shrink-0">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold truncate">Website</h2>
+          <span className="text-xs text-muted-foreground">/</span>
+          <span className="text-sm font-medium truncate">
+            {friendlyTitle(section)}
+          </span>
+          <SaveStatus />
+          <ThemeLiveBadge storeId={storeId} onPublishClick={() => setPublishOpen(true)} />
+        </div>
+        <p className="text-xs text-muted-foreground truncate">
+          Edit this section — changes show in the preview
+        </p>
+      </div>
+
+      {/* Breakpoint switcher — spreads across the middle */}
+      <div className="hidden flex-1 items-center justify-center gap-1 md:flex">
+        {BREAKPOINTS.map((bp) => {
+          const Icon = bp.icon;
+          const isActive = breakpoint === bp.id;
+          return (
+            <Button
+              key={bp.id}
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onBreakpointChange(bp.id)}
+              aria-label={`Preview at ${bp.label} width`}
+              aria-pressed={isActive}
+              className={cn(
+                "h-8 w-8 p-0",
+                isActive && "bg-muted text-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+            </Button>
+          );
+        })}
+      </div>
+
+      {/* Global actions */}
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {liveStoreUrl && (
+          <Button size="sm" variant="secondary" asChild>
+            <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-4" />
+              View live site
+            </a>
+          </Button>
+        )}
+
+        <PublishConfirmDialog
+          storeId={storeId}
+          open={publishOpen}
+          onOpenChange={setPublishOpen}
+        >
+          <Button size="sm">Publish</Button>
+        </PublishConfirmDialog>
+      </div>
+    </div>
+  );
+}

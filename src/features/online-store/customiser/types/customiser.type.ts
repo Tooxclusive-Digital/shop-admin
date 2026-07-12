@@ -1,3 +1,6 @@
+/** Preview viewport width the merchant is checking their design against. */
+export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
+
 export type DraftState = {
   // existing
   logoUrl: string;
@@ -81,4 +84,33 @@ export type DraftState = {
   contactEmail: string;
   contactAddress: string;
   contactInstagram: string;
+
+  /**
+   * Id of the field currently focused in the editor (e.g. "hero.heading").
+   * Preview components use this to highlight the matching element so
+   * merchants can see exactly what they're editing. Null when nothing
+   * is focused. Not persisted/saved — UI-only state living in the draft.
+   */
+  focusedField?: string | null;
+
+  /**
+   * Preview-only sample images for "Shop by category" when a merchant has
+   * no real categories yet. The live storefront always fetches real
+   * categories itself — these are never saved to the store's config, they
+   * only exist so the customiser preview doesn't look empty.
+   */
+  topCategoriesDemoImages?: (string | null)[];
+
+  /**
+   * Live in-progress edits for pages.home.sections entries, keyed by
+   * section `type` (e.g. "latestProducts"). Lets the preview reflect
+   * toggles/text edits immediately, the same way hero fields do, without
+   * waiting for a save round-trip. Only set for sections currently being
+   * edited; the preview falls back to the resolved (saved) section
+   * otherwise.
+   */
+  homeSectionsDraft?: Record<
+    string,
+    { enabled?: boolean; title?: string; subtitle?: string; limit?: number }
+  >;
 };

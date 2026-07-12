@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { StorefrontSectionId } from "../ui/customiser-sidebar";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
-import { Button } from "@/shared/ui/button";
+import React from "react";
 
 export function friendlyTitle(section: StorefrontSectionId) {
   switch (section) {
@@ -17,8 +17,6 @@ export function friendlyTitle(section: StorefrontSectionId) {
       return "Footer";
     case "seo":
       return "SEO";
-    case "advanced":
-      return "Advanced settings";
     default:
       return "Editor";
   }
@@ -28,27 +26,43 @@ export function Panel({
   title,
   description,
   tone,
+  onRemove,
+  removeLabel = "Remove from homepage",
   children,
 }: {
   title: string;
   description?: string;
   tone?: "default" | "warning";
+  /** If set, shows a remove affordance (e.g. to deactivate a homepage section back to its palette card). */
+  onRemove?: () => void;
+  removeLabel?: string;
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
         "space-y-3",
-        tone === "warning" && "border-amber-200 bg-amber-50"
+        tone === "warning" && "border-amber-200 bg-amber-50",
       )}
     >
-      <div>
-        <div className="text-sm font-semibold">{title}</div>
-        {description ? (
-          <div className="text-xs text-muted-foreground mt-1">
-            {description}
-          </div>
-        ) : null}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-sm font-semibold">{title}</div>
+          {description ? (
+            <div className="mt-1 text-xs text-muted-foreground">
+              {description}
+            </div>
+          ) : null}
+        </div>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="shrink-0 text-[11px] text-muted-foreground hover:text-destructive"
+          >
+            {removeLabel}
+          </button>
+        )}
       </div>
       {children}
     </div>
@@ -62,6 +76,9 @@ export function LabeledInput({
   onChange,
   disabled,
   placeholder,
+  fieldId,
+  onFocusField,
+  onBlurField,
 }: {
   label: string;
   hint?: string;
@@ -69,6 +86,10 @@ export function LabeledInput({
   onChange: (v: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  /** Id used to highlight the matching element in the live preview (e.g. "hero.heading"). */
+  fieldId?: string;
+  onFocusField?: (fieldId: string) => void;
+  onBlurField?: (fieldId: string) => void;
 }) {
   return (
     <div className={cn("space-y-1", disabled && "opacity-60")}>
@@ -78,6 +99,8 @@ export function LabeledInput({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         placeholder={placeholder}
+        onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
+        onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
       />
       {hint ? (
         <div className="text-[11px] text-muted-foreground">{hint}</div>
@@ -90,42 +113,25 @@ export function LabeledSwitch({
   label,
   checked,
   onCheckedChange,
+  fieldId,
+  onFocusField,
+  onBlurField,
 }: {
   label: string;
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
+  fieldId?: string;
+  onFocusField?: (fieldId: string) => void;
+  onBlurField?: (fieldId: string) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+    <div
+      className="flex items-center justify-between gap-3 p-3 border rounded-lg"
+      onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
+      onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
+    >
       <div className="text-sm font-medium">{label}</div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
-    </div>
-  );
-}
-
-export function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <div className="text-sm">{label}</div>
-      <div className="text-xs text-muted-foreground">{value}</div>
-    </div>
-  );
-}
-
-export function ActionRow({
-  onSave,
-  saveLabel = "Save",
-}: {
-  onReset: () => void;
-  onSave?: () => void;
-  saveLabel?: string;
-  resetLabel?: string;
-}) {
-  return (
-    <div className="flex gap-2">
-      <Button className="w-full" onClick={onSave}>
-        {saveLabel}
-      </Button>
     </div>
   );
 }
@@ -134,13 +140,23 @@ export function LabeledColorInput({
   label,
   value,
   onChange,
+  fieldId,
+  onFocusField,
+  onBlurField,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  fieldId?: string;
+  onFocusField?: (fieldId: string) => void;
+  onBlurField?: (fieldId: string) => void;
 }) {
   return (
-    <div className="space-y-1">
+    <div
+      className="space-y-1"
+      onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
+      onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
+    >
       <div className="text-xs font-medium">{label}</div>
 
       <div className="flex items-center gap-3">
@@ -148,7 +164,7 @@ export function LabeledColorInput({
           type="color"
           value={value || "#000000"}
           onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-9 rounded border"
+          className="border rounded h-9 w-9"
         />
 
         <input
@@ -156,11 +172,39 @@ export function LabeledColorInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="#000000"
-          className="h-9 w-full rounded-md border px-3 text-sm"
+          className="w-full px-3 text-sm border rounded-md h-9"
         />
       </div>
     </div>
   );
+}
+
+/**
+ * Builds onFocusField/onBlurField handlers that write the focused field id
+ * into draft.focusedField, so preview components can highlight it. Blur
+ * only clears if this field is still the one focused (avoids clobbering a
+ * focus that already moved to another field).
+ */
+export function useFieldFocus<T extends { focusedField?: string | null }>(
+  setDraft: (updater: (prev: T) => T) => void,
+) {
+  const onFocusField = React.useCallback(
+    (fieldId: string) => {
+      setDraft((d) => ({ ...d, focusedField: fieldId }));
+    },
+    [setDraft],
+  );
+
+  const onBlurField = React.useCallback(
+    (fieldId: string) => {
+      setDraft((d) =>
+        d.focusedField === fieldId ? { ...d, focusedField: null } : d,
+      );
+    },
+    [setDraft],
+  );
+
+  return { onFocusField, onBlurField };
 }
 
 export function findSectionIndex(sections: any[], type: string) {
@@ -170,4 +214,35 @@ export function findSectionIndex(sections: any[], type: string) {
 export function sectionEnabled(sections: any[], type: string, fallback = true) {
   const i = findSectionIndex(sections, type);
   return i >= 0 ? !!sections[i]?.enabled : fallback;
+}
+
+export function deepMerge<T>(a: T, b: any): T {
+  if (Array.isArray(a) || Array.isArray(b)) return b as T;
+  if (a && typeof a === "object" && b && typeof b === "object") {
+    const out: any = { ...(a as any) };
+    for (const k of Object.keys(b)) out[k] = deepMerge(out[k], b[k]);
+    return out;
+  }
+  return (b ?? a) as T;
+}
+
+export function mergeAtIndex(base: any[], index: number, patch: any) {
+  const next = [...base];
+  const current = next[index] ?? {};
+  next[index] = deepMerge(current, patch);
+  return next;
+}
+
+/**
+ * Classes applied to a preview element when it matches the field currently
+ * focused in the editor (draft.focusedField). Ring + offset makes it stand
+ * out against the surrounding section-level highlight ring.
+ */
+export function fieldHighlightClass(
+  focusedField: string | null | undefined,
+  fieldId: string,
+) {
+  return focusedField === fieldId
+    ? "ring-2 ring-offset-2 ring-primary rounded-sm transition-shadow"
+    : "";
 }

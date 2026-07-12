@@ -332,7 +332,10 @@ export type HomeSection =
   | HomeSectionLatestProducts
   | HomeSectionOnSaleProducts
   | HomeSectionBestSellersProducts
-  // allow future section types without breaking
+  // Agency/bespoke section types (e.g. featureShowcase, happyCustomers,
+  // brandCarousel) are intentionally NOT modeled or editable here — they're
+  // hand-built per store and must pass through unedited. Do not add editor
+  // UI for these; see AboutSection note below for the same rule on About.
   | (Record<string, unknown> & { type: string });
 
 export type HomePage = {
@@ -371,6 +374,11 @@ export type AboutSectionAboutSplit = {
 export type AboutPage = {
   version: number;
   seo: PageSeo;
+  // Only sections[0] (aboutHero) and sections[1] (aboutSplit) are editable
+  // in the merchant customiser (see about-editor.tsx). Any further sections
+  // (aboutValues, aboutStatsSplit, aboutSuppliesScroller, brandGrid, etc.)
+  // are agency-authored per store and intentionally have no editor UI —
+  // AboutEditor must preserve them unmodified on save, not edit or drop them.
   sections: (
     | AboutSectionAboutHero
     | AboutSectionAboutSplit

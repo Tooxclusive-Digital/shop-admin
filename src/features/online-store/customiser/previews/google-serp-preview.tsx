@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { FcGoogle } from "react-icons/fc";
+import { fieldHighlightClass } from "../helpers/helpers";
 
 export function GoogleSerpPreview({
   active,
@@ -10,6 +11,7 @@ export function GoogleSerpPreview({
   title,
   description,
   previewFavicon,
+  focusedField,
 }: {
   active?: boolean;
   siteName?: string;
@@ -17,6 +19,7 @@ export function GoogleSerpPreview({
   title?: string;
   description?: string;
   previewFavicon?: string;
+  focusedField?: string | null;
 }) {
   const url = canonicalBaseUrl || "https://example.com";
   const name = siteName || "Your site";
@@ -61,12 +64,22 @@ export function GoogleSerpPreview({
         </div>
 
         {/* Title */}
-        <div className="text-[15px] font-medium text-[#1a0dab] leading-snug">
+        <div
+          className={cn(
+            "text-[15px] font-medium text-[#1a0dab] leading-snug w-fit",
+            fieldHighlightClass(focusedField, "seo.title")
+          )}
+        >
           {title || "Your page title appears here"}
         </div>
 
         {/* Description */}
-        <div className="text-xs text-muted-foreground leading-snug max-w-[560px]">
+        <div
+          className={cn(
+            "text-xs text-muted-foreground leading-snug max-w-[560px] w-fit",
+            fieldHighlightClass(focusedField, "seo.description")
+          )}
+        >
           {description ||
             "This is how your description may appear in Google search results."}
         </div>

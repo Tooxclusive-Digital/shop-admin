@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { DraftState } from "../types/customiser.type";
-import { LabeledColorInput, Panel } from "../helpers/helpers";
+import { LabeledColorInput, Panel, useFieldFocus } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { Button } from "@/shared/ui/button";
@@ -21,6 +21,7 @@ export function AppearanceEditor({
 }) {
   const { autosave, flush } = useAutosaveDraft();
   const { activeStoreId } = useStoreScope();
+  const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
@@ -157,6 +158,9 @@ export function AppearanceEditor({
               { debounceMs: 900 }
             );
           }}
+          fieldId="theme.primaryColor"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
       </Panel>
     </div>

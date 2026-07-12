@@ -3,10 +3,10 @@
 import * as React from "react";
 import { DraftState } from "../types/customiser.type";
 import {
-  ActionRow,
   LabeledInput,
   LabeledSwitch,
   Panel,
+  useFieldFocus,
 } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
@@ -20,17 +20,14 @@ export function HeaderEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave, flush } = useAutosaveDraft();
-  const topBar = resolved?.header?.topBar;
-
-  const baseEnabled = !!topBar?.enabled;
-  const baseText = topBar?.slides?.[0]?.text ?? "";
+  const { autosave } = useAutosaveDraft();
+  const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   return (
     <div className="mb-10 space-y-6">
       <Panel
-        title="Announcement bar"
-        description="Show a short message at the top of your store."
+        title="Header"
+        description="Your top announcement bar, navigation, and menu links."
       >
         <LabeledSwitch
           label="Show announcement bar"
@@ -59,28 +56,13 @@ export function HeaderEditor({
         <LabeledInput
           label="Announcement text"
           value={draft.announcementText}
-          onChange={(v) => setDraft((d) => ({ ...d, announcementText: v }))}
-          disabled={!draft.announcementEnabled}
-          placeholder="e.g. Free shipping on orders over £50"
-        />
-
-        <ActionRow
-          onReset={() =>
-            setDraft((d) => ({
-              ...d,
-              announcementEnabled: baseEnabled,
-              announcementText: baseText,
-            }))
-          }
-          onSave={() => {
+          onChange={(v) => {
             const nav = resolved.header.nav;
-
+            setDraft((d) => ({ ...d, announcementText: v }));
             autosave(
               {
                 header: {
-                  topBar: {
-                    slides: [{ text: draft.announcementText }],
-                  },
+                  topBar: { slides: [{ text: v }] },
                   nav: {
                     enabled: nav.enabled,
                     items: nav.items,
@@ -88,37 +70,34 @@ export function HeaderEditor({
                   },
                 },
               },
-              { debounceMs: 0 }
+              { debounceMs: 800 }
             );
-
-            flush({ toastOnSuccess: true });
           }}
-          saveLabel="Save header"
+          disabled={!draft.announcementEnabled}
+          placeholder="e.g. Free shipping on orders over £50"
+          fieldId="header.announcementText"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
-      </Panel>
 
-      <LabeledSwitch
-        label="Show navigation"
-        checked={resolved.header.nav.enabled}
-        onCheckedChange={(v) => {
-          autosave(
-            {
-              header: {
-                nav: {
-                  enabled: v,
-                  icons: resolved.header.nav.icons, // ✅ preserve wishlist
+        <LabeledSwitch
+          label="Show navigation"
+          checked={resolved.header.nav.enabled}
+          onCheckedChange={(v) => {
+            autosave(
+              {
+                header: {
+                  nav: {
+                    enabled: v,
+                    icons: resolved.header.nav.icons, // ✅ preserve wishlist
+                  },
                 },
               },
-            },
-            { debounceMs: 500 }
-          );
-        }}
-      />
+              { debounceMs: 500 }
+            );
+          }}
+        />
 
-      <Panel
-        title="Header icons"
-        description="Choose which icons appear in the header."
-      >
         <LabeledSwitch
           label="Show wishlist icon"
           checked={draft.wishlistEnabled}
@@ -137,14 +116,9 @@ export function HeaderEditor({
             );
           }}
         />
-      </Panel>
 
-      <Panel
-        title="Menu"
-        description="Choose which links appear in your top nav."
-      >
-        {/* Home + Shop are permanent */}
-        <div className="text-xs text-muted-foreground">
+        <div className="text-xs font-medium pt-2">Menu links</div>
+        <div className="text-[11px] text-muted-foreground">
           Home and Shop are always shown.
         </div>
 

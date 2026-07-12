@@ -4,10 +4,10 @@
 import * as React from "react";
 import { DraftState } from "../types/customiser.type";
 import {
-  ActionRow,
   LabeledInput,
   LabeledSwitch,
   Panel,
+  useFieldFocus,
 } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
@@ -15,6 +15,7 @@ import { Button } from "@/shared/ui/button";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
+import { HomepageSectionsEditor } from "./homepage-sections-editor";
 
 export function HomepageEditor({
   resolved,
@@ -28,17 +29,13 @@ export function HomepageEditor({
   const { autosave, flush } = useAutosaveDraft();
   const hero = resolved?.pages?.home?.hero;
   const { activeStoreId } = useStoreScope();
+  const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
 
-  const baseEnabled = !!hero?.enabled;
-  const baseHeading = hero?.content?.heading ?? "";
-  const baseSubtext = hero?.content?.description ?? "";
   const baseImageSrc = hero?.image?.src ?? "";
   const baseImageAlt = hero?.image?.alt ?? "";
-  const baseCtaLabel = hero?.content?.cta?.label ?? "";
-  const baseCtaHref = hero?.content?.cta?.href ?? "";
 
   /**
    * Build the FULL hero payload every time so partial updates don't wipe other fields
@@ -159,6 +156,9 @@ export function HomepageEditor({
             );
           }}
           disabled={!draft.heroEnabled}
+          fieldId="hero.heading"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <LabeledInput
@@ -172,22 +172,9 @@ export function HomepageEditor({
             );
           }}
           disabled={!draft.heroEnabled}
-        />
-
-        <ActionRow
-          onReset={() =>
-            setDraft((d) => ({
-              ...d,
-              heroEnabled: baseEnabled,
-              heroHeading: baseHeading,
-              heroSubtext: baseSubtext,
-            }))
-          }
-          onSave={() => {
-            autosaveHero({ debounceMs: 0 });
-            flush({ toastOnSuccess: true });
-          }}
-          saveLabel="Save hero text"
+          fieldId="hero.subtext"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
       </Panel>
 
@@ -331,6 +318,9 @@ export function HomepageEditor({
             );
           }}
           disabled={!draft.heroEnabled}
+          fieldId="hero.cta"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
 
         <LabeledInput
@@ -344,21 +334,9 @@ export function HomepageEditor({
             );
           }}
           disabled={!draft.heroEnabled}
-        />
-
-        <ActionRow
-          onReset={() =>
-            setDraft((d) => ({
-              ...d,
-              heroCtaLabel: baseCtaLabel,
-              heroCtaHref: baseCtaHref,
-            }))
-          }
-          onSave={() => {
-            autosaveHero({ debounceMs: 0 });
-            flush({ toastOnSuccess: true });
-          }}
-          saveLabel="Save CTA"
+          fieldId="hero.cta"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
       </Panel>
 
@@ -385,8 +363,17 @@ export function HomepageEditor({
               { bottomStrip: { text: v } as any },
             );
           }}
+          fieldId="hero.bottomStrip"
+          onFocusField={onFocusField}
+          onBlurField={onBlurField}
         />
       )}
+
+      <HomepageSectionsEditor
+        resolved={resolved}
+        draft={draft}
+        setDraft={setDraft}
+      />
     </div>
   );
 }
