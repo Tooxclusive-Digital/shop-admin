@@ -44,7 +44,7 @@ export function AdminTopNav() {
       <div className="flex items-center min-w-0 gap-3">
         <Link href="/dashboard" className="shrink-0">
           <Image
-            src="/apple-touch-icon.png"
+            src="/salescenta-icon.png"
             alt="Logo"
             width={28}
             height={28}
