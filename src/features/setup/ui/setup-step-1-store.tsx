@@ -25,7 +25,7 @@ type Props = {
   onSuccess: (storeId: string) => void;
 };
 
-const BASE_DOMAIN = "mycenta.com";
+const BASE_DOMAIN = "salescenta.com";
 
 export function SetupStep1Store({ onSuccess }: Props) {
   const createStore = useCreateStoreWithDomains();

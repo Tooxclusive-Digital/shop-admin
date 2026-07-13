@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 
-const BASE_DOMAIN = "mycenta.com";
+const BASE_DOMAIN = "salescenta.com";
 
 const QUOTES = [
   {

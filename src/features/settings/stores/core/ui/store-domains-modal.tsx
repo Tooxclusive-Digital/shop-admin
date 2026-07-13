@@ -22,7 +22,7 @@ import { useStoreDomains } from "../hooks/use-store-domains";
 import { Store } from "../types/store.type";
 
 // ✅ set your base domain here
-const BASE_DOMAIN = "mycenta.com";
+const BASE_DOMAIN = "salescenta.com";
 
 // same strict host regex you used earlier (supports multi-label TLDs)
 const HOST_REGEX =

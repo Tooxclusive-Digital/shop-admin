@@ -29,8 +29,8 @@ export function EnterpriseBankDetails({
       <p className="text-xs text-green-800">
         Use {companyName ? `"${companyName}"` : "your company name"} as the
         payment narration, then email your receipt to{" "}
-        <a href="mailto:billing@mycenta.com" className="underline">
-          billing@mycenta.com
+        <a href="mailto:billing@salescenta.com" className="underline">
+          billing@salescenta.com
         </a>{" "}
         to confirm.
       </p>
