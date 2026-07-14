@@ -15,6 +15,8 @@ function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   if (status === "lay_buy") return <Badge variant="warning">Lay-buy</Badge>;
   if (status === "pending_payment")
     return <Badge variant="warning">Pending Payment</Badge>;
+  if (status === "pending_whatsapp")
+    return <Badge variant="warning">Pending WhatsApp</Badge>;
   if (status === "draft") return <Badge variant="muted">Draft</Badge>;
   if (status === "refunded") return <Badge variant="danger">Refunded</Badge>;
   if (status === "cancelled") return <Badge variant="danger">Cancelled</Badge>;

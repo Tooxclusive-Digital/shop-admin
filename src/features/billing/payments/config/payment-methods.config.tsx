@@ -1,6 +1,8 @@
 import React from "react";
 import { FaUniversity } from "react-icons/fa";
 import { FaMoneyBillWave } from "react-icons/fa";
+import { FaWhatsapp } from "react-icons/fa6";
+import { isValidPhoneNumber } from "libphonenumber-js";
 import { PaymentIntegrationCard } from "../types/payment-methods.type";
 
 export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
@@ -45,6 +47,47 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
       description:
         "You’ll need your Paystack public and secret keys before enabling this payment method.",
       confirmText: "Configure Paystack",
+    },
+  },
+
+  {
+    key: "whatsapp",
+    category: "online",
+    method: "whatsapp",
+    title: "WhatsApp",
+    description: "Let customers check out via WhatsApp — you confirm payment manually.",
+    icon: <FaWhatsapp size={30} color="#25d366" />,
+    fields: [
+      {
+        key: "phoneNumber",
+        label: "WhatsApp number",
+        placeholder: "+2348012345678",
+        required: true,
+        type: "phone",
+        help: "Include country code, e.g. +234...",
+      },
+    ],
+    fromConfig: (row) => ({
+      phoneNumber: row?.config?.phoneNumber ?? "",
+    }),
+    toConfig: (values) => ({
+      phoneNumber: String(values.phoneNumber ?? "").trim(),
+    }),
+    requiresValidSavedConfig: (row) =>
+      isValidPhoneNumber(row?.config?.phoneNumber ?? ""),
+    testAction: (row) => {
+      const phone = row?.config?.phoneNumber ?? "";
+      if (!isValidPhoneNumber(phone)) return null;
+      return {
+        label: "Test number",
+        href: `https://wa.me/${phone.replace(/[^0-9]/g, "")}`,
+      };
+    },
+    enableWarning: {
+      title: "WhatsApp number required",
+      description:
+        "Save a valid WhatsApp number (with country code) before enabling this payment method.",
+      confirmText: "Configure WhatsApp",
     },
   },
 

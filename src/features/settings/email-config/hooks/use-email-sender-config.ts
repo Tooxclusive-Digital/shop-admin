@@ -26,12 +26,15 @@ function getErrorMessage(err: unknown) {
 export function useGetEmailSenderConfig(
   session: Session | null,
   axios: AxiosInstance,
+  storeId: string | null,
 ) {
   return useQuery({
-    queryKey: ["email-sender-config"],
-    enabled: !!session?.backendTokens?.accessToken,
+    queryKey: ["email-sender-config", storeId],
+    enabled: !!session?.backendTokens?.accessToken && !!storeId,
     queryFn: async (): Promise<EmailSenderConfig | null> => {
-      const res = await axios.get("/api/email-config");
+      const res = await axios.get("/api/email-config", {
+        params: { storeId },
+      });
       return res.data.data ?? null;
     },
   });
@@ -40,6 +43,7 @@ export function useGetEmailSenderConfig(
 export function useUpsertEmailSenderConfig(
   session: Session | null,
   axios: AxiosInstance,
+  storeId: string | null,
 ) {
   const qc = useQueryClient();
 
@@ -47,11 +51,13 @@ export function useUpsertEmailSenderConfig(
     mutationFn: async (
       payload: UpsertEmailSenderConfigInput,
     ): Promise<EmailSenderConfig> => {
-      const res = await axios.put("/api/email-config", payload);
+      const res = await axios.put("/api/email-config", payload, {
+        params: { storeId },
+      });
       return res.data.data;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["email-sender-config"] });
+      qc.invalidateQueries({ queryKey: ["email-sender-config", storeId] });
     },
     onError: (err) => {
       throw new Error(getErrorMessage(err));

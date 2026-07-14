@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { SectionHeading } from "@/shared/ui/section-heading";
@@ -35,9 +36,14 @@ import { FaTwitter, FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 export function EmailSenderConfigClient() {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
+  const { activeStoreId } = useStoreScope();
 
-  const { data: config, isLoading } = useGetEmailSenderConfig(session, axios);
-  const upsert = useUpsertEmailSenderConfig(session, axios);
+  const { data: config, isLoading } = useGetEmailSenderConfig(
+    session,
+    axios,
+    activeStoreId,
+  );
+  const upsert = useUpsertEmailSenderConfig(session, axios, activeStoreId);
 
   const form = useForm<EmailSenderConfigValues>({
     resolver: zodResolver(EmailSenderConfigSchema),
@@ -55,9 +61,26 @@ export function EmailSenderConfigClient() {
     },
   });
 
-  // ── Populate form when config loads ─────────────────────
+  // ── Populate form when config loads, or reset to defaults when the
+  // active store has no saved config yet (e.g. after switching stores) ──
   useEffect(() => {
-    if (!config) return;
+    if (isLoading) return;
+
+    if (!config) {
+      form.reset({
+        fromEmail: "",
+        fromName: "",
+        logoUrl: null,
+        brandColor: "#111111",
+        companyAddress: null,
+        footerTagline: null,
+        twitter: null,
+        facebook: null,
+        instagram: null,
+        youtube: null,
+      });
+      return;
+    }
 
     let social: SocialLinks = {};
     try {
@@ -78,7 +101,7 @@ export function EmailSenderConfigClient() {
       instagram: social.instagram ?? null,
       youtube: social.youtube ?? null,
     });
-  }, [config, form]);
+  }, [config, isLoading, form, activeStoreId]);
 
   const onSubmit = async (values: EmailSenderConfigValues) => {
     const socialLinks: SocialLinks = {
@@ -108,6 +131,14 @@ export function EmailSenderConfigClient() {
       );
     }
   };
+
+  if (!activeStoreId) {
+    return (
+      <div className="p-8 text-sm text-muted-foreground">
+        Select a store to manage email settings.
+      </div>
+    );
+  }
 
   if (isLoading || authStatus === "loading") return <Loading />;
 

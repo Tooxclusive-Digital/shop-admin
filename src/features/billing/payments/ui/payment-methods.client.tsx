@@ -5,6 +5,7 @@ import * as React from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isValidPhoneNumber } from "libphonenumber-js";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
@@ -36,6 +37,7 @@ import {
   useToggleStorePaymentMethod,
   useUpsertBankTransferConfig,
   useUpsertGatewayConfig,
+  useUpsertWhatsAppConfig,
 } from "../hooks/use-store-payment-methods";
 import Image from "next/image";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -141,7 +143,7 @@ function PaymentMethodCard(props: {
   const statusLabel = isConnected ? "Connected" : "not connected";
 
   return (
-    <div className="border rounded-lg p-5 shadow-sm mb-5 h-52 flex flex-col justify-between">
+    <div className="border rounded-lg p-5 shadow-sm mb-5 h-full flex flex-col justify-between">
       {/* top row: icon + name (left), toggle (right) */}
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -155,7 +157,13 @@ function PaymentMethodCard(props: {
           <Switch
             checked={enabledCard}
             onCheckedChange={(v) => toggleEnabled(key, v)}
-            disabled={togglePending || !canWrite}
+            disabled={
+              togglePending ||
+              !canWrite ||
+              (!enabledCard && cfg.requiresValidSavedConfig
+                ? !cfg.requiresValidSavedConfig(row)
+                : false)
+            }
           />
         </div>
 
@@ -178,7 +186,6 @@ function PaymentMethodCard(props: {
                 type="button"
                 variant="clean"
                 size="sm"
-                disabled={!enabledCard}
                 className="inline-flex items-center gap-2"
               >
                 <FiSettings className="h-4 w-4" />
@@ -198,6 +205,7 @@ function PaymentMethodCard(props: {
                 {cfg.fields.map((f: any) => {
                   const v = String(values[f.key] ?? "");
                   const isTextarea = f.type === "textarea";
+                  const isPhone = f.type === "phone";
 
                   return (
                     <div key={f.key} className="space-y-1">
@@ -221,7 +229,11 @@ function PaymentMethodCard(props: {
                         />
                       )}
 
-                      {f.help ? (
+                      {isPhone && v && !isValidPhoneNumber(v) ? (
+                        <div className="text-xs text-red-600">
+                          Enter a valid phone number, including country code.
+                        </div>
+                      ) : f.help ? (
                         <div className="text-xs text-muted-foreground">
                           {f.help}
                         </div>
@@ -232,14 +244,28 @@ function PaymentMethodCard(props: {
               </div>
 
               <DialogFooter className="flex items-center justify-between gap-3">
-                <Button
-                  type="button"
-                  onClick={() => save(key)}
-                  disabled={savePending}
-                  variant="clean"
-                >
-                  {savePending ? "Saving…" : "Save"}
-                </Button>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => save(key)}
+                    disabled={savePending}
+                    variant="clean"
+                  >
+                    {savePending ? "Saving…" : "Save"}
+                  </Button>
+
+                  {cfg.testAction?.(row) ? (
+                    <Button type="button" variant="clean" size="sm" asChild>
+                      <a
+                        href={cfg.testAction(row)!.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {cfg.testAction(row)!.label}
+                      </a>
+                    </Button>
+                  ) : null}
+                </div>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -295,6 +321,7 @@ export function PaymentMethodsClient() {
   const toggleMutation = useToggleStorePaymentMethod(axios);
   const upsertGateway = useUpsertGatewayConfig(axios);
   const upsertBank = useUpsertBankTransferConfig(axios);
+  const upsertWhatsApp = useUpsertWhatsAppConfig(axios);
 
   const [rowByKey, setRowByKey] = React.useState<
     Record<string, StorePaymentMethodRow | null>
@@ -340,6 +367,9 @@ export function PaymentMethodsClient() {
       if (!f.required) continue;
       const v = String(values[f.key] ?? "").trim();
       if (!v) return `Missing required field: ${f.label}`;
+      if (f.type === "phone" && !isValidPhoneNumber(v)) {
+        return `Enter a valid phone number for: ${f.label}`;
+      }
     }
     return null;
   };
@@ -386,6 +416,12 @@ export function PaymentMethodsClient() {
         await upsertBank.mutateAsync({
           storeId: activeStoreId!,
           config: config.bankDetails,
+          enabled: enabledByKey[key],
+        });
+      } else if (cfg.method === "whatsapp") {
+        await upsertWhatsApp.mutateAsync({
+          storeId: activeStoreId!,
+          config: { phoneNumber: config.phoneNumber },
           enabled: enabledByKey[key],
         });
       } else {
@@ -469,7 +505,7 @@ export function PaymentMethodsClient() {
         </TabsList>
 
         <TabsContent value="online" className="mt-6">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 items-stretch">
             {online.map((cfg: any) => (
               <PaymentMethodCard
                 key={cfg.key}
@@ -483,7 +519,7 @@ export function PaymentMethodsClient() {
                 toggleEnabled={toggleEnabled}
                 save={save}
                 togglePending={toggleMutation.isPending}
-                savePending={upsertGateway.isPending || upsertBank.isPending}
+                savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
                 canWrite={canWrite}
               />
             ))}
@@ -491,7 +527,7 @@ export function PaymentMethodsClient() {
         </TabsContent>
 
         <TabsContent value="manual" className="mt-6">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2 items-stretch">
             {manual.map((cfg: any) => (
               <PaymentMethodCard
                 key={cfg.key}
@@ -505,7 +541,7 @@ export function PaymentMethodsClient() {
                 toggleEnabled={toggleEnabled}
                 save={save}
                 togglePending={toggleMutation.isPending}
-                savePending={upsertGateway.isPending || upsertBank.isPending}
+                savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
                 canWrite={canWrite}
               />
             ))}
