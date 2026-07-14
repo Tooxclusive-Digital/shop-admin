@@ -75,3 +75,19 @@ export function useUpsertBankTransferConfig(axios: AxiosInstance) {
     },
   });
 }
+
+export function useUpsertWhatsAppConfig(axios: AxiosInstance) {
+  return useMutation({
+    mutationFn: async (payload: {
+      storeId: string;
+      config: { phoneNumber: string };
+      enabled: boolean;
+    }) => {
+      const res = await axios.post(
+        "/api/payments/admin/stores/payment-methods/whatsapp",
+        payload
+      );
+      return res.data;
+    },
+  });
+}

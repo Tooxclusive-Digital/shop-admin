@@ -2,6 +2,7 @@
 
 export type OrderStatus =
   | "pending_payment"
+  | "pending_whatsapp"
   | "paid"
   | "cancelled"
   | "fulfilled"

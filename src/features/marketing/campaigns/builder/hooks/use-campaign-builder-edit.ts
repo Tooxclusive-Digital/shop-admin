@@ -42,7 +42,11 @@ export function useCampaignBuilderEdit(campaignId: string) {
   const sendCampaign = useSendCampaign(session, axios);
   const sendTest = useSendTestCampaign(session, axios);
 
-  const { data: emailConfig } = useGetEmailSenderConfig(session, axios);
+  const { data: emailConfig } = useGetEmailSenderConfig(
+    session,
+    axios,
+    activeStoreId,
+  );
   const { data: campaign, isLoading } = useGetCampaign(
     session,
     axios,

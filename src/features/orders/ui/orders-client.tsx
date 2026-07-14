@@ -20,6 +20,15 @@ import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { EmptyState } from "@/shared/ui/empty-state";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { CHANNEL_DISPLAY_OPTIONS } from "../config/channel-options";
+import type { OrderChannel } from "../types/order.type";
 
 const VALID_TABS: OrderTab[] = [
   "draft",
@@ -56,6 +65,20 @@ export default function OrdersClient() {
     router.replace(`/sales/orders?${params.toString()}`);
   };
 
+  // Read/write channel filter from URL, "all" means no channel filter
+  const channelParam = searchParams.get("channel");
+  const channel: OrderChannel | "all" = channelParam ?? "all";
+
+  const setChannel = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "all") {
+      params.delete("channel");
+    } else {
+      params.set("channel", value);
+    }
+    router.replace(`/sales/orders?${params.toString()}`);
+  };
+
   const counts = useOrderCountsForTabs(session, axios, activeStoreId);
 
   const params = useMemo<ListOrdersParams>(
@@ -63,9 +86,10 @@ export default function OrdersClient() {
       limit: 500,
       offset: 0,
       status: ORDER_TAB_TO_STATUS[tab],
+      channel: channel === "all" ? undefined : channel,
       storeId: activeStoreId,
     }),
-    [tab, activeStoreId],
+    [tab, channel, activeStoreId],
   );
 
   const { data, isLoading } = useGetOrders(session, axios, params);
@@ -199,6 +223,21 @@ export default function OrdersClient() {
             description: empty.description,
             action: canCreateManual ? <CreateManualOrderButton /> : undefined,
           }}
+          toolbarRight={
+            <Select value={channel} onValueChange={setChannel}>
+              <SelectTrigger className="w-[160px]">
+                <SelectValue placeholder="All channels" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All channels</SelectItem>
+                {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
           toolbarLeft={
             <>
               <FilterChips<OrderTab>

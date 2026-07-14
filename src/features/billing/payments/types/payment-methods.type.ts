@@ -4,7 +4,8 @@ export type PaymentMethod =
   | "bank_transfer"
   | "cash"
   | "pos"
-  | "manual";
+  | "manual"
+  | "whatsapp";
 export type GatewayProvider = "paystack" | "stripe"; // extend later
 
 export type StorePaymentMethodStatus =
@@ -58,7 +59,7 @@ export type PaymentCategory = "online" | "manual";
 export type PaymentIntegrationCard = {
   key: string; // e.g. "gateway:paystack" | "bank_transfer" | "cash"
   category: PaymentCategory; // ✅ for tabs/grouping
-  method: "gateway" | "bank_transfer" | "cash" | "pos" | "manual";
+  method: "gateway" | "bank_transfer" | "cash" | "pos" | "manual" | "whatsapp";
   provider?: string | null; // for gateways
 
   title: string;
@@ -75,12 +76,19 @@ export type PaymentIntegrationCard = {
     label: string;
     placeholder?: string;
     required?: boolean;
-    type: "text" | "textarea";
+    type: "text" | "textarea" | "phone";
     secret?: boolean;
+    help?: string;
   }>;
 
   fromConfig: (row: any) => Record<string, any>;
   toConfig: (values: Record<string, any>) => Record<string, any>;
+
+  // only enable toggling on when a saved (not just typed) value passes this
+  requiresValidSavedConfig?: (row: any) => boolean;
+
+  // custom action shown next to Save in the settings dialog (e.g. "Test number")
+  testAction?: (row: any) => { label: string; href: string } | null;
 
   enableWarning?: {
     title?: string;

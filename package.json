@@ -46,6 +46,7 @@
     "date-fns": "^4.1.0",
     "framer-motion": "^12.23.26",
     "input-otp": "^1.4.2",
+    "libphonenumber-js": "^1.13.8",
     "lowlight": "^3.3.0",
     "lucide-react": "^0.559.0",
     "nanoid": "^5.1.11",

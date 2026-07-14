@@ -228,13 +228,18 @@ export function OrderActionsCard({
   const isAwaitingDispatch = status === "awaiting_dispatch";
   const isLayBuy = status === "lay_buy";
   const isPendingPayment = status === "pending_payment";
+  const isPendingWhatsapp = status === "pending_whatsapp";
   const isDraft = status === "draft";
 
   const canRequestDispatch = isPaid || isLayBuy;
   const canCancelDispatch = isAwaitingDispatch;
   const canConvertToLayBuy = isPendingPayment || isDraft;
   const canCancel =
-    isPendingPayment || isLayBuy || isPaid || isAwaitingDispatch;
+    isPendingPayment ||
+    isPendingWhatsapp ||
+    isLayBuy ||
+    isPaid ||
+    isAwaitingDispatch;
   const canDelete = isDraft;
 
   const cancelTitle = isPaid
@@ -273,7 +278,7 @@ export function OrderActionsCard({
           </Button>
         )}
 
-        {(isPendingPayment || isDraft) && !isCustomPlan && (
+        {(isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan && (
           <Button
             className="w-full"
             variant="default"
