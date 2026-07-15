@@ -149,7 +149,7 @@ export function DataTable<TData, TValue>({
       {/* Optional filter bar */}
       {(filterKey && showSearch) || toolbarRight || toolbarLeft ? (
         <div className={cn("flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between", toolbarClassName)}>
-          <div className="flex items-center gap-2">{toolbarLeft}</div>
+          <div className="flex min-w-0 items-center gap-2">{toolbarLeft}</div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
             {filterKey && showSearch && (

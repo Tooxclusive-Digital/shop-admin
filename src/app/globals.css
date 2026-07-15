@@ -305,3 +305,13 @@
     transform: translateX(360%);
   }
 }
+
+/* Keeps horizontal/vertical scroll behavior but hides the scrollbar track. */
+.scrollbar-none {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
