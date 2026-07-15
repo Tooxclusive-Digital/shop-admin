@@ -228,12 +228,17 @@ export default function AdminSidebar() {
             ? getParentBadge(item, isSectionOpen)
             : getItemBadge(item);
 
-          const topLevelClassName = `flex items-center gap-2 px-2 py-[8px] rounded transition-colors cursor-pointer ${
+          const isPermissionLocked = item.lockReason === "permission";
+          const isPlanLocked = item.locked && !isPermissionLocked;
+
+          const topLevelClassName = `flex items-center gap-2 px-2 py-[8px] rounded transition-colors ${
             item.locked
-              ? "text-muted-foreground/60 font-semibold"
-              : isActiveTopLevel || isActiveParent
-                ? "text-primary font-extrabold"
-                : "hover:bg-muted font-semibold text-gray-500"
+              ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
+              : `cursor-pointer ${
+                  isActiveTopLevel || isActiveParent
+                    ? "text-primary font-extrabold"
+                    : "hover:bg-muted font-semibold text-gray-500"
+                }`
           }`;
 
           const TopLevelContent = (
@@ -246,7 +251,7 @@ export default function AdminSidebar() {
                     <Badge className="h-5 px-2 text-xs">{topBadge}</Badge>
                   ) : null}
                 </span>
-                {item.locked ? (
+                {isPlanLocked ? (
                   <Lock size={12} className="text-muted-foreground/50" />
                 ) : null}
               </span>
@@ -261,7 +266,9 @@ export default function AdminSidebar() {
               animate="visible"
               variants={navItemVariants}
             >
-              {item.locked ? (
+              {isPermissionLocked ? (
+                <div className="block">{TopLevelContent}</div>
+              ) : isPlanLocked ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
@@ -330,7 +337,11 @@ export default function AdminSidebar() {
                               variants={subItemVariants}
                               className="pl-3"
                             >
-                              {sub.locked ? (
+                              {sub.lockReason === "permission" ? (
+                                <div className="flex items-center justify-between px-3 py-2 text-sm font-medium rounded cursor-not-allowed text-muted-foreground/60">
+                                  <span>{sub.title}</span>
+                                </div>
+                              ) : sub.locked ? (
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <Link

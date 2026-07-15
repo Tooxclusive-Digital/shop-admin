@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/latest-payments-card.tsx
 "use client";
 
+import Link from "next/link";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
@@ -44,9 +45,18 @@ export function LatestPaymentsCard({
 
   return (
     <div className="rounded-xl border p-4 h-full">
-      <div className="mb-3 text-sm font-semibold text-muted-foreground">
-        Latest payments
-      </div>
+      <Link href="/sales/payments-received" className="group block rounded-md">
+        <div className="mb-3 flex items-center justify-between px-2 py-1">
+          <div className="text-sm font-semibold text-muted-foreground">
+            Latest payments
+          </div>
+
+          <span className="text-xs text-muted-foreground">View all →</span>
+        </div>
+
+        {/* Optional hover affordance */}
+        <div className="h-px bg-muted/40 group-hover:bg-muted transition-colors" />
+      </Link>
 
       <div className="divide-y">
         {data.map((p) => (
