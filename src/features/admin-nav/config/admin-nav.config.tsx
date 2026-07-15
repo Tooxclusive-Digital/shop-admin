@@ -54,7 +54,7 @@ export type NavItem = {
   badgeKey?: BadgeKey;
   locked?: boolean;
   requiredPlan?: string;
-  lockReason?: "plan" | "suspended";
+  lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
 };
 
@@ -87,7 +87,17 @@ export function filterMenu(
     .map<MenuItem | null>((item) => {
       if (isDivider(item)) return item;
 
-      if (!hasPermission(userPermissions, item.permissions)) return null;
+      // Missing permission: keep the item visible but disabled — no lock
+      // icon, no tooltip, just non-interactive. Distinct from plan-gated
+      // items, which stay clickable-to-upgrade with an explanatory tooltip.
+      if (!hasPermission(userPermissions, item.permissions)) {
+        return {
+          ...item,
+          locked: true,
+          lockReason: "permission",
+          subItems: undefined,
+        };
+      }
 
       if (item.planFeature) {
         const planOk = userPlanName

@@ -1,7 +1,6 @@
 "use client";
 
 import SalesAnalyticsClient from "./sales-analytics-client";
-import { AnalyticsOverviewFeature } from "./anaytics-overview-feature";
 import * as React from "react";
 import { useSession } from "next-auth/react";
 import { format, subDays } from "date-fns";
@@ -12,6 +11,7 @@ import { CompareModePicker } from "@/shared/ui/compare-mode-picker";
 import { CompareMode } from "@/features/analytics/extended/types/extended-analytics.type";
 import {
   useAbcClassification,
+  useExtendedSalesCards,
   useFulfillmentStats,
   useNewVsReturning,
   useSellThrough,
@@ -20,20 +20,16 @@ import { AbcClassificationTable } from "@/features/analytics/extended/ui/abc-cla
 import { SellThroughTable } from "@/features/analytics/extended/ui/sell-through-table";
 import { NewVsReturningChart } from "@/features/analytics/extended/ui/new-vs-returning-chart";
 import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
+import { ExtendedSalesCards } from "@/features/analytics/extended/ui/extended-sales-cards";
+import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/commerce-order-by-channel";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
 import { usePersistedState } from "../hooks/use-persisted-state";
 
-type AnalyticsSection =
-  | "sales"
-  | "website"
-  | "products"
-  | "customers"
-  | "fulfillment";
+type AnalyticsSection = "sales" | "products" | "customers" | "fulfillment";
 
 const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "sales", label: "Sales" },
-  { value: "website", label: "Website" },
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
@@ -109,6 +105,7 @@ export function AnalyticsClient() {
 
   // SalesAnalyticsClient expects { from, to } as strings
   const commerceRange = { from: extFrom, to: extTo };
+  const salesCards = useExtendedSalesCards(baseParams, session);
   const abc = useAbcClassification(baseParams, session);
   const sellThrough = useSellThrough(baseParams, session);
   const newVsRet = useNewVsReturning({ ...baseParams, bucket: "day" }, session);
@@ -187,16 +184,21 @@ export function AnalyticsClient() {
       <div className="space-y-10">
         <Section id="sales" title="Sales">
           <div className="space-y-6">
-            <SalesAnalyticsClient range={commerceRange} />
-          </div>
-        </Section>
+            <ExtendedSalesCards
+              data={salesCards.data}
+              isLoading={salesCards.isLoading}
+            />
 
-        <Section
-          id="website"
-          title="Website"
-          description={`Visits, conversion, and traffic sources for ${rangeLabel}`}
-        >
-          <AnalyticsOverviewFeature range={commerceRange} />
+            <SalesAnalyticsClient
+              range={commerceRange}
+              channelPie={
+                <CommerceOrdersByChannelPie
+                  session={session}
+                  activeStoreId={activeStoreId}
+                />
+              }
+            />
+          </div>
         </Section>
 
         <Section id="products" title="Products">

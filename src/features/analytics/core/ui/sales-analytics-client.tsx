@@ -14,8 +14,10 @@ import { useCommerceOverviewBundle } from "../hooks/use-commerce-overview";
 
 const SalesAnalyticsClient = ({
   range,
+  channelPie,
 }: {
   range: { from: string; to: string; storeId?: string | null };
+  channelPie?: React.ReactNode;
 }) => {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
@@ -25,7 +27,7 @@ const SalesAnalyticsClient = ({
       ...range,
       storeId: activeStoreId ?? undefined,
       topProductsLimit: 5,
-      recentOrdersLimit: 10,
+      recentOrdersLimit: 5,
       paymentsLimit: 5,
       topProductsBy: "revenue",
     },
@@ -73,13 +75,15 @@ const SalesAnalyticsClient = ({
           />
         </div>
 
+        {channelPie}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         <LatestPaymentsCard
           rows={bundle.latestPayments}
           isLoading={q.isLoading}
         />
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <RecentOrdersCard rows={bundle.recentOrders} isLoading={q.isLoading} />
 
         <TopProductsCard rows={bundle.topProducts} isLoading={q.isLoading} />
