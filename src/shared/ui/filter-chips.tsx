@@ -32,12 +32,18 @@ export function FilterChips<T extends string>({
   className,
 }: FilterChipsProps<T>) {
   return (
-    <div className={cn("sm:", scrollable ? "-mx-2 px-2" : "", className)}>
+    <div
+      className={cn(
+        "min-w-0",
+        scrollable ? "-mx-2 px-2" : "",
+        className,
+      )}
+    >
       <div
         className={cn(
           "flex gap-1",
           wrap && !scrollable && "flex-wrap",
-          scrollable && "overflow-x-auto whitespace-nowrap",
+          scrollable && "overflow-x-auto whitespace-nowrap scrollbar-none",
         )}
       >
         {chips

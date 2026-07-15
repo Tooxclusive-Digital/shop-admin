@@ -207,6 +207,19 @@ export default function OrdersClient() {
         description="View and manage customer orders."
         tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
       >
+        <Select value={channel} onValueChange={setChannel}>
+          <SelectTrigger className="w-35">
+            <SelectValue placeholder="All channels" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All channels</SelectItem>
+            {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {canCreateManual && <CreateManualOrderButton />}
       </PageHeader>
 
@@ -223,28 +236,28 @@ export default function OrdersClient() {
             description: empty.description,
             action: canCreateManual ? <CreateManualOrderButton /> : undefined,
           }}
-          toolbarRight={
-            <Select value={channel} onValueChange={setChannel}>
-              <SelectTrigger className="w-[160px]">
-                <SelectValue placeholder="All channels" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All channels</SelectItem>
-                {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          }
+          // toolbarRight={
+          //   <Select value={channel} onValueChange={setChannel}>
+          //     <SelectTrigger className="w-35">
+          //       <SelectValue placeholder="All channels" />
+          //     </SelectTrigger>
+          //     <SelectContent>
+          //       <SelectItem value="all">All channels</SelectItem>
+          //       {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
+          //         <SelectItem key={opt.value} value={opt.value}>
+          //           {opt.label}
+          //         </SelectItem>
+          //       ))}
+          //     </SelectContent>
+          //   </Select>
+          // }
           toolbarLeft={
             <>
               <FilterChips<OrderTab>
                 value={tab}
                 onChange={setTab}
                 chips={orderChips}
-                wrap
+                scrollable
               />
 
               {/* <div className="hidden w-full overflow-x-auto sm:block sm:w-auto">
