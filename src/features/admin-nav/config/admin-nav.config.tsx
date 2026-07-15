@@ -268,7 +268,6 @@ export const main: readonly MenuItem[] = [
         link: "/sales/rfqs",
         icon: <FaReceipt size={18} />,
         permissions: ["quotes.read"],
-        planFeature: "quotes",
         badgeKey: "quotesCount",
       },
       {
@@ -425,6 +424,12 @@ export const main: readonly MenuItem[] = [
           "billing.invoiceTemplates.read",
           "billing.invoiceBranding.read",
         ],
+      },
+      {
+        title: "Quote Branding",
+        link: "/settings/quote-branding",
+        icon: <FaReceipt size={18} />,
+        permissions: ["quotes.read"],
       },
       {
         title: "Integrations",

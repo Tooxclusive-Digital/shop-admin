@@ -8,6 +8,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
+import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import {
   Select,
@@ -25,6 +26,7 @@ import type { QuoteStatus } from "../types/quote.type";
 import {
   useGetQuote,
   useRemoveQuoteItems,
+  useUpdateQuote,
   useUpdateQuoteItems,
   useUpdateQuoteStatus,
 } from "../hooks/use-quotes";
@@ -48,6 +50,52 @@ function StatusBadge({ status }: { status: QuoteStatus }) {
   return <Badge variant="outline">Archived</Badge>;
 }
 
+// Keyed by `${quoteId}:${initialValue}` from the parent so local state is
+// seeded fresh whenever the underlying quote's paymentTerms changes,
+// without needing an effect to re-sync it after the fact.
+function PaymentTermsEditor({
+  quoteId,
+  initialValue,
+  canUpdate,
+  updateQuote,
+}: {
+  quoteId: string;
+  initialValue: string | null;
+  canUpdate: boolean;
+  updateQuote: ReturnType<typeof useUpdateQuote>;
+}) {
+  const [paymentTerms, setPaymentTerms] = useState(initialValue ?? "");
+
+  const handleSave = () => {
+    const next = paymentTerms.trim() || null;
+    if (next === (initialValue ?? null)) return;
+    updateQuote.mutate({ id: quoteId, paymentTerms: next });
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs text-muted-foreground">Payment terms</div>
+      <p className="text-xs text-muted-foreground">
+        Shown on the quote PDF, e.g. deposit or payment schedule.
+      </p>
+      {canUpdate ? (
+        <Textarea
+          value={paymentTerms}
+          onChange={(e) => setPaymentTerms(e.target.value)}
+          onBlur={handleSave}
+          placeholder="e.g. 50% deposit required, balance due 7 days before delivery"
+          className="text-sm"
+          rows={2}
+        />
+      ) : (
+        <div className="text-sm whitespace-pre-wrap">
+          {initialValue || "—"}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
@@ -59,6 +107,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const sendToZoho = useSendQuoteToZoho(session, axios);
   const updateItems = useUpdateQuoteItems(session, axios);
   const removeItems = useRemoveQuoteItems(session, axios);
+  const updateQuote = useUpdateQuote(session, axios);
   const { isEnabled: zohoEnabled } = useZohoEnabled(activeStoreId);
   const [convertOpen, setConvertOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
@@ -209,6 +258,19 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
                   </div>
                 </>
               ) : null}
+
+              {!convertedOrderId && (
+                <>
+                  <Separator />
+                  <PaymentTermsEditor
+                    key={`${quote.id}:${quote.paymentTerms ?? ""}`}
+                    quoteId={quote.id}
+                    initialValue={quote.paymentTerms}
+                    canUpdate={canUpdate}
+                    updateQuote={updateQuote}
+                  />
+                </>
+              )}
 
               {!convertedOrderId && canUpdate && (
                 <>

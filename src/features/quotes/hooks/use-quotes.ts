@@ -34,8 +34,10 @@ type CreateQuoteItemInput = {
 
 type CreateQuoteInput = {
   storeId: string;
+  customerName?: string;
   customerEmail: string;
   customerNote?: string | null;
+  paymentTerms?: string | null;
   meta?: Record<string, unknown> | null;
   expiresAt?: string | null;
   items: CreateQuoteItemInput[];
@@ -45,6 +47,7 @@ type UpdateQuoteInput = {
   id: string;
   customerEmail?: string;
   customerNote?: string | null;
+  paymentTerms?: string | null;
   meta?: Record<string, unknown> | null;
   status?: QuoteStatus;
 };

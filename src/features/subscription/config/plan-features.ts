@@ -68,10 +68,11 @@ export const PLAN_COMPARISON = {
         {
           key: "quotes",
           label: "Quote requests",
-          Free: false,
+          Free: true,
           Starter: true,
           Growth: true,
           Pro: true,
+          Enterprise: true,
         },
         {
           key: "customOrders",
