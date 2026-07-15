@@ -18,7 +18,7 @@ import { FilterChips } from "@/shared/ui/filter-chips";
 import { QuotesMobileRow } from "./quotes-mobile-row";
 import { Button } from "@/shared/ui/button";
 import { Plus } from "lucide-react";
-import { CreateQuoteModal } from "./create-quote-modal";
+import { CreateQuoteSheet } from "./create-quote-sheet";
 import { EmptyState } from "@/shared/ui/empty-state";
 
 type QuoteTab = "all" | "new" | "in_progress" | "converted" | "archived";
@@ -129,7 +129,7 @@ export default function QuotesClient() {
           }}
         />
 
-        <CreateQuoteModal open={open} onClose={() => setOpen(false)} />
+        <CreateQuoteSheet open={open} onClose={() => setOpen(false)} />
       </section>
     );
   }
@@ -198,7 +198,7 @@ export default function QuotesClient() {
         />
       </Tabs>
 
-      <CreateQuoteModal open={open} onClose={() => setOpen(false)} />
+      <CreateQuoteSheet open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }

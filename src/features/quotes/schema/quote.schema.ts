@@ -15,6 +15,7 @@ export const createQuoteSchema = z.object({
   customerName: z.string().min(1, "Customer name is required"), // ← add
   customerEmail: z.email("Valid email is required"),
   customerNote: z.string().nullable(),
+  paymentTerms: z.string().nullable(),
 });
 
 export const updateQuoteSchema = z.object({

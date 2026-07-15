@@ -34,6 +34,7 @@ export type Quote = {
   customerEmail: string;
   customerName: string;
   customerNote: string | null;
+  paymentTerms: string | null;
 
   meta: unknown | null;
 

@@ -30,7 +30,6 @@ export type PlanFeatureKey =
   | "multiLocation"
   | "pos"
   | "productReviews"
-  | "quotes"
   | "revenueReports"
   | "shippingIntegrations"
   | "shippingZones"
@@ -91,7 +90,6 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   customDomain: "Pro",
   webhooks: "Pro",
   zohoIntegration: "Pro",
-  quotes: "Pro",
   dispatch: "Pro",
 };
 
