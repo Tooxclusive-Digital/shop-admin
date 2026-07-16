@@ -2,7 +2,7 @@
 
 import type { LandingPageRow } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { pageLabelFromPath } from "../libs/page-label";
+import { pageLabelFromPath, displayPath } from "../libs/page-label";
 import Link from "next/link";
 
 function fmtInt(n: number) {
@@ -63,9 +63,12 @@ export function LandingPagesCard({
             >
               {/* Left */}
               <div className="min-w-0 max-w-sm flex items-center gap-4">
-                <div className="text-sm font-medium">{label}</div>
-                <div className="wrap-break-word text-xs text-muted-foreground">
-                  {row.path}
+                <div className="shrink-0 text-sm font-medium">{label}</div>
+                <div
+                  className="truncate text-xs text-muted-foreground"
+                  title={row.path}
+                >
+                  {displayPath(row.path)}
                 </div>
               </div>
 

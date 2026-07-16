@@ -3,6 +3,7 @@
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { TopPageRow } from "../../core/types/dashboard-analytics.type";
+import { displayPath } from "../../core/libs/page-label";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -13,7 +14,7 @@ export function TopPagesMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<TopPageRow>) {
   const r = row.original;
-  const title = r.title?.trim() ? r.title : r.path;
+  const title = r.title?.trim() ? r.title : displayPath(r.path);
 
   return (
     <div
@@ -25,9 +26,14 @@ export function TopPagesMobileRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-semibold truncate">{title}</div>
-          <div className="mt-1 text-xs text-muted-foreground truncate">
-            {r.path}
+          <div className="text-sm font-semibold truncate" title={title}>
+            {title}
+          </div>
+          <div
+            className="mt-1 text-xs text-muted-foreground truncate"
+            title={r.path}
+          >
+            {displayPath(r.path)}
           </div>
         </div>
 

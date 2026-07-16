@@ -3,6 +3,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { TopPageRow } from "../../core/types/dashboard-analytics.type";
+import { displayPath } from "../../core/libs/page-label";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -14,11 +15,13 @@ export const topPagesColumns: ColumnDef<TopPageRow>[] = [
     header: "Page",
     cell: ({ row }) => {
       const r = row.original;
-      const title = r.title?.trim() ? r.title : r.path;
+      const title = r.title?.trim() ? r.title : displayPath(r.path);
 
       return (
-        <div className="min-w-0">
-          <div className="wrap-break-word font-medium">{title}</div>
+        <div className="min-w-0 max-w-xs">
+          <div className="truncate font-medium" title={title}>
+            {title}
+          </div>
         </div>
       );
     },
@@ -27,9 +30,12 @@ export const topPagesColumns: ColumnDef<TopPageRow>[] = [
     accessorKey: "path",
     header: "Path",
     cell: ({ row }) => (
-      <div className="min-w-0">
-        <div className="truncate text-xs text-muted-foreground">
-          {row.original.path}
+      <div className="min-w-0 max-w-xs">
+        <div
+          className="truncate text-xs text-muted-foreground"
+          title={row.original.path}
+        >
+          {displayPath(row.original.path)}
         </div>
       </div>
     ),
