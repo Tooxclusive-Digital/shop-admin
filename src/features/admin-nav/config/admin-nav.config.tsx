@@ -128,10 +128,30 @@ export function filterMenu(
         : undefined;
 
       if (!item.link) {
-        const hasClickableChild = (visibleSubs ?? []).some(
+        const nonDividerSubs = (visibleSubs ?? []).filter(
           (s) => !isDivider(s),
+        ) as NavItem[];
+
+        // A parent with no link of its own is just a group header. If it
+        // has no children left at all, drop it entirely (nothing to show).
+        // If every remaining child is permission-disabled, keep the parent
+        // visible but disabled too, matching its children's state — rather
+        // than hiding it (which would look like the section vanished) or
+        // showing it as a normal clickable group (which it isn't anymore).
+        if (nonDividerSubs.length === 0) return null;
+
+        const allChildrenPermissionLocked = nonDividerSubs.every(
+          (s) => s.lockReason === "permission",
         );
-        if (!hasClickableChild) return null;
+
+        if (allChildrenPermissionLocked) {
+          return {
+            ...item,
+            locked: true,
+            lockReason: "permission",
+            subItems: visibleSubs,
+          };
+        }
       }
 
       return { ...item, subItems: visibleSubs };
@@ -225,20 +245,20 @@ export const main: readonly MenuItem[] = [
         title: "Products",
         link: "/products",
         icon: <BsFillBoxSeamFill size={18} />,
-        permissions: ["products.read"],
+        permissions: ["products.catalog.read"],
         exact: true,
       },
       {
         title: "Collections",
         link: "/collections",
         icon: <FaTag size={18} />,
-        permissions: ["categories.read"],
+        permissions: ["categories.catalog.read"],
       },
       {
         title: "Bundles",
         link: "/products/bundles",
         icon: <BsFillBoxSeamFill size={18} />,
-        permissions: ["products.read"],
+        permissions: ["products.catalog.read"],
         planFeature: "bundles",
       },
       {
@@ -252,7 +272,7 @@ export const main: readonly MenuItem[] = [
         title: "Barcodes",
         link: "/barcodes",
         icon: <BarcodeIcon size={18} />,
-        permissions: ["products.read"],
+        permissions: ["products.catalog.read"],
         planFeature: "barcodes",
       },
     ],
@@ -319,7 +339,7 @@ export const main: readonly MenuItem[] = [
         title: "Dispatches",
         link: "/inventory/dispatches",
         icon: <MdOutlineInventory2 size={18} />,
-        permissions: ["inventory.read"],
+        permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
       },
@@ -342,6 +362,7 @@ export const main: readonly MenuItem[] = [
         title: "Campaigns",
         link: "/marketing/campaigns",
         icon: <MdEmail size={18} />,
+        permissions: ["campaigns.read"],
         planFeature: "emailCampaigns",
       },
       {
@@ -349,19 +370,20 @@ export const main: readonly MenuItem[] = [
         link: "/marketing/discounts",
         icon: <MdLocalOffer size={18} />,
         planFeature: "discountCodes",
-        permissions: ["discounts.read"],
+        permissions: ["discounts.manage_view"],
       },
       {
         title: "Credits",
         link: "/marketing/credits",
         icon: <MdCreditScore size={18} />,
+        permissions: ["credits.read"],
         planFeature: "emailCampaigns",
       },
       {
         title: "Loyalty",
         link: "/loyalty",
         icon: <MdCreditScore size={18} />,
-        permissions: ["customers.read"],
+        permissions: ["loyalty.read"],
         planFeature: "loyaltyProgram",
       },
     ],
