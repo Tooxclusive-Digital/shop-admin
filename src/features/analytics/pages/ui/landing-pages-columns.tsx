@@ -3,6 +3,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { LandingPageRow } from "../../core/types/dashboard-analytics.type";
+import { displayPath } from "../../core/libs/page-label";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -14,13 +15,18 @@ export const landingPagesColumns: ColumnDef<LandingPageRow>[] = [
     header: "Landing page",
     cell: ({ row }) => {
       const r = row.original;
-      const title = r.title?.trim() ? r.title : r.path;
+      const title = r.title?.trim() ? r.title : displayPath(r.path);
 
       return (
-        <div className="max-w-sm space-y-1">
-          <div className="wrap-break-word font-medium">{title}</div>
-          <div className="wrap-break-word text-xs text-muted-foreground">
-            {r.path}
+        <div className="max-w-sm min-w-0 space-y-1">
+          <div className="truncate font-medium" title={title}>
+            {title}
+          </div>
+          <div
+            className="truncate text-xs text-muted-foreground"
+            title={r.path}
+          >
+            {displayPath(r.path)}
           </div>
         </div>
       );
