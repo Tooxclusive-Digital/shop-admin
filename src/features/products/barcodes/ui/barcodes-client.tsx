@@ -44,7 +44,6 @@ export function BarcodesClient() {
     axios,
     {
       storeId: activeStoreId || undefined,
-      statuses: [{ key: "all", status: undefined }],
     },
   );
   const totalProducts = counts.all ?? 0;
