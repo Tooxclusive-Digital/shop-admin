@@ -56,11 +56,6 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
     axios,
     {
       storeId: activeStoreId || undefined,
-      statuses: [
-        { key: "active", status: "active" },
-        { key: "draft", status: "draft" },
-        { key: "archived", status: "archived" },
-      ],
     },
   );
 
