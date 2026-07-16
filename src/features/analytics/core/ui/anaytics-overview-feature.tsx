@@ -17,6 +17,28 @@ import {
 } from "../hooks/use-web-insights";
 import { TrafficSourcesCard } from "./traffic-sources-card";
 import { ConversionFunnelCard } from "./conversion-funnel-card";
+import {
+  NoPageViewsIllustration,
+  NoFunnelDataIllustration,
+} from "./analytics-empty-illustrations";
+
+function RowEmptyState({
+  illustration,
+  title,
+  description,
+}: {
+  illustration: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border bg-card p-8 text-center">
+      {illustration}
+      <div className="text-sm font-semibold">{title}</div>
+      <p className="max-w-xs text-xs text-muted-foreground">{description}</p>
+    </div>
+  );
+}
 
 export function AnalyticsOverviewFeature({
   range,
@@ -52,6 +74,19 @@ export function AnalyticsOverviewFeature({
     session,
   );
 
+  const isLoadingAny =
+    overview.isLoading ||
+    topPages.isLoading ||
+    landings.isLoading ||
+    funnel.isLoading ||
+    sources.isLoading;
+
+  // All of these sub-sections are only ever populated by real storefront
+  // traffic, so once we know there were zero visits in range there's no
+  // point rendering four separate "no data" boxes — one explanation covers
+  // all of them.
+  const hasTraffic = (overview.data?.visits ?? 0) > 0;
+
   return (
     <div className="space-y-6">
       <AnalyticsOverviewCards
@@ -59,22 +94,46 @@ export function AnalyticsOverviewFeature({
         isLoading={overview.isLoading}
         timeseries={timeseries.data ?? null}
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div>
-          <TopPagesCard
-            rows={topPages.data ?? null}
-            isLoading={topPages.isLoading}
+
+      {!isLoadingAny && !hasTraffic ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <RowEmptyState
+            illustration={<NoPageViewsIllustration className="h-24 w-32" />}
+            title="No page views yet"
+            description="Once customers start visiting your storefront, top pages and landing pages will show up here."
+          />
+          <RowEmptyState
+            illustration={<NoFunnelDataIllustration className="h-24 w-32" />}
+            title="No funnel or traffic data yet"
+            description="Conversion funnel and traffic sources fill in once your storefront starts receiving visits."
           />
         </div>
-        <LandingPagesCard
-          rows={landings.data ?? null}
-          isLoading={landings.isLoading}
-        />
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <ConversionFunnelCard data={funnel.data} isLoading={funnel.isLoading} />
-        <TrafficSourcesCard data={sources.data} isLoading={sources.isLoading} />
-      </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <TopPagesCard
+                rows={topPages.data ?? null}
+                isLoading={topPages.isLoading}
+              />
+            </div>
+            <LandingPagesCard
+              rows={landings.data ?? null}
+              isLoading={landings.isLoading}
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <ConversionFunnelCard
+              data={funnel.data}
+              isLoading={funnel.isLoading}
+            />
+            <TrafficSourcesCard
+              data={sources.data}
+              isLoading={sources.isLoading}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }
