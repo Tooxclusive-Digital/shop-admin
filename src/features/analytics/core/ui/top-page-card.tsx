@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { pageLabelFromPath } from "../libs/page-label";
+import { pageLabelFromPath, displayPath } from "../libs/page-label";
 import type { TopPageRow } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -53,9 +53,12 @@ export function TopPagesCard({
             >
               {/* Left */}
               <div className="min-w-0 flex items-center gap-2">
-                <div className="font-medium text-sm">{label}</div>
-                <div className="wrap-break-word text-xs text-muted-foreground">
-                  {row.path}
+                <div className="shrink-0 font-medium text-sm">{label}</div>
+                <div
+                  className="truncate text-xs text-muted-foreground"
+                  title={row.path}
+                >
+                  {displayPath(row.path)}
                 </div>
               </div>
 
