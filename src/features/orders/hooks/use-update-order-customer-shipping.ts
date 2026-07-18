@@ -1,25 +1,11 @@
 // features/orders/hooks/use-update-order-customer-shipping.ts
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { AxiosInstance, AxiosError } from "axios";
 import type { Session } from "next-auth";
 import { toast } from "sonner";
 
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
-
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 export type UpdateOrderCustomerShippingInput = {
   orderId: string;
@@ -67,8 +53,8 @@ export function useUpdateOrderCustomerShipping(
     },
 
     onError: (err) => {
-      toast.error(getErrorMessage(err));
-      throw new Error(getErrorMessage(err));
+      toast.error(getApiErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }

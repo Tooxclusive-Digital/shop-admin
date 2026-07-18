@@ -1,19 +1,14 @@
 // features/quotes/hooks/use-quotes.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
-import type { AxiosInstance, AxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import type {
   ListQuotesParams,
   Quote,
   QuoteStatus,
   QuoteWithItems,
 } from "../types/quote.type";
-
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
 
 type ListQuotesResponse = {
   rows: Quote[];
@@ -73,15 +68,6 @@ type RemoveQuoteItemsInput = {
   itemIds: string[];
 };
 
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 export function useGetQuotes(
   session: Session | null,
@@ -127,7 +113,7 @@ export function useCreateQuote(session: Session | null, axios: AxiosInstance) {
       qc.invalidateQueries({ queryKey: ["quotes", data.id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -146,7 +132,7 @@ export function useUpdateQuote(session: Session | null, axios: AxiosInstance) {
       qc.invalidateQueries({ queryKey: ["quotes", vars.id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -169,7 +155,7 @@ export function useUpdateQuoteStatus(
       qc.invalidateQueries({ queryKey: ["quotes", vars.id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -192,7 +178,7 @@ export function useAddQuoteItems(
       qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -215,7 +201,7 @@ export function useUpdateQuoteItems(
       qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -240,7 +226,7 @@ export function useRemoveQuoteItems(
       qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -258,7 +244,7 @@ export function useDeleteQuote(session: Session | null, axios: AxiosInstance) {
       qc.removeQueries({ queryKey: ["quotes", id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
