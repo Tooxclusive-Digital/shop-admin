@@ -30,7 +30,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { FaSearch } from "react-icons/fa";
-import { SlSocialDropbox } from "react-icons/sl";
 
 export type DataTableMobileRowProps<TData> = {
   row: Row<TData>;
@@ -69,6 +68,30 @@ interface DataTableProps<TData, TValue> {
     description?: string;
     action?: React.ReactNode; // a Button or Link
   };
+
+  /**
+   * Server-driven pagination (opt in). When set, the table stops slicing
+   * `data` client-side: `data` is exactly one page, `rowCount` is the
+   * server total, and page changes call `onPaginationChange` so the
+   * caller can refetch with the matching limit/offset. Client-side
+   * sorting/filtering over the loaded page still works.
+   */
+  serverPagination?: {
+    rowCount: number;
+    pagination: PaginationState;
+    onPaginationChange: React.Dispatch<React.SetStateAction<PaginationState>>;
+  };
+
+  /**
+   * Server-driven search: renders the exact same search box in the same
+   * spot as filterKey/showSearch, but wired to external state so the
+   * query hits the backend instead of filtering the loaded page.
+   */
+  serverSearch?: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+  };
 }
 
 export function DataTable<TData, TValue>({
@@ -91,6 +114,8 @@ export function DataTable<TData, TValue>({
   hideTableOnMobile = false,
   tableMeta,
   emptyState,
+  serverPagination,
+  serverSearch,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -100,10 +125,14 @@ export function DataTable<TData, TValue>({
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const [pagination, setPagination] = React.useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: defaultPageSize,
-  });
+  const [localPagination, setLocalPagination] =
+    React.useState<PaginationState>({
+      pageIndex: 0,
+      pageSize: defaultPageSize,
+    });
+  const pagination = serverPagination?.pagination ?? localPagination;
+  const setPagination =
+    serverPagination?.onPaginationChange ?? setLocalPagination;
 
   const [customOpen, setCustomOpen] = React.useState(false);
   const [customValue, setCustomValue] = React.useState<string>("");
@@ -122,6 +151,9 @@ export function DataTable<TData, TValue>({
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+
+    manualPagination: !!serverPagination,
+    rowCount: serverPagination?.rowCount,
 
     state: {
       sorting,
@@ -147,23 +179,37 @@ export function DataTable<TData, TValue>({
   return (
     <div className="w-full">
       {/* Optional filter bar */}
-      {(filterKey && showSearch) || toolbarRight || toolbarLeft ? (
+      {(filterKey && showSearch) || serverSearch || toolbarRight || toolbarLeft ? (
         <div className={cn("flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between", toolbarClassName)}>
           <div className="flex min-w-0 items-center gap-2">{toolbarLeft}</div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
-            {filterKey && showSearch && (
+            {serverSearch ? (
               <Input
-                placeholder={filterPlaceholder ?? "Filter..."}
-                value={
-                  (table.getColumn(filterKey)?.getFilterValue() as string) ?? ""
-                }
-                onChange={(event) =>
-                  table.getColumn(filterKey)?.setFilterValue(event.target.value)
-                }
+                placeholder={serverSearch.placeholder ?? filterPlaceholder ?? "Search..."}
+                value={serverSearch.value}
+                onChange={(event) => serverSearch.onChange(event.target.value)}
                 className="w-full sm:w-72 placeholder:text-xs"
                 leftIcon={<FaSearch size={15} />}
               />
+            ) : (
+              filterKey &&
+              showSearch && (
+                <Input
+                  placeholder={filterPlaceholder ?? "Filter..."}
+                  value={
+                    (table.getColumn(filterKey)?.getFilterValue() as string) ??
+                    ""
+                  }
+                  onChange={(event) =>
+                    table
+                      .getColumn(filterKey)
+                      ?.setFilterValue(event.target.value)
+                  }
+                  className="w-full sm:w-72 placeholder:text-xs"
+                  leftIcon={<FaSearch size={15} />}
+                />
+              )
             )}
             {toolbarRight}
           </div>

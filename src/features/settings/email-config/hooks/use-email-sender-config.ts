@@ -1,27 +1,13 @@
 // features/campaigns/hooks/use-email-sender-config.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
-import type { AxiosInstance, AxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import type {
   EmailSenderConfig,
   UpsertEmailSenderConfigInput,
 } from "../types/email-sender-config.types";
 
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
-
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 export function useGetEmailSenderConfig(
   session: Session | null,
@@ -60,7 +46,7 @@ export function useUpsertEmailSenderConfig(
       qc.invalidateQueries({ queryKey: ["email-sender-config", storeId] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }

@@ -8,7 +8,6 @@ import type {
   ReviewQuery,
   UpdateReviewPayload,
 } from "../types/review.type";
-import { AxiosInstance } from "axios";
 
 export type ReviewsResponse = {
   items: Review[];
@@ -74,53 +73,34 @@ export function useUpdateReview(reviewId: string) {
   return { updateReview: update };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function fetchTotal(axios: AxiosInstance, params: Record<string, any>) {
-  const res = await axios.get("/api/catalog/reviews", { params });
-  const data = res.data.data ?? res.data;
-  return Number(data.total ?? 0);
-}
-
 export function useReviewCounts(
-  search: string | undefined,
-  storeId: string | undefined,
-  session?: { backendTokens?: { accessToken?: string } } | null
+  params: { search?: string; storeId?: string },
+  session?: { backendTokens?: { accessToken?: string } } | null,
 ) {
+  const { search, storeId } = params;
   const axios = useAxiosAuth();
   const hasToken = Boolean(session?.backendTokens?.accessToken);
 
-  const base = {
-    limit: 1,
-    offset: 0,
-    search,
-    storeId,
-  };
-
-  const all = useQuery({
-    queryKey: ["reviews-count", "all", base],
-    queryFn: () => fetchTotal(axios, base),
+  const query = useQuery({
+    queryKey: ["reviews-count", { search, storeId }],
     enabled: hasToken,
     staleTime: 10_000,
-  });
-
-  const approved = useQuery({
-    queryKey: ["reviews-count", "approved", base],
-    queryFn: () => fetchTotal(axios, { ...base, isApproved: "true" }),
-    enabled: hasToken,
-    staleTime: 10_000,
-  });
-
-  const pending = useQuery({
-    queryKey: ["reviews-count", "pending", base],
-    queryFn: () => fetchTotal(axios, { ...base, isApproved: "false" }),
-    enabled: hasToken,
-    staleTime: 10_000,
+    queryFn: async (): Promise<{
+      all: number;
+      approved: number;
+      pending: number;
+    }> => {
+      const res = await axios.get("/api/catalog/reviews/status-counts", {
+        params: { search, storeId },
+      });
+      return res.data.data ?? res.data;
+    },
   });
 
   return {
-    all: all.data ?? 0,
-    approved: approved.data ?? 0,
-    pending: pending.data ?? 0,
-    isLoading: all.isLoading || approved.isLoading || pending.isLoading,
+    all: query.data?.all ?? 0,
+    approved: query.data?.approved ?? 0,
+    pending: query.data?.pending ?? 0,
+    isLoading: query.isLoading,
   };
 }

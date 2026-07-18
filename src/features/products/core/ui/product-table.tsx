@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
 import { productColumns } from "./product-columns";
@@ -35,15 +37,30 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
 
   // Local state for which status tab is active
   const [statusTab, setStatusTab] = useState<StatusTab>("active");
+  const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const debouncedSearch = useDebounceValue(search, 400);
 
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+  const handleTabChange = (next: StatusTab) => {
+    resetPage();
+    setStatusTab(next);
+  };
+
+  // Server-driven: one page at a time, search + status on the backend.
   const query = useMemo(
     () => ({
       storeId: activeStoreId || undefined,
-      limit: 500,
-      offset: 0,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
+      search: debouncedSearch.trim() || undefined,
       status: statusTab === "active" ? undefined : statusTab,
     }),
-    [statusTab, activeStoreId],
+    [statusTab, activeStoreId, pagination, debouncedSearch],
   );
 
   const { data: list, isLoading: isListLoading } = useGetProducts(
@@ -64,6 +81,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   }
 
   const rows = data.length ? data : (list?.rows ?? []);
+  const totalCount = list?.total ?? 0;
 
   const totalProducts =
     (counts.active ?? 0) + (counts.draft ?? 0) + (counts.archived ?? 0);
@@ -87,12 +105,33 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   ];
 
   return (
-    <Tabs value={statusTab} onValueChange={(v) => setStatusTab(v as StatusTab)}>
+    <Tabs value={statusTab} onValueChange={(v) => handleTabChange(v as StatusTab)}>
       <DataTable
         columns={columns}
         data={rows}
         filterKey="name"
         filterPlaceholder="Search by product name..."
+        serverPagination={
+          data.length
+            ? undefined
+            : {
+                rowCount: totalCount,
+                pagination,
+                onPaginationChange: setPagination,
+              }
+        }
+        serverSearch={
+          data.length
+            ? undefined
+            : {
+                value: search,
+                onChange: (value) => {
+                  resetPage();
+                  setSearch(value);
+                },
+                placeholder: "Search by product name...",
+              }
+        }
         mobileRow={ProductsMobileRow}
         onRowClick={
           canUpdate
@@ -114,7 +153,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
               {/* ✅ Mobile chips */}
               <FilterChips<StatusTab>
                 value={statusTab}
-                onChange={setStatusTab}
+                onChange={handleTabChange}
                 chips={chips}
                 wrap
               />

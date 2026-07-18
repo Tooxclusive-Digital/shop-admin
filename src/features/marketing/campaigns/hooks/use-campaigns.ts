@@ -1,7 +1,8 @@
 // features/campaigns/hooks/use-campaigns.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
-import type { AxiosInstance, AxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import type {
   Campaign,
   CreateCampaignInput,
@@ -10,21 +11,6 @@ import type {
   UpdateCampaignInput,
 } from "../types/campaign.types";
 
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
-
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 export function useGetCampaigns(
   session: Session | null,
@@ -72,7 +58,7 @@ export function useCreateCampaign(
       qc.invalidateQueries({ queryKey: ["campaigns"] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -94,7 +80,7 @@ export function useUpdateCampaign(
       qc.invalidateQueries({ queryKey: ["campaigns", vars.id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -116,7 +102,7 @@ export function useDeleteCampaign(
       qc.removeQueries({ queryKey: ["campaigns", id] }); // ← removes the cached campaign immediately
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -142,7 +128,7 @@ export function useScheduleCampaign(
       qc.invalidateQueries({ queryKey: ["campaigns", vars.id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -163,7 +149,7 @@ export function useUnscheduleCampaign(
       qc.invalidateQueries({ queryKey: ["campaigns", id] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -184,7 +170,7 @@ export function useSendCampaign(session: Session | null, axios: AxiosInstance) {
       qc.invalidateQueries({ queryKey: ["credits"] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -204,7 +190,7 @@ export function useSendTestCampaign(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -221,7 +207,7 @@ export function useDownloadReportPdf(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -238,7 +224,7 @@ export function useDownloadReportCsv(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }

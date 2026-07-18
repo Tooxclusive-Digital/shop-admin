@@ -15,6 +15,7 @@ export type AdminCustomersQuery = {
 
   includeSubscribers?: boolean;
   marketingStatus?: "subscribed" | "unsubscribed" | "pending";
+  onlyInactive?: boolean;
 };
 
 function toQueryString(q?: AdminCustomersQuery) {
@@ -33,6 +34,10 @@ function toQueryString(q?: AdminCustomersQuery) {
 
   if (q.marketingStatus) {
     sp.set("marketingStatus", q.marketingStatus);
+  }
+
+  if (q.onlyInactive) {
+    sp.set("onlyInactive", "true");
   }
 
   sp.set("limit", String(q.limit ?? 50));
@@ -57,13 +62,58 @@ export function useAdminCustomers(
   return useQuery({
     queryKey: ["admin", "customers", query.storeId, query],
     enabled: !!token && !!query.storeId, // ✅ only fetch when storeId exists
-    queryFn: async (): Promise<AdminCustomerRow[]> => {
+    // Keep the previous page's rows while the next page loads so the
+    // table doesn't flash empty on page changes.
+    placeholderData: (prev) => prev,
+    queryFn: async (): Promise<{ rows: AdminCustomerRow[]; count: number }> => {
       const res = await axios.get(
         `/api/admin/customers${toQueryString(query)}`,
       );
-      return res.data.data as AdminCustomerRow[];
+      const raw = res.data.data;
+      // Backward compatible with the old bare-array shape.
+      if (Array.isArray(raw)) return { rows: raw, count: raw.length };
+      return {
+        rows: (raw?.rows ?? []) as AdminCustomerRow[],
+        count: Number(raw?.count ?? 0),
+      };
     },
   });
+}
+
+export function useAdminCustomerCounts(
+  params: { storeId?: string | null; search?: string; includeInactive?: boolean },
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const token = session?.backendTokens?.accessToken;
+
+  const query = useQuery({
+    queryKey: ["admin", "customers", "status-counts", params],
+    enabled: !!token && !!params.storeId,
+    staleTime: 10_000,
+    queryFn: async (): Promise<{
+      all: number;
+      customers: number;
+      subscribers: number;
+      subscribed: number;
+      inactive: number;
+    }> => {
+      const sp = new URLSearchParams();
+      if (params.storeId) sp.set("storeId", params.storeId);
+      if (params.search) sp.set("search", params.search);
+      if (params.includeInactive) sp.set("includeInactive", "true");
+      const res = await axios.get(
+        `/api/admin/customers/status-counts?${sp.toString()}`,
+      );
+      return res.data.data ?? res.data;
+    },
+  });
+
+  return {
+    all: query.data?.all ?? 0,
+    subscribed: query.data?.subscribed ?? 0,
+    inactive: query.data?.inactive ?? 0,
+  };
 }
 
 export function useAdminCustomerDetail(

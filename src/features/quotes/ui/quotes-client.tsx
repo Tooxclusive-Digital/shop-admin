@@ -2,6 +2,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -78,8 +80,18 @@ export default function QuotesClient() {
   const statusParam = searchParams.get("status");
   const tab: QuoteTab = isValidTab(statusParam) ? statusParam : "new";
 
+  const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const debouncedSearch = useDebounceValue(search, 400);
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+
   // Write tab back to URL
   const setTab = (value: QuoteTab) => {
+    resetPage();
     const params = new URLSearchParams(searchParams.toString());
     params.set("status", value);
     router.replace(`/sales/rfqs?${params.toString()}`);
@@ -87,15 +99,17 @@ export default function QuotesClient() {
 
   const counts = useQuoteCountsForTabs(session, axios, activeStoreId);
 
+  // Server-driven: one page at a time; search runs on the backend.
   const params = useMemo<ListQuotesParams>(
     () => ({
-      limit: 500,
-      offset: 0,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
+      search: debouncedSearch.trim() || undefined,
       status: TAB_TO_STATUS[tab],
       storeId: activeStoreId || "",
       includeArchived: true,
     }),
-    [tab, activeStoreId],
+    [tab, activeStoreId, pagination, debouncedSearch],
   );
 
   const { data, isLoading } = useGetQuotes(session, axios, params);
@@ -103,6 +117,7 @@ export default function QuotesClient() {
   if (authStatus === "loading" || counts.isLoading) return <Loading />;
 
   const rows: Quote[] = data?.rows ?? [];
+  const totalCount = data?.count ?? 0;
   const empty = EMPTY_STATE[tab];
 
   if (counts.all === 0) {
@@ -151,8 +166,19 @@ export default function QuotesClient() {
         <DataTable
           columns={quoteColumns}
           data={isLoading ? [] : rows}
-          filterKey="customerEmail"
-          filterPlaceholder="Search by email, id..."
+          serverPagination={{
+            rowCount: totalCount,
+            pagination,
+            onPaginationChange: setPagination,
+          }}
+          serverSearch={{
+            value: search,
+            onChange: (value) => {
+              resetPage();
+              setSearch(value);
+            },
+            placeholder: "Search by email, id...",
+          }}
           mobileRow={QuotesMobileRow}
           onRowClick={(quote) => router.push(`/sales/rfqs/${quote.id}`)}
           emptyState={{

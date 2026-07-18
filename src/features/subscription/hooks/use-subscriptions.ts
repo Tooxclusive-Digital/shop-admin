@@ -1,7 +1,8 @@
 // features/subscriptions/hooks/use-subscriptions.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
-import type { AxiosInstance, AxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import type {
   CompanySubscription,
   CreditBundle,
@@ -11,21 +12,6 @@ import type {
   SubscriptionPlan,
 } from "../types/subscriptions.types";
 
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
-
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 // ── Plans ─────────────────────────────────────────────────────
 export function useGetPlans(session: Session | null, axios: AxiosInstance) {
@@ -69,7 +55,7 @@ export function useCancelSubscription(
       qc.invalidateQueries({ queryKey: ["subscriptions"] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -117,7 +103,7 @@ export function useInitiateSubscription(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -162,7 +148,7 @@ export function useInitiateTopup(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -172,15 +158,24 @@ export function useVerifyTopup(session: Session | null, axios: AxiosInstance) {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (reference: string): Promise<void> => {
-      await axios.post("/api/subscriptions/credits/verify", { reference });
+    mutationFn: async (reference: string) => {
+      const res = await axios.post("/api/subscriptions/credits/verify", {
+        reference,
+      });
+      return res.data.data;
     },
-    onSuccess: () => {
+    onSuccess: (summary) => {
       qc.invalidateQueries({ queryKey: ["credits"] });
-      qc.invalidateQueries({ queryKey: ["subscriptions"] });
+      // Verify returns the fresh billing summary — write it straight into
+      // the cache; only invalidate what it doesn't cover.
+      if (summary) {
+        qc.setQueryData(["subscriptions", "billing-summary"], summary);
+      } else {
+        qc.invalidateQueries({ queryKey: ["subscriptions"] });
+      }
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -208,14 +203,21 @@ export function useVerifySubscription(
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (reference: string): Promise<void> => {
-      await axios.post("/api/subscriptions/verify", { reference });
+    mutationFn: async (reference: string) => {
+      const res = await axios.post("/api/subscriptions/verify", { reference });
+      return res.data.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["subscriptions"] });
+    onSuccess: (summary) => {
+      // Verify returns the fresh billing summary — write it straight into
+      // the cache instead of refetching everything under "subscriptions".
+      if (summary) {
+        qc.setQueryData(["subscriptions", "billing-summary"], summary);
+      } else {
+        qc.invalidateQueries({ queryKey: ["subscriptions"] });
+      }
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -233,7 +235,7 @@ export function useRenewSubscription(
       return res.data.data;
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }

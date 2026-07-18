@@ -1,7 +1,8 @@
 // features/invoices/components/invoice-client.tsx
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -35,7 +36,15 @@ export function InvoiceClient() {
   const statusParam = searchParams.get("status");
   const tab: Tab = isValidTab(statusParam) ? statusParam : "all";
 
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+
   const setTab = (value: Tab) => {
+    resetPage();
     const params = new URLSearchParams(searchParams.toString());
     params.set("status", value);
     router.replace(`/sales/invoices?${params.toString()}`);
@@ -43,18 +52,20 @@ export function InvoiceClient() {
 
   const counts = useInvoiceCountsForTabs(session, axios, activeStoreId);
 
+  // Server-driven: one page at a time.
   const { data = [], isLoading } = useGetInvoices(
     {
       storeId: activeStoreId,
       status: tab === "all" ? undefined : tab,
-      limit: 500,
-      offset: 0,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
     },
     session,
     axios,
   );
 
   const invoices = Array.isArray(data) ? [] : (data?.rows ?? []);
+  const totalCount = Array.isArray(data) ? 0 : (data?.count ?? 0);
   const cols = useMemo(() => invoiceColumns(), []);
 
   const chips: FilterChip<Tab>[] = [
@@ -120,6 +131,11 @@ export function InvoiceClient() {
           <DataTable
             columns={cols}
             data={invoices}
+            serverPagination={{
+              rowCount: totalCount,
+              pagination,
+              onPaginationChange: setPagination,
+            }}
             mobileRow={InvoicesMobileRow}
             onRowClick={(inv) => router.push(`/sales/invoices/${inv.id}`)}
             emptyState={{

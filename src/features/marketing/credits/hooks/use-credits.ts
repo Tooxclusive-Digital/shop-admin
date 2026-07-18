@@ -1,7 +1,8 @@
 // features/credits/hooks/use-credits.ts
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
-import type { AxiosInstance, AxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import type {
   CreditBalance,
   CreditChannel,
@@ -9,21 +10,6 @@ import type {
   ListCreditTransactionsParams,
 } from "../types/credits.types";
 
-type ApiError = {
-  status: "error";
-  error?: { message?: string };
-  message?: string;
-};
-
-function getErrorMessage(err: unknown) {
-  const e = err as AxiosError<ApiError>;
-  return (
-    e.response?.data?.error?.message ??
-    e.response?.data?.message ??
-    e.message ??
-    "Something went wrong"
-  );
-}
 
 export function useGetCreditBalance(
   session: Session | null,
@@ -71,7 +57,7 @@ export function useTopUpCredits(session: Session | null, axios: AxiosInstance) {
       qc.invalidateQueries({ queryKey: ["credits"] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }
@@ -95,7 +81,7 @@ export function useAdjustCredits(
       qc.invalidateQueries({ queryKey: ["credits"] });
     },
     onError: (err) => {
-      throw new Error(getErrorMessage(err));
+      throw new Error(getApiErrorMessage(err));
     },
   });
 }

@@ -1,7 +1,9 @@
 // features/orders/components/orders-client.tsx
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
@@ -58,8 +60,19 @@ export default function OrdersClient() {
   const statusParam = searchParams.get("status");
   const tab: OrderTab = isValidTab(statusParam) ? statusParam : "all";
 
+  const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const debouncedSearch = useDebounceValue(search, 400);
+
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+
   // Write tab back to URL
   const setTab = (value: OrderTab) => {
+    resetPage();
     const params = new URLSearchParams(searchParams.toString());
     params.set("status", value);
     router.replace(`/sales/orders?${params.toString()}`);
@@ -70,6 +83,7 @@ export default function OrdersClient() {
   const channel: OrderChannel | "all" = channelParam ?? "all";
 
   const setChannel = (value: string) => {
+    resetPage();
     const params = new URLSearchParams(searchParams.toString());
     if (value === "all") {
       params.delete("channel");
@@ -81,15 +95,19 @@ export default function OrdersClient() {
 
   const counts = useOrderCountsForTabs(session, axios, activeStoreId);
 
+  // Server-driven: one page at a time; search runs on the backend
+  // (order #, id, shipping address) so it covers every order, not just
+  // the loaded page.
   const params = useMemo<ListOrdersParams>(
     () => ({
-      limit: 500,
-      offset: 0,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
+      search: debouncedSearch.trim() || undefined,
       status: ORDER_TAB_TO_STATUS[tab],
       channel: channel === "all" ? undefined : channel,
       storeId: activeStoreId,
     }),
-    [tab, channel, activeStoreId],
+    [tab, channel, activeStoreId, pagination, debouncedSearch],
   );
 
   const { data, isLoading } = useGetOrders(session, axios, params);
@@ -97,6 +115,7 @@ export default function OrdersClient() {
   if (authStatus === "loading" || counts.isLoading) return <Loading />;
 
   const rows = data?.rows ?? [];
+  const totalCount = data?.count ?? 0;
 
   if (counts.all === 0) {
     return (
@@ -227,8 +246,11 @@ export default function OrdersClient() {
         <DataTable
           columns={orderColumns}
           data={isLoading ? [] : rows}
-          filterKey="orderNumber"
-          filterPlaceholder="Search by order #, id, address..."
+          serverPagination={{
+            rowCount: totalCount,
+            pagination,
+            onPaginationChange: setPagination,
+          }}
           onRowClick={(order) => router.push(`/sales/orders/${order.id}`)}
           mobileRow={OrdersMobileRow}
           emptyState={{
@@ -251,6 +273,14 @@ export default function OrdersClient() {
           //     </SelectContent>
           //   </Select>
           // }
+          serverSearch={{
+            value: search,
+            onChange: (value) => {
+              resetPage();
+              setSearch(value);
+            },
+            placeholder: "Search by order #, id, address...",
+          }}
           toolbarLeft={
             <>
               <FilterChips<OrderTab>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
@@ -24,6 +25,16 @@ export function ReviewsTable() {
   const [statusTab, setStatusTab] = useState<StatusTab>("pending");
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+  const handleTabChange = (next: StatusTab) => {
+    resetPage();
+    setStatusTab(next);
+  };
 
   const [selected, setSelected] = useState<Review | null>(null);
   const [open, setOpen] = useState(false);
@@ -36,8 +47,10 @@ export function ReviewsTable() {
   );
 
   const counts = useReviewCounts(
-    search.trim() || undefined,
-    activeStoreId || undefined,
+    {
+      search: search.trim() || undefined,
+      storeId: activeStoreId || undefined,
+    },
     session,
   );
 
@@ -49,17 +62,19 @@ export function ReviewsTable() {
           ? false
           : undefined;
 
+    // Server-driven: one page at a time.
     return {
-      limit: 500,
-      offset: 0,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
       isApproved,
       search: search.trim() || undefined,
       storeId: activeStoreId || undefined,
     };
-  }, [statusTab, search, activeStoreId]);
+  }, [statusTab, search, activeStoreId, pagination]);
 
   const { data, isLoading } = useGetReviews(query, session);
   const reviews = data?.items ?? [];
+  const totalCount = data?.total ?? 0;
 
   const cols = useMemo(
     () =>
@@ -96,9 +111,12 @@ export function ReviewsTable() {
       <DataTable
         columns={cols}
         data={reviews}
-        filterKey="authorName"
-        filterPlaceholder="Filter by reviewer name..."
         showSearch={false}
+        serverPagination={{
+          rowCount: totalCount,
+          pagination,
+          onPaginationChange: setPagination,
+        }}
         mobileRow={ReviewsMobileRow}
         toolbarClassName="pb-8"
         emptyState={{
@@ -108,7 +126,7 @@ export function ReviewsTable() {
         toolbarLeft={
           <FilterChips<StatusTab>
             value={statusTab}
-            onChange={setStatusTab}
+            onChange={handleTabChange}
             chips={chips}
             wrap
           />
@@ -124,6 +142,7 @@ export function ReviewsTable() {
             value={searchInput}
             onChange={(e) => {
               const value = e.target.value;
+              resetPage();
               setSearchInput(value);
               debouncedSearch(value);
             }}
