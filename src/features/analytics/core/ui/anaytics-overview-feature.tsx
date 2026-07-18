@@ -16,6 +16,8 @@ import {
   useWebTimeseries,
 } from "../hooks/use-web-insights";
 import { TrafficSourcesCard } from "./traffic-sources-card";
+import { PlanGate } from "@/features/subscription/ui/plan-gate";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 import { ConversionFunnelCard } from "./conversion-funnel-card";
 import {
   NoPageViewsIllustration,
@@ -47,39 +49,47 @@ export function AnalyticsOverviewFeature({
 }) {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
+  // Overview cards + their trend are basic-tier; the four insight
+  // sub-sections (pages, traffic, funnel) are Growth+ — gate them with an
+  // upgrade card instead of letting their requests 403.
+  const { hasAccess: hasDeepAnalytics } = usePlanFeature("analyticsDeep");
 
   // Fetch data for overview, top pages, and landing pages
   const overview = useDashboardOverview(
     { ...range, storeId: activeStoreId },
     session,
   );
+  // Passing a null session disables these queries entirely for plans
+  // without deep analytics — no wasted 403s.
+  const deepSession = hasDeepAnalytics ? session : null;
   const topPages = useDashboardTopPages(
     { ...range, limit: 5, storeId: activeStoreId },
-    session,
+    deepSession,
   );
   const landings = useDashboardLandingPages(
     { ...range, limit: 5, storeId: activeStoreId },
-    session,
+    deepSession,
   );
   const sources = useTrafficSources(
     { ...range, limit: 8, storeId: activeStoreId },
-    session,
+    deepSession,
   );
   const funnel = useConversionFunnel(
     { ...range, storeId: activeStoreId },
-    session,
+    deepSession,
   );
   const timeseries = useWebTimeseries(
     { ...range, storeId: activeStoreId },
     session,
   );
 
-  const isLoadingAny =
-    overview.isLoading ||
-    topPages.isLoading ||
-    landings.isLoading ||
-    funnel.isLoading ||
-    sources.isLoading;
+  const isLoadingAny = hasDeepAnalytics
+    ? overview.isLoading ||
+      topPages.isLoading ||
+      landings.isLoading ||
+      funnel.isLoading ||
+      sources.isLoading
+    : overview.isLoading;
 
   // All of these sub-sections are only ever populated by real storefront
   // traffic, so once we know there were zero visits in range there's no
@@ -95,7 +105,14 @@ export function AnalyticsOverviewFeature({
         timeseries={timeseries.data ?? null}
       />
 
-      {!isLoadingAny && !hasTraffic ? (
+      {!hasDeepAnalytics ? (
+        <PlanGate feature="analyticsDeep" featureName="Deep web insights">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <TopPagesCard rows={null} isLoading={false} />
+            <LandingPagesCard rows={null} isLoading={false} />
+          </div>
+        </PlanGate>
+      ) : !isLoadingAny && !hasTraffic ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <RowEmptyState
             illustration={<NoPageViewsIllustration className="h-24 w-32" />}
