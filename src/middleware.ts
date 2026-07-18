@@ -16,6 +16,7 @@ const PUBLIC_ROUTES = [
   "/forgot-password",
   "/reset-password",
   "/invite",
+  "/mobile-checkout",
 ];
 
 export async function middleware(request: NextRequest) {
