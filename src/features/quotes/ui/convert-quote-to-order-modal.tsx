@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { FormModal } from "@/shared/ui/form-modal";
+import { FormSheet } from "@/shared/ui/form-sheet";
 import { currencyOptions } from "@/features/settings/account/config/general-settings.config";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import {
@@ -31,6 +31,8 @@ import {
 } from "../schema/convert-quote.schema";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { cn } from "@/lib/utils";
+import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/config/channel-options";
 
 export type ConvertQuoteToOrderModalProps = {
   open: boolean;
@@ -102,7 +104,7 @@ export function ConvertQuoteToOrderModal({
   };
 
   return (
-    <FormModal
+    <FormSheet
       open={open}
       mode="create"
       title="Create Order from Quote"
@@ -135,27 +137,49 @@ export function ConvertQuoteToOrderModal({
             )}
           /> */}
 
-          {/* Channel */}
+          {/* Channel — icon grid, matching manual order creation */}
           <FormField
             control={form.control}
             name="channel"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Channel</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value ?? "manual"}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select channel" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="manual">Manual</SelectItem>
-                    <SelectItem value="pos">POS</SelectItem>
-                  </SelectContent>
-                </Select>
+                <FormLabel className="mb-2">Sales Channel</FormLabel>
+                <div className="grid grid-cols-4 gap-3">
+                  {CHANNEL_OPTIONS.map((opt) => {
+                    const selected = (field.value ?? "manual") === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => field.onChange(opt.value)}
+                        className={cn(
+                          "flex flex-col items-center gap-2 rounded-lg p-4 text-center font-bold transition-colors cursor-pointer",
+                          selected
+                            ? "border border-primary bg-primary/10"
+                            : "shadow-sm border border-secondary hover:bg-muted/50",
+                        )}
+                      >
+                        {opt.type === "icon" ? (
+                          <opt.Icon size={22} color={opt.color} />
+                        ) : (
+                          <img
+                            src={opt.src}
+                            alt={opt.label}
+                            className="w-6 h-6 object-contain"
+                          />
+                        )}
+                        <span
+                          className={cn(
+                            "text-xs font-semibold leading-tight",
+                            selected ? "text-primary" : "text-muted-foreground",
+                          )}
+                        >
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
                 <FormMessage />
               </FormItem>
             )}
@@ -282,6 +306,6 @@ export function ConvertQuoteToOrderModal({
           />
         </div>
       </Form>
-    </FormModal>
+    </FormSheet>
   );
 }
