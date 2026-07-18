@@ -3,6 +3,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -10,7 +11,11 @@ import PageHeader from "@/shared/ui/page-header";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useRouter } from "next/navigation";
-import { useAdminCustomers } from "../hooks/use-admin-customers";
+import {
+  useAdminCustomers,
+  useAdminCustomerCounts,
+} from "../hooks/use-admin-customers";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { adminCustomersColumns } from "./admin-customers-columns";
 import { CreateCustomerSheet } from "./create-customer-modal";
 import { FaPlus } from "react-icons/fa6";
@@ -21,7 +26,7 @@ import type { AdminCustomerRow } from "../types/admin-customer.type";
 import { CustomerBulkUploadModal } from "./customer-bulk-upload-modal";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 
-type CustomerTab = "all" | "customers" | "subscribers" | "inactive";
+type CustomerTab = "all" | "subscribed" | "inactive";
 
 export default function AdminCustomersClient() {
   const axios = useAxiosAuth();
@@ -32,24 +37,57 @@ export default function AdminCustomersClient() {
   const [tab, setTab] = useState<CustomerTab>("all");
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
 
-  // Always fetch everything — filter client-side from the full list
+  const debouncedSearch = useDebounceValue(search, 400);
+
+  // Reset to page 1 whenever the result set changes shape.
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
+  const handleTabChange = (next: CustomerTab) => {
+    resetPage();
+    setTab(next);
+  };
+  const handleSearchChange = (next: string) => {
+    resetPage();
+    setSearch(next);
+  };
+
+  // Server-driven: one page at a time, tab filters and search applied by
+  // the backend — a store with 6000 customers pages through all of them
+  // instead of silently capping at 500.
   const query = useMemo(
     () => ({
-      limit: 500,
-      offset: 0,
-      includeInactive: true, // always fetch inactive so the tab count is accurate
-      includeSubscribers: true, // always fetch subscribers
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
+      search: debouncedSearch.trim() || undefined,
+      includeInactive: true,
+      includeSubscribers: tab !== "inactive",
+      marketingStatus: tab === "subscribed" ? ("subscribed" as const) : undefined,
+      onlyInactive: tab === "inactive" || undefined,
       storeId: activeStoreId,
     }),
-    [activeStoreId],
+    [activeStoreId, tab, debouncedSearch, pagination],
   );
 
   const { data, isLoading, refetch } = useAdminCustomers(query, session, axios);
 
-  const allRows: AdminCustomerRow[] = useMemo(() => {
-    if (!data) return [];
-    const raw = Array.isArray(data) ? data : ((data as any).rows ?? []);
+  const counts = useAdminCustomerCounts(
+    {
+      storeId: activeStoreId,
+      search: debouncedSearch.trim() || undefined,
+      includeInactive: true,
+    },
+    session,
+    axios,
+  );
+
+  const rows: AdminCustomerRow[] = useMemo(() => {
+    const raw = data?.rows ?? [];
     return raw.map((r: any) => ({
       ...r,
       email: r.email ?? r.billingEmail ?? "",
@@ -58,20 +96,7 @@ export default function AdminCustomersClient() {
       marketingStatus: r.marketingStatus ?? r.status ?? null,
     }));
   }, [data]);
-
-  const counts = useMemo(
-    () => ({
-      all: allRows.length,
-      subscribed: allRows.filter((r) => r.marketingStatus === "subscribed")
-        .length,
-      inactive: allRows.filter(
-        (r) => r.entityType === "customer" && r.isActive === false,
-      ).length,
-    }),
-    [allRows],
-  );
-
-  type CustomerTab = "all" | "subscribed" | "inactive";
+  const totalCount = data?.count ?? 0;
 
   const chips: FilterChip<CustomerTab>[] = [
     { value: "all", label: "All", count: counts.all },
@@ -89,21 +114,9 @@ export default function AdminCustomersClient() {
     },
   ];
 
-  // filter
-  const rows = useMemo(() => {
-    switch (tab) {
-      case "subscribed":
-        return allRows.filter((r) => r.marketingStatus === "subscribed");
-      case "inactive":
-        return allRows.filter((r) => r.isActive === false);
-      default:
-        return allRows;
-    }
-  }, [allRows, tab]);
-
   if (authStatus === "loading" || isLoading) return <Loading />;
 
-  if (allRows.length === 0) {
+  if (counts.all === 0 && !debouncedSearch.trim()) {
     return (
       <section className="space-y-4">
         <PageHeader
@@ -158,12 +171,20 @@ export default function AdminCustomersClient() {
             if (customer.entityType === "subscriber") return;
             router.push(`/customers/${customer.id}`);
           }}
-          filterKey="search"
-          filterPlaceholder="Search by name, email, phone, status…"
+          serverPagination={{
+            rowCount: totalCount,
+            pagination,
+            onPaginationChange: setPagination,
+          }}
+          serverSearch={{
+            value: search,
+            onChange: handleSearchChange,
+            placeholder: "Search by name, email, phone, status…",
+          }}
           toolbarLeft={
             <FilterChips<CustomerTab>
               value={tab}
-              onChange={setTab}
+              onChange={handleTabChange}
               chips={chips}
               wrap
             />

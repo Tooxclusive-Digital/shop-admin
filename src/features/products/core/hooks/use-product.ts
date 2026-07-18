@@ -38,7 +38,7 @@ export function useGetProducts(
     search: params.search?.trim() || undefined,
     status: params.status || undefined,
     productType: params.productType || undefined,
-    limit: params.limit ?? 500,
+    limit: params.limit ?? 50,
     offset: params.offset ?? 0,
     storeId: params.storeId || undefined,
   };
@@ -49,6 +49,7 @@ export function useGetProducts(
     queryKey: ["products", normalizedParams],
     enabled: hasToken,
     staleTime: 10_000,
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const res = await axios.get("/api/catalog/products/admin", {
         params: normalizedParams,
