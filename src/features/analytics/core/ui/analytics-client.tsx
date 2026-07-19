@@ -172,7 +172,7 @@ export function AnalyticsClient() {
       </div>
 
       {/* ── Sticky section nav ── */}
-      <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-2 backdrop-blur supports-backdrop-filter:bg-background/80">
         <FilterChips<AnalyticsSection>
           value={activeSection}
           onChange={jumpTo}
@@ -204,9 +204,7 @@ export function AnalyticsClient() {
         <Section id="products" title="Products">
           <div className="space-y-6">
             <div>
-              <h4 className="mb-1 text-sm font-semibold">
-                ABC Classification
-              </h4>
+              <h4 className="mb-1 text-sm font-semibold">ABC Classification</h4>
               <p className="mb-4 text-xs text-muted-foreground">
                 A = top 70% revenue · B = next 20% · C = bottom 10%
               </p>
