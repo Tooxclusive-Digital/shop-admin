@@ -252,23 +252,26 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             </CardContent>
           </Card>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            <OrderAddressCard
-              title="Shipping address"
-              address={order.shippingAddress}
-              editable
-              onEdit={() => setEditCustomerShippingOpen(true)}
-              canUpdate={canUpdate && !isLocked}
-            />
+          {/* Counter sales have no addresses — the customer was right there */}
+          {order.channel !== "pos" && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <OrderAddressCard
+                title="Shipping address"
+                address={order.shippingAddress}
+                editable
+                onEdit={() => setEditCustomerShippingOpen(true)}
+                canUpdate={canUpdate && !isLocked}
+              />
 
-            <OrderAddressCard
-              title="Billing address"
-              address={billingOrShipping}
-              editable
-              onEdit={() => setEditCustomerShippingOpen(true)}
-              canUpdate={canUpdate && !isLocked}
-            />
-          </div>
+              <OrderAddressCard
+                title="Billing address"
+                address={billingOrShipping}
+                editable
+                onEdit={() => setEditCustomerShippingOpen(true)}
+                canUpdate={canUpdate && !isLocked}
+              />
+            </div>
+          )}
 
           <OrderItemsCard
             currency={order.currency}

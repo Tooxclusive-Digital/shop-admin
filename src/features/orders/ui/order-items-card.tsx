@@ -19,6 +19,7 @@ type Item = {
   lineTotal?: string | null;
   imageUrl?: string | null;
   unitPrice?: string | number | null;
+  isCustom?: boolean;
 };
 
 type Props = {
@@ -118,24 +119,35 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                   <div className="flex items-start justify-between gap-2">
                     <div className="text-sm font-medium leading-tight wrap-break-word min-w-0">
                       {it.name}
+                      {it.isCustom && (
+                        <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                          Custom
+                        </span>
+                      )}
                     </div>
-                    <button
-                      onClick={() =>
-                        setEditPriceItem({
-                          itemId: it.id,
-                          itemName: it.name,
-                          unitPrice: it.unitPrice ?? 0,
-                        })
-                      }
-                      className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <span className="font-medium text-foreground">
+                    {it.isCustom ? (
+                      <span className="text-sm font-medium text-foreground">
                         {formatMoneyNGN(it.unitPrice, currency)}
                       </span>
-                      <span className="text-[10px] border rounded px-1 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        edit
-                      </span>
-                    </button>
+                    ) : (
+                      <button
+                        onClick={() =>
+                          setEditPriceItem({
+                            itemId: it.id,
+                            itemName: it.name,
+                            unitPrice: it.unitPrice ?? 0,
+                          })
+                        }
+                        className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <span className="font-medium text-foreground">
+                          {formatMoneyNGN(it.unitPrice, currency)}
+                        </span>
+                        <span className="text-[10px] border rounded px-1 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          edit
+                        </span>
+                      </button>
+                    )}
                     <div className="text-sm font-bold whitespace-nowrap shrink-0">
                       {formatMoneyNGN(it.lineTotal, currency)}
                     </div>
@@ -153,7 +165,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       size="icon"
                       variant="outline"
                       className="h-8 w-8"
-                      disabled={isBusy || qty <= 1 || isLocked}
+                      disabled={isBusy || qty <= 1 || isLocked || it.isCustom}
                       onClick={() => handleQtyChange(it.id, qty - 1)}
                     >
                       <Minus className="h-4 w-4" />
@@ -188,7 +200,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       size="icon"
                       variant="outline"
                       className="h-8 w-8"
-                      disabled={isBusy || isLocked}
+                      disabled={isBusy || isLocked || it.isCustom}
                       onClick={() => handleQtyChange(it.id, qty + 1)}
                     >
                       <Plus className="h-4 w-4" />
@@ -202,7 +214,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive ml-auto"
-                      disabled={isBusy || isLocked}
+                      disabled={isBusy || isLocked || it.isCustom}
                       onClick={() => handleRemove(it.id)}
                     >
                       <Trash2 className="h-4 w-4" />
