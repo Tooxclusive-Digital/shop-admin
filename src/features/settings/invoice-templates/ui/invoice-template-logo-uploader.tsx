@@ -7,6 +7,11 @@ import Image from "next/image";
 import { UploadCloud, X, Save } from "lucide-react";
 import { useInvoiceTemplateLogoUpload } from "../hooks/use-template-logo";
 import { Button } from "@/shared/ui/button";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 
 type Props = {
   initialLogoUrl?: string;
@@ -27,7 +32,22 @@ export default function InvoiceTemplateLogoUploader({
     onDrop,
     submit,
     clear,
+    setFromLibrary,
   } = useInvoiceTemplateLogoUpload();
+  const { data: session } = useSession();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  const pickFromLibrary = async (items: MediaItem[]) => {
+    const item = items[0];
+    if (!item) return;
+    setError(null);
+    await setFromLibrary({
+      url: item.url,
+      altText,
+      storeId,
+      setError: (msg) => setError(msg || null),
+    });
+  };
 
   const previewSrc = useMemo(() => {
     if (pickedPreview) return pickedPreview;
@@ -146,6 +166,26 @@ export default function InvoiceTemplateLogoUploader({
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="w-full"
+        disabled={isUploading}
+        onClick={() => setLibraryOpen(true)}
+      >
+        Choose from media library
+      </Button>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={pickFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
     </section>
   );
 }

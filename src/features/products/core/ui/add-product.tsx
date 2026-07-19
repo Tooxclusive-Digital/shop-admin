@@ -34,7 +34,7 @@ import { useCategories } from "@/features/products/categories/hooks/use-categori
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
 import PageHeader from "@/shared/ui/page-header";
 import { useDropzone } from "react-dropzone";
-import { UploadCloud, UserIcon, X } from "lucide-react";
+import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
@@ -45,6 +45,10 @@ import { GenerateProductContentButton } from "./generate-product-content-button"
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
 import { BackButton } from "@/shared/ui/back-button";
 import {
   PresignedUpload,
@@ -58,8 +62,16 @@ type AddProductPageProps = {
 };
 
 type LocalImage = {
-  file: File;
-  previewUrl: string; // object URL for preview
+  /** Present for freshly-dropped files; absent for library picks. */
+  file?: File;
+  previewUrl: string; // object URL (files) or S3 URL (library picks)
+  /** Present when the image was picked from the media library. */
+  library?: {
+    id: string;
+    source: "media" | "product-image";
+    fileName: string;
+    mimeType: string;
+  };
 };
 
 const MAX_SIMPLE_IMAGES = 9;
@@ -84,6 +96,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(CreateProductSchema),
@@ -128,7 +141,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   // cleanup object URLs
   useEffect(() => {
     return () => {
-      localImages.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+      localImages.forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
     };
   }, [localImages]);
 
@@ -138,7 +151,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       const trimmed = localImages.slice(0, maxImages);
       localImages
         .slice(maxImages)
-        .forEach((i) => URL.revokeObjectURL(i.previewUrl));
+        .forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
       setLocalImages(trimmed);
       form.setValue("defaultImageIndex", 0, {
         shouldDirty: true,
@@ -175,12 +188,31 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
     [localImages.length, maxImages],
   );
 
+  const addFromLibrary = useCallback(
+    (items: MediaItem[]) => {
+      setLocalImages((prev) => {
+        const remaining = maxImages - prev.length;
+        const picked = items.slice(0, remaining).map((item) => ({
+          previewUrl: item.url,
+          library: {
+            id: item.id,
+            source: item.source ?? ("media" as const),
+            fileName: item.fileName,
+            mimeType: item.mimeType,
+          },
+        }));
+        return [...prev, ...picked];
+      });
+    },
+    [maxImages],
+  );
+
   const removeImage = useCallback(
     (index: number) => {
       setLocalImages((prev) => {
         const next = prev.filter((_, i) => i !== index);
         const removed = prev[index];
-        if (removed) URL.revokeObjectURL(removed.previewUrl);
+        if (removed?.file) URL.revokeObjectURL(removed.previewUrl);
         form.setValue("defaultImageIndex", 0, {
           shouldDirty: true,
           shouldValidate: true,
@@ -353,31 +385,61 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
     try {
       setIsSubmitting(true);
 
-      // 1) upload images (if any) to S3
+      // 1) resolve images to S3 keys — fresh files get presign+upload,
+      // library picks get server-side copied into a product-owned key so
+      // deleting the library file later can't break the product.
       let imagesDto: any[] | undefined = undefined;
 
       if (localImages.length) {
-        const files = localImages.map((i) => i.file);
-        const uploads = await presignUploads(files);
+        const productName = values.name || "Product image";
 
+        const fileEntries = localImages
+          .map((img, idx) => ({ img, idx }))
+          .filter((e) => e.img.file);
+        const files = fileEntries.map((e) => e.img.file!);
+
+        const uploads = files.length ? await presignUploads(files) : [];
         if (uploads.length !== files.length) {
           throw new Error("Upload URLs mismatch");
         }
-
         await Promise.all(
           uploads.map((u, idx) => uploadToS3Put(u.uploadUrl, files[idx])),
         );
 
-        const productName = values.name || "Product image";
+        const dtoByIndex: any[] = [];
+        fileEntries.forEach((e, i) => {
+          dtoByIndex[e.idx] = {
+            key: uploads[i].key,
+            url: uploads[i].url,
+            fileName: sanitizeFileName(files[i].name || `img-${e.idx}.jpg`),
+            mimeType: files[i].type || "image/jpeg",
+            altText: productName,
+            position: e.idx,
+          };
+        });
 
-        imagesDto = uploads.map((u, idx) => ({
-          key: u.key,
-          url: u.url,
-          fileName: sanitizeFileName(files[idx].name || `img-${idx}.jpg`),
-          mimeType: files[idx].type || "image/jpeg",
-          altText: productName,
-          position: idx,
-        }));
+        const libraryEntries = localImages
+          .map((img, idx) => ({ img, idx }))
+          .filter((e) => e.img.library);
+        await Promise.all(
+          libraryEntries.map(async (e) => {
+            const res = await axios.post("/api/media/copy-to-product", {
+              id: e.img.library!.id,
+              source: e.img.library!.source,
+            });
+            const copied = res.data?.data ?? res.data;
+            dtoByIndex[e.idx] = {
+              key: copied.key,
+              url: copied.url,
+              fileName: copied.fileName ?? e.img.library!.fileName,
+              mimeType: copied.mimeType ?? e.img.library!.mimeType,
+              altText: productName,
+              position: e.idx,
+            };
+          }),
+        );
+
+        imagesDto = dtoByIndex.filter(Boolean);
       }
 
       // 2) create product with keys/urls
@@ -565,6 +627,18 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={localImages.length >= maxImages}
+                    onClick={() => setLibraryOpen(true)}
+                  >
+                    <ImageIcon className="mr-2 h-4 w-4" />
+                    Choose from media library
+                  </Button>
                   <div
                     {...getRootProps()}
                     className={cn(
@@ -643,6 +717,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       )}
                     </div>
                   </div>
+
 
                   <FormField
                     control={form.control}
@@ -1123,6 +1198,18 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    disabled={localImages.length >= maxImages}
+                    onClick={() => setLibraryOpen(true)}
+                  >
+                    <ImageIcon className="mr-2 h-4 w-4" />
+                    Choose from media library
+                  </Button>
                   <div
                     {...getRootProps()}
                     className={cn(
@@ -1202,6 +1289,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     </div>
                   </div>
 
+
                   <FormField
                     control={form.control}
                     name="images"
@@ -1243,6 +1331,16 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
           </div>
         </form>
       </Form>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={addFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        multiple
+        accept="images"
+        session={session}
+      />
     </div>
   );
 }

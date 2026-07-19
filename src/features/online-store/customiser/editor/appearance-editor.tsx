@@ -9,6 +9,11 @@ import { Button } from "@/shared/ui/button";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 
 export function AppearanceEditor({
   resolved,
@@ -20,6 +25,24 @@ export function AppearanceEditor({
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   const { autosave, flush } = useAutosaveDraft();
+  const { data: session } = useSession();
+  const [libraryOpen, setLibraryOpen] = React.useState(false);
+
+  const pickLogoFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setDraft((d) => ({ ...d, logoUrl: url }));
+    autosave(
+      {
+        theme: {
+          assets: { logoUrl: url },
+          colors: { light: { primary: draft.primaryColor } }, // preserve
+        },
+      },
+      { debounceMs: 0 },
+    );
+    flush({ toastOnSuccess: true });
+  };
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
@@ -58,7 +81,24 @@ export function AppearanceEditor({
           >
             Upload logo
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setLibraryOpen(true)}
+            disabled={isUploading}
+          >
+            Choose from library
+          </Button>
         </div>
+
+        <MediaLibrary
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          onSelect={pickLogoFromLibrary}
+          companyId={session?.user?.companyId ?? ""}
+          accept="images"
+          session={session}
+        />
 
         <UploadImageModal
           open={uploadOpen}

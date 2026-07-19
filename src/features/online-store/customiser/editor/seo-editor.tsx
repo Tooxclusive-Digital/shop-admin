@@ -7,6 +7,11 @@ import { Button } from "@/shared/ui/button";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAutosaveDraft } from "../context/autosave-context";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { LabeledInput, Panel, useFieldFocus } from "../helpers/helpers";
@@ -63,6 +68,34 @@ export function SeoEditor({
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   const { autosave } = useAutosaveDraft();
+  const { data: session } = useSession();
+  const [libraryOpen, setLibraryOpen] = React.useState(false);
+
+  const pickIconFromLibrary = async (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setIsUploading(true);
+    try {
+      const fav = await generateFavicons(url);
+      setDraft((d) => ({
+        ...d,
+        seoFaviconIco: fav.ico ?? d.seoFaviconIco,
+        seoFaviconPng: fav.png ?? d.seoFaviconPng,
+        seoFaviconSvg: fav.svg ?? d.seoFaviconSvg,
+        seoFaviconAppleTouch: fav.appleTouch ?? d.seoFaviconAppleTouch,
+      }));
+      autosaveSeo({
+        favicon: {
+          ico: fav.ico ?? draft.seoFaviconIco,
+          png: fav.png ?? draft.seoFaviconPng,
+          svg: fav.svg ?? draft.seoFaviconSvg,
+          appleTouch: fav.appleTouch ?? draft.seoFaviconAppleTouch,
+        },
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
@@ -208,6 +241,25 @@ export function SeoEditor({
         >
           Upload site icon
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="ml-2"
+          disabled={isUploading}
+          onClick={() => setLibraryOpen(true)}
+        >
+          Choose from library
+        </Button>
+
+        <MediaLibrary
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          onSelect={pickIconFromLibrary}
+          companyId={session?.user?.companyId ?? ""}
+          accept="images"
+          session={session}
+        />
 
         <div className="text-xs text-muted-foreground">
           Upload one square image. We’ll generate favicons automatically.

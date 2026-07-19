@@ -8,6 +8,8 @@ import { ImageIcon, X } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
+import { MediaLibrary } from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 
 type PresignResp = {
   uploads: Array<{ key: string; uploadUrl: string; url: string }>;
@@ -39,8 +41,10 @@ export function CampaignImageUpload({
   aspectRatio = "hero",
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const { activeStoreId } = useStoreScope();
+  const { data: session } = useSession();
 
   const handleUpload = async ({
     file,
@@ -134,21 +138,33 @@ export function CampaignImageUpload({
           </button>
         )}
 
-        {/* ── Action button ── */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setOpen(true)}
-          disabled={isUploading}
-          className="w-full"
-        >
-          {isUploading
-            ? "Uploading..."
-            : value
-              ? "Replace image"
-              : "Upload image"}
-        </Button>
+        {/* ── Action buttons ── */}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOpen(true)}
+            disabled={isUploading}
+            className="flex-1"
+          >
+            {isUploading
+              ? "Uploading..."
+              : value
+                ? "Replace image"
+                : "Upload image"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setLibraryOpen(true)}
+            disabled={isUploading}
+            className="flex-1"
+          >
+            Choose from library
+          </Button>
+        </div>
       </div>
 
       <UploadImageModal
@@ -158,6 +174,15 @@ export function CampaignImageUpload({
         description="Upload an image for your campaign."
         onUpload={handleUpload}
         isSubmitting={isUploading}
+      />
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={(items) => items[0] && onChange(items[0].url)}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
       />
     </>
   );

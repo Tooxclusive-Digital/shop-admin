@@ -28,6 +28,11 @@ import PageHeader from "@/shared/ui/page-header";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
+import { uploadCoverImage } from "../lib/upload-cover";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
 import { UploadCloud, UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/shared/ui/switch";
@@ -62,6 +67,8 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
 
   // cover preview (base64)
   const [uploadedCover, setUploadedCover] = useState<string | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverLibraryOpen, setCoverLibraryOpen] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(CreateBlogPostSchema),
@@ -74,7 +81,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       isFeatured: false,
       seoTitle: "",
       seoDescription: "",
-      base64CoverImage: null as string | null,
+      coverImageUrl: "",
       products: [],
     },
     mode: "onSubmit",
@@ -104,24 +111,35 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
   }, [titleValue]);
 
   const onDrop = useCallback(
-    (acceptedFiles: File[]) => {
+    async (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = reader.result as string;
-        setUploadedCover(base64);
-
-        form.setValue("base64CoverImage", base64, {
+      if (!file || !activeStoreId) return;
+      setCoverUploading(true);
+      try {
+        const url = await uploadCoverImage(file, activeStoreId);
+        setUploadedCover(url);
+        form.setValue("coverImageUrl", url, {
           shouldDirty: true,
           shouldValidate: true,
         });
-      };
-      reader.readAsDataURL(file);
+      } catch (e) {
+        console.error("Cover upload failed", e);
+      } finally {
+        setCoverUploading(false);
+      }
     },
-    [form],
+    [form, activeStoreId],
   );
+
+  const pickCoverFromLibrary = (items: MediaItem[]) => {
+    const item = items[0];
+    if (!item) return;
+    setUploadedCover(item.url);
+    form.setValue("coverImageUrl", item.url, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -142,8 +160,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       seoTitle: values.seoTitle ?? null,
       seoDescription: values.seoDescription ?? null,
 
-      // ✅ this is what backend uses to upload to S3
-      base64CoverImage: values.base64CoverImage?.trim() || undefined,
+      coverImageUrl: values.coverImageUrl?.trim() || undefined,
 
       // linked products
       products: values.products ?? [],
@@ -424,16 +441,29 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
                     ) : (
                       <div className="flex flex-col items-center gap-2">
                         <UploadCloud className="h-5 w-5" />
-                        <p>Drag & drop or click to upload</p>
+                        <p>
+                          {coverUploading
+                            ? "Uploading…"
+                            : "Drag & drop or click to upload"}
+                        </p>
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* keep base64CoverImage in the form */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setCoverLibraryOpen(true)}
+                >
+                  Choose from media library
+                </Button>
+
                 <FormField
                   control={form.control}
-                  name="base64CoverImage"
+                  name="coverImageUrl"
                   render={() => (
                     <FormItem>
                       <FormMessage />
@@ -454,6 +484,15 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
           </div>
         </form>
       </Form>
+
+      <MediaLibrary
+        open={coverLibraryOpen}
+        onClose={() => setCoverLibraryOpen(false)}
+        onSelect={pickCoverFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
     </div>
   );
 }

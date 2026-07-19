@@ -24,6 +24,12 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { ProductVariant } from "../api/product-variants.api";
 import { useDropzone } from "react-dropzone";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Image from "next/image";
 import { UploadCloud, User as UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -116,6 +122,31 @@ export function VariantEditDialog({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
 
   const [imageKey, setImageKey] = useState<string>("");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const { data: mediaSession } = useSession();
+  const axiosMedia = useAxiosAuth();
+
+  const pickFromLibrary = async (items: MediaItem[]) => {
+    const item = items[0];
+    if (!item) return;
+    setSubmitError(null);
+    try {
+      // Copy into a product-owned key so library deletions can't break it.
+      const res = await axiosMedia.post("/api/media/copy-to-product", {
+        id: item.id,
+        source: item.source ?? "media",
+      });
+      const copied = res.data?.data ?? res.data;
+      setLocalPreview(item.url);
+      setPendingFile(null);
+      setImageKey(copied.key);
+      setImageUrl(copied.url);
+      setImageFileName(copied.fileName ?? item.fileName);
+      setImageMimeType(copied.mimeType ?? item.mimeType);
+    } catch {
+      setSubmitError("Could not use that library image — please try again.");
+    }
+  };
   const [imageUrl, setImageUrl] = useState<string>("");
 
   const [imageFileName, setImageFileName] = useState<string>("");
@@ -262,7 +293,7 @@ export function VariantEditDialog({
         safetyStock: values.lowStockThreshold?.trim() || null,
         removeSalePrice: removeSalePrice,
 
-        ...(pendingFile
+        ...(pendingFile || nextKey
           ? {
               imageKey: nextKey,
               imageUrl: nextUrl,
@@ -316,7 +347,16 @@ export function VariantEditDialog({
           <form onSubmit={form.handleSubmit(submit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* LEFT: Image uploader (compact on mobile) */}
-              <div className="md:col-span-1">
+              <div className="md:col-span-1 space-y-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setLibraryOpen(true)}
+                >
+                  Choose from media library
+                </Button>
                 <div
                   {...getRootProps()}
                   className={cn(
@@ -646,6 +686,15 @@ export function VariantEditDialog({
             </DialogFooter>
           </form>
         </Form>
+
+        <MediaLibrary
+          open={libraryOpen}
+          onClose={() => setLibraryOpen(false)}
+          onSelect={pickFromLibrary}
+          companyId={mediaSession?.user?.companyId ?? ""}
+          accept="images"
+          session={mediaSession}
+        />
       </DialogContent>
     </Dialog>
   );

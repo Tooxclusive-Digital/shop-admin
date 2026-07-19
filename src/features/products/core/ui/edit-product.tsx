@@ -35,12 +35,16 @@ import { useGetProduct } from "../hooks/use-product";
 import PageHeader from "@/shared/ui/page-header";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useDropzone } from "react-dropzone";
-import { UploadCloud, UserIcon, X } from "lucide-react";
+import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { useGenerateProductContent } from "../hooks/use-generate-product-content";
 import { GenerateProductContentButton } from "./generate-product-content-button";
@@ -60,8 +64,16 @@ type FormValues = any;
 const emptyLinks = { related: [], upsell: [], cross_sell: [] };
 
 type LocalImage = {
-  file: File;
+  /** Present for freshly-dropped files; absent for library picks. */
+  file?: File;
   previewUrl: string;
+  /** Present when the image was picked from the media library. */
+  library?: {
+    id: string;
+    source: "media" | "product-image";
+    fileName: string;
+    mimeType: string;
+  };
 };
 
 const MAX_SIMPLE_IMAGES = 9;
@@ -90,6 +102,24 @@ export function EditProduct({ productId }: Props) {
 
   // new images only (local)
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  const addFromLibrary = (items: MediaItem[]) => {
+    setLocalImages((prev) => {
+      const savedCount = ((product as any)?.images ?? []).length;
+      const remaining = maxImages - savedCount - prev.length;
+      const picked = items.slice(0, remaining).map((item) => ({
+        previewUrl: item.url,
+        library: {
+          id: item.id,
+          source: item.source ?? ("media" as const),
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+        },
+      }));
+      return [...prev, ...picked];
+    });
+  };
 
   const defaultValues = useMemo(
     () => ({
@@ -131,7 +161,7 @@ export function EditProduct({ productId }: Props) {
   // cleanup object URLs
   useEffect(() => {
     return () => {
-      localImages.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+      localImages.forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
     };
   }, [localImages]);
 
@@ -156,7 +186,12 @@ export function EditProduct({ productId }: Props) {
         whyYouWillLoveIt: md.why_you_will_love_it ?? "",
         details: md.details ?? "",
         images: [],
-        defaultImageIndex: (product as any).defaultImageIndex ?? 0,
+        defaultImageIndex: Math.max(
+          0,
+          ((product as any)?.images ?? []).findIndex(
+            (img: any) => img.id === (product as any)?.defaultImageId,
+          ),
+        ),
         moq: (product as any).moq ?? "",
 
         // ✅ simple product fields
@@ -174,8 +209,18 @@ export function EditProduct({ productId }: Props) {
       { keepValues: false }, // 👈 forces useWatch to pick up productType change
     );
 
+    // Defensive: the type Select occasionally rendered empty after reset —
+    // if the field somehow lost its value, restore it from the product.
+    if (!form.getValues("productType")) {
+      form.setValue(
+        "productType",
+        ((product as any).productType ?? "variable") as any,
+        { shouldDirty: false },
+      );
+    }
+
     setLocalImages((prev) => {
-      prev.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+      prev.forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
       return [];
     });
   }, [product, form]);
@@ -186,7 +231,7 @@ export function EditProduct({ productId }: Props) {
       const trimmed = localImages.slice(0, maxImages);
       localImages
         .slice(maxImages)
-        .forEach((i) => URL.revokeObjectURL(i.previewUrl));
+        .forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
       setLocalImages(trimmed);
       form.setValue("defaultImageIndex", 0, {
         shouldDirty: true,
@@ -205,7 +250,8 @@ export function EditProduct({ productId }: Props) {
     async (acceptedFiles: File[]) => {
       if (!acceptedFiles?.length) return;
 
-      const remaining = maxImages - localImages.length;
+      const savedCount = ((product as any)?.images ?? []).length;
+      const remaining = maxImages - savedCount - localImages.length;
       if (remaining <= 0) return;
 
       const nextFiles = acceptedFiles.slice(0, remaining);
@@ -216,7 +262,7 @@ export function EditProduct({ productId }: Props) {
 
       setLocalImages((prev) => [...prev, ...newOnes].slice(0, maxImages));
     },
-    [localImages.length, maxImages],
+    [localImages.length, maxImages, product],
   );
 
   const removeImage = useCallback(
@@ -224,7 +270,7 @@ export function EditProduct({ productId }: Props) {
       setLocalImages((prev) => {
         const next = prev.filter((_, i) => i !== index);
         const removed = prev[index];
-        if (removed) URL.revokeObjectURL(removed.previewUrl);
+        if (removed?.file) URL.revokeObjectURL(removed.previewUrl);
         form.setValue("defaultImageIndex", 0, {
           shouldDirty: true,
           shouldValidate: true,
@@ -325,6 +371,8 @@ export function EditProduct({ productId }: Props) {
       moq: values.moq ?? "",
       // ✅ only send if replacing images (user selected new ones)
       images: imagesDto,
+      // defaultImageIndex is a COMBINED index (saved images first, then new
+      // ones) — matching exactly the order the images array is submitted in.
       defaultImageIndex:
         (values.productType ?? "variable") === "variable"
           ? 0
@@ -426,27 +474,67 @@ export function EditProduct({ productId }: Props) {
 
       // only replace images if user picked new ones
       if (localImages.length) {
-        const files = localImages.map((i) => i.file);
-        const uploads = await presignUploads(files);
+        const productName = values.name || "Product image";
 
+        // Existing images are re-submitted ahead of the new ones — the
+        // backend replaces the whole set, so omitting them would delete
+        // them (the old behavior this fixes).
+        const savedDto = savedSorted.map((img: any, idx: number) => ({
+          url: img.url,
+          fileName: img.fileName ?? undefined,
+          mimeType: img.mimeType ?? "image/jpeg",
+          altText: img.altText ?? productName,
+          position: idx,
+        }));
+        const offset = savedDto.length;
+
+        const fileEntries = localImages
+          .map((img, idx) => ({ img, idx }))
+          .filter((e) => e.img.file);
+        const files = fileEntries.map((e) => e.img.file!);
+
+        const uploads = files.length ? await presignUploads(files) : [];
         if (uploads.length !== files.length) {
           throw new Error("Upload URLs mismatch");
         }
-
         await Promise.all(
           uploads.map((u, idx) => uploadToS3Put(u.uploadUrl, files[idx])),
         );
 
-        const productName = values.name || "Product image";
+        const dtoByIndex: any[] = [];
+        fileEntries.forEach((e, i) => {
+          dtoByIndex[e.idx] = {
+            key: uploads[i].key,
+            url: uploads[i].url,
+            fileName: sanitizeFileName(files[i].name || `img-${e.idx}.jpg`),
+            mimeType: files[i].type || "image/jpeg",
+            altText: productName,
+            position: offset + e.idx,
+          };
+        });
 
-        imagesDto = uploads.map((u, idx) => ({
-          key: u.key,
-          url: u.url,
-          fileName: sanitizeFileName(files[idx].name || `img-${idx}.jpg`),
-          mimeType: files[idx].type || "image/jpeg",
-          altText: productName,
-          position: idx,
-        }));
+        const libraryEntries = localImages
+          .map((img, idx) => ({ img, idx }))
+          .filter((e) => e.img.library);
+        await Promise.all(
+          libraryEntries.map(async (e) => {
+            const res = await axios.post("/api/media/copy-to-product", {
+              id: e.img.library!.id,
+              source: e.img.library!.source,
+            });
+            const copied = res.data?.data ?? res.data;
+            dtoByIndex[e.idx] = {
+              key: copied.key,
+              url: copied.url,
+              fileName: copied.fileName ?? e.img.library!.fileName,
+              mimeType: copied.mimeType ?? e.img.library!.mimeType,
+              altText: productName,
+              position: offset + e.idx,
+            };
+          }),
+        );
+
+        imagesDto = [...savedDto, ...dtoByIndex.filter(Boolean)];
       }
 
       const payload = buildPayload(values, imagesDto);
@@ -455,7 +543,7 @@ export function EditProduct({ productId }: Props) {
 
       // clear after save
       setLocalImages((prev) => {
-        prev.forEach((i) => URL.revokeObjectURL(i.previewUrl));
+        prev.forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
         return [];
       });
       form.setValue("images", [], { shouldDirty: false });
@@ -489,11 +577,22 @@ export function EditProduct({ productId }: Props) {
     (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0),
   );
 
-  const displayImages = localImages.length
-    ? localImages.map((u) => ({ src: u.previewUrl, isNew: true, id: null as string | null }))
-    : savedSorted
-        .slice(0, maxImages)
-        .map((s: any) => ({ src: s.url ?? s.src, isNew: false, id: s.id as string }));
+  // Saved images and new picks display TOGETHER — showing only one set made
+  // the first library pick look like it wiped the existing gallery.
+  const displayImages = [
+    ...savedSorted.map((s: any) => ({
+      src: (s.url ?? s.src) as string,
+      isNew: false,
+      id: s.id as string | null,
+      localIdx: -1,
+    })),
+    ...localImages.map((u, i) => ({
+      src: u.previewUrl,
+      isNew: true,
+      id: null as string | null,
+      localIdx: i,
+    })),
+  ].slice(0, maxImages);
 
   return (
     <div className="space-y-6">
@@ -1008,6 +1107,18 @@ export function EditProduct({ productId }: Props) {
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  disabled={localImages.length >= maxImages}
+                  onClick={() => setLibraryOpen(true)}
+                >
+                  <ImageIcon className="mr-2 h-4 w-4" />
+                  Choose from media library
+                </Button>
                 <div
                   {...getRootProps()}
                   className={cn(
@@ -1032,7 +1143,7 @@ export function EditProduct({ productId }: Props) {
                             onClick={(e) => {
                               e.stopPropagation();
                               if (img.isNew) {
-                                removeImage(idx);
+                                removeImage(img.localIdx);
                               } else if (img.id) {
                                 deleteSavedImage(img.id);
                               }
@@ -1083,6 +1194,7 @@ export function EditProduct({ productId }: Props) {
                   </div>
                 </div>
 
+
                 <FormField
                   control={form.control}
                   name="images"
@@ -1121,6 +1233,16 @@ export function EditProduct({ productId }: Props) {
           </div>
         </form>
       </Form>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={addFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        multiple
+        accept="images"
+        session={session}
+      />
     </div>
   );
 }

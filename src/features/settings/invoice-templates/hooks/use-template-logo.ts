@@ -160,6 +160,34 @@ export function useInvoiceTemplateLogoUpload() {
     [clear, file, updateLogo],
   );
 
+  /** Set the logo from an existing library file — no re-upload needed. */
+  const setFromLibrary = async (opts: {
+    url: string;
+    altText?: string;
+    storeId?: string | null;
+    setError?: (msg: string) => void;
+  }) => {
+    try {
+      // S3 public URLs embed the key as the pathname (virtual-hosted style).
+      const storageKey = decodeURIComponent(
+        new URL(opts.url).pathname.replace(/^\//, ""),
+      );
+      return await updateLogo(
+        {
+          storeId: opts.storeId ?? undefined,
+          storageKey,
+          url: opts.url,
+          ...(opts.altText?.trim() ? { altText: opts.altText.trim() } : {}),
+        } as UpdateInvoiceLogoPayload,
+        (msg) => opts.setError?.(msg),
+      );
+    } catch (err: any) {
+      opts.setError?.(
+        err?.response?.data?.message ?? err?.message ?? "Could not use image",
+      );
+    }
+  };
+
   return {
     previewSrc,
     hasSelection,
@@ -167,5 +195,6 @@ export function useInvoiceTemplateLogoUpload() {
     onDrop,
     submit,
     clear,
+    setFromLibrary,
   };
 }

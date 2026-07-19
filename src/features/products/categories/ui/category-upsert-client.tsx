@@ -41,6 +41,10 @@ import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { CategoryProductsTableLite } from "./category-products";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSession } from "next-auth/react";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
@@ -101,6 +105,36 @@ export function CategoryUpsertClient({
   const [pendingUpload, setPendingUpload] = useState<PendingUpload | null>(
     null,
   );
+  // Library pick: media rows link straight by id — no re-upload, no copy.
+  const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  const pickFromLibrary = async (items: MediaItem[]) => {
+    const item = items[0];
+    if (!item) return;
+    setUploadedImage(item.url);
+    setImageFileName(item.fileName);
+    setImageMimeType(item.mimeType);
+    setRemoveImage(false);
+    if (item.source === "product-image") {
+      // Product images aren't media rows — copy into an owned key instead.
+      const res = await axiosForServer.post("/api/media/copy-to-product", {
+        id: item.id,
+        source: "product-image",
+      });
+      const copied = res.data?.data ?? res.data;
+      setSelectedMediaId(null);
+      setPendingUpload({
+        key: copied.key,
+        url: copied.url,
+        fileName: copied.fileName ?? item.fileName,
+        mimeType: copied.mimeType ?? item.mimeType,
+      });
+    } else {
+      setSelectedMediaId(item.id);
+      setPendingUpload(null);
+    }
+  };
 
   // ✅ tells backend to clear imageMediaId on update
   const [removeImage, setRemoveImage] = useState<boolean>(false);
@@ -183,6 +217,7 @@ export function CategoryUpsertClient({
 
     // reset upload state on load
     setPendingUpload(null);
+    setSelectedMediaId(null);
     setRemoveImage(false);
     setImageFileName("");
     setImageMimeType("image/jpeg");
@@ -259,6 +294,7 @@ export function CategoryUpsertClient({
 
         // 3) preview + save pending upload for submit
         setUploadedImage(u.url);
+        setSelectedMediaId(null);
         setPendingUpload({
           key: u.key,
           url: u.url,
@@ -275,6 +311,7 @@ export function CategoryUpsertClient({
         });
       } catch (e: any) {
         setPendingUpload(null);
+        setSelectedMediaId(null);
         setSubmitError(e?.message ?? "Upload failed");
       }
     },
@@ -284,6 +321,7 @@ export function CategoryUpsertClient({
   const clearPendingImage = useCallback(() => {
     setUploadedImage(null);
     setPendingUpload(null);
+    setSelectedMediaId(null);
     setImageFileName("");
     setImageMimeType("image/jpeg");
 
@@ -327,7 +365,8 @@ export function CategoryUpsertClient({
       metaTitle: values.metaTitle?.trim() || null,
       metaDescription: values.metaDescription?.trim() || null,
 
-      // ✅ backend expects flat fields
+      // ✅ backend expects flat fields — either a fresh upload key OR an
+      // existing media id from the library, never both
       ...(pendingUpload
         ? {
             uploadKey: pendingUpload.key,
@@ -336,7 +375,9 @@ export function CategoryUpsertClient({
             imageMimeType: pendingUpload.mimeType,
             imageAltText: name ? `${name} category image` : "Category image",
           }
-        : {}),
+        : selectedMediaId
+          ? { imageMediaId: selectedMediaId }
+          : {}),
 
       // ✅ removal flag for update
       ...(mode === "edit" && removeImage ? { removeImage: true } : {}),
@@ -640,6 +681,16 @@ export function CategoryUpsertClient({
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Category image</SectionHeading>
 
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setLibraryOpen(true)}
+                >
+                  Choose from media library
+                </Button>
+
                 <div
                   {...getRootProps()}
                   className={cn(
@@ -718,6 +769,15 @@ export function CategoryUpsertClient({
           </div>
         </form>
       </Form>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={pickFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
     </div>
   );
 }
