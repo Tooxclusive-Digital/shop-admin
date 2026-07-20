@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Sparkles, Send, ThumbsUp, ThumbsDown } from "lucide-react";
+import Image from "next/image";
+import { useSession } from "next-auth/react";
+import { Send, ThumbsUp, ThumbsDown } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import {
   Sheet,
@@ -13,9 +15,12 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { cn } from "@/lib/utils";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useZuriChat } from "../hooks/use-zuri-chat";
 import { useZuriMarkdownComponents } from "../hooks/use-zuri-markdown-components";
+import { useDismissNudge, useGetNudges } from "@/features/nudges/hooks/use-nudges";
+import { NudgeCard } from "@/features/nudges/ui/nudge-card";
 
 const SUGGESTED_PROMPTS = [
   "How many orders came in this week?",
@@ -31,6 +36,11 @@ interface ZuriPanelProps {
 export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
   const { activeStoreId } = useStoreScope();
   const router = useRouter();
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+
+  const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
+  const dismissNudge = useDismissNudge(session, axios);
 
   const {
     messages,
@@ -57,11 +67,34 @@ export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
       >
         <SheetHeader className="p-4 border-b shrink-0">
           <SheetTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="size-4 text-primary" />
+            <Image
+              src="/zuri/Zuri-hello.svg"
+              alt=""
+              width={36}
+              height={36}
+              className="object-contain"
+            />
             Zuri
           </SheetTitle>
           <p className="text-xs text-muted-foreground">Your store assistant</p>
         </SheetHeader>
+
+        {nudges.length > 0 && (
+          <div className="flex flex-col gap-2 p-4 border-b shrink-0 bg-muted/30">
+            <p className="text-xs font-medium text-muted-foreground">
+              Things Zuri noticed
+            </p>
+            {nudges.map((nudge, i) => (
+              <NudgeCard
+                key={nudge.id}
+                nudge={nudge}
+                onDismiss={(id) => dismissNudge.mutate(id)}
+                delayMs={i * 60}
+                compact
+              />
+            ))}
+          </div>
+        )}
 
         <ScrollArea className="flex-1 min-h-0 px-4">
           <div className="flex flex-col gap-4 py-4">

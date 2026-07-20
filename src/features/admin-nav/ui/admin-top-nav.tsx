@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Sparkles } from "lucide-react";
+import { Mail } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import { FaCog } from "react-icons/fa";
@@ -16,6 +16,7 @@ import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-a
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
+import { useGetNudges } from "@/features/nudges/hooks/use-nudges";
 
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -37,6 +38,8 @@ export function AdminTopNav() {
     activeStoreId,
     canReadContactEmails,
   );
+
+  const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-4 bg-white border-b h-14 sm:px-6">
@@ -90,10 +93,21 @@ export function AdminTopNav() {
         <button
           type="button"
           onClick={() => setZuriOpen(true)}
-          className="flex items-center justify-center text-gray-600 hover:text-primary"
+          className="relative flex items-center justify-center cursor-pointer"
           aria-label="Open Zuri"
         >
-          <Sparkles size={20} />
+          <Image
+            src="/zuri/Zuri.svg"
+            alt=""
+            width={26}
+            height={26}
+            className="object-contain"
+          />
+          {nudges.length > 0 && (
+            <span className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
+              {nudges.length > 99 ? "99+" : nudges.length}
+            </span>
+          )}
         </button>
 
         <Link href="/settings" aria-label="Settings">
