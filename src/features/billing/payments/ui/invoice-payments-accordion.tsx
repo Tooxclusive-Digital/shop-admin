@@ -6,6 +6,7 @@ import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { cn } from "@/lib/utils";
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
 import {
@@ -27,6 +28,8 @@ type Props = {
   orderId?: string;
   summaryOnlyConfirmed?: boolean;
   title?: string;
+  compact?: boolean;
+  className?: string;
 };
 
 export function InvoicePaymentsAccordion({
@@ -34,6 +37,8 @@ export function InvoicePaymentsAccordion({
   orderId,
   summaryOnlyConfirmed = true,
   title = "Payments received",
+  compact = false,
+  className,
 }: Props) {
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const { data: session } = useSession();
@@ -61,9 +66,10 @@ export function InvoicePaymentsAccordion({
       paymentColumns({
         receiptLoadingId,
         onReceipt,
+        compact,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [receiptLoadingId], // onReceipt stable enough; or include receiptPdf if lint complains
+    [receiptLoadingId, compact], // onReceipt stable enough; or include receiptPdf if lint complains
   );
 
   const currency = payments[0]?.currency ?? "NGN";
@@ -78,7 +84,7 @@ export function InvoicePaymentsAccordion({
     <Accordion
       type="single"
       collapsible
-      className="w-full border rounded-md px-5 py-2 mb-10"
+      className={cn("w-full border rounded-md px-5 py-2 mb-10", className)}
     >
       <AccordionItem value="payments">
         <AccordionTrigger className="text-left">
@@ -108,6 +114,7 @@ export function InvoicePaymentsAccordion({
                 emptyState={{
                   title: "No payments recorded yet",
                 }}
+                disableRowSelection={compact}
                 // ✅ pass receipt handler + loading to mobile row via table meta
                 tableMeta={{
                   onReceipt,

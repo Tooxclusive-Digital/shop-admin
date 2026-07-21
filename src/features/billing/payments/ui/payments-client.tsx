@@ -5,6 +5,8 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
+import { Button } from "@/shared/ui/button";
+import { BiExport } from "react-icons/bi";
 import { paymentColumns } from "./payment-columns";
 import {
   useGetPayments,
@@ -17,6 +19,7 @@ import { PaymentsMobileRow } from "./payments-mobile-row";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { PendingOrderPaymentsReviewClient } from "./pending-order-payments-review-client";
+import { PaymentsExportModal } from "./payments-export-modal";
 
 type PaymentsTab = "all" | "pending-review";
 
@@ -26,6 +29,7 @@ export function PaymentsClient() {
   const axios = useAxiosAuth();
 
   const [tab, setTab] = useState<PaymentsTab>("all");
+  const [exportOpen, setExportOpen] = useState(false);
 
   const params = useMemo(
     () => ({ limit: 50, offset: 0, storeId: activeStoreId }),
@@ -71,6 +75,11 @@ export function PaymentsClient() {
           description="Once a customer pays an invoice or an order gets settled, the payment will be recorded here — with a receipt you can pull up any time."
           secondaryAction={{ label: "Go to Invoices", href: "/sales/invoices" }}
         />
+
+        <PaymentsExportModal
+          open={exportOpen}
+          onClose={() => setExportOpen(false)}
+        />
       </div>
     );
   }
@@ -96,7 +105,12 @@ export function PaymentsClient() {
       <PageHeader
         title="Payments"
         description="View payments recorded against invoices and orders."
-      />
+      >
+        <Button variant="secondary" onClick={() => setExportOpen(true)}>
+          <BiExport className="mr-2" />
+          Download statement
+        </Button>
+      </PageHeader>
 
       {hasPendingReview && (
         <div className="mt-10">
@@ -136,6 +150,11 @@ export function PaymentsClient() {
           <PendingOrderPaymentsReviewClient />
         )}
       </div>
+
+      <PaymentsExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+      />
     </div>
   );
 }

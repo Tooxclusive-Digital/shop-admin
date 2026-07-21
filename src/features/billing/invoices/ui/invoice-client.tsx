@@ -18,9 +18,9 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { InvoicesMobileRow } from "./invoices-mobile-row";
 import { EmptyState } from "@/shared/ui/empty-state";
 
-type Tab = "draft" | "issued" | "paid" | "all";
+type Tab = "draft" | "issued" | "partially_paid" | "paid" | "all";
 
-const VALID_TABS: Tab[] = ["draft", "issued", "paid", "all"];
+const VALID_TABS: Tab[] = ["draft", "issued", "partially_paid", "paid", "all"];
 
 function isValidTab(value: string | null): value is Tab {
   return VALID_TABS.includes(value as Tab);
@@ -72,6 +72,12 @@ export function InvoiceClient() {
     { value: "all", label: "All", count: counts.all },
     { value: "draft", label: "Draft", count: counts.draft },
     { value: "issued", label: "Issued", count: counts.issued },
+    {
+      value: "partially_paid",
+      label: "Partial",
+      count: counts.partiallyPaid,
+      showZero: false,
+    },
     { value: "paid", label: "Paid", count: counts.paid, showZero: false },
   ];
 
@@ -87,6 +93,11 @@ export function InvoiceClient() {
     issued: {
       title: "No issued invoices",
       description: "Invoices sent to customers will appear here.",
+    },
+    partially_paid: {
+      title: "No partially paid invoices",
+      description:
+        "Invoices with some but not all of the balance paid will appear here.",
     },
     paid: {
       title: "No paid invoices",

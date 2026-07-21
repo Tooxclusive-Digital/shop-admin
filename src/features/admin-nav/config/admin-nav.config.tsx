@@ -209,7 +209,7 @@ export const main: readonly MenuItem[] = [
     link: "/dashboard",
   },
   {
-    title: "Orders",
+    title: "Sales",
     icon: <MdShoppingCart size={18} />,
     link: "/sales/orders",
     subItems: [
@@ -220,6 +220,13 @@ export const main: readonly MenuItem[] = [
         permissions: ["orders.read"],
         badgeKey: "ordersCount",
         planFeature: "orders",
+      },
+      {
+        title: "Quotes",
+        link: "/sales/rfqs",
+        icon: <FaReceipt size={18} />,
+        permissions: ["quotes.read"],
+        badgeKey: "quotesCount",
       },
       {
         title: "Abandoned Carts",
@@ -283,13 +290,6 @@ export const main: readonly MenuItem[] = [
     title: "Finance",
     icon: <FaWallet size={18} />,
     subItems: [
-      {
-        title: "Quotes",
-        link: "/sales/rfqs",
-        icon: <FaReceipt size={18} />,
-        permissions: ["quotes.read"],
-        badgeKey: "quotesCount",
-      },
       {
         title: "Invoices",
         link: "/sales/invoices",
