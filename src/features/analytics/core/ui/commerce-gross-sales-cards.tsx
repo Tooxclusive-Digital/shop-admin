@@ -72,7 +72,7 @@ function Stat({
         <span className={iconColor}>{icon}</span>
       </div>
       <div className="flex items-end justify-between">
-        <div className="text-lg font-bold text-foreground">
+        <div className="text-2xl font-bold text-foreground">
           {isLoading ? "" : value}
         </div>
         {!isLoading && <Delta pct={deltaPct} invertGood={invertDeltaGood} />}

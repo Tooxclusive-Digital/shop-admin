@@ -29,6 +29,7 @@ export function useInvoiceCountsForTabs(
       { key: "all", status: undefined },
       { key: "draft", status: "draft" },
       { key: "issued", status: "issued" },
+      { key: "partially_paid", status: "partially_paid" },
       { key: "paid", status: "paid" },
     ].map(({ key, status }) => ({
       queryKey: ["invoices", "count", key, storeId],
@@ -43,7 +44,8 @@ export function useInvoiceCountsForTabs(
     all: queries[0].data ?? 0,
     draft: queries[1].data ?? 0,
     issued: queries[2].data ?? 0,
-    paid: queries[3].data ?? 0,
+    partiallyPaid: queries[3].data ?? 0,
+    paid: queries[4].data ?? 0,
     isLoading: enabled && queries.some((q) => q.isLoading),
   };
 }

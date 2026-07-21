@@ -31,7 +31,24 @@ export type Invoice = {
   updatedAt?: string;
 
   meta?: any;
-  customerSnapshot?: any; // if you store this on invoice
+  // Resolved at issuance from the linked customer + address; may be null
+  // on drafts, or a generic placeholder on manual invoices with no
+  // customer attached.
+  customerSnapshot?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    taxId?: string;
+    companyName?: string;
+    address?: {
+      line1?: string;
+      line2?: string;
+      city?: string;
+      state?: string;
+      country?: string;
+      postalCode?: string;
+    } | null;
+  } | null;
 };
 
 export type InvoiceLine = {

@@ -41,6 +41,10 @@ export const paymentColumns = (opts?: {
   onReceipt?: (paymentId: string) => void;
   receiptLoadingId?: string | null;
   payments?: Payment[];
+  // Drops Method/Provider/Reference/Status — used by InvoicePaymentsAccordion,
+  // where those fields are redundant on an invoice already showing balance
+  // and status elsewhere on the page.
+  compact?: boolean;
 }): ColumnDef<Payment>[] => {
   // If every row is Zoho-managed, drop the actions column entirely
   const allZoho =
@@ -56,26 +60,32 @@ export const paymentColumns = (opts?: {
         return v ? format(new Date(v), "dd MMM yyyy") : "—";
       },
     },
-    {
-      accessorKey: "method",
-      header: ({ column }) => <SortableHeader column={column} title="Method" />,
-      cell: ({ row }) => {
-        const method = row.original.method;
-        return PAYMENT_METHOD_LABEL[method] ?? method ?? "—";
-      },
-    },
-    {
-      accessorKey: "provider",
-      header: ({ column }) => (
-        <SortableHeader column={column} title="Provider" />
-      ),
-      cell: ({ row }) => {
-        const provider = row.original.provider;
-        return provider
-          ? provider.charAt(0).toUpperCase() + provider.slice(1)
-          : "—";
-      },
-    },
+    ...(opts?.compact
+      ? []
+      : ([
+          {
+            accessorKey: "method",
+            header: ({ column }) => (
+              <SortableHeader column={column} title="Method" />
+            ),
+            cell: ({ row }) => {
+              const method = row.original.method;
+              return PAYMENT_METHOD_LABEL[method] ?? method ?? "—";
+            },
+          },
+          {
+            accessorKey: "provider",
+            header: ({ column }) => (
+              <SortableHeader column={column} title="Provider" />
+            ),
+            cell: ({ row }) => {
+              const provider = row.original.provider;
+              return provider
+                ? provider.charAt(0).toUpperCase() + provider.slice(1)
+                : "—";
+            },
+          },
+        ] satisfies ColumnDef<Payment>[])),
     {
       id: "order",
       header: () => "Order",
@@ -119,16 +129,22 @@ export const paymentColumns = (opts?: {
           row.original.currency,
         ),
     },
-    {
-      accessorKey: "reference",
-      header: () => "Reference",
-      cell: ({ row }) => row.original.reference ?? "—",
-    },
-    {
-      accessorKey: "status",
-      header: ({ column }) => <SortableHeader column={column} title="Status" />,
-      cell: ({ row }) => <StatusBadge status={row.original.status} />,
-    },
+    ...(opts?.compact
+      ? []
+      : ([
+          {
+            accessorKey: "reference",
+            header: () => "Reference",
+            cell: ({ row }) => row.original.reference ?? "—",
+          },
+          {
+            accessorKey: "status",
+            header: ({ column }) => (
+              <SortableHeader column={column} title="Status" />
+            ),
+            cell: ({ row }) => <StatusBadge status={row.original.status} />,
+          },
+        ] satisfies ColumnDef<Payment>[])),
   ];
 
   if (!allZoho) {

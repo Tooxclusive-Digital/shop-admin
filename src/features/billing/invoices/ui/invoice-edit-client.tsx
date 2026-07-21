@@ -25,6 +25,55 @@ import { InvoicePaymentsAccordion } from "../../payments/ui/invoice-payments-acc
 import { BackButton } from "@/shared/ui/back-button";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useBillingPermissions } from "../../hooks/use-billing-permissions";
+import type { Invoice } from "../types/invoice.type";
+
+function CustomerDetailsCard({
+  snapshot,
+}: {
+  snapshot: Invoice["customerSnapshot"];
+}) {
+  const hasIdentity = !!(snapshot?.name || snapshot?.email || snapshot?.phone);
+
+  if (!hasIdentity) {
+    return null;
+  }
+
+  const address = snapshot?.address;
+  const addressLine = [
+    address?.line1,
+    address?.line2,
+    address?.city,
+    address?.state,
+    address?.postalCode,
+    address?.country,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <div className="space-y-2">
+      <p className="font-bold">Customer</p>
+      <div className="text-sm space-y-1">
+        <p className="font-bold">
+          {snapshot?.companyName || snapshot?.name || "—"}
+        </p>
+        {snapshot?.companyName && snapshot?.name && (
+          <p className="text-muted-foreground">{snapshot.name}</p>
+        )}
+        {snapshot?.email && (
+          <p className="text-muted-foreground">{snapshot.email}</p>
+        )}
+        {snapshot?.phone && (
+          <p className="text-muted-foreground">{snapshot.phone}</p>
+        )}
+        {snapshot?.taxId && (
+          <p className="text-muted-foreground">Tax ID: {snapshot.taxId}</p>
+        )}
+        {addressLine && <p className="text-muted-foreground">{addressLine}</p>}
+      </div>
+    </div>
+  );
+}
 
 function DateField({
   label,
@@ -165,7 +214,10 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
               )}
 
               {canIssue && (
-                <Button onClick={() => setIssueSheetOpen(true)} disabled={issue.isPending}>
+                <Button
+                  onClick={() => setIssueSheetOpen(true)}
+                  disabled={issue.isPending}
+                >
                   <Check className="h-4 w-4" />
                   <span className="ml-2">Issue invoice</span>
                 </Button>
@@ -174,9 +226,13 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
           ) : (
             inv.status !== "void" && (
               <div className="flex gap-2">
-                {inv.balanceMinor > 0 && !inv.zohoOrganizationId && canRecordPayment && (
-                  <Button onClick={() => setOpen(true)}>Record payment</Button>
-                )}
+                {inv.balanceMinor > 0 &&
+                  !inv.zohoOrganizationId &&
+                  canRecordPayment && (
+                    <Button onClick={() => setOpen(true)}>
+                      Record payment
+                    </Button>
+                  )}
                 <DownloadInvoicePdfButton
                   invoiceId={invoiceId}
                   session={session}
@@ -189,14 +245,23 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
           )}
         </div>
       </PageHeader>
-      {inv.paidMinor > 0 && !isDraft && (
-        <InvoicePaymentsAccordion
-          invoiceId={invoiceId}
-          summaryOnlyConfirmed={false}
-        />
-      )}
+      <div className="flex flex-col gap-8 sm:flex-row sm:items-start mt-12">
+        <CustomerDetailsCard snapshot={inv.customerSnapshot} />
+
+        {inv.paidMinor > 0 && !isDraft && (
+          <div className="sm:ml-auto sm:min-w-[800px]">
+            <InvoicePaymentsAccordion
+              invoiceId={invoiceId}
+              summaryOnlyConfirmed={false}
+              compact
+              className="mb-0"
+            />
+          </div>
+        )}
+      </div>
+
       {/* Details + Dates */}
-      <div className="rounded-2xl">
+      <div className="rounded-2xl mt-20">
         <div className="space-y-4 mb-10">
           <div className="flex items-center justify-between">
             <div>
