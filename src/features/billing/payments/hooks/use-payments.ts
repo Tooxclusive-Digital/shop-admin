@@ -58,6 +58,7 @@ export function useGetPayments(
       params.storeId ?? "all",
     ],
     enabled: !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<Payment[]> => {
       const res = await axios.get("/api/payments", { params });
       return res.data.data;

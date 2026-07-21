@@ -22,6 +22,7 @@ export function useGetDiscountCodes(
   return useQuery({
     queryKey: ["marketing", "discounts", "list", storeKey, statusKey],
     enabled: !!session?.backendTokens?.accessToken && !!params.storeId,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<DiscountCode[]> => {
       const res = await axios.get("/api/discounts", {
         params: { storeId: params.storeId, status: params.status },

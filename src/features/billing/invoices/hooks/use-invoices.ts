@@ -40,6 +40,7 @@ export function useGetInvoices(
       params.offset ?? 0,
     ],
     enabled: !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<{
       // 👈 updated return type
       rows: Invoice[];

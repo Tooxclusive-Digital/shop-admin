@@ -10,16 +10,10 @@ import { RowActions } from "@/shared/ui/row-actions";
 import { MdArticle } from "react-icons/md";
 
 import type { BlogPostListRow, BlogPostStatus } from "../types/blog-post.type";
-
-const BLOG_STATUS_LABEL: Record<BlogPostStatus, string> = {
-  draft: "Draft",
-  published: "Published",
-};
-
-const BLOG_STATUS_STYLES: Record<BlogPostStatus, string> = {
-  draft: "bg-yellow-100 text-yellow-700",
-  published: "bg-green-100 text-green-700",
-};
+import {
+  getBlogPostStatusLabel,
+  getBlogPostStatusVariant,
+} from "@/shared/lib/status-variants";
 
 export const blogPostColumns = (
   canUpdate = true,
@@ -75,8 +69,8 @@ export const blogPostColumns = (
       const status = (row.original.status ?? "draft") as BlogPostStatus;
 
       return (
-        <Badge className={`capitalize ${BLOG_STATUS_STYLES[status]}`}>
-          {BLOG_STATUS_LABEL[status]}
+        <Badge variant={getBlogPostStatusVariant(status)}>
+          {getBlogPostStatusLabel(status)}
         </Badge>
       );
     },

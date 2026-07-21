@@ -15,10 +15,10 @@ const STEP_LABELS: Record<FunnelStep["step"], string> = {
 // Ordinal ramp on the brand hue — one hue, light→dark down the funnel.
 // Both ramps validated (lightness monotone, ΔL gaps, ≥2:1 light end, single hue).
 const STEP_CLASSES = [
-  "bg-[#9a9afe] dark:bg-[#533afd]",
-  "bg-[#6f68fd] dark:bg-[#6f68fd]",
-  "bg-[#533afd] dark:bg-[#9a9afe]",
-  "bg-[#372a94] dark:bg-[#c3c3ff]",
+  "bg-[#a9a9d7] dark:bg-[#2f2f7c]",
+  "bg-[#3f3fa6] dark:bg-[#3f3fa6]",
+  "bg-[#2f2f7c] dark:bg-[#a9a9d7]",
+  "bg-[#1c1c4b] dark:bg-[#a9a9d7]",
 ];
 
 const PLOT_HEIGHT = 160; // px

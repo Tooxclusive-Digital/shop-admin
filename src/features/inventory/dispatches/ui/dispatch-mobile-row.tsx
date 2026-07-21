@@ -10,12 +10,17 @@ import type { DispatchListItem, DispatchStatus } from "../hooks/use-dispatches";
 import { DispatchRowActions } from "./dispatch-row-actions";
 import { DispatchItemsModal } from "./dispatch-items-modal";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import {
+  getDispatchStatusLabel,
+  getDispatchStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: DispatchStatus }) {
-  if (status === "pending") return <Badge variant="pending">Pending</Badge>;
-  if (status === "dispatched")
-    return <Badge variant="completed">Dispatched</Badge>;
-  return <Badge variant="secondary">Cancelled</Badge>;
+  return (
+    <Badge variant={getDispatchStatusVariant(status)}>
+      {getDispatchStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export function DispatchMobileRow({

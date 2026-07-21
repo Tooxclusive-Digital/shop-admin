@@ -4,8 +4,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
-import { cn } from "@/lib/utils";
 import type { ShippingOption } from "../hooks/use-shipping-options";
+import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export const shippingOptionColumns = ({
   onEdit,
@@ -42,8 +43,7 @@ export const shippingOptionColumns = ({
   {
     accessorKey: "price",
     header: "Fee",
-    cell: ({ row }) =>
-      `₦${row.original.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`,
+    cell: ({ row }) => formatMoneyNGN(row.original.price),
   },
   {
     accessorKey: "isActive",
@@ -57,17 +57,14 @@ export const shippingOptionColumns = ({
           title={row.original.isActive ? "Click to deactivate" : "Click to activate"}
         >
           <Badge
-            variant={row.original.isActive ? "default" : "secondary"}
-            className={cn(
-              "cursor-pointer",
-              row.original.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
-            )}
+            variant={getActiveInactiveVariant(row.original.isActive)}
+            className="cursor-pointer"
           >
             {row.original.isActive ? "Active" : "Inactive"}
           </Badge>
         </button>
       ) : (
-        <Badge variant={row.original.isActive ? "default" : "secondary"}>
+        <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),

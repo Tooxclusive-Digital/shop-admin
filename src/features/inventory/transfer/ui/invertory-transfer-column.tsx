@@ -1,27 +1,20 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import type { TransferListItem } from "../types/transfer.type";
 import { TransferStatusActions } from "./transfer-row-actions";
+import {
+  getTransferStatusLabel,
+  getTransferStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: TransferListItem["status"] }) {
-  const variant =
-    status === "completed"
-      ? "completed"
-      : status === "cancelled"
-        ? "destructive"
-        : status === "in_transit"
-          ? "warning" // or "secondary" if you don’t have warning
-          : "secondary";
-
-  const label =
-    status === "in_transit"
-      ? "In transit"
-      : status.charAt(0).toUpperCase() + status.slice(1);
-
-  return <Badge variant={variant as any}>{label}</Badge>;
+  return (
+    <Badge variant={getTransferStatusVariant(status)}>
+      {getTransferStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export const transfersColumns: ColumnDef<TransferListItem>[] = [

@@ -7,15 +7,17 @@ import { Badge } from "@/shared/ui/badge";
 import { minorToMajor } from "../schema/invoice.schema";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { format } from "date-fns";
+import {
+  getInvoiceStatusLabel,
+  getInvoiceStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "issued") return <Badge variant="primary">Issued</Badge>;
-  if (status === "paid") return <Badge variant="success">Paid</Badge>;
-  if (status === "partially_paid")
-    return <Badge variant="warning">Partial</Badge>;
-  if (status === "overdue") return <Badge variant="danger">Overdue</Badge>;
-  if (status === "draft") return <Badge variant="muted">Draft</Badge>;
-  if (status === "void") return <Badge variant="muted">Void</Badge>;
+  return (
+    <Badge variant={getInvoiceStatusVariant(status)}>
+      {getInvoiceStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export function InvoicesMobileRow({

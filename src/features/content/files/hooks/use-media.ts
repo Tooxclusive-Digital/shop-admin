@@ -27,6 +27,7 @@ export function useGetMediaFiles(
   return useQuery({
     queryKey: ["media-files", normalizedParams],
     enabled: hasToken && Boolean(normalizedParams.storeId),
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const res = await axios.get("/api/media/list", {
         params: normalizedParams,

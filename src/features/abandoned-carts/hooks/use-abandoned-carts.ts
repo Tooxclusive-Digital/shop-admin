@@ -26,6 +26,7 @@ export function useGetAbandonedCarts(
   return useQuery({
     queryKey: ["abandoned-carts", params],
     enabled: !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<AbandonedCart[]> => {
       const res = await axios.get(
         `/api/admin/abandoned-carts${toQueryString(params)}`,

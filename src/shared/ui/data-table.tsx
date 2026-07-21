@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { FaSearch } from "react-icons/fa";
 
 export type DataTableMobileRowProps<TData> = {
@@ -40,6 +41,14 @@ export type DataTableMobileRowProps<TData> = {
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[] | undefined;
+
+  /**
+   * True only while there is no data at all to show yet (first load, no
+   * cache/placeholder). Renders a skeleton instead of the empty state so a
+   * background refetch or slow first load never flashes "No records found."
+   * Pass React Query's `isPending` (v5) / `isLoading` (v4), not `isFetching`.
+   */
+  isLoading?: boolean;
 
   filterKey?: string;
   filterPlaceholder?: string;
@@ -97,6 +106,7 @@ interface DataTableProps<TData, TValue> {
 export function DataTable<TData, TValue>({
   columns,
   data,
+  isLoading = false,
   filterKey,
   filterPlaceholder,
   showSearch = true,
@@ -220,7 +230,16 @@ export function DataTable<TData, TValue>({
         {/* ✅ Mobile view */}
         {MobileRow ? (
           <div className="block sm:hidden">
-            {rows.length ? (
+            {isLoading && !rows.length ? (
+              <div className="divide-y">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="p-4">
+                    <Skeleton className="h-4 w-2/3 mb-2" />
+                    <Skeleton className="h-3 w-1/3" />
+                  </div>
+                ))}
+              </div>
+            ) : rows.length ? (
               <div className="divide-y">
                 {rows.map((row) => (
                   <MobileRow
@@ -268,7 +287,17 @@ export function DataTable<TData, TValue>({
             </TableHeader>
 
             <TableBody>
-              {rows.length ? (
+              {isLoading && !rows.length ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {columns.map((_, colIdx) => (
+                      <TableCell key={colIdx} className="py-3">
+                        <Skeleton className="h-4 w-full max-w-40" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : rows.length ? (
                 rows.map((row) => (
                   <TableRow
                     key={row.id}

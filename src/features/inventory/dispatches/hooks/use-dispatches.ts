@@ -52,6 +52,7 @@ export function useListDispatches(
   return useQuery({
     queryKey: ["inventory", "dispatches", storeId, status],
     enabled: !!storeId && !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<DispatchListItem[]> => {
       const res = await axios.get(`/api/orders/dispatches`, {
         params: { storeId, status },

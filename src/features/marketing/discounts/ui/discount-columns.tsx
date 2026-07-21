@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import type { DiscountCode } from "../types/discount.type";
+import { getDiscountStatusVariant } from "@/shared/lib/status-variants";
 
 const TYPE_LABEL: Record<DiscountCode["type"], string> = {
   percentage: "Percentage",
@@ -87,12 +88,13 @@ export const discountColumns = ({
     header: "Status",
     cell: ({ row }) => {
       const r = row.original;
-      if (isExpired(r)) return <Badge variant="secondary">Expired</Badge>;
-      return r.isActive ? (
-        <Badge>Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      );
+      const expired = isExpired(r);
+      const variant = getDiscountStatusVariant({
+        isActive: r.isActive,
+        isExpired: expired,
+      });
+      const label = expired ? "Expired" : r.isActive ? "Active" : "Inactive";
+      return <Badge variant={variant}>{label}</Badge>;
     },
   },
   {

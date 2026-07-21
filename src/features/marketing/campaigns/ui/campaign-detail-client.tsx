@@ -24,7 +24,6 @@ import {
 import { CampaignPreview } from "./campaign-preview";
 import { Input } from "@/shared/ui/input";
 import type { CampaignBuilderValues } from "../schema/campaign.schema";
-import type { CampaignStatus } from "../types/campaign.types";
 import { DeleteCampaignAlert } from "./delete-campaign-alert";
 import { Download } from "lucide-react";
 import {
@@ -33,17 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
-
-const STATUS_VARIANT: Record<CampaignStatus, Any> = {
-  draft: "clean",
-  scheduled: "clean",
-  sending: "clean",
-  sent: "success",
-  failed: "destructive",
-};
+import { getCampaignStatusVariant } from "@/shared/lib/status-variants";
 
 const AUDIENCE_LABEL: Record<string, string> = {
   all: "Everyone (customers + subscribers)",
@@ -198,7 +187,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
         title={campaign.subject}
         description={`Created ${formattedDate(campaign.createdAt)}`}
       >
-        <Badge variant={STATUS_VARIANT[campaign.status]}>
+        <Badge variant={getCampaignStatusVariant(campaign.status)}>
           {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
         </Badge>
 
@@ -252,7 +241,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
               </div>
               <div className="flex justify-between py-2.5">
                 <span className="text-muted-foreground">Status</span>
-                <Badge variant={STATUS_VARIANT[campaign.status]}>
+                <Badge variant={getCampaignStatusVariant(campaign.status)}>
                   {campaign.status.charAt(0).toUpperCase() +
                     campaign.status.slice(1)}
                 </Badge>

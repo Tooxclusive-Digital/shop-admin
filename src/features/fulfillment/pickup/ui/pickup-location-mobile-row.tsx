@@ -6,6 +6,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import type { PickupLocation } from "../types/pickup-location.type";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export function PickupLocationMobileRow({
   row,
@@ -35,13 +36,12 @@ export function PickupLocationMobileRow({
               <div className="text-sm font-semibold truncate">{p.name}</div>
 
               <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                {p.isActive ? (
-                  <Badge className="h-5 px-2 text-[10px]">Active</Badge>
-                ) : (
-                  <Badge variant="outline" className="h-5 px-2 text-[10px]">
-                    Inactive
-                  </Badge>
-                )}
+                <Badge
+                  variant={getActiveInactiveVariant(p.isActive)}
+                  className="h-5 px-2 text-[10px]"
+                >
+                  {p.isActive ? "Active" : "Inactive"}
+                </Badge>
                 {p.state ? (
                   <>
                     <span className="text-muted-foreground/60">•</span>

@@ -40,6 +40,7 @@ export function useGetInventoryOverview(
       query?.offset ?? 0,
     ],
     enabled: !!session?.backendTokens.accessToken && !!query?.storeId,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<InventoryOverviewRow[]> => {
       if (!query?.storeId) return [];
 

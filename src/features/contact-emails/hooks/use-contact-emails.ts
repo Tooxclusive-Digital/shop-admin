@@ -50,6 +50,7 @@ export function useGetContactEmails(
   return useQuery({
     queryKey: ["contact-emails", params],
     enabled: !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<ListResult> => {
       const res = await axios.get("/api/mail/contact-messages", { params });
 

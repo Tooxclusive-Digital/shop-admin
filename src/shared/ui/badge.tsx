@@ -1,6 +1,14 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
+import {
+  CheckCircle2,
+  CircleDashed,
+  AlertCircle,
+  Info,
+  Circle,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -15,36 +23,41 @@ const badgeVariants = cva(
         destructive: "border-transparent bg-destructive text-white",
         outline: "text-foreground border-border",
 
-        // ── Semantic status variants ──
+        // ── Semantic status variants (Monday.com status-column palette) ──
+        // One fixed meaning per color, reused identically everywhere a
+        // status renders — see shared/lib/status-variants.ts for the single
+        // source of truth mapping each domain's actual status strings here.
 
-        // Green — paid, fulfilled, completed, active, dispatched
+        // Green #00c875 — done, paid, fulfilled, completed, active, dispatched
         success:
-          "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800",
+          "bg-[#00c875]/10 text-[#007a48] border-[#00c875]/25 dark:bg-[#00c875]/15 dark:text-[#4ade80] dark:border-[#00c875]/30",
 
-        // Amber — pending, awaiting, lay-buy, in progress, draft
+        // Orange #fdab3d — working on it: pending, awaiting, in progress, lay-buy
         warning:
-          "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800",
+          "bg-[#fdab3d]/10 text-[#a15c00] border-[#fdab3d]/25 dark:bg-[#fdab3d]/15 dark:text-[#fdab3d] dark:border-[#fdab3d]/30",
 
-        // Red — cancelled, refunded, failed, destructive
+        // Red #e2445c — stuck: cancelled, refunded, failed, overdue, void-negative
         danger:
-          "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800",
+          "bg-[#e2445c]/10 text-[#b91c3c] border-[#e2445c]/25 dark:bg-[#e2445c]/15 dark:text-[#f87189] dark:border-[#e2445c]/30",
 
-        // Blue — in transit, processing, info
-        info: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800",
+        // Status blue #0086c0 — deliberately distinct from the brand primary
+        // (#3f3fa6); in transit, processing, informational/neutral-active
+        info: "bg-[#0086c0]/10 text-[#0086c0] border-[#0086c0]/25 dark:bg-[#0086c0]/15 dark:text-[#4dc4f0] dark:border-[#0086c0]/30",
 
-        // Navy — primary brand state (issued, converted, active)
+        // Brand primary state — reserved for genuinely brand-tied states,
+        // not general "in progress" (that's info/blue above)
         primary:
-          "bg-[#1a1a2e]/10 text-[#1a1a2e] border-[#1a1a2e]/20 dark:bg-white/10 dark:text-white dark:border-white/20",
+          "bg-primary/10 text-primary border-primary/20 dark:bg-primary/15 dark:text-primary-foreground dark:border-primary/30",
 
-        // Grey — neutral, on hold, unknown, inactive
+        // Grey #c4c4c4 — neutral, draft, on hold, unknown, inactive
         muted:
-          "bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700",
+          "bg-[#c4c4c4]/20 text-gray-600 border-[#c4c4c4]/40 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700",
 
         // keep old names as aliases so nothing breaks
         pending:
-          "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800",
+          "bg-[#fdab3d]/10 text-[#a15c00] border-[#fdab3d]/25 dark:bg-[#fdab3d]/15 dark:text-[#fdab3d] dark:border-[#fdab3d]/30",
         completed:
-          "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800",
+          "bg-[#00c875]/10 text-[#007a48] border-[#00c875]/25 dark:bg-[#00c875]/15 dark:text-[#4ade80] dark:border-[#00c875]/30",
       },
     },
     defaultVariants: {
@@ -53,21 +66,49 @@ const badgeVariants = cva(
   },
 );
 
+// One icon per semantic variant — reinforces the color for colorblind users
+// and at a glance in dense tables. Set icon={false} to omit, or pass icon={X}
+// to override.
+const VARIANT_ICON: Partial<Record<NonNullable<VariantProps<typeof badgeVariants>["variant"]>, LucideIcon>> = {
+  success: CheckCircle2,
+  completed: CheckCircle2,
+  warning: CircleDashed,
+  pending: CircleDashed,
+  danger: AlertCircle,
+  info: Info,
+  primary: Circle,
+};
+
 function Badge({
   className,
   variant,
   asChild = false,
+  icon,
+  children,
   ...props
 }: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  VariantProps<typeof badgeVariants> & {
+    asChild?: boolean;
+    icon?: LucideIcon | false;
+  }) {
   const Comp = asChild ? Slot : "span";
+  // Slot requires a single child, so skip the auto-icon when asChild is used —
+  // callers passing asChild are wrapping a single custom element already.
+  const Icon = asChild
+    ? null
+    : icon === false
+      ? null
+      : (icon ?? VARIANT_ICON[variant ?? "default"]);
 
   return (
     <Comp
       data-slot="badge"
       className={cn(badgeVariants({ variant }), className)}
       {...props}
-    />
+    >
+      {Icon ? <Icon /> : null}
+      {children}
+    </Comp>
   );
 }
 

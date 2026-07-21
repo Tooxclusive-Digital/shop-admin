@@ -5,6 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import type { PickupLocation } from "../types/pickup-location.type";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export const pickupLocationColumns = ({
   onEdit,
@@ -22,12 +23,11 @@ export const pickupLocationColumns = ({
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) =>
-      row.original.isActive ? (
-        <Badge>Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      ),
+    cell: ({ row }) => (
+      <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
+        {row.original.isActive ? "Active" : "Inactive"}
+      </Badge>
+    ),
   },
   {
     accessorKey: "inventoryLocationId",

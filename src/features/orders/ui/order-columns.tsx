@@ -6,21 +6,17 @@ import type { Order, OrderWithItems } from "../types/order.type";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import Link from "next/link";
 import { ChannelBadge } from "./order-channel-badge";
+import {
+  getOrderStatusLabel,
+  getOrderStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
-  if (status === "paid") return <Badge variant="success">Paid</Badge>;
-  if (status === "fulfilled") return <Badge variant="success">Fulfilled</Badge>;
-  if (status === "awaiting_dispatch")
-    return <Badge variant="info">Awaiting Dispatch</Badge>;
-  if (status === "lay_buy") return <Badge variant="warning">Lay-buy</Badge>;
-  if (status === "pending_payment")
-    return <Badge variant="warning">Pending Payment</Badge>;
-  if (status === "pending_whatsapp")
-    return <Badge variant="warning">Pending WhatsApp</Badge>;
-  if (status === "draft") return <Badge variant="muted">Draft</Badge>;
-  if (status === "refunded") return <Badge variant="danger">Refunded</Badge>;
-  if (status === "cancelled") return <Badge variant="danger">Cancelled</Badge>;
-  return <Badge variant="muted">On hold</Badge>;
+  return (
+    <Badge variant={getOrderStatusVariant(status)}>
+      {getOrderStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export const orderColumns: ColumnDef<Order>[] = [

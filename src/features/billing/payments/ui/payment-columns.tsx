@@ -11,14 +11,22 @@ import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { IoMdPrint } from "react-icons/io";
 import { FaMailBulk } from "react-icons/fa";
+import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
+
+const PAYMENT_STATUS_LABEL: Record<string, string> = {
+  succeeded: "Succeeded",
+  confirmed: "Confirmed",
+  pending: "Pending",
+  failed: "Failed",
+  cancelled: "Cancelled",
+};
 
 function StatusBadge({ status }: { status: PaymentStatus }) {
-  if (status === "succeeded") return <Badge variant="success">Succeeded</Badge>;
-  if (status === "confirmed") return <Badge variant="success">Confirmed</Badge>;
-  if (status === "pending") return <Badge variant="warning">Pending</Badge>;
-  if (status === "failed") return <Badge variant="danger">Failed</Badge>;
-  if (status === "cancelled") return <Badge variant="danger">Cancelled</Badge>;
-  return <Badge variant="muted">{status}</Badge>;
+  return (
+    <Badge variant={getPaymentStatusVariant(status)}>
+      {PAYMENT_STATUS_LABEL[status] ?? status}
+    </Badge>
+  );
 }
 
 const PAYMENT_METHOD_LABEL: Record<string, string> = {

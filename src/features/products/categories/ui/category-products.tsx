@@ -16,6 +16,7 @@ import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { LuGripHorizontal } from "react-icons/lu";
 import { useReorderCategoryProducts } from "@/features/products/categories/hooks/use-reorder-category-products";
+import { getProductStatusVariant } from "@/shared/lib/status-variants";
 
 type CategoryProductRow = {
   id: string;
@@ -28,10 +29,12 @@ type CategoryProductRow = {
 
 function StatusPill({ status }: { status: string }) {
   const s = (status ?? "").toLowerCase();
-  if (s === "active") return <Badge>Active</Badge>;
-  if (s === "draft") return <Badge variant="outline">Draft</Badge>;
-  if (s === "archived") return <Badge variant="secondary">Archived</Badge>;
-  return <Badge variant="outline">{status || "—"}</Badge>;
+  if (!s) return <Badge variant="outline">—</Badge>;
+  return (
+    <Badge variant={getProductStatusVariant(s)}>
+      {s.charAt(0).toUpperCase() + s.slice(1)}
+    </Badge>
+  );
 }
 
 const DND_TYPE = "CATEGORY_PRODUCT_ROW";

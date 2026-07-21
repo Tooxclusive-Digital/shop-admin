@@ -6,13 +6,17 @@ import { Badge } from "@/shared/ui/badge";
 import type { Quote, QuoteStatus } from "../types/quote.type";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
+import {
+  getQuoteStatusLabel,
+  getQuoteStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
-  if (status === "new") return <Badge variant="info">New</Badge>;
-  if (status === "in_progress")
-    return <Badge variant="warning">In Progress</Badge>;
-  if (status === "converted") return <Badge variant="success">Converted</Badge>;
-  if (status === "archived") return <Badge variant="muted">Archived</Badge>;
+  return (
+    <Badge variant={getQuoteStatusVariant(status)}>
+      {getQuoteStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export const quoteColumns: ColumnDef<Quote>[] = [

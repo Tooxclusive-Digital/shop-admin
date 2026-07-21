@@ -40,6 +40,7 @@ export function useGetReviews(
 
   return useQuery({
     queryKey: ["reviews", apiParams],
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const res = await axios.get("/api/catalog/reviews", {
         params: apiParams,
