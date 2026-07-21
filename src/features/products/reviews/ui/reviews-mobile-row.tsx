@@ -5,10 +5,11 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Review } from "../types/review.type";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { getReviewStatusVariant } from "@/shared/lib/status-variants";
 
 function StatusBadge({ approved }: { approved: boolean }) {
   return (
-    <Badge variant={approved ? "default" : "secondary"}>
+    <Badge variant={getReviewStatusVariant(approved)}>
       {approved ? "Approved" : "Pending"}
     </Badge>
   );

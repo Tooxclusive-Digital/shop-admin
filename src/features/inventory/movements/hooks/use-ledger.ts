@@ -22,6 +22,7 @@ export function useGetLedger(
   return useQuery({
     queryKey: ["inventory", "ledger", params],
     enabled,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<LedgerListResponse> => {
       const types = params.tab ? LEDGER_TAB_TO_TYPES[params.tab] : undefined;
 

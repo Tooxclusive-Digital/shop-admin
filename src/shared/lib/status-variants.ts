@@ -1,0 +1,356 @@
+import type { VariantProps } from "class-variance-authority";
+import type { badgeVariants } from "@/shared/ui/badge";
+
+export type BadgeVariant = NonNullable<
+  VariantProps<typeof badgeVariants>["variant"]
+>;
+
+function buildMap<K extends string>(
+  map: Record<K, BadgeVariant>,
+): Record<string, BadgeVariant> {
+  return map;
+}
+
+// Orders — used by order-columns, orders-mobile-row, order-details-client
+export const ORDER_STATUS_VARIANT = buildMap({
+  paid: "success",
+  fulfilled: "success",
+  awaiting_dispatch: "info",
+  lay_buy: "warning",
+  pending_payment: "warning",
+  pending_whatsapp: "warning",
+  draft: "muted",
+  refunded: "danger",
+  cancelled: "danger",
+});
+
+export const ORDER_STATUS_LABEL: Record<string, string> = {
+  paid: "Paid",
+  fulfilled: "Fulfilled",
+  awaiting_dispatch: "Awaiting dispatch",
+  lay_buy: "Lay-buy",
+  pending_payment: "Pending",
+  pending_whatsapp: "Pending",
+  draft: "Draft",
+  refunded: "Refunded",
+  cancelled: "Cancelled",
+};
+
+export function getOrderStatusVariant(status: string): BadgeVariant {
+  return ORDER_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getOrderStatusLabel(status: string): string {
+  return ORDER_STATUS_LABEL[status] ?? "On hold";
+}
+
+// Invoices — used by invoice-columns, invoices-mobile-row
+export const INVOICE_STATUS_VARIANT = buildMap({
+  issued: "primary",
+  paid: "success",
+  partially_paid: "warning",
+  overdue: "danger",
+  draft: "muted",
+  void: "danger",
+});
+
+export function getInvoiceStatusVariant(status: string): BadgeVariant {
+  return INVOICE_STATUS_VARIANT[status] ?? "muted";
+}
+
+export const INVOICE_STATUS_LABEL: Record<string, string> = {
+  issued: "Issued",
+  paid: "Paid",
+  partially_paid: "Partial",
+  overdue: "Overdue",
+  draft: "Draft",
+  void: "Void",
+};
+
+export function getInvoiceStatusLabel(status: string): string {
+  return INVOICE_STATUS_LABEL[status] ?? status;
+}
+
+// Quotes — used by quote-columns, quotes-mobile-row, quote-details, quote-details-sheet
+export const QUOTE_STATUS_VARIANT = buildMap({
+  new: "info",
+  in_progress: "warning",
+  converted: "success",
+  archived: "muted",
+});
+
+export function getQuoteStatusVariant(status: string): BadgeVariant {
+  return QUOTE_STATUS_VARIANT[status] ?? "muted";
+}
+
+export const QUOTE_STATUS_LABEL: Record<string, string> = {
+  new: "New",
+  in_progress: "In Progress",
+  converted: "Converted",
+  archived: "Archived",
+};
+
+export function getQuoteStatusLabel(status: string): string {
+  return QUOTE_STATUS_LABEL[status] ?? status;
+}
+
+// Subscriptions — used by subscription/ui/status-badge
+export const SUBSCRIPTION_STATUS_VARIANT = buildMap({
+  active: "success",
+  trialing: "info",
+  past_due: "warning",
+  cancelled: "danger",
+  expired: "danger",
+});
+
+export function getSubscriptionStatusVariant(status: string): BadgeVariant {
+  return SUBSCRIPTION_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Payments — used by payment-columns
+export const PAYMENT_STATUS_VARIANT = buildMap({
+  succeeded: "success",
+  confirmed: "success",
+  pending: "warning",
+  failed: "danger",
+  cancelled: "danger",
+});
+
+export function getPaymentStatusVariant(status: string): BadgeVariant {
+  return PAYMENT_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Products — used by product-columns, category-products
+export const PRODUCT_STATUS_VARIANT = buildMap({
+  active: "success",
+  draft: "muted",
+  archived: "danger",
+});
+
+export function getProductStatusVariant(status: string): BadgeVariant {
+  return PRODUCT_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Dispatches — used by dispatches-columns
+export const DISPATCH_STATUS_VARIANT = buildMap({
+  pending: "warning",
+  dispatched: "success",
+  cancelled: "danger",
+});
+
+export function getDispatchStatusVariant(status: string): BadgeVariant {
+  return DISPATCH_STATUS_VARIANT[status] ?? "muted";
+}
+
+export const DISPATCH_STATUS_LABEL: Record<string, string> = {
+  pending: "Pending",
+  dispatched: "Dispatched",
+  cancelled: "Cancelled",
+};
+
+export function getDispatchStatusLabel(status: string): string {
+  return DISPATCH_STATUS_LABEL[status] ?? status;
+}
+
+// Inventory transfers — used by invertory-transfer-column
+export const TRANSFER_STATUS_VARIANT = buildMap({
+  completed: "success",
+  cancelled: "danger",
+  in_transit: "warning",
+  pending: "muted",
+});
+
+export function getTransferStatusVariant(status: string): BadgeVariant {
+  return TRANSFER_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getTransferStatusLabel(status: string): string {
+  if (status === "in_transit") return "In transit";
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+// Stock/inventory movements — used by ledger-columns, ledger-mobile-row
+export const MOVEMENT_TYPE_VARIANT = buildMap({
+  fulfill: "danger",
+  pos_deduct: "danger",
+  reserve: "warning",
+  release: "muted",
+  transfer_out: "muted",
+  transfer_in: "info",
+  adjustment: "warning",
+});
+
+export const MOVEMENT_TYPE_LABEL: Record<string, string> = {
+  fulfill: "Deducted",
+  pos_deduct: "Deducted",
+  reserve: "Reserved",
+  release: "Released",
+  transfer_out: "Transfer Out",
+  transfer_in: "Transfer In",
+  adjustment: "Adjustment",
+};
+
+export function getMovementTypeVariant(type: string): BadgeVariant {
+  return MOVEMENT_TYPE_VARIANT[type] ?? "muted";
+}
+
+export function getMovementTypeLabel(type: string): string {
+  return MOVEMENT_TYPE_LABEL[type] ?? type;
+}
+
+// Team member / user account status — used by users-columns, users-mobile-row
+export const USER_STATUS_VARIANT = buildMap({
+  active: "success",
+  invited: "warning",
+  inactive: "muted",
+});
+
+export const USER_STATUS_LABEL: Record<string, string> = {
+  active: "Active",
+  invited: "Invited",
+  inactive: "Inactive",
+};
+
+export function getUserStatusVariant(status: string): BadgeVariant {
+  return USER_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getUserStatusLabel(status: string): string {
+  return USER_STATUS_LABEL[status] ?? "Inactive";
+}
+
+// API key status — used by api-keys.columns, api-keys-mobile-row
+export function getApiKeyStatusVariant(active: boolean): BadgeVariant {
+  return active ? "success" : "muted";
+}
+
+// Generic active/inactive — used by tax rates, pickup/inventory locations,
+// product categories, API keys, review approval, loyalty program toggle
+export function getActiveInactiveVariant(
+  active: boolean | undefined | null,
+): BadgeVariant {
+  return active ? "success" : "muted";
+}
+
+// Marketing campaigns — used by campaigns-client, campaign-detail-client
+export const CAMPAIGN_STATUS_VARIANT = buildMap({
+  draft: "muted",
+  scheduled: "info",
+  sending: "warning",
+  sent: "success",
+  failed: "danger",
+});
+
+export function getCampaignStatusVariant(status: string): BadgeVariant {
+  return CAMPAIGN_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Discount status — used by discount-columns (active/inactive/expired)
+export function getDiscountStatusVariant(opts: {
+  isActive: boolean;
+  isExpired: boolean;
+}): BadgeVariant {
+  if (opts.isExpired) return "muted";
+  return opts.isActive ? "success" : "muted";
+}
+
+// Discount redemptions — used by discount-redemptions-sheet
+export const REDEMPTION_STATUS_VARIANT = buildMap({
+  confirmed: "success",
+  reserved: "warning",
+  released: "muted",
+});
+
+export function getRedemptionStatusVariant(status: string): BadgeVariant {
+  return REDEMPTION_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Credit transaction type — used by credits-client
+export const CREDIT_TRANSACTION_VARIANT = buildMap({
+  topup: "success",
+  refund: "success",
+  send: "danger",
+  adjustment: "warning",
+});
+
+export function getCreditTransactionVariant(type: string): BadgeVariant {
+  return CREDIT_TRANSACTION_VARIANT[type] ?? "muted";
+}
+
+// Abandoned cart recovery email — used by abandoned-carts-columns/mobile-row
+export function getRecoveryEmailVariant(sent: boolean): BadgeVariant {
+  return sent ? "success" : "muted";
+}
+
+// Product review approval — used by review-columns, reviews-mobile-row
+export function getReviewStatusVariant(approved: boolean): BadgeVariant {
+  return approved ? "success" : "warning";
+}
+
+// Subscription/billing transaction status — used by billing-history
+export const BILLING_STATUS_VARIANT = buildMap({
+  paid: "success",
+  pending: "warning",
+  failed: "danger",
+  refunded: "muted",
+});
+
+export function getBillingStatusVariant(status: string): BadgeVariant {
+  return BILLING_STATUS_VARIANT[status] ?? "muted";
+}
+
+// Theme status — used by theme-card, theme-live-badge (two related sub-domains)
+export function getThemeCardVariant(opts: {
+  disabled: boolean;
+  selected: boolean;
+}): BadgeVariant {
+  if (opts.disabled) return "muted";
+  return opts.selected ? "success" : "warning";
+}
+
+export function getThemeLiveVariant(opts: {
+  isLoading: boolean;
+  isError: boolean;
+  isLive: boolean;
+}): BadgeVariant {
+  if (opts.isError) return "danger";
+  if (opts.isLoading) return "muted";
+  return opts.isLive ? "success" : "muted";
+}
+
+// Blog posts — used by blog-posts-column, blog-posts-mobile-row
+export const BLOG_POST_STATUS_VARIANT = buildMap({
+  draft: "muted",
+  published: "success",
+});
+
+export function getBlogPostStatusVariant(status: string): BadgeVariant {
+  return BLOG_POST_STATUS_VARIANT[status] ?? "muted";
+}
+
+export const BLOG_POST_STATUS_LABEL: Record<string, string> = {
+  draft: "Draft",
+  published: "Published",
+};
+
+export function getBlogPostStatusLabel(status: string): string {
+  return BLOG_POST_STATUS_LABEL[status] ?? status;
+}
+
+// Payment method connection status — used by payment-methods.client
+export function getConnectionStatusVariant(connected: boolean): BadgeVariant {
+  return connected ? "success" : "warning";
+}
+
+// Global search — spans orders, invoices, quotes, customers
+export const SEARCH_STATUS_VARIANT: Record<string, BadgeVariant> = {
+  ...ORDER_STATUS_VARIANT,
+  ...INVOICE_STATUS_VARIANT,
+  ...QUOTE_STATUS_VARIANT,
+  on_hold: "warning",
+  accepted: "info",
+};
+
+export function getSearchStatusVariant(status: string): BadgeVariant {
+  return SEARCH_STATUS_VARIANT[status] ?? "muted";
+}

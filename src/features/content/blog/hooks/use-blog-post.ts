@@ -45,6 +45,7 @@ export function useGetBlogPosts(
 
   return useQuery({
     queryKey: ["blog-posts", normalizedParams],
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const res = await axios.get("/api/blog-posts", {
         params: normalizedParams,

@@ -12,6 +12,7 @@ import type {
   CreditTopupRequest,
   SubscriptionInvoice,
 } from "../types/subscriptions.types";
+import { getBillingStatusVariant } from "@/shared/lib/status-variants";
 
 type HistoryTab = "all" | "subscription" | "credit_topup";
 
@@ -24,14 +25,6 @@ type BillingRow = {
   status: string;
   reference: string | null;
   date: string;
-};
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const statusVariant: Record<string, any> = {
-  paid: "success",
-  pending: "clean",
-  failed: "destructive",
-  refunded: "clean",
 };
 
 const typeLabel: Record<string, string> = {
@@ -83,7 +76,7 @@ const columns: ColumnDef<BillingRow>[] = [
     cell: ({ row }) => {
       const status = row.original.status;
       return (
-        <Badge variant={statusVariant[status] ?? "clean"}>
+        <Badge variant={getBillingStatusVariant(status)}>
           {status.charAt(0).toUpperCase() + status.slice(1)}
         </Badge>
       );

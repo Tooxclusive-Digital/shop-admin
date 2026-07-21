@@ -5,6 +5,7 @@ import { SortableHeader } from "@/shared/ui/sortable-header";
 import { Badge } from "@/shared/ui/badge";
 import { InventoryLocation } from "../types/inventory-location.type";
 import { RowActions } from "@/shared/ui/row-actions";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export const inventoryLocationColumns = (
   onEdit: (loc: InventoryLocation) => void,
@@ -41,7 +42,7 @@ export const inventoryLocationColumns = (
     cell: ({ row }) => {
       const active = row.getValue<boolean>("isActive");
       return (
-        <Badge variant={active ? "default" : "secondary"}>
+        <Badge variant={getActiveInactiveVariant(active)}>
           {active ? "Active" : "Inactive"}
         </Badge>
       );

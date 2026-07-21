@@ -6,6 +6,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { ApiKeyRow } from "../types/api-keys.type";
+import { getApiKeyStatusVariant } from "@/shared/lib/status-variants";
 
 export function ApiKeysMobileRow({
   row,
@@ -33,11 +34,9 @@ export function ApiKeysMobileRow({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {k.isActive ? (
-              <Badge variant="outline">Active</Badge>
-            ) : (
-              <Badge variant="secondary">Revoked</Badge>
-            )}
+            <Badge variant={getApiKeyStatusVariant(k.isActive)}>
+              {k.isActive ? "Active" : "Revoked"}
+            </Badge>
           </div>
 
           <div className="mt-2 text-xs text-muted-foreground">

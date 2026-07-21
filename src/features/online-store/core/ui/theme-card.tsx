@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
+import { getThemeCardVariant } from "@/shared/lib/status-variants";
 
 type Props = {
   title: string;
@@ -82,13 +83,14 @@ export function ThemeCard({
 
             {/* Status badge (bottom-right) */}
             <div className="shrink-0">
-              {disabled ? (
-                <Badge variant="secondary">Coming soon</Badge>
-              ) : selected ? (
-                <Badge>Active</Badge>
-              ) : (
-                <Badge variant="pending">Available</Badge>
-              )}
+              <Badge
+                variant={getThemeCardVariant({
+                  disabled: !!disabled,
+                  selected: !!selected,
+                })}
+              >
+                {disabled ? "Coming soon" : selected ? "Active" : "Available"}
+              </Badge>
             </div>
           </div>
         </div>

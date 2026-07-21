@@ -66,7 +66,7 @@ export function StoreSwitcher({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            className="justify-between w-full h-10 px-3 text-black bg-primary/20 hover:bg-primary hover:text-white"
+            className="group justify-between w-full h-10 px-3 bg-transparent text-sidebar-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <div className="flex items-center min-w-0 gap-3">
               {active?.imageUrl ? (
@@ -88,7 +88,7 @@ export function StoreSwitcher({
               </div>
             </div>
 
-            <ChevronsUpDown className="w-4 h-4 text-muted-foreground" />
+            <ChevronsUpDown className="w-4 h-4 text-sidebar-foreground/60 group-hover:text-accent-foreground" />
           </Button>
         </PopoverTrigger>
 

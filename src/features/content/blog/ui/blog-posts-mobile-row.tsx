@@ -11,16 +11,10 @@ import { RowActions } from "@/shared/ui/row-actions";
 import { MdArticle } from "react-icons/md";
 
 import type { BlogPostListRow, BlogPostStatus } from "../types/blog-post.type";
-
-const BLOG_STATUS_LABEL: Record<BlogPostStatus, string> = {
-  draft: "Draft",
-  published: "Published",
-};
-
-const BLOG_STATUS_STYLES: Record<BlogPostStatus, string> = {
-  draft: "bg-yellow-100 text-yellow-700",
-  published: "bg-green-100 text-green-700",
-};
+import {
+  getBlogPostStatusLabel,
+  getBlogPostStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function fmtDate(raw: any) {
   const d = raw ? new Date(raw) : null;
@@ -86,8 +80,8 @@ export function BlogPostsMobileRow({
             </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge className={`capitalize ${BLOG_STATUS_STYLES[status]}`}>
-                {BLOG_STATUS_LABEL[status]}
+              <Badge variant={getBlogPostStatusVariant(status)}>
+                {getBlogPostStatusLabel(status)}
               </Badge>
 
               <span className="text-xs text-muted-foreground">

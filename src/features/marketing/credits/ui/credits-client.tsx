@@ -21,6 +21,7 @@ import {
 import type { CreditChannel, CreditTransaction } from "../types/credits.types";
 import { useVerifyTopup } from "@/features/subscription/hooks/use-subscriptions";
 import { BuyCreditsModal } from "@/features/subscription/ui/buy-credits-modal";
+import { getCreditTransactionVariant } from "@/shared/lib/status-variants";
 
 type ChannelTab = "all" | "email" | "sms";
 
@@ -30,15 +31,8 @@ const transactionColumns: ColumnDef<CreditTransaction>[] = [
     header: "Type",
     cell: ({ row }) => {
       const type = row.original.type;
-      const variantMap: Record<string, "success" | "destructive" | "clean"> = {
-        topup: "success",
-        refund: "success",
-        send: "destructive",
-        adjustment: "clean",
-      };
       return (
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        <Badge variant={(variantMap[type] ?? "clean") as any}>
+        <Badge variant={getCreditTransactionVariant(type)}>
           {type.charAt(0).toUpperCase() + type.slice(1)}
         </Badge>
       );

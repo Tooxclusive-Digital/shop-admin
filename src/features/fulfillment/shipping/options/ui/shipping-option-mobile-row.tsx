@@ -4,8 +4,9 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
-import { cn } from "@/lib/utils";
 import type { ShippingOption } from "../hooks/use-shipping-options";
+import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export function ShippingOptionMobileRow({
   row,
@@ -42,18 +43,15 @@ export function ShippingOptionMobileRow({
                     className="focus:outline-none"
                   >
                     <Badge
-                      variant={opt.isActive ? "default" : "secondary"}
-                      className={cn(
-                        "h-5 px-2 text-[10px] cursor-pointer",
-                        opt.isActive && "bg-green-100 text-green-800 hover:bg-green-200",
-                      )}
+                      variant={getActiveInactiveVariant(opt.isActive)}
+                      className="h-5 px-2 text-[10px] cursor-pointer"
                     >
                       {opt.isActive ? "Active" : "Inactive"}
                     </Badge>
                   </button>
                 ) : (
                   <Badge
-                    variant={opt.isActive ? "default" : "secondary"}
+                    variant={getActiveInactiveVariant(opt.isActive)}
                     className="h-5 px-2 text-[10px]"
                   >
                     {opt.isActive ? "Active" : "Inactive"}
@@ -95,7 +93,7 @@ export function ShippingOptionMobileRow({
           <div className="mt-3 flex items-center justify-between gap-3 text-xs">
             <span className="text-muted-foreground">Fee</span>
             <span className="font-medium text-foreground">
-              ₦{opt.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+              {formatMoneyNGN(opt.price)}
             </span>
           </div>
         </div>

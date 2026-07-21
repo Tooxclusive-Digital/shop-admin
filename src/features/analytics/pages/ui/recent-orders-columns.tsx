@@ -7,23 +7,16 @@ import Image from "next/image";
 import { Badge } from "@/shared/ui/badge";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
+import {
+  getOrderStatusLabel,
+  getOrderStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: string }) {
   const s = (status ?? "").toLowerCase();
-
-  if (s === "paid" || s === "completed") return <Badge>Paid</Badge>;
-  if (s === "fulfilled")
-    return (
-      <Badge variant="default" className="bg-yellow-400">
-        Shipped
-      </Badge>
-    );
-  if (s === "cancelled" || s === "canceled")
-    return <Badge variant="outline">Cancelled</Badge>;
-  if (s === "pending_payment" || s === "pending")
-    return <Badge variant="secondary">Pending</Badge>;
-
-  return <Badge variant="secondary">{status}</Badge>;
+  return (
+    <Badge variant={getOrderStatusVariant(s)}>{getOrderStatusLabel(s)}</Badge>
+  );
 }
 
 function fmtWhen(row: RecentOrderRow) {

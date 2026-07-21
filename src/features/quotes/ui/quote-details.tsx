@@ -41,13 +41,17 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DownloadQuotePdfButton } from "./download-quote-pdf";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
+import {
+  getQuoteStatusLabel,
+  getQuoteStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
-  if (status === "new") return <Badge>New</Badge>;
-  if (status === "in_progress")
-    return <Badge variant="secondary">In progress</Badge>;
-  if (status === "converted") return <Badge>Converted</Badge>;
-  return <Badge variant="outline">Archived</Badge>;
+  return (
+    <Badge variant={getQuoteStatusVariant(status)}>
+      {getQuoteStatusLabel(status)}
+    </Badge>
+  );
 }
 
 // Keyed by `${quoteId}:${initialValue}` from the parent so local state is

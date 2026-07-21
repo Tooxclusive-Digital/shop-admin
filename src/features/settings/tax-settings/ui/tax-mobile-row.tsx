@@ -8,6 +8,7 @@ import type { Tax } from "../types/tax.type";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { RowActions } from "@/shared/ui/row-actions";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 function Rate({ rateBps }: { rateBps: number }) {
   return <span className="tabular-nums">{(rateBps / 100).toFixed(2)}%</span>;
@@ -32,7 +33,7 @@ export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
           <div className="font-medium truncate">{t.name ?? "—"}</div>
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge variant={t.isActive ? "default" : "secondary"}>
+            <Badge variant={getActiveInactiveVariant(t.isActive)}>
               {t.isActive ? "Active" : "Inactive"}
             </Badge>
 

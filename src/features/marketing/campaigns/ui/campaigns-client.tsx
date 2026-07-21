@@ -17,10 +17,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetCampaigns } from "../hooks/use-campaigns";
 import type { Campaign, CampaignStatus } from "../types/campaign.types";
+import { getCampaignStatusVariant } from "@/shared/lib/status-variants";
 import { EmptyState } from "@/shared/ui/empty-state";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
 
 type CampaignTab = "all" | CampaignStatus;
 
@@ -37,16 +35,6 @@ function isValidTab(value: string | null): value is CampaignTab {
   return VALID_TABS.includes(value as CampaignTab);
 }
 
-const STATUS_VARIANT: Record<
-  CampaignStatus,
-  "success" | "destructive" | "clean" | Any
-> = {
-  draft: "clean",
-  scheduled: "clean",
-  sending: "clean",
-  sent: "success",
-  failed: "destructive",
-};
 
 const TEMPLATE_LABEL: Record<string, string> = {
   new_arrival: "New Arrival",
@@ -110,7 +98,7 @@ const campaignColumns: ColumnDef<Campaign>[] = [
     cell: ({ row }) => {
       const status = row.original.status;
       return (
-        <Badge variant={STATUS_VARIANT[status]}>
+        <Badge variant={getCampaignStatusVariant(status)}>
           {status.charAt(0).toUpperCase() + status.slice(1)}
         </Badge>
       );

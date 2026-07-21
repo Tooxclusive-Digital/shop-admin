@@ -5,6 +5,7 @@ import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
 import { format, parseISO, isValid } from "date-fns";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { getRecoveryEmailVariant } from "@/shared/lib/status-variants";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -88,10 +89,10 @@ export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
     header: "Recovery email",
     cell: ({ row }) => {
       const sent = row.original.recoverySentAt;
-      return sent ? (
-        <Badge variant={"success" as any}>Sent {fmt(sent)}</Badge>
-      ) : (
-        <Badge variant={"clean" as any}>Not sent</Badge>
+      return (
+        <Badge variant={getRecoveryEmailVariant(!!sent)}>
+          {sent ? `Sent ${fmt(sent)}` : "Not sent"}
+        </Badge>
       );
     },
   },

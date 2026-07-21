@@ -32,13 +32,17 @@ import { ConvertQuoteFormValues } from "../schema/convert-quote.schema";
 import { useSendQuoteToZoho } from "../hooks/use-send-quote-to-zoho";
 import { toast } from "sonner";
 import { SiZoho } from "react-icons/si";
+import {
+  getQuoteStatusLabel,
+  getQuoteStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
-  if (status === "new") return <Badge>New</Badge>;
-  if (status === "in_progress")
-    return <Badge variant="secondary">In progress</Badge>;
-  if (status === "converted") return <Badge>Converted</Badge>;
-  return <Badge variant="outline">Archived</Badge>;
+  return (
+    <Badge variant={getQuoteStatusVariant(status)}>
+      {getQuoteStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {

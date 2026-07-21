@@ -6,6 +6,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Category } from "../types/category.type";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export function CategoriesMobileRow({
   row,
@@ -44,15 +45,12 @@ export function CategoriesMobileRow({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <div className="text-sm font-semibold truncate">{c.name}</div>
-                {c.isActive ? (
-                  <Badge variant="success" className="h-5 px-2 text-[10px]">
-                    Active
-                  </Badge>
-                ) : (
-                  <Badge variant="muted" className="h-5 px-2 text-[10px]">
-                    Inactive
-                  </Badge>
-                )}
+                <Badge
+                  variant={getActiveInactiveVariant(c.isActive)}
+                  className="h-5 px-2 text-[10px]"
+                >
+                  {c.isActive ? "Active" : "Inactive"}
+                </Badge>
               </div>
             </div>
 

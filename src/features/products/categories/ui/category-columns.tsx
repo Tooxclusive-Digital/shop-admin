@@ -6,6 +6,7 @@ import { SortableHeader } from "@/shared/ui/sortable-header";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import Image from "next/image";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 type Props = {
   onEdit: (row: Category) => void;
@@ -64,13 +65,12 @@ export function categoryColumns({
       header: ({ column }) => <SortableHeader column={column} title="Status" />,
       cell: ({ row }) => {
         const active = row.original.isActive;
-        return active ? (
-          <Badge variant="success" className="h-5 px-2 text-[10px]">
-            Active
-          </Badge>
-        ) : (
-          <Badge variant="muted" className="h-5 px-2 text-[10px]">
-            Inactive
+        return (
+          <Badge
+            variant={getActiveInactiveVariant(active)}
+            className="h-5 px-2 text-[10px]"
+          >
+            {active ? "Active" : "Inactive"}
           </Badge>
         );
       },

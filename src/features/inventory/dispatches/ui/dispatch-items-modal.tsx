@@ -12,6 +12,10 @@ import { Badge } from "@/shared/ui/badge";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { useGetDispatch } from "../hooks/use-dispatches";
 import Loading from "@/shared/ui/loading";
+import {
+  getDispatchStatusLabel,
+  getDispatchStatusVariant,
+} from "@/shared/lib/status-variants";
 
 type Props = {
   open: boolean;
@@ -52,16 +56,10 @@ export function DispatchItemsModal({
           {dispatch && !isLoading && (
             <div className="flex items-center gap-2 flex-wrap pt-1">
               <Badge
-                variant={
-                  dispatch.status === "dispatched"
-                    ? "default"
-                    : dispatch.status === "cancelled"
-                      ? "destructive"
-                      : "secondary"
-                }
+                variant={getDispatchStatusVariant(dispatch.status)}
                 className="text-xs"
               >
-                {dispatch.status}
+                {getDispatchStatusLabel(dispatch.status)}
               </Badge>
               {dispatch.customerName && (
                 <span className="text-xs text-muted-foreground">

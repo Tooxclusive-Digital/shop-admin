@@ -245,7 +245,8 @@ export default function OrdersClient() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as OrderTab)}>
         <DataTable
           columns={orderColumns}
-          data={isLoading ? [] : rows}
+          data={rows}
+          isLoading={isLoading}
           serverPagination={{
             rowCount: totalCount,
             pagination,

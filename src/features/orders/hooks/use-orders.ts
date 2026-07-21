@@ -24,6 +24,7 @@ export function useGetOrders(
   return useQuery({
     queryKey: ["orders", params],
     enabled: !!session?.backendTokens?.accessToken && !!params.storeId,
+    placeholderData: (prev) => prev,
     queryFn: async (): Promise<{
       rows: Order[];
       count: number;

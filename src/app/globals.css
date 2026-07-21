@@ -49,12 +49,11 @@
 :root {
   --radius: 0.625rem;
 
-  /* ── Stripe HDS brand scale (light mode) ───────────────
-     primary    #533afd  brand-600
-     hover      #4032c8  brand-700
-     bg-active  #f5f5ff  brand-25
-     bg-subtle  #e8e9ff  brand-50
-     bg-tint    #d6d9fc  brand-100
+  /* ── Deep periwinkle brand scale (light mode) ──────────
+     primary    #3f3fa6  brand-600
+     hover      #323285  brand-700
+     bg-active  #f7f7ff  brand-25
+     bg-subtle  #ececff  brand-50
      ────────────────────────────────────────────────────── */
 
   --background: #ffffff;
@@ -66,9 +65,9 @@
   --popover: #ffffff;
   --popover-foreground: #30313d;
 
-  /* Primary — Stripe brand-700, hover = brand-800 */
-  --primary: #4032c8;
-  --primary-hover: #2e2b8c;
+  /* Primary — brand-600, hover = brand-700 */
+  --primary: #3f3fa6;
+  --primary-hover: #323285;
   --primary-foreground: #ffffff;
 
   /* Secondary */
@@ -80,8 +79,8 @@
   --muted-foreground: #6b7c93;
 
   /* Accent — brand-25 bg, brand-600 text */
-  --accent: #f5f5ff;
-  --accent-foreground: #533afd;
+  --accent: #f7f7ff;
+  --accent-foreground: #3f3fa6;
 
   /* Destructive — Stripe error scale */
   --destructive: #d8351e;
@@ -90,31 +89,31 @@
   /* Borders & Inputs */
   --border: #e3e8ee;
   --input: #e3e8ee;
-  --ring: #4032c8;
+  --ring: #3f3fa6;
 
   /* Charts */
-  --chart-1: #4032c8;               /* brand-700 */
-  --chart-2: #9a9afe;               /* brand-300 */
+  --chart-1: #3f3fa6;               /* brand-600 */
+  --chart-2: #f08a2e;               /* amber — distinct from primary */
   --chart-3: oklch(0.70 0.12 150);  /* mint */
-  --chart-4: #f9b900;               /* lemon-200 */
+  --chart-4: #16a34a;               /* green — distinct from primary blue */
   --chart-5: #f3432a;               /* error-400 */
 
   /* Sidebar — #f6f9fc tint, brand-25 active bg */
   --sidebar: #f6f9fc;
   --sidebar-foreground: #30313d;
-  --sidebar-primary: #4032c8;
+  --sidebar-primary: #3f3fa6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f5f5ff;
-  --sidebar-accent-foreground: #4032c8;
+  --sidebar-accent: #f7f7ff;
+  --sidebar-accent-foreground: #3f3fa6;
   --sidebar-border: #e3e8ee;
-  --sidebar-ring: #4032c8;
+  --sidebar-ring: #3f3fa6;
 }
 
 .dark {
-  /* ── Stripe HDS brandDark scale ────────────────────────
+  /* ── Periwinkle brandDark scale ─────────────────────────
      bg         #191a51  brandDark-950
      card       #1c1b5a  brandDark-925
-     primary    #5d64fe  brandDark-500  (pops on dark)
+     primary    #6f6fbc  brandDark-500  (pops on dark)
      active-bg  #222069  brandDark-900
      active-fg  #92adff  brandDark-300
      ────────────────────────────────────────────────────── */
@@ -129,8 +128,8 @@
   --popover-foreground: #e4eaff;
 
   /* Primary — brandDark-500 (vivid on dark bg), hover = brand-600 */
-  --primary: #5d64fe;
-  --primary-hover: #533afd;
+  --primary: #6f6fbc;
+  --primary-hover: #3f3fa6;
   --primary-foreground: #ffffff;
 
   --secondary: #222069;
@@ -149,24 +148,24 @@
 
   --border: #2c2484;
   --input: #2c2484;
-  --ring: #5d64fe;
+  --ring: #6f6fbc;
 
   /* Charts */
-  --chart-1: #7389ff;               /* brandDark-400 */
-  --chart-2: #92adff;               /* brandDark-300 */
+  --chart-1: #6f6fbc;               /* brandDark-400 */
+  --chart-2: #e69657;               /* amber */
   --chart-3: oklch(0.82 0.12 140);  /* mint */
-  --chart-4: #f9b900;               /* lemon-200 */
+  --chart-4: #4ade80;               /* green — distinct from primary blue */
   --chart-5: #f3432a;               /* error-400 */
 
   /* Sidebar — brandDark-925 panel */
   --sidebar: #1c1b5a;
   --sidebar-foreground: #e4eaff;
-  --sidebar-primary: #5d64fe;
+  --sidebar-primary: #6f6fbc;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #222069;
   --sidebar-accent-foreground: #92adff;
   --sidebar-border: #2c2484;
-  --sidebar-ring: #5d64fe;
+  --sidebar-ring: #6f6fbc;
 }
 
 @layer base {

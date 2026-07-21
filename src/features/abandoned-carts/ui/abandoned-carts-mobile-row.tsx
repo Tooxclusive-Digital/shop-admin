@@ -5,6 +5,7 @@ import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { format, parseISO, isValid } from "date-fns";
+import { getRecoveryEmailVariant } from "@/shared/lib/status-variants";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -34,11 +35,9 @@ export function AbandonedCartsMobileRow({
           </div>
         </div>
         <div className="shrink-0">
-          {c.recoverySentAt ? (
-            <Badge variant={"success" as any}>Sent</Badge>
-          ) : (
-            <Badge variant={"clean" as any}>Not sent</Badge>
-          )}
+          <Badge variant={getRecoveryEmailVariant(!!c.recoverySentAt)}>
+            {c.recoverySentAt ? "Sent" : "Not sent"}
+          </Badge>
         </div>
       </div>
 

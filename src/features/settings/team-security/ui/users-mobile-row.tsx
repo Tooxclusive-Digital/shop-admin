@@ -10,6 +10,10 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { UserIcon } from "lucide-react";
 import type { User } from "../types/user.type";
+import {
+  getUserStatusLabel,
+  getUserStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function RoleBadge({ role }: { role?: string | null }) {
   const label =
@@ -28,13 +32,8 @@ function RoleBadge({ role }: { role?: string | null }) {
 
 function StatusBadge({ status }: { status?: string | null }) {
   const s = status ?? "active";
-  const isActive = s === "active";
-  const isInvited = s === "invited";
-
   return (
-    <Badge variant={isActive ? "default" : isInvited ? "secondary" : "outline"}>
-      {isActive ? "Active" : isInvited ? "Invited" : "Inactive"}
-    </Badge>
+    <Badge variant={getUserStatusVariant(s)}>{getUserStatusLabel(s)}</Badge>
   );
 }
 

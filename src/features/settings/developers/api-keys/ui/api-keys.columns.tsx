@@ -4,6 +4,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import type { ApiKeyRow } from "../types/api-keys.type";
+import { getApiKeyStatusVariant } from "@/shared/lib/status-variants";
 
 export const apiKeysColumns = (): ColumnDef<ApiKeyRow>[] => [
   {
@@ -21,12 +22,11 @@ export const apiKeysColumns = (): ColumnDef<ApiKeyRow>[] => [
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) =>
-      row.original.isActive ? (
-        <Badge variant="outline">Active</Badge>
-      ) : (
-        <Badge variant="secondary">Revoked</Badge>
-      ),
+    cell: ({ row }) => (
+      <Badge variant={getApiKeyStatusVariant(row.original.isActive)}>
+        {row.original.isActive ? "Active" : "Revoked"}
+      </Badge>
+    ),
   },
   {
     accessorKey: "allowedOrigins",

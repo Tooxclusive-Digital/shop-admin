@@ -13,6 +13,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Gift, Trophy, TrendingUp } from "lucide-react";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import {
   useGetLoyaltySettings,
   useGetTopCustomers,
@@ -108,7 +109,7 @@ function SettingsForm() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={settings?.enabled ? "success" : "outline"}>
+          <Badge variant={getActiveInactiveVariant(!!settings?.enabled)}>
             {settings?.enabled ? "Active" : "Paused"}
           </Badge>
           <Switch

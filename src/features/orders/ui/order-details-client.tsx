@@ -31,18 +31,17 @@ import { useGetMySubscription } from "@/features/subscription/hooks/use-subscrip
 import { OrderPaymentsCard } from "./order-payments-card";
 import { LoyaltyOrderCard } from "./loyalty-order-card";
 import { ChannelBadge } from "./order-channel-badge";
+import {
+  getOrderStatusLabel,
+  getOrderStatusVariant,
+} from "@/shared/lib/status-variants";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
-  if (status === "paid") return <Badge>Paid</Badge>;
-  if (status === "awaiting_dispatch")
-    return <Badge variant="pending">Awaiting Dispatch</Badge>;
-  if (status === "fulfilled") return <Badge>Fulfilled</Badge>;
-  if (status === "lay_buy") return <Badge variant="pending">Lay-buy</Badge>;
-  if (status === "refunded")
-    return <Badge variant="destructive">Refunded</Badge>;
-  if (status === "cancelled")
-    return <Badge variant="secondary">Cancelled</Badge>;
-  return <Badge variant="secondary">On hold</Badge>;
+  return (
+    <Badge variant={getOrderStatusVariant(status)}>
+      {getOrderStatusLabel(status)}
+    </Badge>
+  );
 }
 
 export default function OrderDetailsClient({ orderId }: { orderId: string }) {

@@ -13,12 +13,7 @@ import Loading from "@/shared/ui/loading";
 import { format, parseISO, isValid } from "date-fns";
 import { useGetDiscountRedemptions } from "../hooks/use-discounts";
 import type { DiscountCode } from "../types/discount.type";
-
-const STATUS_VARIANT: Record<string, "success" | "secondary" | "warning"> = {
-  confirmed: "success",
-  reserved: "warning",
-  released: "secondary",
-};
+import { getRedemptionStatusVariant } from "@/shared/lib/status-variants";
 
 export function DiscountRedemptionsSheet({
   open,
@@ -72,7 +67,7 @@ export function DiscountRedemptionsSheet({
                       Discount: ₦{Number(r.discountAmount).toLocaleString()}
                     </div>
                   </div>
-                  <Badge variant={STATUS_VARIANT[r.status] ?? "secondary"}>
+                  <Badge variant={getRedemptionStatusVariant(r.status)}>
                     {r.status}
                   </Badge>
                 </div>

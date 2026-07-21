@@ -42,6 +42,8 @@ import {
 import Image from "next/image";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePaymentMethodPermissions } from "../hooks/use-payment-method-permissions";
+import { Badge } from "@/shared/ui/badge";
+import { getConnectionStatusVariant } from "@/shared/lib/status-variants";
 // -----------------------------
 // helpers
 // -----------------------------
@@ -275,13 +277,10 @@ function PaymentMethodCard(props: {
           </div>
         )}
 
-        <span
-          className={[
-            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-            isConnected
-              ? "bg-green-100 text-green-700"
-              : "bg-yellow-100 text-orange-700",
-          ].join(" ")}
+        <Badge
+          variant={getConnectionStatusVariant(isConnected)}
+          icon={false}
+          className="gap-1.5 rounded-full py-1 text-xs font-medium"
         >
           {isConnected ? (
             <MdCheckCircle className="h-3.5 w-3.5" />
@@ -289,7 +288,7 @@ function PaymentMethodCard(props: {
             <MdErrorOutline className="h-3.5 w-3.5" />
           )}
           {statusLabel}
-        </span>
+        </Badge>
       </div>
 
       {/* error (keep under, optional) */}

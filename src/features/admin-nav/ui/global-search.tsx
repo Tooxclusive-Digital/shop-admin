@@ -7,6 +7,8 @@ import { Search, X, Loader2, ChevronRight } from "lucide-react";
 import { useGlobalSearch, type SearchScope } from "../hooks/use-global-search";
 import { useOnClickOutside } from "@/shared/hooks/use-on-click-outside";
 import { QUICK_FILTERS } from "../config/quick-filters";
+import { Badge } from "@/shared/ui/badge";
+import { getSearchStatusVariant } from "@/shared/lib/status-variants";
 
 const SECTION_META = {
   orders: {
@@ -42,20 +44,6 @@ const SEARCH_SCOPES: { value: SearchScope; label: string }[] = [
 ];
 
 const SECTIONS: Section[] = ["orders", "invoices", "quotes", "customers"];
-
-const STATUS_COLORS: Record<string, string> = {
-  draft: "bg-gray-100 text-gray-600",
-  paid: "bg-green-100 text-green-700",
-  fulfilled: "bg-blue-100 text-blue-700",
-  cancelled: "bg-red-100 text-red-600",
-  on_hold: "bg-yellow-100 text-yellow-700",
-  issued: "bg-green-100 text-green-700",
-  new: "bg-purple-100 text-purple-700",
-  accepted: "bg-blue-100 text-blue-700",
-  converted: "bg-indigo-100 text-indigo-700",
-  lay_buy: "bg-orange-100 text-orange-700",
-  overdue: "bg-red-100 text-red-700",
-};
 
 export function GlobalSearch() {
   const router = useRouter();
@@ -282,14 +270,12 @@ export function GlobalSearch() {
                           </div>
 
                           {row.status ? (
-                            <span
-                              className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ml-2 shrink-0 capitalize ${
-                                STATUS_COLORS[row.status] ??
-                                "bg-gray-100 text-gray-500"
-                              }`}
+                            <Badge
+                              variant={getSearchStatusVariant(row.status)}
+                              className="ml-2 shrink-0 capitalize"
                             >
                               {row.status.replace(/_/g, " ")}
-                            </span>
+                            </Badge>
                           ) : null}
                         </button>
                       );

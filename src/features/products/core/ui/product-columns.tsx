@@ -7,6 +7,7 @@ import { Badge } from "@/shared/ui/badge";
 import type { ProductListRow } from "../types/product.type";
 import Link from "next/link";
 import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
+import { getProductStatusVariant } from "@/shared/lib/status-variants";
 
 const ngn = new Intl.NumberFormat("en-NG", {
   style: "currency",
@@ -140,19 +141,16 @@ export function productColumns({
     {
       accessorKey: "status",
       header: () => <div>Status</div>,
-      cell: ({ row }) => (
-        <div className="flex flex-wrap gap-1">
-          {row.original.status === "active" ? (
-            <Badge variant="success">Active</Badge>
-          ) : row.original.status === "draft" ? (
-            <Badge variant="muted">Draft</Badge>
-          ) : row.original.status === "archived" ? (
-            <Badge variant="muted">Archived</Badge>
-          ) : (
-            <Badge variant="muted">{row.original.status}</Badge>
-          )}
-        </div>
-      ),
+      cell: ({ row }) => {
+        const status = row.original.status;
+        return (
+          <div className="flex flex-wrap gap-1">
+            <Badge variant={getProductStatusVariant(status)}>
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </Badge>
+          </div>
+        );
+      },
       enableSorting: false,
     },
     {

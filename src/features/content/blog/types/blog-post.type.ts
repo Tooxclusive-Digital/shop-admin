@@ -58,8 +58,3 @@ export type CreateBlogPostPayload = {
 
   products?: BlogPostProductLink[];
 };
-
-export const BLOG_STATUS_LABEL: Record<BlogPostStatus, string> = {
-  draft: "Draft",
-  published: "Published",
-};

@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import { Button } from "@/shared/ui/button";
 import type { Tax } from "../types/tax.type";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export const taxColumns = ({
   onEdit,
@@ -27,12 +28,11 @@ export const taxColumns = ({
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) =>
-      row.original.isActive ? (
-        <Badge>Active</Badge>
-      ) : (
-        <Badge variant="secondary">Inactive</Badge>
-      ),
+    cell: ({ row }) => (
+      <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
+        {row.original.isActive ? "Active" : "Inactive"}
+      </Badge>
+    ),
   },
   {
     id: "default",

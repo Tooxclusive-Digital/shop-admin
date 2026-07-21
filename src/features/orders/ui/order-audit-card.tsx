@@ -6,6 +6,7 @@ import { Separator } from "@/shared/ui/separator";
 import { Button } from "@/shared/ui/button";
 import type { OrderEvent } from "../types/order.type";
 import { H3 } from "@/shared/ui/typography";
+import { getOrderStatusVariant } from "@/shared/lib/status-variants";
 
 const DEFAULT_VISIBLE = 3;
 
@@ -22,13 +23,6 @@ function formatEventType(type: string) {
     default:
       return type.replaceAll("_", " ");
   }
-}
-
-function statusBadgeVariant(status?: string | null) {
-  if (status === "paid") return "default";
-  if (status === "fulfilled") return "default";
-  if (status === "cancelled") return "secondary";
-  return "secondary";
 }
 
 function when(ts?: string) {
@@ -85,7 +79,7 @@ export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
                     </div>
 
                     {e.toStatus ? (
-                      <Badge variant={statusBadgeVariant(e.toStatus)}>
+                      <Badge variant={getOrderStatusVariant(e.toStatus)}>
                         {e.toStatus}
                       </Badge>
                     ) : null}

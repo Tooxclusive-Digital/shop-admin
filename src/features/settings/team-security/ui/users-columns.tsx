@@ -10,6 +10,10 @@ import { Button } from "@/shared/ui/button";
 
 import type { User } from "../types/user.type";
 import { UserIcon } from "lucide-react";
+import {
+  getUserStatusLabel,
+  getUserStatusVariant,
+} from "@/shared/lib/status-variants";
 
 type UsersColumnsOptions = {
   onEdit: (user: User) => void;
@@ -79,15 +83,9 @@ export const usersColumns = ({
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => {
       const status = row.original.status ?? "active";
-
-      const isActive = status === "active";
-      const isInvited = status === "invited";
-
       return (
-        <Badge
-          variant={isActive ? "default" : isInvited ? "secondary" : "outline"}
-        >
-          {isActive ? "Active" : isInvited ? "Invited" : "Inactive"}
+        <Badge variant={getUserStatusVariant(status)}>
+          {getUserStatusLabel(status)}
         </Badge>
       );
     },

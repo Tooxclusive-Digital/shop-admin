@@ -4,6 +4,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { Review } from "../types/review.type";
+import { getReviewStatusVariant } from "@/shared/lib/status-variants";
 
 export function reviewColumns(opts: {
   onModerate: (review: Review) => void;
@@ -44,7 +45,7 @@ export function reviewColumns(opts: {
       cell: ({ row }) => {
         const approved = row.original.isApproved;
         return (
-          <Badge variant={approved ? "default" : "secondary"}>
+          <Badge variant={getReviewStatusVariant(approved)}>
             {approved ? "Approved" : "Pending"}
           </Badge>
         );
