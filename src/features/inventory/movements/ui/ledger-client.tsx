@@ -22,7 +22,7 @@ export default function LedgerClient() {
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
 
-  const [tab, setTab] = useState<LedgerTab>("all");
+  const [tab, setTab] = useState<LedgerTab>("deductions");
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
 
@@ -34,23 +34,36 @@ export default function LedgerClient() {
       offset: 0,
       tab,
       q: q.trim() || undefined,
+      storeId: activeStoreId || undefined,
     }),
-    [tab, q],
+    [tab, q, activeStoreId],
   );
 
   const { data, isLoading } = useGetLedger(session, axios, params);
 
-  if (authStatus === "loading" || isLoading) return <Loading />;
+  if (authStatus === "loading" || (isLoading && activeStoreId)) return <Loading />;
+
+  if (!activeStoreId) {
+    return (
+      <section className="space-y-4 mt-10">
+        <EmptyState
+          illustration={{ src: "/illustrations/moshing.svg", alt: "" }}
+          title="Select a store"
+          description="Choose a store to view its stock movements."
+        />
+      </section>
+    );
+  }
 
   const rows = data?.rows ?? [];
 
   const chips: FilterChip<LedgerTab>[] = [
-    { value: "all", label: "All" },
     { value: "deductions", label: "Deductions" },
     { value: "reservations", label: "Reservations" },
     { value: "releases", label: "Releases" },
     { value: "transfers", label: "Transfers" },
     { value: "adjustments", label: "Adjustments" },
+    { value: "all", label: "All" },
   ];
 
   const emptyDescription = () => {
@@ -61,7 +74,7 @@ export default function LedgerClient() {
     return "Once orders reserve or deduct stock, movements will appear here.";
   };
 
-  if (tab === "all" && !q.trim() && rows.length === 0) {
+  if ((tab === "all" || tab === "deductions") && !q.trim() && rows.length === 0) {
     return (
       <section className="space-y-4 mt-10">
         <EmptyState

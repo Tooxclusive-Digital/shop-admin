@@ -30,6 +30,7 @@ export type ListLedgerParams = {
 
   tab?: "all" | "deductions" | "reservations" | "releases";
 
+  storeId?: string;
   locationId?: string;
   orderId?: string;
   q?: string;

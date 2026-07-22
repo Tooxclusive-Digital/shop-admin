@@ -47,8 +47,8 @@ export function ConversionFunnelCard({
   if (!visits) {
     return (
       <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
-        No funnel data yet — the funnel fills in once your storefront
-        receives visits
+        No funnel data yet — the funnel fills in once your storefront receives
+        visits
       </div>
     );
   }
@@ -100,7 +100,7 @@ export function ConversionFunnelCard({
                   {s.sessions.toLocaleString()}
                 </div>
                 <div
-                  className={`mx-auto w-full max-w-[96px] rounded-t-[4px] transition-opacity ${STEP_CLASSES[i]} ${
+                  className={`mx-auto w-full max-w-24 rounded-t-lg transition-opacity ${STEP_CLASSES[i]} ${
                     hovered !== null && hovered !== i
                       ? "opacity-60"
                       : "opacity-100"

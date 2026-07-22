@@ -17,7 +17,7 @@ export function useGetLedger(
   axios: AxiosInstance,
   params: LedgerQueryParams,
 ) {
-  const enabled = !!session?.backendTokens?.accessToken;
+  const enabled = !!session?.backendTokens?.accessToken && !!params.storeId;
 
   return useQuery({
     queryKey: ["inventory", "ledger", params],
@@ -30,6 +30,7 @@ export function useGetLedger(
         params: {
           limit: params.limit ?? 50,
           offset: params.offset ?? 0,
+          storeId: params.storeId || undefined,
           locationId: params.locationId || undefined,
           orderId: params.orderId || undefined,
           q: params.q || undefined,
