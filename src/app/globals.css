@@ -49,11 +49,10 @@
 :root {
   --radius: 0.625rem;
 
-  /* ── Deep periwinkle brand scale (light mode) ──────────
-     primary    #3f3fa6  brand-600
-     hover      #323285  brand-700
-     bg-active  #f7f7ff  brand-25
-     bg-subtle  #ececff  brand-50
+  /* ── Deep blue brand scale (light mode) ────────────────
+     primary    #0050a3
+     hover      #003369  (darker on press)
+     bg-active  #f1f4f7  (light blue-neutral tint)
      ────────────────────────────────────────────────────── */
 
   --background: #ffffff;
@@ -65,9 +64,9 @@
   --popover: #ffffff;
   --popover-foreground: #30313d;
 
-  /* Primary — brand-600, hover = brand-700 */
-  --primary: #3f3fa6;
-  --primary-hover: #323285;
+  /* Primary */
+  --primary: #0050a3;
+  --primary-hover: #003369;
   --primary-foreground: #ffffff;
 
   /* Secondary */
@@ -78,9 +77,9 @@
   --muted: #f6f9fc;
   --muted-foreground: #6b7c93;
 
-  /* Accent — brand-25 bg, brand-600 text */
-  --accent: #f7f7ff;
-  --accent-foreground: #3f3fa6;
+  /* Accent — light blue tint bg, brand-colored text (not a solid fill) */
+  --accent: #f1f4f7;
+  --accent-foreground: #0050a3;
 
   /* Destructive — Stripe error scale */
   --destructive: #d8351e;
@@ -89,83 +88,81 @@
   /* Borders & Inputs */
   --border: #e3e8ee;
   --input: #e3e8ee;
-  --ring: #3f3fa6;
+  --ring: #0050a3;
 
   /* Charts */
-  --chart-1: #3f3fa6;               /* brand-600 */
+  --chart-1: #0050a3;
   --chart-2: #f08a2e;               /* amber — distinct from primary */
   --chart-3: oklch(0.70 0.12 150);  /* mint */
   --chart-4: #16a34a;               /* green — distinct from primary blue */
   --chart-5: #f3432a;               /* error-400 */
 
-  /* Sidebar — #f6f9fc tint, brand-25 active bg */
+  /* Sidebar */
   --sidebar: #f6f9fc;
   --sidebar-foreground: #30313d;
-  --sidebar-primary: #3f3fa6;
+  --sidebar-primary: #0050a3;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f7f7ff;
-  --sidebar-accent-foreground: #3f3fa6;
+  --sidebar-accent: #f1f4f7;
+  --sidebar-accent-foreground: #0050a3;
   --sidebar-border: #e3e8ee;
-  --sidebar-ring: #3f3fa6;
+  --sidebar-ring: #0050a3;
 }
 
 .dark {
-  /* ── Periwinkle brandDark scale ─────────────────────────
-     bg         #191a51  brandDark-950
-     card       #1c1b5a  brandDark-925
-     primary    #6f6fbc  brandDark-500  (pops on dark)
-     active-bg  #222069  brandDark-900
-     active-fg  #92adff  brandDark-300
+  /* ── Deep blue brand scale (dark mode) ──────────────────
+     primary #2b80d9 — a lighter pop of the same hue so it
+     stays vivid against the dark background instead of
+     nearly matching it.
      ────────────────────────────────────────────────────── */
 
-  --background: #191a51;
-  --foreground: #e4eaff;
+  --background: #10151f;
+  --foreground: #e4ecf7;
 
-  --card: #1c1b5a;
-  --card-foreground: #e4eaff;
+  --card: #141b29;
+  --card-foreground: #e4ecf7;
 
-  --popover: #1c1b5a;
-  --popover-foreground: #e4eaff;
+  --popover: #141b29;
+  --popover-foreground: #e4ecf7;
 
-  /* Primary — brandDark-500 (vivid on dark bg), hover = brand-600 */
-  --primary: #6f6fbc;
-  --primary-hover: #3f3fa6;
+  /* Primary */
+  --primary: #2b80d9;
+  --primary-hover: #0050a3;
   --primary-foreground: #ffffff;
 
-  --secondary: #222069;
-  --secondary-foreground: #c3d3ff;
+  --secondary: #1b2536;
+  --secondary-foreground: #c3d8f0;
 
-  --muted: #222069;
-  --muted-foreground: #92adff;
+  --muted: #1b2536;
+  --muted-foreground: #8fb4dc;
 
-  /* Accent — brandDark-900 bg, brandDark-300 text */
-  --accent: #222069;
-  --accent-foreground: #92adff;
+  /* Accent */
+  --accent: #1b2536;
+  --accent-foreground: #8fb4dc;
 
   /* Destructive */
   --destructive: #f3432a;
   --destructive-foreground: #ffffff;
 
-  --border: #2c2484;
-  --input: #2c2484;
-  --ring: #6f6fbc;
+  --border: #202c42;
+  --input: #202c42;
+  --ring: #2b80d9;
 
   /* Charts */
-  --chart-1: #6f6fbc;               /* brandDark-400 */
+  --chart-1: #2b80d9;
   --chart-2: #e69657;               /* amber */
   --chart-3: oklch(0.82 0.12 140);  /* mint */
   --chart-4: #4ade80;               /* green — distinct from primary blue */
   --chart-5: #f3432a;               /* error-400 */
 
-  /* Sidebar — brandDark-925 panel */
-  --sidebar: #1c1b5a;
-  --sidebar-foreground: #e4eaff;
-  --sidebar-primary: #6f6fbc;
+  /* Sidebar */
+  --sidebar: #141b29;
+  --sidebar-foreground: #e4ecf7;
+  --sidebar-primary: #2b80d9;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #222069;
-  --sidebar-accent-foreground: #92adff;
-  --sidebar-border: #2c2484;
-  --sidebar-ring: #6f6fbc;
+  --sidebar-accent: #1b2536;
+  --sidebar-accent-foreground: #8fb4dc;
+  --sidebar-border: #202c42;
+  --sidebar-ring: #2b80d9;
 }
 
 @layer base {

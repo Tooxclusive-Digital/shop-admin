@@ -86,7 +86,7 @@ export function TrafficSourcesCard({
 
               <div className="mt-1.5 h-1.5 w-full rounded-full bg-muted/40">
                 <div
-                  className={`h-1.5 rounded-full bg-[#3f3fa6] transition-opacity dark:bg-[#6f6fbc] ${
+                  className={`h-1.5 rounded-full bg-[#0050a3] transition-opacity dark:bg-[#2b80d9] ${
                     hovered !== null && !isHovered
                       ? "opacity-50"
                       : "opacity-100"
