@@ -6,6 +6,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
 import { Card } from "@/shared/ui/card";
 import { Label } from "@/shared/ui/label";
 import PageHeader from "@/shared/ui/page-header";
@@ -67,6 +68,7 @@ function QuoteBrandingFormInner({
   const [altValue, setAltValue] = useState(
     branding?.altPaymentMethod?.value ?? "",
   );
+  const [footerNote, setFooterNote] = useState(branding?.footerNote ?? "");
 
   const handleSave = async () => {
     try {
@@ -76,6 +78,7 @@ function QuoteBrandingFormInner({
           altLabel.trim() || altValue.trim()
             ? { label: altLabel.trim(), value: altValue.trim() }
             : null,
+        footerNote: footerNote.trim() || null,
       });
       toast.success("Quote branding saved");
     } catch (err: unknown) {
@@ -125,6 +128,20 @@ function QuoteBrandingFormInner({
               onChange={(e) => setAltValue(e.target.value)}
             />
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Footer note (optional)</Label>
+          <p className="text-xs text-muted-foreground">
+            Shown at the bottom of the quote PDF, e.g. a tax disclaimer.
+            Leave empty to use your invoice footer note instead.
+          </p>
+          <Textarea
+            placeholder="e.g. Note: This is exclusive of all applicable taxes."
+            value={footerNote}
+            onChange={(e) => setFooterNote(e.target.value)}
+            rows={3}
+          />
         </div>
 
         <div className="flex justify-end">
