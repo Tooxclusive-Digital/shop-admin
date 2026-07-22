@@ -31,6 +31,7 @@ export function useUpsertQuoteBranding(
     mutationFn: async (input: {
       bannerUrl?: string | null;
       altPaymentMethod?: { label?: string; value?: string } | null;
+      footerNote?: string | null;
     }) => {
       const res = await axios.post("/api/quotes/branding", {
         ...input,
