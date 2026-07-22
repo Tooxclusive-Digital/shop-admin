@@ -85,11 +85,11 @@ function Sparkline({ points }: { points: number[] }) {
       <polyline
         points={coords}
         fill="none"
-        stroke="#3f3fa6"
+        stroke="#0050a3"
         strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"
-        className="dark:stroke-[#6f6fbc]"
+        className="dark:stroke-[#2b80d9]"
         opacity="0.75"
       />
     </svg>

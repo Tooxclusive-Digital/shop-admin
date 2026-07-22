@@ -40,9 +40,10 @@ const badgeVariants = cva(
         danger:
           "bg-[#e2445c]/10 text-[#b91c3c] border-[#e2445c]/25 dark:bg-[#e2445c]/15 dark:text-[#f87189] dark:border-[#e2445c]/30",
 
-        // Status blue #0086c0 — deliberately distinct from the brand primary
-        // (#3f3fa6); in transit, processing, informational/neutral-active
-        info: "bg-[#0086c0]/10 text-[#0086c0] border-[#0086c0]/25 dark:bg-[#0086c0]/15 dark:text-[#4dc4f0] dark:border-[#0086c0]/30",
+        // Slate-cyan #0891b2 — deliberately distinct hue from the brand
+        // primary (#0050a3, also blue) and from purple (Catlog/Kuda
+        // territory); in transit, processing, informational/neutral-active
+        info: "bg-[#0891b2]/10 text-[#0891b2] border-[#0891b2]/25 dark:bg-[#0891b2]/15 dark:text-[#67e8f9] dark:border-[#0891b2]/30",
 
         // Brand primary state — reserved for genuinely brand-tied states,
         // not general "in progress" (that's info/blue above)
