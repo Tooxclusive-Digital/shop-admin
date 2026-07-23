@@ -81,7 +81,7 @@ export function InvoicesStatusChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Outstanding invoices</CardTitle>
+        <CardTitle>Invoices</CardTitle>
         <CardDescription>
           {fmtCompactMajor(totalOutstanding / 100, "NGN")} owed to you
         </CardDescription>
