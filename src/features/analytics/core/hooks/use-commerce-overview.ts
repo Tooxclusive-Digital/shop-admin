@@ -19,6 +19,11 @@ type SalesChartPreset =
   | "365d"
   | "12m";
 
+export type InvoiceStatusBucket = {
+  count: number;
+  outstandingBalanceMinor: number;
+};
+
 export type CommerceOverviewBundle = {
   bucket: "15m" | "day" | "month";
 
@@ -27,6 +32,15 @@ export type CommerceOverviewBundle = {
   latestPayments: any[];
   recentOrders: any[];
   topProducts: any[];
+
+  // ✅ current-state snapshot of what's owed to you (not period-scoped)
+  invoiceSummary?: {
+    unpaid: InvoiceStatusBucket;
+    overdue: InvoiceStatusBucket;
+    outstanding: InvoiceStatusBucket;
+    partiallyPaid: InvoiceStatusBucket;
+    byStatus: Record<string, InvoiceStatusBucket>;
+  };
 
   // optional (nice for debugging / UI)
   salesPreset?: SalesChartPreset | null;

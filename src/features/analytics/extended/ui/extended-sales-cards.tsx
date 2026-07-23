@@ -10,8 +10,10 @@ import type {
 
 function fmtPct(p: number | null) {
   if (p === null) return "—";
-  const sign = p > 0 ? "+" : "";
-  return `${sign}${(p * 100).toFixed(1)}%`;
+  const pct = p * 100;
+  const sign = pct > 0 ? "+" : "";
+  if (Math.abs(pct) >= 100) return `${sign}99%+`;
+  return `${sign}${pct.toFixed(1)}%`;
 }
 
 function DeltaBadge({

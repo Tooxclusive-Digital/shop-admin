@@ -167,12 +167,12 @@ export function useVerifyTopup(session: Session | null, axios: AxiosInstance) {
     onSuccess: (summary) => {
       qc.invalidateQueries({ queryKey: ["credits"] });
       // Verify returns the fresh billing summary — write it straight into
-      // the cache; only invalidate what it doesn't cover.
+      // the cache. billing-summary and "me" are separate cache entries, so
+      // still invalidate "subscriptions" broadly to pick up "me" too.
       if (summary) {
         qc.setQueryData(["subscriptions", "billing-summary"], summary);
-      } else {
-        qc.invalidateQueries({ queryKey: ["subscriptions"] });
       }
+      qc.invalidateQueries({ queryKey: ["subscriptions"] });
     },
     onError: (err) => {
       throw new Error(getApiErrorMessage(err));
@@ -212,9 +212,11 @@ export function useVerifySubscription(
       // the cache instead of refetching everything under "subscriptions".
       if (summary) {
         qc.setQueryData(["subscriptions", "billing-summary"], summary);
-      } else {
-        qc.invalidateQueries({ queryKey: ["subscriptions"] });
       }
+      // billing-summary and "me" are separate cache entries — the plans
+      // page reads "me" directly, so it wouldn't pick up the new plan
+      // without this even though billing-summary was just updated above.
+      qc.invalidateQueries({ queryKey: ["subscriptions"] });
     },
     onError: (err) => {
       throw new Error(getApiErrorMessage(err));

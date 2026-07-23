@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Target, ShoppingCart, Truck } from "lucide-react";
-import { PauseCircle } from "lucide-react";
+import { Target, ShoppingCart, Truck, PauseCircle } from "lucide-react";
 import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
@@ -12,8 +11,10 @@ function fmtInt(n: number) {
 
 function fmtPctSigned(p: number | null) {
   if (p === null) return "—";
-  const sign = p > 0 ? "+" : "";
-  return `${sign}${(p * 100).toFixed(1)}%`;
+  const pct = p * 100;
+  const sign = pct > 0 ? "+" : "";
+  if (Math.abs(pct) >= 100) return `${sign}99%+`;
+  return `${sign}${pct.toFixed(1)}%`;
 }
 
 function Delta({
@@ -72,7 +73,7 @@ function Stat({
         <span className={iconColor}>{icon}</span>
       </div>
       <div className="flex items-end justify-between">
-        <div className="text-2xl font-bold text-foreground">
+        <div className="text-lg font-bold text-foreground">
           {isLoading ? "" : value}
         </div>
         {!isLoading && <Delta pct={deltaPct} invertGood={invertDeltaGood} />}

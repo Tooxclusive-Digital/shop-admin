@@ -98,10 +98,11 @@ export function CommerceSalesChartToday({
   const safeData = (data ?? []) as SalesTimeseriesPoint[];
 
   return (
-    <Card className="h-full px-3">
+    <Card className="px-3">
       <div className="flex items-center gap-2 space-y-0 py-3 sm:flex-row">
-        <div className="grid flex-1 gap-1">
+        <div className="grid flex-1 gap-1.5">
           <CardTitle>{title}</CardTitle>
+          <div className="my-1.5 h-px w-full bg-border" />
           <CardDescription>
             {description ??
               (bucket === "15m"

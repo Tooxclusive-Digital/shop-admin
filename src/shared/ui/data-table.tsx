@@ -135,11 +135,12 @@ export function DataTable<TData, TValue>({
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const [localPagination, setLocalPagination] =
-    React.useState<PaginationState>({
+  const [localPagination, setLocalPagination] = React.useState<PaginationState>(
+    {
       pageIndex: 0,
       pageSize: defaultPageSize,
-    });
+    },
+  );
   const pagination = serverPagination?.pagination ?? localPagination;
   const setPagination =
     serverPagination?.onPaginationChange ?? setLocalPagination;
@@ -189,14 +190,24 @@ export function DataTable<TData, TValue>({
   return (
     <div className="w-full">
       {/* Optional filter bar */}
-      {(filterKey && showSearch) || serverSearch || toolbarRight || toolbarLeft ? (
-        <div className={cn("flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between", toolbarClassName)}>
+      {(filterKey && showSearch) ||
+      serverSearch ||
+      toolbarRight ||
+      toolbarLeft ? (
+        <div
+          className={cn(
+            "flex w-full flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between",
+            toolbarClassName,
+          )}
+        >
           <div className="flex min-w-0 items-center gap-2">{toolbarLeft}</div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
             {serverSearch ? (
               <Input
-                placeholder={serverSearch.placeholder ?? filterPlaceholder ?? "Search..."}
+                placeholder={
+                  serverSearch.placeholder ?? filterPlaceholder ?? "Search..."
+                }
                 value={serverSearch.value}
                 onChange={(event) => serverSearch.onChange(event.target.value)}
                 className="w-full sm:w-72 placeholder:text-xs"
@@ -310,7 +321,10 @@ export function DataTable<TData, TValue>({
                     }
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-3 font-medium">
+                      <TableCell
+                        key={cell.id}
+                        className="py-3.5 font-medium text-[14px]"
+                      >
                         {cell.column.id === "actions" ? (
                           <div
                             onClick={(e) => e.stopPropagation()}

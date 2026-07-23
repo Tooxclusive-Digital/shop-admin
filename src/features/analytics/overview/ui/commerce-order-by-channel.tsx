@@ -15,20 +15,7 @@ import {
   type ChartConfig,
 } from "@/shared/ui/chart";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
-
 import { useCommerceOrdersByChannel } from "../hooks/use-commerce-overview";
-import {
-  useChartRange,
-  type ChartPreset,
-} from "../../core/hooks/use-preset-range";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 
@@ -59,17 +46,12 @@ const chartConfig = {
 export function CommerceOrdersByChannelPie({
   session,
   activeStoreId,
+  range,
 }: {
   session: any;
   activeStoreId: string | null;
+  range: { from: string; to: string };
 }) {
-  const [preset, setPreset] = usePersistedState<ChartPreset>(
-    "analytics:channel-pie-preset",
-    "30d",
-  );
-
-  const range = useChartRange(preset);
-
   // ✅ no UI filter for orders vs revenue — always revenue
   const q = useCommerceOrdersByChannel(
     { ...range, storeId: activeStoreId, metric: "revenue" },
@@ -96,12 +78,14 @@ export function CommerceOrdersByChannelPie({
     );
   }, [q.data]);
 
-  const desc =
-    preset === "1y"
-      ? "Last 12 months"
-      : preset === "30d"
-        ? "Last 30 days"
-        : "Last 7 days";
+  const desc = React.useMemo(() => {
+    if (!range.from || !range.to) return "";
+    const from = new Date(range.from);
+    const to = new Date(range.to);
+    const fmt = (d: Date) =>
+      d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return `${fmt(from)} – ${fmt(to)}`;
+  }, [range.from, range.to]);
 
   const totalRevenueMinor = React.useMemo(
     () => data.reduce((acc, r) => acc + (Number(r.value) || 0), 0),
@@ -117,39 +101,16 @@ export function CommerceOrdersByChannelPie({
 
   React.useEffect(() => {
     setActiveIndex(0);
-  }, [preset, activeStoreId]);
+  }, [range.from, range.to, activeStoreId]);
 
   return (
     <Card className="px-3">
       <div className="flex items-center gap-2 py-3 space-y-0 sm:flex-row">
         <div className="grid flex-1 gap-1">
           <CardTitle>Sales by channel</CardTitle>
+          <div className="my-1.5 h-px w-full bg-border" />
           <CardDescription>{desc}</CardDescription>
         </div>
-
-        {/* ✅ only range filter */}
-        <Select
-          value={preset}
-          onValueChange={(v) => setPreset(v as ChartPreset)}
-        >
-          <SelectTrigger
-            className="w-40 rounded-lg sm:ml-auto"
-            aria-label="Select a range"
-          >
-            <SelectValue placeholder="Select range" />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl" align="end">
-            <SelectItem value="7d" className="rounded-lg">
-              Last 7 days
-            </SelectItem>
-            <SelectItem value="30d" className="rounded-lg">
-              Last 30 days
-            </SelectItem>
-            <SelectItem value="1y" className="rounded-lg">
-              Last 12 months
-            </SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
       <div className="pt-4 sm:pt-6">

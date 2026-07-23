@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/immutability */
 // features/subscriptions/components/buy-credits-modal.tsx
 "use client";
 
@@ -17,7 +16,9 @@ import {
 import {
   useGetCreditBundles,
   useInitiateTopup,
+  useVerifyTopup,
 } from "../hooks/use-subscriptions";
+import { usePaystackCheckout } from "../hooks/use-paystack-checkout";
 
 type Props = {
   open: boolean;
@@ -30,11 +31,30 @@ export function BuyCreditsModal({ open, onClose }: Props) {
 
   const { data: bundles = [], isLoading } = useGetCreditBundles(session, axios);
   const initiateTopup = useInitiateTopup(session, axios);
+  const verifyTopup = useVerifyTopup(session, axios);
+  const { resumeCheckout } = usePaystackCheckout(verifyTopup);
 
   const handleBuy = async (credits: number) => {
     try {
       const result = await initiateTopup.mutateAsync(credits);
-      window.location.href = result.authorizationUrl;
+
+      // Close our own dialog first — Radix's Dialog stays mounted and
+      // interactive/focus-trapping underneath Paystack's popup otherwise,
+      // which can block clicks inside the Paystack modal.
+      onClose();
+
+      await resumeCheckout(result.accessCode, result.reference, {
+        onSuccess: () => {
+          toast.success("Credits added to your account!");
+        },
+        onPendingConfirmation: () => {
+          toast.info(
+            "Still confirming your payment — this can take a few minutes for bank transfers. We'll update this automatically.",
+          );
+        },
+        onCancel: () => {},
+        onError: (message) => toast.error(message),
+      });
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Failed to initiate payment",

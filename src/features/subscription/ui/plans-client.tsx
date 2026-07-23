@@ -24,6 +24,7 @@ import {
   useGetPlans,
   useGetMySubscription,
   useInitiateSubscription,
+  useVerifySubscription,
 } from "../hooks/use-subscriptions";
 import { PLAN_COMPARISON, type PlanName } from "../config/plan-features";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
@@ -49,7 +50,8 @@ export default function PlansClient() {
   );
   const { data: subscription } = useGetMySubscription(session, axios);
   const initiateSubscription = useInitiateSubscription(session, axios);
-  const { resumeCheckout } = usePaystackCheckout(session, axios);
+  const verifySubscription = useVerifySubscription(session, axios);
+  const { resumeCheckout } = usePaystackCheckout(verifySubscription);
 
   if (authStatus === "loading" || plansLoading) return <Loading />;
 
@@ -101,10 +103,15 @@ export default function PlansClient() {
         billingCycle,
       });
 
-      await resumeCheckout(result.accessCode, {
+      await resumeCheckout(result.accessCode, result.reference, {
         onSuccess: () => {
           toast.success(`You're now on ${planName}!`);
           setUpgradingPlanId(null);
+        },
+        onPendingConfirmation: () => {
+          toast.info(
+            "Still confirming your payment — this can take a few minutes for bank transfers. We'll update this automatically.",
+          );
         },
         onCancel: () => setUpgradingPlanId(null),
         onError: (message) => {

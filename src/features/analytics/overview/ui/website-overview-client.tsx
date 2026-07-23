@@ -43,7 +43,11 @@ export function WebsiteOverviewClient() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Overview"
-          description="Visits, conversion, and traffic sources for your store"
+          description={
+            canViewSales
+              ? "Sales performance and storefront traffic at a glance"
+              : "Visits, conversion, and traffic sources for your store"
+          }
         />
         <DateRangePicker
           value={range}
@@ -55,15 +59,16 @@ export function WebsiteOverviewClient() {
 
       {canViewSales && (
         <div className="space-y-6">
-          <h3 className="text-sm font-semibold">Sales</h3>
           <SalesAnalyticsClient
             range={commerceRange}
             channelPie={
               <CommerceOrdersByChannelPie
                 session={session}
                 activeStoreId={activeStoreId}
+                range={commerceRange}
               />
             }
+            showLatestPayments={false}
           />
         </div>
       )}

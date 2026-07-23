@@ -21,7 +21,6 @@ import { SellThroughTable } from "@/features/analytics/extended/ui/sell-through-
 import { NewVsReturningChart } from "@/features/analytics/extended/ui/new-vs-returning-chart";
 import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
 import { ExtendedSalesCards } from "@/features/analytics/extended/ui/extended-sales-cards";
-import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/commerce-order-by-channel";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
 import { usePersistedState } from "../hooks/use-persisted-state";
@@ -189,15 +188,7 @@ export function AnalyticsClient() {
               isLoading={salesCards.isLoading}
             />
 
-            <SalesAnalyticsClient
-              range={commerceRange}
-              channelPie={
-                <CommerceOrdersByChannelPie
-                  session={session}
-                  activeStoreId={activeStoreId}
-                />
-              }
-            />
+            <SalesAnalyticsClient range={commerceRange} showSummary={false} />
           </div>
         </Section>
 
