@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
+import { RAIL_TYPES } from "./homepage-section-board";
 
 /**
  * Merchant-curated "Shop <Category>" homepage blocks — unlike the
@@ -86,7 +87,23 @@ export function CategoryShowcaseBoard({
       limit: 6,
       display: "rail",
     };
-    autosaveSections([...sections, newSection], { debounceMs: 0 });
+
+    // Category showcases sit above the product tabs/rails when both
+    // exist — insert before the first productTabs or rail-type section
+    // (or at the end if neither is present yet).
+    const insertBeforeIdx = sections.findIndex(
+      (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+    );
+    const next =
+      insertBeforeIdx === -1
+        ? [...sections, newSection]
+        : [
+            ...sections.slice(0, insertBeforeIdx),
+            newSection,
+            ...sections.slice(insertBeforeIdx),
+          ];
+
+    autosaveSections(next, { debounceMs: 0 });
   }
 
   function move(id: string, dir: -1 | 1) {

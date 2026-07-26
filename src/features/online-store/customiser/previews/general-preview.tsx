@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
@@ -23,6 +24,10 @@ const GeneralPreview = ({
   // Tailwind's `md:` (which reflects the actual window size).
   const categoryCols = breakpoint === "mobile" ? "grid-cols-2" : "grid-cols-5";
   const productCols = breakpoint === "mobile" ? "grid-cols-2" : "grid-cols-4";
+  // Denser than the regular product grid — a category showcase's grid mode
+  // is meant to feel like a compact "browse all" strip, not a full-size
+  // product listing.
+  const showcaseGridCols = breakpoint === "mobile" ? "grid-cols-3" : "grid-cols-4";
   const previewHeroEnabled =
     section === "homepage" ? draft.heroEnabled : !!hero?.enabled;
   const previewHeroHeading =
@@ -31,6 +36,10 @@ const GeneralPreview = ({
     section === "homepage"
       ? draft.heroSubtext
       : hero?.content?.description ?? "";
+  const previewHeroImageSrc =
+    section === "homepage" ? draft.heroImageSrc : hero?.image?.src;
+  const previewHeroImageAlt =
+    section === "homepage" ? draft.heroImageAlt : hero?.image?.alt;
 
   const previewBottomStripEnabled =
     section === "homepage"
@@ -96,11 +105,11 @@ const GeneralPreview = ({
             )}
           >
             <div className="aspect-16/6 w-full bg-black/10 relative">
-              {hero?.image?.src && (
+              {previewHeroImageSrc && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={hero.image.src}
-                  alt={hero.image.alt ?? "Hero"}
+                  src={previewHeroImageSrc}
+                  alt={previewHeroImageAlt ?? "Hero"}
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               )}
@@ -237,8 +246,9 @@ const GeneralPreview = ({
                 <ProductRailPreview
                   section={s}
                   productCols={
-                    s.display === "grid" ? categoryCols : productCols
+                    s.display === "grid" ? showcaseGridCols : productCols
                   }
+                  isGrid={s.display === "grid"}
                 />
               )}
             </div>
@@ -380,29 +390,40 @@ function CategoryGridPreview({
 function ProductGrid({
   limit,
   cols,
+  small = false,
 }: {
   limit: number;
   cols: string;
+  small?: boolean;
 }) {
   return (
     <div className={cn("grid gap-3", cols)}>
-      {Array.from({ length: Math.min(limit ?? 4, 4) }).map((_, idx) => (
-        <div key={idx} className="rounded-xl border bg-white overflow-hidden">
-          <div className="aspect-square bg-muted relative">
-            <SkeletonBlock />
-          </div>
+      {Array.from({ length: Math.min(limit ?? 4, small ? 8 : 4) }).map(
+        (_, idx) => (
+          <div
+            key={idx}
+            className="rounded-xl border bg-white overflow-hidden"
+          >
+            <div className="aspect-square bg-muted relative">
+              <SkeletonBlock />
+            </div>
 
-          <div className="p-3 space-y-2">
-            <div className="h-3 w-4/5 rounded bg-muted animate-pulse" />
-            <div className="h-3 w-2/3 rounded bg-muted animate-pulse" />
+            <div className={cn("space-y-2", small ? "p-2" : "p-3")}>
+              <div className="h-3 w-4/5 rounded bg-muted animate-pulse" />
+              {!small && (
+                <div className="h-3 w-2/3 rounded bg-muted animate-pulse" />
+              )}
 
-            <div className="pt-1 flex items-center justify-between">
-              <div className="h-3 w-16 rounded bg-muted animate-pulse" />
-              <div className="h-8 w-20 rounded-full bg-muted animate-pulse" />
+              <div className="pt-1 flex items-center justify-between">
+                <div className="h-3 w-16 rounded bg-muted animate-pulse" />
+                {!small && (
+                  <div className="h-8 w-20 rounded-full bg-muted animate-pulse" />
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        ),
+      )}
     </div>
   );
 }
@@ -410,9 +431,11 @@ function ProductGrid({
 function ProductRailPreview({
   section,
   productCols,
+  isGrid = false,
 }: {
   section: any;
   productCols: string;
+  isGrid?: boolean;
 }) {
   return (
     <>
@@ -426,11 +449,35 @@ function ProductRailPreview({
               {section.subtitle}
             </div>
           )}
+          <button
+            type="button"
+            className="mt-1 text-xs font-medium text-primary hover:underline"
+          >
+            See more
+          </button>
         </div>
-        <div className="text-xs text-muted-foreground">See more</div>
+
+        {!isGrid && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className="flex size-7 items-center justify-center rounded-full border bg-background/80 text-muted-foreground"
+              aria-label="Scroll left"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <button
+              type="button"
+              className="flex size-7 items-center justify-center rounded-full border bg-background/80 text-muted-foreground"
+              aria-label="Scroll right"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <ProductGrid limit={section.limit} cols={productCols} />
+      <ProductGrid limit={section.limit} cols={productCols} small={isGrid} />
     </>
   );
 }

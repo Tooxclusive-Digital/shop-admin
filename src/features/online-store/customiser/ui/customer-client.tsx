@@ -12,7 +12,7 @@ import {
   StorefrontSectionId,
 } from "./customiser-sidebar";
 import { CustomiserTopBar } from "./customiser-topbar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SectionPreview } from "./section-preview";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { AutosaveProvider } from "../context/autosave-context";
@@ -41,10 +41,20 @@ export function CustomiserClient() {
   const resolved = data as ResolvedStorefrontConfig | undefined;
   const [draft, setDraft] = useState<DraftState | null>(null);
 
+  // Seed the draft ONCE per store, from whatever `resolved` first arrives
+  // as. Every autosave already invalidates+refetches `resolved` (so other
+  // read-only bits of the page — hero preview, sections, sidebar labels —
+  // stay fresh), but rebuilding `draft` from that refetch would clobber
+  // whatever the merchant is mid-editing, or even the change that was
+  // just saved if the resolved-config read lags a beat behind the write.
+  // `draft` is local-authoritative after the initial seed.
+  const seededStoreIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!resolved) return;
+    if (seededStoreIdRef.current === storeId) return;
+    seededStoreIdRef.current = storeId;
     setDraft(buildDraft(resolved));
-  }, [resolved]);
+  }, [resolved, storeId]);
 
   useEffect(() => {
     if (!resolved || !draft) return;

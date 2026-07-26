@@ -15,6 +15,11 @@ import { Button } from "@/shared/ui/button";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 import { HomepageSectionsEditor } from "./homepage-sections-editor";
 
 export function HomepageEditor({
@@ -27,11 +32,13 @@ export function HomepageEditor({
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   const { autosave, flush } = useAutosaveDraft();
+  const { data: session } = useSession();
   const hero = resolved?.pages?.home?.hero;
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
   const [uploadOpen, setUploadOpen] = React.useState(false);
+  const [libraryOpen, setLibraryOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
 
   const baseImageSrc = hero?.image?.src ?? "";
@@ -128,6 +135,17 @@ export function HomepageEditor({
     [autosave, buildHeroPayload],
   );
 
+  const pickHeroImageFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setDraft((d) => ({ ...d, heroImageSrc: url, heroImageAlt: "Homepage hero image" }));
+    autosaveHero(
+      { debounceMs: 0 },
+      { image: { src: url, alt: "Homepage hero image" } },
+    );
+    flush({ toastOnSuccess: true });
+  };
+
   return (
     <div className="space-y-10">
       {/* TEXT + ENABLE */}
@@ -184,12 +202,12 @@ export function HomepageEditor({
         description="Upload or paste the image used in the hero."
       >
         {/* Preview */}
-        {hero?.image?.src ? (
+        {draft.heroImageSrc ? (
           <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={hero.image.src}
-              alt={hero.image.alt || "Hero image"}
+              src={draft.heroImageSrc}
+              alt={draft.heroImageAlt || "Hero image"}
               className="h-full w-full object-cover"
             />
           </div>
@@ -207,6 +225,15 @@ export function HomepageEditor({
             onClick={() => setUploadOpen(true)}
           >
             Upload image
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!draft.heroEnabled || isUploading}
+            onClick={() => setLibraryOpen(true)}
+          >
+            Choose from library
           </Button>
 
           <Button
@@ -231,6 +258,15 @@ export function HomepageEditor({
           </Button>
         </div>
       </Panel>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={pickHeroImageFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
 
       <UploadImageModal
         open={uploadOpen}

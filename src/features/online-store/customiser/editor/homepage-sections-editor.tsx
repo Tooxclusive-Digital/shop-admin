@@ -78,6 +78,30 @@ function TopCategoriesEditor({
   );
 }
 
+// Category showcases belong above the product tabs/rails section.
+// Showcases created before that ordering rule existed may still be saved
+// after it — this puts them back in the right place (preserving relative
+// order otherwise) so old stores don't need a manual reorder.
+function normalizeSectionOrder(sections: any[]): any[] {
+  const showcaseIdx = sections.findIndex((s) => s?.type === "categoryShowcase");
+  const tabsOrRailIdx = sections.findIndex(
+    (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+  );
+  if (showcaseIdx === -1 || tabsOrRailIdx === -1) return sections;
+  if (showcaseIdx < tabsOrRailIdx) return sections;
+
+  const showcases = sections.filter((s) => s?.type === "categoryShowcase");
+  const rest = sections.filter((s) => s?.type !== "categoryShowcase");
+  const restTabsOrRailIdx = rest.findIndex(
+    (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+  );
+  return [
+    ...rest.slice(0, restTabsOrRailIdx),
+    ...showcases,
+    ...rest.slice(restTabsOrRailIdx),
+  ];
+}
+
 export function HomepageSectionsEditor({
   resolved,
   draft,
@@ -96,7 +120,8 @@ export function HomepageSectionsEditor({
   // rails/tabs toggle) are applied to this local override immediately, so
   // the preview reflects the new structure without waiting on the autosave
   // round-trip. Falls back to the resolved (saved) sections otherwise.
-  const sections: any[] = draft.homeSectionsOverride ?? resolvedSections;
+  const sections: any[] =
+    draft.homeSectionsOverride ?? normalizeSectionOrder(resolvedSections);
 
   const sectionsDraft = draft.homeSectionsDraft ?? {};
 
@@ -107,6 +132,17 @@ export function HomepageSectionsEditor({
       { debounceMs: opts?.debounceMs ?? 800 },
     );
   }
+
+  // If the saved order needed fixing, persist the corrected order once so
+  // it's not silently re-normalized (and re-diffed) on every load.
+  React.useEffect(() => {
+    if (draft.homeSectionsOverride) return;
+    const normalized = normalizeSectionOrder(resolvedSections);
+    if (normalized !== resolvedSections) {
+      autosaveSections(normalized, { debounceMs: 0 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedSections]);
 
   function patchSectionDraft(type: string, patch: Record<string, unknown>) {
     setDraft((d) => ({
