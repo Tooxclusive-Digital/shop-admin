@@ -233,6 +233,14 @@ const GeneralPreview = ({
                 s.type === "bestSellersProducts") && (
                 <ProductRailPreview section={s} productCols={productCols} />
               )}
+              {s.type === "categoryShowcase" && (
+                <ProductRailPreview
+                  section={s}
+                  productCols={
+                    s.display === "grid" ? categoryCols : productCols
+                  }
+                />
+              )}
             </div>
           ))}
 

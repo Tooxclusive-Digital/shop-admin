@@ -17,6 +17,7 @@ import {
   type RailKind,
 } from "./homepage-section-board";
 import { LayoutChoiceCards } from "./layout-choice-cards";
+import { CategoryShowcaseBoard } from "./category-showcase-board";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -133,7 +134,8 @@ export function HomepageSectionsEditor({
 
   function setCategoryMode(mode: "rail" | "grid") {
     let next = sections.map((s) => {
-      if (s?.type === "topCategories") return { ...s, enabled: mode === "rail" };
+      if (s?.type === "topCategories")
+        return { ...s, enabled: mode === "rail" };
       if (s?.type === "productCategoryGrid")
         return { ...s, enabled: mode === "grid" };
       return s;
@@ -141,7 +143,10 @@ export function HomepageSectionsEditor({
 
     // Themes usually ship only the rail — synthesise the grid section from
     // it the first time the merchant switches, so it isn't empty.
-    if (mode === "grid" && !next.some((s) => s?.type === "productCategoryGrid")) {
+    if (
+      mode === "grid" &&
+      !next.some((s) => s?.type === "productCategoryGrid")
+    ) {
       const railIdx = next.findIndex((s) => s?.type === "topCategories");
       const rail = next[railIdx];
       if (rail) {
@@ -152,7 +157,11 @@ export function HomepageSectionsEditor({
           subtitle: rail.subtitle,
           categories: rail.categories ?? [],
         };
-        next = [...next.slice(0, railIdx + 1), grid, ...next.slice(railIdx + 1)];
+        next = [
+          ...next.slice(0, railIdx + 1),
+          grid,
+          ...next.slice(railIdx + 1),
+        ];
       }
     }
 
@@ -230,8 +239,16 @@ export function HomepageSectionsEditor({
           <div className="text-xs font-medium">How categories are shown</div>
           <LayoutChoiceCards
             options={[
-              { value: "rail" as const, label: "Scrolling row", diagram: "rail" },
-              { value: "grid" as const, label: "Grid of cards", diagram: "grid" },
+              {
+                value: "rail" as const,
+                label: "Scrolling row",
+                diagram: "rail",
+              },
+              {
+                value: "grid" as const,
+                label: "Grid of cards",
+                diagram: "grid",
+              },
             ]}
             value={categoryMode}
             onChange={setCategoryMode}
@@ -239,15 +256,30 @@ export function HomepageSectionsEditor({
         </div>
       )}
 
+      <CategoryShowcaseBoard
+        sections={sections}
+        autosaveSections={autosaveSections}
+      />
+
       {hasTabsCandidate && (
-        <div className="space-y-2">
+        <div
+          className={`space-y-4 ${presentationMode === "stacked" ? "" : "pb-10"}`}
+        >
           <div className="text-xs font-medium">
-            How New arrivals, Deals &amp; Best sellers are shown
+            How New arrivals, Sales &amp; Best sellers are shown
           </div>
           <LayoutChoiceCards
             options={[
-              { value: "stacked" as const, label: "Own sections", diagram: "stacked" },
-              { value: "tabs" as const, label: "One with tabs", diagram: "tabs" },
+              {
+                value: "stacked" as const,
+                label: "Own sections",
+                diagram: "stacked",
+              },
+              {
+                value: "tabs" as const,
+                label: "One with tabs",
+                diagram: "tabs",
+              },
             ]}
             value={presentationMode}
             onChange={setPresentationMode}

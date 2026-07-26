@@ -5,11 +5,7 @@ import * as React from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LabeledInput, LabeledSwitch } from "../helpers/helpers";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 /**
  * Form editors for the homepage rail sections (latestProducts,
@@ -18,7 +14,10 @@ import {
  * sections array — the live storefront renders sections in that order.
  */
 
-export type RailKind = "latestProducts" | "onSaleProducts" | "bestSellersProducts";
+export type RailKind =
+  | "latestProducts"
+  | "onSaleProducts"
+  | "bestSellersProducts";
 
 export const RAIL_TYPES: RailKind[] = [
   "latestProducts",
@@ -71,7 +70,12 @@ export function HomepageSectionBoard({
   >;
   onDraftChange: (
     kind: RailKind,
-    patch: { enabled?: boolean; title?: string; subtitle?: string; limit?: number }
+    patch: {
+      enabled?: boolean;
+      title?: string;
+      subtitle?: string;
+      limit?: number;
+    },
   ) => void;
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
 }) {
@@ -98,7 +102,7 @@ export function HomepageSectionBoard({
   function setEnabled(kind: RailKind, enabled: boolean) {
     onDraftChange(kind, { enabled });
     const next = sections.map((s) =>
-      s?.type === kind ? { ...s, enabled } : s
+      s?.type === kind ? { ...s, enabled } : s,
     );
     autosaveSections(next, { debounceMs: 0 });
   }
@@ -122,7 +126,7 @@ export function HomepageSectionBoard({
   const inactive = railKindsInOrder.filter((k) => !itemFor(k).enabled);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-10">
       {active.map((kind, i) => {
         const item = itemFor(kind);
         const meta = RAIL_META[kind];
@@ -199,7 +203,7 @@ export function HomepageSectionBoard({
               onChange={(v) => {
                 onDraftChange(kind, { title: v });
                 const next = sections.map((s) =>
-                  s?.type === kind ? { ...s, title: v } : s
+                  s?.type === kind ? { ...s, title: v } : s,
                 );
                 autosaveSections(next);
               }}
@@ -211,7 +215,7 @@ export function HomepageSectionBoard({
               onChange={(v) => {
                 onDraftChange(kind, { subtitle: v });
                 const next = sections.map((s) =>
-                  s?.type === kind ? { ...s, subtitle: v } : s
+                  s?.type === kind ? { ...s, subtitle: v } : s,
                 );
                 autosaveSections(next);
               }}
@@ -223,7 +227,7 @@ export function HomepageSectionBoard({
                 const n = Math.max(1, Math.min(24, Number(v) || 6));
                 onDraftChange(kind, { limit: n });
                 const next = sections.map((s) =>
-                  s?.type === kind ? { ...s, limit: n } : s
+                  s?.type === kind ? { ...s, limit: n } : s,
                 );
                 autosaveSections(next);
               }}
