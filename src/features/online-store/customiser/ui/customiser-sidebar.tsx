@@ -33,29 +33,76 @@ const SECTIONS = [
     label: "Appearance",
     icon: Paintbrush,
     hint: "Branding, colors, radius, fonts",
+    accent: "violet",
   },
   {
     id: "header",
     label: "Header",
     icon: PanelTop,
     hint: "Top bar, nav, icons",
+    accent: "sky",
   },
   {
     id: "homepage",
     label: "Homepage",
     icon: LayoutTemplate,
     hint: "Hero and home sections",
+    accent: "amber",
   },
   {
     id: "footer",
     label: "Footer",
     icon: PanelBottom,
     hint: "Links, newsletter, payments, WhatsApp",
+    accent: "emerald",
   },
-  { id: "seo", label: "SEO", icon: Search, hint: "Title, OG, canonical" },
-  { id: "about", label: "About", icon: FileText, hint: "About page sections" },
-  { id: "contact", label: "Contact", icon: Mail, hint: "Contact sections" },
+  {
+    id: "seo",
+    label: "SEO",
+    icon: Search,
+    hint: "Title, OG, canonical",
+    accent: "rose",
+  },
+  {
+    id: "about",
+    label: "About",
+    icon: FileText,
+    hint: "About page sections",
+    accent: "indigo",
+  },
+  {
+    id: "contact",
+    label: "Contact",
+    icon: Mail,
+    hint: "Contact sections",
+    accent: "teal",
+  },
 ] as const;
+
+const ACCENT_CLASSES: Record<
+  string,
+  { icon: string; bg: string; bar: string }
+> = {
+  violet: {
+    icon: "text-violet-600",
+    bg: "bg-violet-50",
+    bar: "bg-violet-500",
+  },
+  sky: { icon: "text-sky-600", bg: "bg-sky-50", bar: "bg-sky-500" },
+  amber: { icon: "text-amber-600", bg: "bg-amber-50", bar: "bg-amber-500" },
+  emerald: {
+    icon: "text-emerald-600",
+    bg: "bg-emerald-50",
+    bar: "bg-emerald-500",
+  },
+  rose: { icon: "text-rose-600", bg: "bg-rose-50", bar: "bg-rose-500" },
+  indigo: {
+    icon: "text-indigo-600",
+    bg: "bg-indigo-50",
+    bar: "bg-indigo-500",
+  },
+  teal: { icon: "text-teal-600", bg: "bg-teal-50", bar: "bg-teal-500" },
+};
 
 export type StorefrontSectionId = (typeof SECTIONS)[number]["id"];
 
@@ -96,20 +143,32 @@ function SidebarNav({
       {visibleSections.map((s) => {
         const Icon = s.icon;
         const isActive = active === s.id;
+        const accent = ACCENT_CLASSES[(s as any).accent] ?? ACCENT_CLASSES.sky;
 
         const btn = (
           <button
             key={s.id}
             onClick={() => onSelect(s.id)}
             className={cn(
-              "w-full rounded-lg px-3 py-2 text-left transition flex gap-3 items-start",
-              isActive ? "bg-muted" : "hover:bg-muted/60",
+              "group relative w-full rounded-lg px-3 py-2 text-left transition-all duration-200 flex gap-3 items-start",
+              isActive
+                ? cn(accent.bg, "shadow-sm")
+                : "hover:bg-muted/60 hover:translate-x-0.5",
             )}
           >
             <span
               className={cn(
-                "mt-0.5",
-                isActive ? "text-foreground" : "text-muted-foreground",
+                "absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full transition-all duration-200",
+                isActive ? accent.bar : "bg-transparent",
+              )}
+            />
+
+            <span
+              className={cn(
+                "mt-0.5 transition-colors duration-200",
+                isActive
+                  ? accent.icon
+                  : "text-muted-foreground group-hover:text-foreground",
               )}
             >
               <Icon className="size-4" />
@@ -118,8 +177,8 @@ function SidebarNav({
             <span className="flex-1 min-w-0">
               <span
                 className={cn(
-                  "block text-sm truncate",
-                  isActive ? "font-semibold" : "font-medium",
+                  "block text-sm truncate transition-colors duration-200",
+                  isActive ? cn("font-semibold", accent.icon) : "font-medium",
                 )}
               >
                 {s.label}

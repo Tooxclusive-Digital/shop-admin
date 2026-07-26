@@ -108,7 +108,7 @@ function RegisterForm() {
           <div className="space-y-1">
             {stage === 0 && (
               <P className="mx-auto text-sm text-center text-textSecondary">
-                Start your 21-day free trial. No credit card required.
+                Start your 14-day free trial. No credit card required.
               </P>
             )}
             {stage === 1 && (

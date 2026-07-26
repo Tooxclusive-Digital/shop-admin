@@ -10,6 +10,7 @@ import type {
 import {
   fetchPublishedOverride,
   fetchThemeStatus, // ✅ NEW
+  fetchDraftPreviewToken,
   publishDraftApi,
   upsertDraftOverrideApi,
   type StoreThemeStatus, // ✅ NEW
@@ -65,6 +66,29 @@ export function useStoreThemeStatus(
     queryFn: async (): Promise<StoreThemeStatus> => {
       try {
         return await fetchThemeStatus(axios, storeId!);
+      } catch (err) {
+        const e = err as AxiosError<ApiError>;
+        const msg =
+          e.response?.data?.error?.message ??
+          e.response?.data?.message ??
+          e.message;
+        throw new Error(msg);
+      }
+    },
+  });
+}
+
+export function useDraftPreviewToken(
+  session: Session | null,
+  axios: AxiosInstance,
+  storeId: string
+) {
+  return useMutation({
+    mutationFn: async () => {
+      const token = session?.backendTokens?.accessToken;
+      if (!token) throw new Error("Missing access token");
+      try {
+        return await fetchDraftPreviewToken(axios, storeId);
       } catch (err) {
         const e = err as AxiosError<ApiError>;
         const msg =

@@ -78,3 +78,11 @@ export async function fetchThemeStatus(
   const res = await axios.get(storefrontConfigRoutes.themeStatus(storeId));
   return (res.data?.data ?? res.data) as StoreThemeStatus;
 }
+
+export async function fetchDraftPreviewToken(
+  axios: AxiosInstance,
+  storeId: string
+): Promise<{ token: string }> {
+  const res = await axios.get(storefrontConfigRoutes.previewToken(storeId));
+  return (res.data?.data ?? res.data) as { token: string };
+}

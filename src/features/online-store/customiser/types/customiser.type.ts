@@ -113,4 +113,14 @@ export type DraftState = {
     string,
     { enabled?: boolean; title?: string; subtitle?: string; limit?: number }
   >;
+
+  /**
+   * Full local override of pages.home.sections, used for structural edits
+   * (reordering, toggling category rail/grid, toggling product rails/tabs)
+   * that add/remove/reorder entries rather than patch a single section's
+   * fields. Set immediately on edit so the preview reflects the new
+   * structure without waiting on the autosave round-trip; cleared once the
+   * resolved config catches up post-save.
+   */
+  homeSectionsOverride?: any[] | null;
 };

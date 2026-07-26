@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { AlertTriangle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,6 +19,8 @@ import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { usePublishDraftOverride } from "../../core/hooks/use-storefront-overrides";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useProductCountsForTabs } from "@/features/products/core/hooks/use-product-counts";
+import { useGetStorePaymentMethods } from "@/features/billing/payments/hooks/use-store-payment-methods";
 
 export function PublishConfirmDialog({
   storeId,
@@ -35,6 +38,17 @@ export function PublishConfirmDialog({
 
   const publish = usePublishDraftOverride(session, axios, storeId);
 
+  const { counts: productCounts, isLoading: productsLoading } =
+    useProductCountsForTabs(open ? session : null, axios, { storeId });
+  const { data: paymentMethods, isLoading: paymentsLoading } =
+    useGetStorePaymentMethods(storeId, axios, open);
+
+  const hasNoProducts = !productsLoading && productCounts.all === 0;
+  const hasNoPaymentMethod =
+    !paymentsLoading &&
+    !(paymentMethods ?? []).some((m) => m.isEnabled);
+  const showReadinessWarning = hasNoProducts || hasNoPaymentMethod;
+
   async function handlePublish() {
     try {
       await publish.mutateAsync();
@@ -50,7 +64,11 @@ export function PublishConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogTrigger asChild>
         {children ?? (
-          <Button size="sm" disabled={publish.isPending}>
+          <Button
+            size="sm"
+            disabled={publish.isPending}
+            className="transition-transform hover:scale-105 active:scale-95"
+          >
             Publish
           </Button>
         )}
@@ -59,14 +77,31 @@ export function PublishConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Publish changes?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will make all saved draft changes live on your site.
-            <br />
-            <span className="text-sm text-muted-foreground">
-              You can continue editing after publishing.
-            </span>
+          <AlertDialogDescription asChild>
+            <div>
+              This will make all saved draft changes live on your site.
+              <br />
+              <span className="text-sm text-muted-foreground">
+                You can continue editing after publishing.
+              </span>
+            </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+
+        {showReadinessWarning && (
+          <div className="flex animate-in fade-in slide-in-from-top-1 gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 duration-300">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 animate-pulse" />
+            <div>
+              <p className="font-medium">Your store may not be ready for visitors</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {hasNoProducts && <li>No products have been added yet.</li>}
+                {hasNoPaymentMethod && (
+                  <li>No payment method is enabled — customers won&apos;t be able to check out.</li>
+                )}
+              </ul>
+            </div>
+          </div>
+        )}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={publish.isPending}>

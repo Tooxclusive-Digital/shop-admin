@@ -1,41 +1,52 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useDrag } from "react-dnd";
-import { LuGripVertical } from "react-icons/lu";
+import * as React from "react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Panel, LabeledInput } from "../helpers/helpers";
-import { RAIL_DND_TYPE } from "../previews/general-preview";
+import { LabeledInput, LabeledSwitch } from "../helpers/helpers";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/ui/tooltip";
 
 /**
  * Form editors for the homepage rail sections (latestProducts,
- * onSaleProducts, bestSellersProducts). Reordering and removing active
- * sections happens by dragging them directly in the live preview (see
- * RailRow in general-preview.tsx); inactive sections here are themselves
- * draggable — drag one into the preview's section list to activate it at
- * that position, same drag type/gesture, no separate "Add" click.
+ * onSaleProducts, bestSellersProducts). Reordering happens with the
+ * up/down arrows on each active row, which swap positions directly in the
+ * sections array — the live storefront renders sections in that order.
  */
 
 export type RailKind = "latestProducts" | "onSaleProducts" | "bestSellersProducts";
 
+export const RAIL_TYPES: RailKind[] = [
+  "latestProducts",
+  "onSaleProducts",
+  "bestSellersProducts",
+];
+
 export const RAIL_META: Record<
   RailKind,
-  { title: string; description: string; defaultTitle: string }
+  { title: string; description: string; defaultTitle: string; accent: string }
 > = {
   latestProducts: {
     title: "New arrivals",
     description: "A rail of your most recently added products.",
     defaultTitle: "The Latest",
+    accent: "border-l-amber-400",
   },
   onSaleProducts: {
     title: "On sale",
     description: "A rail of products currently discounted.",
     defaultTitle: "Deals & Discounts",
+    accent: "border-l-rose-400",
   },
   bestSellersProducts: {
     title: "Best sellers",
     description: "A rail of your top-selling products.",
     defaultTitle: "Best Sellers",
+    accent: "border-l-emerald-400",
   },
 };
 
@@ -46,38 +57,6 @@ type BoardItem = {
   subtitle: string;
   limit: number;
 };
-
-function InactiveRailChip({ kind }: { kind: RailKind }) {
-  const meta = RAIL_META[kind];
-
-  const [{ isDragging }, drag] = useDrag(
-    () => ({
-      type: RAIL_DND_TYPE,
-      item: { railType: kind, index: -1 }, // index -1: not currently in the active list
-      collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-    }),
-    [kind]
-  );
-
-  return (
-    <div
-      ref={drag as unknown as React.Ref<HTMLDivElement>}
-      className={cn(
-        "flex cursor-grab items-center gap-3 rounded-lg border border-dashed bg-muted/20 px-3 py-2.5 transition hover:border-primary/50 hover:bg-muted/40",
-        isDragging && "opacity-40"
-      )}
-      title="Drag onto the preview to add it to your homepage"
-    >
-      <LuGripVertical className="shrink-0 text-muted-foreground" size={16} />
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium">{meta.title}</div>
-        <div className="text-[11px] text-muted-foreground">
-          {meta.description}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function HomepageSectionBoard({
   sections,
@@ -99,6 +78,8 @@ export function HomepageSectionBoard({
   const railKindsInOrder = sections
     .map((s) => s?.type)
     .filter((t): t is RailKind => t in RAIL_META);
+
+  const [flashKind, setFlashKind] = React.useState<RailKind | null>(null);
 
   if (railKindsInOrder.length === 0) return null;
 
@@ -122,22 +103,96 @@ export function HomepageSectionBoard({
     autosaveSections(next, { debounceMs: 0 });
   }
 
+  function move(kind: RailKind, dir: -1 | 1) {
+    const index = sections.findIndex((s) => s?.type === kind);
+    const swapIndex = index + dir;
+    if (index < 0 || swapIndex < 0 || swapIndex >= sections.length) return;
+    // Category sections are pinned — nothing moves past them.
+    const isPinned = (s: any) =>
+      s?.type === "topCategories" || s?.type === "productCategoryGrid";
+    if (isPinned(sections[swapIndex])) return;
+    const next = [...sections];
+    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+    autosaveSections(next, { debounceMs: 0 });
+    setFlashKind(kind);
+    window.setTimeout(() => setFlashKind((k) => (k === kind ? null : k)), 500);
+  }
+
   const active = railKindsInOrder.filter((k) => itemFor(k).enabled);
   const inactive = railKindsInOrder.filter((k) => !itemFor(k).enabled);
 
   return (
     <div className="space-y-4">
-      {active.map((kind) => {
+      {active.map((kind, i) => {
         const item = itemFor(kind);
         const meta = RAIL_META[kind];
 
         return (
-          <Panel
+          <div
             key={kind}
-            title={meta.title}
-            description={meta.description}
-            onRemove={() => setEnabled(kind, false)}
+            className={cn(
+              "space-y-3 rounded-lg border border-l-4 bg-white p-3.5 transition-all duration-300",
+              meta.accent,
+              flashKind === kind
+                ? "ring-2 ring-primary/40 shadow-md"
+                : "shadow-sm",
+            )}
           >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold">{meta.title}</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {meta.description}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-0.5">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="rounded p-1.5 text-blue-600 transition-colors hover:bg-blue-50 active:scale-90 disabled:pointer-events-none disabled:opacity-30"
+                      disabled={i === 0}
+                      onClick={() => move(kind, -1)}
+                      aria-label="Move up"
+                    >
+                      <ChevronUp className="size-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Move up on the homepage</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="rounded p-1.5 text-blue-600 transition-colors hover:bg-blue-50 active:scale-90 disabled:pointer-events-none disabled:opacity-30"
+                      disabled={i === active.length - 1}
+                      onClick={() => move(kind, 1)}
+                      aria-label="Move down"
+                    >
+                      <ChevronDown className="size-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Move down on the homepage</TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="rounded p-1.5 text-red-600 transition-colors hover:bg-red-50 active:scale-90"
+                      onClick={() => setEnabled(kind, false)}
+                      aria-label="Remove from homepage"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>Remove from homepage</TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+
             <LabeledInput
               label="Title"
               value={item.title}
@@ -173,18 +228,26 @@ export function HomepageSectionBoard({
                 autosaveSections(next);
               }}
             />
-          </Panel>
+          </div>
         );
       })}
 
       {inactive.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">
-            Not on homepage — drag onto the preview to add
+            Not on homepage
           </div>
-          {inactive.map((kind) => (
-            <InactiveRailChip key={kind} kind={kind} />
-          ))}
+          {inactive.map((kind) => {
+            const meta = RAIL_META[kind];
+            return (
+              <LabeledSwitch
+                key={kind}
+                label={meta.title}
+                checked={false}
+                onCheckedChange={() => setEnabled(kind, true)}
+              />
+            );
+          })}
         </div>
       )}
     </div>

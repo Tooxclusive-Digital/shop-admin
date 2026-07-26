@@ -32,11 +32,23 @@ export function ThemeLiveBadge({
   }
 
   if (q.data?.hasPublishedTheme) {
-    return <Badge variant={variant}>Live</Badge>;
+    return (
+      <Badge variant={variant} className="gap-1.5">
+        <span className="relative flex size-1.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+        </span>
+        Live
+      </Badge>
+    );
   }
 
   return (
-    <button type="button" onClick={onPublishClick}>
+    <button
+      type="button"
+      onClick={onPublishClick}
+      className="transition-transform hover:scale-105 active:scale-95"
+    >
       <Badge variant={variant}>Not live</Badge>
     </button>
   );

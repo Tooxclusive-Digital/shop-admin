@@ -13,4 +13,7 @@ export const storefrontConfigRoutes = {
   // ✅ NEW
   themeStatus: (storeId: string) =>
     `/api/storefront-config/admin/stores/${storeId}/theme-status`,
+
+  previewToken: (storeId: string) =>
+    `/api/storefront-config/admin/stores/${storeId}/preview-token`,
 };

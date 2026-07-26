@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ExternalLink, Monitor, Tablet, Smartphone } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { ArrowLeft, ExternalLink, Eye, Monitor, Tablet, Smartphone } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/lib/utils";
 import { friendlyTitle } from "../helpers/helpers";
@@ -11,6 +12,9 @@ import { SaveStatus } from "../helpers/save-status";
 import { ThemeLiveBadge } from "./theme-live-badge";
 import { PublishConfirmDialog } from "./publish-confirm-dialog";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
+import { useDraftPreviewToken } from "../../core/hooks/use-storefront-overrides";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { toast } from "sonner";
 import type { PreviewBreakpoint } from "../types/customiser.type";
 
 const BREAKPOINTS: { id: PreviewBreakpoint; label: string; icon: typeof Monitor }[] = [
@@ -33,6 +37,23 @@ export function CustomiserTopBar({
   const router = useRouter();
   const [publishOpen, setPublishOpen] = React.useState(false);
   const { url: liveStoreUrl } = useLiveStoreUrl(storeId);
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const previewToken = useDraftPreviewToken(session, axios, storeId);
+
+  async function handlePreviewDraft() {
+    if (!liveStoreUrl) return;
+    try {
+      const { token } = await previewToken.mutateAsync();
+      window.open(
+        `${liveStoreUrl}?preview_token=${encodeURIComponent(token)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } catch (err: any) {
+      toast.error(err?.message ?? "Couldn't create a preview link");
+    }
+  }
 
   return (
     <div className="sticky top-0 z-20 flex items-center gap-4 border-b bg-white px-4 py-3">
@@ -89,6 +110,18 @@ export function CustomiserTopBar({
 
       {/* Global actions */}
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {liveStoreUrl && (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={handlePreviewDraft}
+            disabled={previewToken.isPending}
+          >
+            <Eye className="size-4" />
+            {previewToken.isPending ? "Opening…" : "Preview draft"}
+          </Button>
+        )}
+
         {liveStoreUrl && (
           <Button size="sm" variant="secondary" asChild>
             <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">

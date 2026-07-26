@@ -11,11 +11,12 @@ import {
   mergeAtIndex,
 } from "../helpers/helpers";
 import { useAutosaveDraft } from "../context/autosave-context";
-import { Button } from "@/shared/ui/button";
-import axios from "axios";
-import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
-import { HomepageSectionBoard } from "./homepage-section-board";
+import {
+  HomepageSectionBoard,
+  RAIL_TYPES,
+  type RailKind,
+} from "./homepage-section-board";
+import { LayoutChoiceCards } from "./layout-choice-cards";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -23,34 +24,23 @@ import { HomepageSectionBoard } from "./homepage-section-board";
  * not from this section's config. The `categories` field on the config type
  * is dead weight the live storefront never reads. So this editor only
  * exposes title/subtitle (the two fields that are actually respected).
- *
- * "Demo images" below are preview-only filler for merchants who don't have
- * real categories yet, so the customiser preview doesn't look empty — they
- * are never saved to the store's config and never reach the live site.
  */
 function TopCategoriesEditor({
   sections,
   draftOverride,
   onDraftChange,
-  demoImages,
-  onDemoImagesChange,
   autosaveSections,
 }: {
   sections: any[];
   draftOverride?: { title?: string; subtitle?: string };
   onDraftChange: (patch: { title?: string; subtitle?: string }) => void;
-  demoImages: (string | null)[];
-  onDemoImagesChange: (next: (string | null)[]) => void;
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
 }) {
-  const { activeStoreId } = useStoreScope();
   const idx = findSectionIndex(sections, "topCategories");
   const base = idx >= 0 ? sections[idx] : null;
 
   const title = draftOverride?.title ?? base?.title ?? "";
   const subtitle = draftOverride?.subtitle ?? base?.subtitle ?? "";
-  const [uploadSlot, setUploadSlot] = React.useState<number | null>(null);
-  const [isUploading, setIsUploading] = React.useState(false);
 
   if (idx < 0) return null;
 
@@ -60,12 +50,6 @@ function TopCategoriesEditor({
       subtitle: overrides.subtitle ?? subtitle,
     });
     autosaveSections(next);
-  }
-
-  function setDemoImage(i: number, url: string | null) {
-    const next = [...demoImages];
-    next[i] = url;
-    onDemoImagesChange(next);
   }
 
   return (
@@ -89,92 +73,6 @@ function TopCategoriesEditor({
           saveWith({ subtitle: v });
         }}
       />
-
-      <div className="space-y-2 pt-4">
-        <div className="text-xs font-medium">Preview images (optional)</div>
-        <div className="text-[11px] text-muted-foreground">
-          You don&apos;t have categories yet — upload sample images just to
-          see how this section will look. These aren&apos;t saved to your
-          store; once you add real categories, they&apos;ll take over here
-          automatically.
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 pt-1 sm:grid-cols-5">
-          {demoImages.map((src, i) => (
-            <div key={i} className="space-y-1">
-              {src ? (
-                <div className="relative h-16 w-full overflow-hidden rounded-md border bg-muted">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={src}
-                    alt={`Demo category ${i + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-16 w-full items-center justify-center rounded-md border border-dashed bg-muted/30 text-[10px] text-muted-foreground">
-                  Empty
-                </div>
-              )}
-
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-6 w-full px-1 text-[10px]"
-                disabled={isUploading}
-                onClick={() => setUploadSlot(i)}
-              >
-                {src ? "Replace" : "Upload"}
-              </Button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <UploadImageModal
-        open={uploadSlot !== null}
-        onClose={() => setUploadSlot(null)}
-        isSubmitting={isUploading}
-        defaultFileName="category-demo.jpg"
-        title="Upload demo image"
-        description="Used only in this preview — not saved to your store."
-        onUpload={async ({ file, fileName, mimeType }) => {
-          if (uploadSlot === null) return;
-          setIsUploading(true);
-          try {
-            const uniqueName = `${Date.now()}-${fileName}`;
-
-            const presignRes = await axios.post<{
-              uploads: Array<{ key: string; uploadUrl: string; url: string }>;
-            }>("/api/uploads/media-presign", {
-              storeId: activeStoreId,
-              folder: "homepage-preview",
-              files: [{ fileName: uniqueName, mimeType }],
-            });
-
-            const first = presignRes.data.uploads?.[0];
-            if (!first) throw new Error("No presigned upload returned");
-
-            const putRes = await fetch(first.uploadUrl, {
-              method: "PUT",
-              body: file,
-              headers: {
-                "Content-Type": mimeType || "application/octet-stream",
-              },
-            });
-            if (!putRes.ok) throw new Error("Upload failed");
-
-            // Preview-only asset: use the direct upload URL, skip the
-            // "finalize" step (no DB row) since this never becomes part of
-            // the store's real config.
-            setDemoImage(uploadSlot, first.url);
-          } finally {
-            setIsUploading(false);
-            setUploadSlot(null);
-          }
-        }}
-      />
     </Panel>
   );
 }
@@ -190,14 +88,19 @@ export function HomepageSectionsEditor({
 }) {
   const { autosave } = useAutosaveDraft();
 
-  const sections: any[] = Array.isArray(resolved?.pages?.home?.sections)
+  const resolvedSections: any[] = Array.isArray(resolved?.pages?.home?.sections)
     ? (resolved.pages.home.sections as any[])
     : [];
+  // Structural edits (reorder, category rail/grid toggle, product
+  // rails/tabs toggle) are applied to this local override immediately, so
+  // the preview reflects the new structure without waiting on the autosave
+  // round-trip. Falls back to the resolved (saved) sections otherwise.
+  const sections: any[] = draft.homeSectionsOverride ?? resolvedSections;
 
-  const demoImages = draft.topCategoriesDemoImages ?? [null, null, null, null, null];
   const sectionsDraft = draft.homeSectionsDraft ?? {};
 
   function autosaveSections(next: any[], opts?: { debounceMs?: number }) {
+    setDraft((d) => ({ ...d, homeSectionsOverride: next }));
     autosave(
       { pages: { home: { sections: next } } },
       { debounceMs: opts?.debounceMs ?? 800 },
@@ -214,6 +117,103 @@ export function HomepageSectionsEditor({
     }));
   }
 
+  const hasCategorySection = findSectionIndex(sections, "topCategories") >= 0;
+  const hasTabsCandidate = sections.some(
+    (s) => s?.type && RAIL_TYPES.includes(s.type),
+  );
+
+  // Category display: rail (topCategories) vs grid (productCategoryGrid) —
+  // both present the same category links, so the editor exposes them as a
+  // single choice rather than two separate sections to configure.
+  const categoryMode: "rail" | "grid" = sections.some(
+    (s) => s?.type === "productCategoryGrid" && s.enabled !== false,
+  )
+    ? "grid"
+    : "rail";
+
+  function setCategoryMode(mode: "rail" | "grid") {
+    let next = sections.map((s) => {
+      if (s?.type === "topCategories") return { ...s, enabled: mode === "rail" };
+      if (s?.type === "productCategoryGrid")
+        return { ...s, enabled: mode === "grid" };
+      return s;
+    });
+
+    // Themes usually ship only the rail — synthesise the grid section from
+    // it the first time the merchant switches, so it isn't empty.
+    if (mode === "grid" && !next.some((s) => s?.type === "productCategoryGrid")) {
+      const railIdx = next.findIndex((s) => s?.type === "topCategories");
+      const rail = next[railIdx];
+      if (rail) {
+        const grid = {
+          type: "productCategoryGrid",
+          enabled: true,
+          title: rail.title,
+          subtitle: rail.subtitle,
+          categories: rail.categories ?? [],
+        };
+        next = [...next.slice(0, railIdx + 1), grid, ...next.slice(railIdx + 1)];
+      }
+    }
+
+    autosaveSections(next, { debounceMs: 0 });
+  }
+
+  // New arrivals / Deals / Best sellers: shown either as three stacked
+  // rails or as one section with tabs (productTabs) — same content, two
+  // presentations, collapsed into a single choice.
+  const presentationMode: "stacked" | "tabs" = sections.some(
+    (s) => s?.type === "productTabs" && s.enabled !== false,
+  )
+    ? "tabs"
+    : "stacked";
+
+  function setPresentationMode(mode: "stacked" | "tabs") {
+    let next = sections.map((s) => {
+      if (s?.type === "productTabs") return { ...s, enabled: mode === "tabs" };
+      if (s?.type && RAIL_TYPES.includes(s.type))
+        return { ...s, enabled: mode === "stacked" };
+      return s;
+    });
+
+    // Themes usually ship only the rails — synthesise a productTabs section
+    // from them the first time the merchant switches to tabs.
+    if (mode === "tabs" && !next.some((s) => s?.type === "productTabs")) {
+      const railIdx = next.findIndex(
+        (s) => s?.type && RAIL_TYPES.includes(s.type),
+      );
+      if (railIdx >= 0) {
+        const railMeta: Record<RailKind, { label: string }> = {
+          latestProducts: { label: "New arrivals" },
+          onSaleProducts: { label: "Deals & Discounts" },
+          bestSellersProducts: { label: "Best sellers" },
+        };
+        const tabs = RAIL_TYPES.map((kind) => {
+          const rail = next.find((s) => s?.type === kind);
+          return {
+            key: kind,
+            label: rail?.title || railMeta[kind].label,
+            limit: rail?.limit ?? 6,
+          };
+        });
+        const tabsSection = {
+          type: "productTabs",
+          enabled: true,
+          title: "",
+          subtitle: "",
+          tabs,
+        };
+        next = [
+          ...next.slice(0, railIdx + 1),
+          tabsSection,
+          ...next.slice(railIdx + 1),
+        ];
+      }
+    }
+
+    autosaveSections(next, { debounceMs: 0 });
+  }
+
   if (!sections.length) return null;
 
   return (
@@ -222,18 +222,47 @@ export function HomepageSectionsEditor({
         sections={sections}
         draftOverride={sectionsDraft.topCategories}
         onDraftChange={(patch) => patchSectionDraft("topCategories", patch)}
-        demoImages={demoImages}
-        onDemoImagesChange={(next) =>
-          setDraft((d) => ({ ...d, topCategoriesDemoImages: next }))
-        }
         autosaveSections={autosaveSections}
       />
-      <HomepageSectionBoard
-        sections={sections}
-        draftBySections={sectionsDraft}
-        onDraftChange={(kind, patch) => patchSectionDraft(kind, patch)}
-        autosaveSections={autosaveSections}
-      />
+
+      {hasCategorySection && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium">How categories are shown</div>
+          <LayoutChoiceCards
+            options={[
+              { value: "rail" as const, label: "Scrolling row", diagram: "rail" },
+              { value: "grid" as const, label: "Grid of cards", diagram: "grid" },
+            ]}
+            value={categoryMode}
+            onChange={setCategoryMode}
+          />
+        </div>
+      )}
+
+      {hasTabsCandidate && (
+        <div className="space-y-2">
+          <div className="text-xs font-medium">
+            How New arrivals, Deals &amp; Best sellers are shown
+          </div>
+          <LayoutChoiceCards
+            options={[
+              { value: "stacked" as const, label: "Own sections", diagram: "stacked" },
+              { value: "tabs" as const, label: "One with tabs", diagram: "tabs" },
+            ]}
+            value={presentationMode}
+            onChange={setPresentationMode}
+          />
+        </div>
+      )}
+
+      {presentationMode === "stacked" && (
+        <HomepageSectionBoard
+          sections={sections}
+          draftBySections={sectionsDraft}
+          onDraftChange={(kind, patch) => patchSectionDraft(kind, patch)}
+          autosaveSections={autosaveSections}
+        />
+      )}
     </div>
   );
 }

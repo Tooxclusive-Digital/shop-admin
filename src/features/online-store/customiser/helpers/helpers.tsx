@@ -41,8 +41,9 @@ export function Panel({
   return (
     <div
       className={cn(
-        "space-y-3",
-        tone === "warning" && "border-amber-200 bg-amber-50",
+        "space-y-3 transition-colors duration-200",
+        tone === "warning" &&
+          "animate-in fade-in rounded-md border border-amber-200 bg-amber-50 p-3 duration-300",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -58,7 +59,7 @@ export function Panel({
           <button
             type="button"
             onClick={onRemove}
-            className="shrink-0 text-[11px] text-muted-foreground hover:text-destructive"
+            className="shrink-0 text-[11px] text-muted-foreground transition-colors hover:text-destructive"
           >
             {removeLabel}
           </button>
@@ -126,7 +127,10 @@ export function LabeledSwitch({
 }) {
   return (
     <div
-      className="flex items-center justify-between gap-3 p-3 border rounded-lg"
+      className={cn(
+        "flex items-center justify-between gap-3 rounded-lg border p-3 transition-all duration-200",
+        checked ? "border-primary/30 bg-primary/5" : "hover:bg-muted/40",
+      )}
       onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
       onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
     >
