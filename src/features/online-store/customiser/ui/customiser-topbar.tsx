@@ -12,7 +12,10 @@ import { SaveStatus } from "../helpers/save-status";
 import { ThemeLiveBadge } from "./theme-live-badge";
 import { PublishConfirmDialog } from "./publish-confirm-dialog";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
-import { useDraftPreviewToken } from "../../core/hooks/use-storefront-overrides";
+import {
+  useDraftPreviewToken,
+  useStoreThemeStatus,
+} from "../../core/hooks/use-storefront-overrides";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { toast } from "sonner";
 import type { PreviewBreakpoint } from "../types/customiser.type";
@@ -40,6 +43,10 @@ export function CustomiserTopBar({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const previewToken = useDraftPreviewToken(session, axios, storeId);
+  const themeStatus = useStoreThemeStatus(session, axios, storeId);
+  // Nothing new to preview once the draft matches what's already
+  // published — "View live site" already shows exactly that.
+  const showPreviewDraft = themeStatus.data?.hasDraftChanges ?? true;
 
   async function handlePreviewDraft() {
     if (!liveStoreUrl) return;
@@ -110,7 +117,7 @@ export function CustomiserTopBar({
 
       {/* Global actions */}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {liveStoreUrl && (
+        {liveStoreUrl && showPreviewDraft && (
           <Button
             size="sm"
             variant="secondary"

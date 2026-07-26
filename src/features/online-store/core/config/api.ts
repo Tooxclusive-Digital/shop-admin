@@ -8,9 +8,26 @@ import type {
 
 // ✅ NEW type
 export type StoreThemeStatus = {
-  hasPublishedTheme: boolean;
-  themeId: string | null;
-  isDefaultTheme: boolean;
+  storeId: string;
+  requireTheme: boolean;
+  isLive: boolean;
+  hasDraftChanges: boolean;
+  publishedThemeId: string | null;
+  draftThemeId: string | null;
+  published: {
+    exists: boolean;
+    themeId: string | null;
+    baseId: string | null;
+    updatedAt: string | null;
+    createdAt: string | null;
+  };
+  draft: {
+    exists: boolean;
+    themeId: string | null;
+    baseId: string | null;
+    updatedAt: string | null;
+    createdAt: string | null;
+  };
 };
 
 export async function fetchResolvedConfig(

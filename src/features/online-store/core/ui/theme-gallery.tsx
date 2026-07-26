@@ -10,10 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 
 import { ThemeCard } from "./theme-card";
 import { ThemeGallerySkeleton } from "./theme-gallery-skeleton";
-import {
-  usePublishedStorefrontOverride,
-  useStoreThemeStatus,
-} from "../hooks/use-storefront-overrides";
+import { usePublishedStorefrontOverride } from "../hooks/use-storefront-overrides";
 import type { ThemeGalleryItem } from "../types/theme.type";
 
 type Props = {
@@ -33,8 +30,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
     storeId ?? "",
   );
 
-  const themeStatusQ = useStoreThemeStatus(session, axios, storeId ?? "");
-  const activeThemeId = themeStatusQ.data?.themeId ?? DEFAULT_PUBLIC_THEME_ID;
+  const activeThemeId = publishedQ.data?.themeId ?? DEFAULT_PUBLIC_THEME_ID;
 
   const themes = useMemo<ThemeGalleryItem[]>(() => {
     return [
