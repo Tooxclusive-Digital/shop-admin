@@ -20,20 +20,19 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
-import { HomepageSectionsEditor } from "./homepage-sections-editor";
 
 export function HomepageEditor({
-  resolved,
   draft,
   setDraft,
 }: {
+  // Kept on the interface so every editor in EditorPanel takes the same
+  // props, even though hero settings don't currently read it.
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   const { autosave, flush } = useAutosaveDraft();
   const { data: session } = useSession();
-  const hero = resolved?.pages?.home?.hero;
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
@@ -41,8 +40,6 @@ export function HomepageEditor({
   const [libraryOpen, setLibraryOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
 
-  const baseImageSrc = hero?.image?.src ?? "";
-  const baseImageAlt = hero?.image?.alt ?? "";
 
   /**
    * Build the FULL hero payload every time so partial updates don't wipe other fields
@@ -236,26 +233,6 @@ export function HomepageEditor({
             Choose from library
           </Button>
 
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={!draft.heroEnabled}
-            onClick={() => {
-              setDraft((d) => ({
-                ...d,
-                heroImageSrc: baseImageSrc,
-                heroImageAlt: baseImageAlt,
-              }));
-
-              autosaveHero(
-                { debounceMs: 0 },
-                { image: { src: baseImageSrc, alt: baseImageAlt } },
-              );
-              flush({ toastOnSuccess: true });
-            }}
-          >
-            Reset
-          </Button>
         </div>
       </Panel>
 
@@ -405,11 +382,6 @@ export function HomepageEditor({
         />
       )}
 
-      <HomepageSectionsEditor
-        resolved={resolved}
-        draft={draft}
-        setDraft={setDraft}
-      />
     </div>
   );
 }

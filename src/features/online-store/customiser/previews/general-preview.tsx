@@ -28,36 +28,41 @@ const GeneralPreview = ({
   // is meant to feel like a compact "browse all" strip, not a full-size
   // product listing.
   const showcaseGridCols = breakpoint === "mobile" ? "grid-cols-3" : "grid-cols-4";
-  const previewHeroEnabled =
-    section === "homepage" ? draft.heroEnabled : !!hero?.enabled;
+  // Hero fields are edited on the Homepage tab; the content blocks are
+  // edited on Home sections. Each reads live draft state only while its
+  // own tab is active, and falls back to saved config otherwise.
+  const isHeroTab = section === "homepage";
+  const isSectionsTab = section === "homeSections";
+
+  const previewHeroEnabled = isHeroTab ? draft.heroEnabled : !!hero?.enabled;
   const previewHeroHeading =
-    section === "homepage" ? draft.heroHeading : hero?.content?.heading ?? "";
+    isHeroTab ? draft.heroHeading : hero?.content?.heading ?? "";
   const previewHeroSubtext =
-    section === "homepage"
+    isHeroTab
       ? draft.heroSubtext
       : hero?.content?.description ?? "";
   const previewHeroImageSrc =
-    section === "homepage" ? draft.heroImageSrc : hero?.image?.src;
+    isHeroTab ? draft.heroImageSrc : hero?.image?.src;
   const previewHeroImageAlt =
-    section === "homepage" ? draft.heroImageAlt : hero?.image?.alt;
+    isHeroTab ? draft.heroImageAlt : hero?.image?.alt;
 
   const previewBottomStripEnabled =
-    section === "homepage"
+    isHeroTab
       ? !!draft.heroBottomStripEnabled
       : !!hero?.bottomStrip?.enabled;
 
   const previewBottomStripText =
-    section === "homepage"
+    isHeroTab
       ? draft.heroBottomStripText ?? ""
       : hero?.bottomStrip?.text ?? "";
 
   const previewHeroCtaLabel =
-    section === "homepage"
+    isHeroTab
       ? draft.heroCtaLabel
       : hero?.content?.cta?.label ?? "";
 
   const previewHeroCtaHref =
-    section === "homepage"
+    isHeroTab
       ? draft.heroCtaHref
       : hero?.content?.cta?.href ?? "#";
 
@@ -65,7 +70,7 @@ const GeneralPreview = ({
   // aren't saved until the merchant hits Save, but should still show up
   // here immediately — same as hero fields do — while on the Homepage tab.
   const sectionsDraft: Record<string, any> =
-    section === "homepage" ? (draft?.homeSectionsDraft ?? {}) : {};
+    isSectionsTab ? (draft?.homeSectionsDraft ?? {}) : {};
 
   // The live storefront always fetches real categories itself — it never
   // reads `topCategories.categories`/`productCategoryGrid.categories` from
@@ -100,7 +105,7 @@ const GeneralPreview = ({
           <div
             className={cn(
               "relative",
-              section === "homepage" &&
+              isHeroTab &&
                 "ring-inset ring-2 ring-muted-foreground/30"
             )}
           >
@@ -201,7 +206,7 @@ const GeneralPreview = ({
           <div
             className={cn(
               "px-4 py-3 text-xs border-t text-center font-medium",
-              section === "homepage" &&
+              isHeroTab &&
                 "ring-inset ring-2 ring-muted-foreground/30",
               fieldHighlightClass(focusedField, "hero.bottomStrip")
             )}
@@ -215,7 +220,14 @@ const GeneralPreview = ({
         )}
 
         {/* Homepage sections — rendered in the same order as the live storefront */}
-        <div className="px-4 py-6 space-y-8">
+        <div
+          className={cn(
+            "px-4 py-6 space-y-8",
+            // Same "you're editing this" affordance the hero gets on its
+            // own tab, now that blocks are edited separately.
+            isSectionsTab && "ring-inset ring-2 ring-muted-foreground/30"
+          )}
+        >
           {previewSections.map((s: any, i: number) => (
             <div key={`${s.type}-${i}`} className="space-y-3">
               {s.type === "topCategories" && (

@@ -6,6 +6,7 @@ import { DraftState } from "../types/customiser.type";
 import { AppearanceEditor } from "./appearance-editor";
 import { HeaderEditor } from "./header-editor";
 import { HomepageEditor } from "./homepage-editor";
+import { HomepageSectionsEditor } from "./homepage-sections-editor";
 import { FooterEditor } from "./footer-editor";
 import { SeoEditor } from "./seo-editor";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -38,6 +39,13 @@ export function EditorPanel({
         )}
         {section === "homepage" && (
           <HomepageEditor
+            resolved={resolved}
+            draft={draft}
+            setDraft={setDraft}
+          />
+        )}
+        {section === "homeSections" && (
+          <HomepageSectionsEditor
             resolved={resolved}
             draft={draft}
             setDraft={setDraft}

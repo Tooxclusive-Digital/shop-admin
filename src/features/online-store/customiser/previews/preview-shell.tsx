@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Search, User, ShoppingCart, Heart, Mail } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { buildMenu } from "../helpers/header-editor";
+import { isNavItemVisible } from "../helpers/nav-items";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
 
@@ -53,7 +54,19 @@ export function PreviewShell({
 
   const previewWishlist = draft.wishlistEnabled ?? wishlistEnabled;
 
-  const previewHeaderItems = buildMenu(draft.headerMenu) ?? headerItems;
+  // Order matters here. buildMenu() rebuilds the menu in a fixed order
+  // from the headerMenu flags, so it can't represent a reorder or a
+  // custom collection link — the structural override has to win when the
+  // merchant has touched the item list.
+  //
+  // buildMenu applies the About/Contact/Blog toggles by construction, so
+  // when the override takes over we have to filter here instead, the way
+  // the live storefront does.
+  const previewHeaderItems = draft.headerItemsOverride
+    ? draft.headerItemsOverride.filter((it: { label: string; href: string }) =>
+        isNavItemVisible(it, draft.headerMenu),
+      )
+    : (buildMenu(draft.headerMenu) ?? headerItems);
   const focusedField: string | null | undefined = draft?.focusedField;
 
   // SEO edits don't affect the storefront's visual layout — show just the
@@ -136,17 +149,27 @@ export function PreviewShell({
                 </div>
 
                 {/* Center: Nav — hidden at the simulated mobile width, like the real storefront */}
-                <div className="flex-1 flex justify-center">
+                {/* min-w-0 lets this shrink below its content width so the
+                    nav scrolls instead of squeezing the logo and icons. */}
+                <div className="flex-1 min-w-0 flex justify-center">
                   <nav
                     className={cn(
-                      "items-center gap-5 text-sm text-muted-foreground",
+                      // Tracks the storefront's nav sizing (desktop-nav-two)
+                      // so the preview keeps reflecting real proportions.
+                      "items-center gap-5 text-base text-muted-foreground",
+                      // Without nowrap/shrink-0, long menus compress each
+                      // item until multi-word labels break mid-name
+                      // ("About / Us"). Overflowing horizontally keeps
+                      // every label readable at any item count.
+                      "max-w-full overflow-x-auto whitespace-nowrap",
+                      "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
                       breakpoint === "mobile" ? "hidden" : "flex",
                     )}
                   >
                     {previewHeaderItems.map((it: any, idx: number) => (
                       <span
                         key={idx}
-                        className="hover:text-foreground cursor-default"
+                        className="shrink-0 hover:text-foreground cursor-default"
                       >
                         {it.label}
                       </span>

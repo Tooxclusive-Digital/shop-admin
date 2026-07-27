@@ -10,6 +10,7 @@ import {
 } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
+import { NavItemsEditor } from "./nav-items-editor";
 
 export function HeaderEditor({
   resolved,
@@ -176,6 +177,32 @@ export function HeaderEditor({
           }}
         />
       </Panel>
+
+      <NavItemsEditor
+        items={draft.headerItemsOverride ?? resolved.header.nav.items ?? []}
+        headerMenu={draft.headerMenu}
+        onChange={(next) => {
+          // Structural change — mirror it into the draft so the preview
+          // updates on the spot instead of after the autosave round-trip.
+          setDraft((d) => ({ ...d, headerItemsOverride: next }));
+
+          autosave(
+            {
+              header: {
+                nav: {
+                  // enabled/icons round-trip here for the same reason the
+                  // switches above do it — the backend replaces `nav`
+                  // rather than deep-merging it.
+                  enabled: resolved.header.nav.enabled,
+                  icons: resolved.header.nav.icons,
+                  items: next,
+                },
+              },
+            },
+            { debounceMs: 500 },
+          );
+        }}
+      />
     </div>
   );
 }

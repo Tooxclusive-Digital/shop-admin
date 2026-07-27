@@ -14,6 +14,7 @@ import {
   FileText,
   Mail,
   Menu,
+  Rows3,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -46,7 +47,17 @@ const SECTIONS = [
     id: "homepage",
     label: "Homepage",
     icon: LayoutTemplate,
-    hint: "Hero and home sections",
+    hint: "Hero and page settings",
+    accent: "amber",
+  },
+  {
+    id: "homeSections",
+    label: "Home sections",
+    icon: Rows3,
+    // Deliberately "Home sections" rather than "Sections": About and
+    // Contact have their own sections arrays, so a bare label would read
+    // as though it governed those too.
+    hint: "Content blocks on the homepage",
     accent: "amber",
   },
   {

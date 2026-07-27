@@ -122,5 +122,15 @@ export type DraftState = {
    * structure without waiting on the autosave round-trip; cleared once the
    * resolved config catches up post-save.
    */
-  homeSectionsOverride?: any[] | null;
+  homeSectionsOverride?: Record<string, unknown>[] | null;
+
+  /**
+   * Same idea as homeSectionsOverride, for header nav items: add / remove
+   * / reorder are structural, so the preview needs the new array
+   * immediately rather than waiting on autosave. Also takes precedence
+   * over buildMenu(), which reconstructs the menu in a fixed order from
+   * the headerMenu flags and would otherwise discard both reordering and
+   * any custom collection links.
+   */
+  headerItemsOverride?: { label: string; href: string }[] | null;
 };
