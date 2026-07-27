@@ -127,21 +127,6 @@ export default function AdminSidebar() {
     return count > 0 ? count : null;
   };
 
-  // For group parents: sum sub-badges when collapsed
-  const getParentBadge = (
-    item: NavItem,
-    isSectionOpen: boolean,
-  ): number | null => {
-    if (isSectionOpen || !item.subItems) return null;
-    const total = item.subItems
-      .filter((s): s is NavItem => !isDivider(s))
-      .reduce(
-        (sum, s) => sum + (s.badgeKey ? (badgeCounts[s.badgeKey] ?? 0) : 0),
-        0,
-      );
-    return total > 0 ? total : null;
-  };
-
   // ── Active section tracking ───────────────────────────────
   const activeSectionTitle = useMemo(() => {
     for (const item of filteredMenu) {
@@ -224,9 +209,11 @@ export default function AdminSidebar() {
                 ),
             );
 
-          const topBadge = hasSub
-            ? getParentBadge(item, isSectionOpen)
-            : getItemBadge(item);
+          // Group parents no longer show a combined count — a single
+          // number on "Sales" merged orders and quotes into something
+          // that pointed at nothing in particular. The per-item badges
+          // inside the section already say which is which.
+          const topBadge = hasSub ? null : getItemBadge(item);
 
           const isPermissionLocked = item.lockReason === "permission";
           const isPlanLocked = item.locked && !isPermissionLocked;

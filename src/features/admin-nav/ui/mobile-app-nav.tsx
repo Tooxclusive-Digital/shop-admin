@@ -10,7 +10,6 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
-import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { filterMenu, main } from "../config/admin-nav.config";
 import { FaFileAlt, FaHome } from "react-icons/fa";
 import { FaShoppingBag } from "react-icons/fa";
@@ -54,13 +53,10 @@ export function MobileAppNav() {
     axios,
     activeStoreId,
   );
-  const { data: quotesCount = 0 } = useQuotesTotalCount(
-    session,
-    axios,
-    activeStoreId,
-  );
-  const salesBadge =
-    ordersCount + quotesCount > 0 ? ordersCount + quotesCount : null;
+  // This tab is labelled "Orders" and links straight to /sales/orders,
+  // so it badges orders only — summing quotes in made the number
+  // disagree with the screen it opens.
+  const ordersBadge = ordersCount > 0 ? ordersCount : null;
 
   // Choose your “app style” primary tabs (keep it 4–5 max)
   const tabs: BottomTab[] = [
@@ -76,7 +72,7 @@ export function MobileAppNav() {
       label: "Orders",
       href: "/sales/orders",
       icon: <FaShoppingBag className="h-5 w-5" />,
-      badge: salesBadge,
+      badge: ordersBadge,
       isActive: (p) => isLinkOrDescendant(p, "/sales/orders"),
     },
     {

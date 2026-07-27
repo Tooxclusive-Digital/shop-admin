@@ -209,42 +209,6 @@ export const main: readonly MenuItem[] = [
     link: "/dashboard",
   },
   {
-    title: "Sales",
-    icon: <MdShoppingCart size={18} />,
-    link: "/sales/orders",
-    subItems: [
-      {
-        title: "Orders",
-        link: "/sales/orders",
-        icon: <MdShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        badgeKey: "ordersCount",
-        planFeature: "orders",
-      },
-      {
-        title: "Quotes",
-        link: "/sales/rfqs",
-        icon: <FaReceipt size={18} />,
-        permissions: ["quotes.read"],
-        badgeKey: "quotesCount",
-      },
-      {
-        title: "Abandoned Carts",
-        link: "/sales/abandoned-carts",
-        icon: <MdShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "abandonedCarts",
-      },
-      {
-        title: "Payment Links",
-        link: "/sales/payment-links",
-        icon: <FaCreditCard size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "paymentLinks",
-      },
-    ],
-  },
-  {
     title: "Products",
     icon: <BsFillBoxSeamFill size={18} />,
     subItems: [
@@ -281,6 +245,42 @@ export const main: readonly MenuItem[] = [
         icon: <BarcodeIcon size={18} />,
         permissions: ["products.catalog.read"],
         planFeature: "barcodes",
+      },
+    ],
+  },
+  {
+    title: "Sales",
+    icon: <MdShoppingCart size={18} />,
+    link: "/sales/orders",
+    subItems: [
+      {
+        title: "Orders",
+        link: "/sales/orders",
+        icon: <MdShoppingCart size={18} />,
+        permissions: ["orders.read"],
+        badgeKey: "ordersCount",
+        planFeature: "orders",
+      },
+      {
+        title: "Quotes",
+        link: "/sales/rfqs",
+        icon: <FaReceipt size={18} />,
+        permissions: ["quotes.read"],
+        badgeKey: "quotesCount",
+      },
+      {
+        title: "Abandoned Carts",
+        link: "/sales/abandoned-carts",
+        icon: <MdShoppingCart size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "abandonedCarts",
+      },
+      {
+        title: "Payment Links",
+        link: "/sales/payment-links",
+        icon: <FaCreditCard size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "paymentLinks",
       },
     ],
   },
@@ -353,7 +353,34 @@ export const main: readonly MenuItem[] = [
     planFeature: "analyticsDeep",
   },
 
+  // ── Promotions ────────────────────────────────────────────
+  // Incentives that apply at checkout — configured once, then they
+  // just run. Distinct from Marketing below, which is about actively
+  // reaching out to customers.
+  {
+    title: "Promotions",
+    icon: <MdLocalOffer size={18} />,
+    subItems: [
+      {
+        title: "Discounts",
+        link: "/marketing/discounts",
+        icon: <MdLocalOffer size={18} />,
+        planFeature: "discountCodes",
+        permissions: ["discounts.manage_view"],
+      },
+      {
+        title: "Loyalty",
+        link: "/loyalty",
+        icon: <MdCreditScore size={18} />,
+        permissions: ["loyalty.read"],
+        planFeature: "loyaltyProgram",
+      },
+    ],
+  },
+
   // ── Marketing ─────────────────────────────────────────────
+  // Credits stays here: it's email-sending credits, gated behind the
+  // same emailCampaigns plan feature as Campaigns.
   {
     title: "Marketing",
     icon: <RiMailSendLine size={18} />,
@@ -366,25 +393,11 @@ export const main: readonly MenuItem[] = [
         planFeature: "emailCampaigns",
       },
       {
-        title: "Discounts",
-        link: "/marketing/discounts",
-        icon: <MdLocalOffer size={18} />,
-        planFeature: "discountCodes",
-        permissions: ["discounts.manage_view"],
-      },
-      {
         title: "Credits",
         link: "/marketing/credits",
         icon: <MdCreditScore size={18} />,
         permissions: ["credits.read"],
         planFeature: "emailCampaigns",
-      },
-      {
-        title: "Loyalty",
-        link: "/loyalty",
-        icon: <MdCreditScore size={18} />,
-        permissions: ["loyalty.read"],
-        planFeature: "loyaltyProgram",
       },
     ],
   },
