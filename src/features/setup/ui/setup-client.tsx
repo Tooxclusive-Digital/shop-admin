@@ -141,7 +141,7 @@ function QuotePanel() {
       <div className="absolute inset-0 bg-black/75" />
 
       {/* Content */}
-      <div className="relative text-xl font-bold tracking-tight">mycenta</div>
+      <div className="relative text-xl font-bold tracking-tight">salescenta</div>
 
       <div
         className="relative max-w-xl space-y-4 transition-opacity duration-400"

@@ -25,7 +25,7 @@ const PLAN_PRICES: Record<PlanName, string> = {
 };
 
 const PLAN_DESCRIPTIONS: Record<PlanName, string> = {
-  Free: "Try MyCenta free",
+  Free: "Try SalesCenta free",
   Starter: "Small businesses",
   Growth: "Growing teams",
   Pro: "Scale without limits",

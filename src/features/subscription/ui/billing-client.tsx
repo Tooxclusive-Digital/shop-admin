@@ -56,7 +56,7 @@ export default function BillingClient() {
     verifySubscription
       .mutateAsync(reference)
       .then(() => {
-        toast.success("Subscription activated! Welcome to MyCenta.");
+        toast.success("Subscription activated! Welcome to SalesCenta.");
         refetch();
       })
       .catch((err: unknown) => {

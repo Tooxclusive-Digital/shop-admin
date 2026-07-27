@@ -154,7 +154,7 @@ function getBannerConfig(
           ? isCustom
             ? "Your subscription has lapsed. Renew by bank transfer to restore access."
             : "Your subscription has lapsed. Renew your plan to restore access."
-          : "Your trial has expired. Choose a plan to continue using MyCenta.",
+          : "Your trial has expired. Choose a plan to continue using SalesCenta.",
         cta: wasEverPaid
           ? isCustom
             ? "View bank details"
