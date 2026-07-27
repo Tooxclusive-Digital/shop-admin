@@ -16,4 +16,9 @@ export const storefrontConfigRoutes = {
 
   previewToken: (storeId: string) =>
     `/api/storefront-config/admin/stores/${storeId}/preview-token`,
+
+  listThemes: () =>
+    `/api/storefront-config/admin/themes?activeOnly=true&galleryOnly=true`,
+
+  getTheme: (themeId: string) => `/api/storefront-config/admin/themes/${themeId}`,
 };

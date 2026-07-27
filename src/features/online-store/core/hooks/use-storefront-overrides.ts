@@ -11,6 +11,8 @@ import {
   fetchPublishedOverride,
   fetchThemeStatus, // ✅ NEW
   fetchDraftPreviewToken,
+  fetchAvailableThemes,
+  fetchThemeById,
   publishDraftApi,
   upsertDraftOverrideApi,
   type StoreThemeStatus, // ✅ NEW
@@ -66,6 +68,57 @@ export function useStoreThemeStatus(
     queryFn: async (): Promise<StoreThemeStatus> => {
       try {
         return await fetchThemeStatus(axios, storeId!);
+      } catch (err) {
+        const e = err as AxiosError<ApiError>;
+        const msg =
+          e.response?.data?.error?.message ??
+          e.response?.data?.message ??
+          e.message;
+        throw new Error(msg);
+      }
+    },
+  });
+}
+
+export function useAvailableThemes(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const enabled = !!session?.backendTokens?.accessToken;
+
+  return useQuery({
+    queryKey: storefrontKeys.availableThemes(),
+    enabled,
+    staleTime: 5 * 60_000, // theme catalog changes rarely
+    queryFn: async () => {
+      try {
+        return await fetchAvailableThemes(axios);
+      } catch (err) {
+        const e = err as AxiosError<ApiError>;
+        const msg =
+          e.response?.data?.error?.message ??
+          e.response?.data?.message ??
+          e.message;
+        throw new Error(msg);
+      }
+    },
+  });
+}
+
+export function useThemeById(
+  session: Session | null,
+  axios: AxiosInstance,
+  themeId?: string | null,
+) {
+  const enabled = !!session?.backendTokens?.accessToken && !!themeId;
+
+  return useQuery({
+    queryKey: ["storefront-config", "themes", "byId", themeId ?? "none"],
+    enabled,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      try {
+        return await fetchThemeById(axios, themeId!);
       } catch (err) {
         const e = err as AxiosError<ApiError>;
         const msg =

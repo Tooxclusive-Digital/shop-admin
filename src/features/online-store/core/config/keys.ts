@@ -8,4 +8,6 @@ export const storefrontKeys = {
   // ✅ NEW
   themeStatus: (storeId: string) =>
     ["storefront-config", "theme-status", storeId] as const,
+
+  availableThemes: () => ["storefront-config", "themes", "available"] as const,
 };

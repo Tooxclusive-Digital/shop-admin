@@ -2,8 +2,6 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/shared/ui/badge";
-import { getThemeCardVariant } from "@/shared/lib/status-variants";
 
 type Props = {
   title: string;
@@ -81,16 +79,23 @@ export function ThemeCard({
               )}
             </div>
 
-            {/* Status badge (bottom-right) */}
+            {/* Status pill (bottom-right) — solid colors, not the
+                semantic Badge component: this sits on a photo with a
+                dark gradient, so the tinted/translucent status colors
+                lose contrast here (they're designed for plain table rows). */}
             <div className="shrink-0">
-              <Badge
-                variant={getThemeCardVariant({
-                  disabled: !!disabled,
-                  selected: !!selected,
-                })}
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap shadow-sm",
+                  disabled
+                    ? "bg-white/20 text-white backdrop-blur-sm"
+                    : selected
+                      ? "bg-emerald-500 text-white"
+                      : "bg-white text-foreground",
+                )}
               >
                 {disabled ? "Coming soon" : selected ? "Active" : "Available"}
-              </Badge>
+              </span>
             </div>
           </div>
         </div>

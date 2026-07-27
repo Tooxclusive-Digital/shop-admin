@@ -5,6 +5,7 @@ import type {
   StorefrontOverrideRow,
   StorefrontOverridesV1,
 } from "../types/storefront.type";
+import type { StorefrontThemeRow } from "../types/theme.type";
 
 // ✅ NEW type
 export type StoreThemeStatus = {
@@ -102,4 +103,19 @@ export async function fetchDraftPreviewToken(
 ): Promise<{ token: string }> {
   const res = await axios.get(storefrontConfigRoutes.previewToken(storeId));
   return (res.data?.data ?? res.data) as { token: string };
+}
+
+export async function fetchAvailableThemes(
+  axios: AxiosInstance
+): Promise<StorefrontThemeRow[]> {
+  const res = await axios.get(storefrontConfigRoutes.listThemes());
+  return (res.data?.data ?? res.data) as StorefrontThemeRow[];
+}
+
+export async function fetchThemeById(
+  axios: AxiosInstance,
+  themeId: string
+): Promise<StorefrontThemeRow> {
+  const res = await axios.get(storefrontConfigRoutes.getTheme(themeId));
+  return (res.data?.data ?? res.data) as StorefrontThemeRow;
 }
