@@ -360,6 +360,11 @@ export const main: readonly MenuItem[] = [
   {
     title: "Promotions",
     icon: <MdLocalOffer size={18} />,
+    // Both children need Growth (see FEATURE_MIN_PLAN), so gating the
+    // group is equivalent to gating each child — and the parent gets the
+    // locked-with-tooltip upsell instead of reading as a normal group
+    // whose contents happen to be disabled.
+    planFeature: "discountCodes",
     subItems: [
       {
         title: "Discounts",
