@@ -10,47 +10,6 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
   // ONLINE (Gateway)
   // --------------------
   {
-    key: "gateway:paystack",
-    category: "online",
-    method: "gateway",
-    provider: "paystack",
-    title: "Paystack",
-    description: "Accept card & bank payments via Paystack.",
-    icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images.png",
-    fields: [
-      {
-        key: "publicKey",
-        label: "Public Key",
-        placeholder: "pk_test_...",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "secretKey",
-        label: "Secret Key",
-        placeholder: "sk_test_...",
-        required: true,
-        type: "text",
-        secret: true,
-      },
-    ],
-    fromConfig: (row) => ({
-      publicKey: row?.config?.publicKey ?? "",
-      secretKey: row?.config?.secretKey ?? "",
-    }),
-    toConfig: (values) => ({
-      publicKey: String(values.publicKey ?? "").trim(),
-      secretKey: String(values.secretKey ?? "").trim(),
-    }),
-    enableWarning: {
-      title: "Paystack setup required",
-      description:
-        "You’ll need your Paystack public and secret keys before enabling this payment method.",
-      confirmText: "Configure Paystack",
-    },
-  },
-
-  {
     key: "whatsapp",
     category: "online",
     method: "whatsapp",
@@ -92,12 +51,55 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
   },
 
   {
+    key: "gateway:paystack",
+    category: "online",
+    method: "gateway",
+    provider: "paystack",
+    title: "Paystack",
+    description: "Accept card & bank payments via Paystack.",
+    icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images.png",
+    fields: [
+      {
+        key: "publicKey",
+        label: "Public Key",
+        placeholder: "pk_test_...",
+        required: true,
+        type: "text",
+      },
+      {
+        key: "secretKey",
+        label: "Secret Key",
+        placeholder: "sk_test_...",
+        required: true,
+        type: "text",
+        secret: true,
+      },
+    ],
+    fromConfig: (row) => ({
+      publicKey: row?.config?.publicKey ?? "",
+      secretKey: row?.config?.secretKey ?? "",
+    }),
+    toConfig: (values) => ({
+      publicKey: String(values.publicKey ?? "").trim(),
+      secretKey: String(values.secretKey ?? "").trim(),
+    }),
+    enableWarning: {
+      title: "Paystack setup required",
+      description:
+        "You’ll need your Paystack public and secret keys before enabling this payment method.",
+      confirmText: "Configure Paystack",
+    },
+  },
+
+  {
     key: "gateway:stripe",
     category: "online",
     method: "gateway",
     provider: "stripe",
     title: "Stripe",
     description: "Accept card payments via Stripe.",
+    // Config shape only — no charge/verify/webhook implementation yet.
+    comingSoon: true,
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
     fields: [
       {
@@ -143,6 +145,8 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     provider: "fincra",
     title: "Fincra",
     description: "Accept payments via Fincra (cards, transfers, local rails).",
+    // Enum value only — no backend integration at all yet.
+    comingSoon: true,
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images (1).png",
     fields: [
       {

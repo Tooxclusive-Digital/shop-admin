@@ -95,6 +95,14 @@ export type PaymentIntegrationCard = {
     description?: string;
     confirmText?: string; // e.g. "Continue"
   };
+
+  /**
+   * Provider is on the roadmap but has no working backend integration —
+   * shown as "Coming soon" and not connectable. Without this a merchant
+   * can save real API keys for a gateway that silently fails at
+   * checkout, which is worse than not listing it at all.
+   */
+  comingSoon?: boolean;
 };
 
 // Gateway providers you support (extend safely)

@@ -43,6 +43,7 @@ import Image from "next/image";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePaymentMethodPermissions } from "../hooks/use-payment-method-permissions";
 import { Badge } from "@/shared/ui/badge";
+import { cn } from "@/lib/utils";
 import { getConnectionStatusVariant } from "@/shared/lib/status-variants";
 // -----------------------------
 // helpers
@@ -139,13 +140,24 @@ function PaymentMethodCard(props: {
   const values = formByKey[key] ?? {};
   const status = (row?.status ?? "not connected").toLowerCase();
 
-  const hasSettings = Array.isArray(cfg.fields) && cfg.fields.length > 0;
+  // No working backend integration — the card is shown for roadmap
+  // visibility but can't be configured or switched on, so nobody saves
+  // real API keys against a gateway that would fail silently at checkout.
+  const comingSoon = !!cfg.comingSoon;
+
+  const hasSettings =
+    !comingSoon && Array.isArray(cfg.fields) && cfg.fields.length > 0;
 
   const isConnected = status === "connected";
   const statusLabel = isConnected ? "Connected" : "not connected";
 
   return (
-    <div className="border rounded-lg p-5 shadow-sm mb-5 h-full flex flex-col justify-between">
+    <div
+      className={cn(
+        "border rounded-lg p-5 shadow-sm mb-5 h-full flex flex-col justify-between",
+        comingSoon && "opacity-70",
+      )}
+    >
       {/* top row: icon + name (left), toggle (right) */}
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -157,9 +169,10 @@ function PaymentMethodCard(props: {
           </div>
 
           <Switch
-            checked={enabledCard}
+            checked={comingSoon ? false : enabledCard}
             onCheckedChange={(v) => toggleEnabled(key, v)}
             disabled={
+              comingSoon ||
               togglePending ||
               !canWrite ||
               (!enabledCard && cfg.requiresValidSavedConfig
@@ -271,24 +284,38 @@ function PaymentMethodCard(props: {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+        ) : comingSoon ? (
+          <div className="text-xs text-muted-foreground">
+            Not available yet
+          </div>
         ) : (
           <div className="text-xs text-muted-foreground">
             No settings required
           </div>
         )}
 
-        <Badge
-          variant={getConnectionStatusVariant(isConnected)}
-          icon={false}
-          className="gap-1.5 rounded-full py-1 text-xs font-medium"
-        >
-          {isConnected ? (
-            <MdCheckCircle className="h-3.5 w-3.5" />
-          ) : (
-            <MdErrorOutline className="h-3.5 w-3.5" />
-          )}
-          {statusLabel}
-        </Badge>
+        {comingSoon ? (
+          <Badge
+            variant="secondary"
+            icon={false}
+            className="gap-1.5 rounded-full py-1 text-xs font-medium"
+          >
+            Coming soon
+          </Badge>
+        ) : (
+          <Badge
+            variant={getConnectionStatusVariant(isConnected)}
+            icon={false}
+            className="gap-1.5 rounded-full py-1 text-xs font-medium"
+          >
+            {isConnected ? (
+              <MdCheckCircle className="h-3.5 w-3.5" />
+            ) : (
+              <MdErrorOutline className="h-3.5 w-3.5" />
+            )}
+            {statusLabel}
+          </Badge>
+        )}
       </div>
 
       {/* error (keep under, optional) */}
@@ -493,19 +520,24 @@ export function PaymentMethodsClient() {
       <header className="space-y-1">
         <h1 className="text-3xl font-semibold">Payment methods</h1>
         <p className="text-sm text-muted-foreground">
-          Enable gateway payments and manual options for this store.
+          Bank transfer, WhatsApp and cash need nothing but your details —
+          start selling today. Add card payments whenever you&apos;re ready.
         </p>
       </header>
 
-      <Tabs defaultValue="online" className="md:max-w-4xl">
+      {/* Manual first, and the default tab: it needs only a bank account
+          or phone number, so a merchant can trade immediately. Landing on
+          Online instead showed a wall of "not connected" gateways and
+          implied the store couldn't sell yet. */}
+      <Tabs defaultValue="manual" className="md:max-w-4xl">
         <TabsList>
-          <TabsTrigger value="online">Online</TabsTrigger>
           <TabsTrigger value="manual">Manual</TabsTrigger>
+          <TabsTrigger value="online">Online</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="online" className="mt-6">
+        <TabsContent value="manual" className="mt-6">
           <div className="grid gap-4 md:grid-cols-2 items-stretch">
-            {online.map((cfg: any) => (
+            {manual.map((cfg: any) => (
               <PaymentMethodCard
                 key={cfg.key}
                 cfg={cfg}
@@ -525,9 +557,9 @@ export function PaymentMethodsClient() {
           </div>
         </TabsContent>
 
-        <TabsContent value="manual" className="mt-6">
+        <TabsContent value="online" className="mt-6">
           <div className="grid gap-4 md:grid-cols-2 items-stretch">
-            {manual.map((cfg: any) => (
+            {online.map((cfg: any) => (
               <PaymentMethodCard
                 key={cfg.key}
                 cfg={cfg}
