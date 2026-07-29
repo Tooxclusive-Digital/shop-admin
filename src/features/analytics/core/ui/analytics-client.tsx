@@ -24,14 +24,22 @@ import { ExtendedSalesCards } from "@/features/analytics/extended/ui/extended-sa
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
 import { usePersistedState } from "../hooks/use-persisted-state";
+import { VatSummaryCards } from "./vat-summary-cards";
+import { AccountsReceivableTable } from "./accounts-receivable-table";
+import {
+  useVatSummary,
+  useAccountsReceivable,
+} from "@/features/analytics/overview/hooks/use-commerce-overview";
 
-type AnalyticsSection = "sales" | "products" | "customers" | "fulfillment";
+type AnalyticsSection =
+  "sales" | "products" | "customers" | "fulfillment" | "finance";
 
 const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "sales", label: "Sales" },
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
+  { value: "finance", label: "Finance" },
 ];
 
 function toIso(d: Date) {
@@ -39,18 +47,16 @@ function toIso(d: Date) {
 }
 
 function Section({
-  id,
   title,
   description,
   children,
 }: {
-  id: AnalyticsSection;
   title: string;
   description?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section id={`analytics-${id}`} className="scroll-mt-28">
+    <section>
       <h3 className="mb-1 text-sm font-semibold">{title}</h3>
       {description ? (
         <p className="mb-4 text-xs text-muted-foreground">{description}</p>
@@ -67,8 +73,6 @@ export function AnalyticsClient() {
   const { activeStoreId } = useStoreScope();
   const [activeSection, setActiveSection] =
     React.useState<AnalyticsSection>("sales");
-  // suppress scroll-spy while a chip-initiated smooth scroll is in flight
-  const scrollingTo = React.useRef<AnalyticsSection | null>(null);
 
   const [extRange, setExtRange] = React.useState<DateRange>({
     from: subDays(new Date(), 30),
@@ -109,37 +113,12 @@ export function AnalyticsClient() {
   const sellThrough = useSellThrough(baseParams, session);
   const newVsRet = useNewVsReturning({ ...baseParams, bucket: "day" }, session);
   const fulfillment = useFulfillmentStats(baseParams, session);
-
-  // scroll-spy: highlight the chip for the section under the header
-  React.useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (scrollingTo.current) return;
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const id = visible[0]?.target.id.replace("analytics-", "");
-        if (id) setActiveSection(id as AnalyticsSection);
-      },
-      { rootMargin: "-120px 0px -60% 0px" },
-    );
-    for (const s of SECTIONS) {
-      const el = document.getElementById(`analytics-${s.value}`);
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, []);
-
-  const jumpTo = (section: AnalyticsSection) => {
-    setActiveSection(section);
-    scrollingTo.current = section;
-    document
-      .getElementById(`analytics-${section}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    window.setTimeout(() => {
-      scrollingTo.current = null;
-    }, 800);
-  };
+  const vat = useVatSummary(
+    { from: extFrom, to: extTo, storeId: activeStoreId },
+    session,
+  );
+  // Current-state snapshot: not scoped to the selected range.
+  const ar = useAccountsReceivable({ storeId: activeStoreId }, session);
 
   const rangeLabel =
     extRange.from && extRange.to
@@ -170,74 +149,109 @@ export function AnalyticsClient() {
         </div>
       </div>
 
-      {/* ── Sticky section nav ── */}
-      <div className="sticky top-0 z-20 -mx-1 bg-background/95 px-1 py-2 backdrop-blur supports-backdrop-filter:bg-background/80">
+      {/* ── Section tabs ── */}
+      <div className="-mx-1 px-1 py-2">
         <FilterChips<AnalyticsSection>
           value={activeSection}
-          onChange={jumpTo}
+          onChange={setActiveSection}
           chips={SECTIONS}
           wrap
         />
       </div>
 
-      <div className="space-y-10">
-        <Section id="sales" title="Sales">
-          <div className="space-y-6">
-            <ExtendedSalesCards
-              data={salesCards.data}
-              isLoading={salesCards.isLoading}
+      <div>
+        {activeSection === "sales" && (
+          <Section title="Sales">
+            <div className="space-y-6">
+              <ExtendedSalesCards
+                data={salesCards.data}
+                isLoading={salesCards.isLoading}
+              />
+
+              <SalesAnalyticsClient
+                range={commerceRange}
+                showSummary={false}
+                recentOrdersLimit={5}
+              />
+            </div>
+          </Section>
+        )}
+
+        {activeSection === "products" && (
+          <Section title="Products">
+            <div className="space-y-6">
+              <div>
+                <h4 className="mb-1 text-sm font-semibold">
+                  ABC Classification
+                </h4>
+                <p className="mb-4 text-xs text-muted-foreground">
+                  A = top 70% revenue · B = next 20% · C = bottom 10%
+                </p>
+                <AbcClassificationTable
+                  data={abc.data}
+                  isLoading={abc.isLoading}
+                />
+              </div>
+              <div>
+                <h4 className="mb-1 text-sm font-semibold">
+                  Sell-Through Rate
+                </h4>
+                <p className="mb-4 text-xs text-muted-foreground">
+                  Units sold ÷ (units sold + units available) for {rangeLabel}
+                </p>
+                <SellThroughTable
+                  data={sellThrough.data}
+                  isLoading={sellThrough.isLoading}
+                />
+              </div>
+            </div>
+          </Section>
+        )}
+
+        {activeSection === "customers" && (
+          <Section
+            title="Customers"
+            description={`Customer acquisition and retention for ${rangeLabel}`}
+          >
+            <NewVsReturningChart
+              data={newVsRet.data}
+              isLoading={newVsRet.isLoading}
             />
+          </Section>
+        )}
 
-            <SalesAnalyticsClient range={commerceRange} showSummary={false} />
-          </div>
-        </Section>
+        {activeSection === "fulfillment" && (
+          <Section
+            title="Fulfillment"
+            description={`Based on time between order placed and status reaching fulfilled for ${rangeLabel}`}
+          >
+            <FulfillmentCards
+              data={fulfillment.data}
+              isLoading={fulfillment.isLoading}
+            />
+          </Section>
+        )}
 
-        <Section id="products" title="Products">
-          <div className="space-y-6">
-            <div>
-              <h4 className="mb-1 text-sm font-semibold">ABC Classification</h4>
-              <p className="mb-4 text-xs text-muted-foreground">
-                A = top 70% revenue · B = next 20% · C = bottom 10%
-              </p>
-              <AbcClassificationTable
-                data={abc.data}
-                isLoading={abc.isLoading}
+        {activeSection === "finance" && (
+          <div className="space-y-8">
+            <Section
+              title="VAT"
+              description={`VAT on invoices issued in ${rangeLabel}. Based on issue date — the tax point — so it will not match Gross Sales, which counts fulfilled orders.`}
+            >
+              <VatSummaryCards data={vat.data} isLoading={vat.isLoading} />
+            </Section>
+
+            <Section
+              title="Accounts Receivable"
+              description="Outstanding customer balances as of now. Not affected by the selected date range."
+            >
+              <AccountsReceivableTable
+                data={ar.data}
+                isLoading={ar.isLoading}
               />
-            </div>
-            <div>
-              <h4 className="mb-1 text-sm font-semibold">Sell-Through Rate</h4>
-              <p className="mb-4 text-xs text-muted-foreground">
-                Units sold ÷ (units sold + units available) for {rangeLabel}
-              </p>
-              <SellThroughTable
-                data={sellThrough.data}
-                isLoading={sellThrough.isLoading}
-              />
-            </div>
+            </Section>
           </div>
-        </Section>
-
-        <Section
-          id="customers"
-          title="Customers"
-          description={`Customer acquisition and retention for ${rangeLabel}`}
-        >
-          <NewVsReturningChart
-            data={newVsRet.data}
-            isLoading={newVsRet.isLoading}
-          />
-        </Section>
-
-        <Section
-          id="fulfillment"
-          title="Fulfillment"
-          description={`Based on time between order placed and status reaching fulfilled for ${rangeLabel}`}
-        >
-          <FulfillmentCards
-            data={fulfillment.data}
-            isLoading={fulfillment.isLoading}
-          />
-        </Section>
+        )}
       </div>
     </div>
   );
