@@ -59,7 +59,10 @@ type UpdateQuoteItemsInput = {
   quoteId: string;
   items: {
     itemId: string;
-    quantity: number;
+    /** Omit to leave quantity unchanged. */
+    quantity?: number;
+    /** Integer kobo. Omit to leave the price unchanged. */
+    unitPriceMinor?: number;
   }[];
 };
 
@@ -67,7 +70,6 @@ type RemoveQuoteItemsInput = {
   quoteId: string;
   itemIds: string[];
 };
-
 
 export function useGetQuotes(
   session: Session | null,

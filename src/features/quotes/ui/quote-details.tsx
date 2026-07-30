@@ -35,6 +35,7 @@ import { useSendQuoteToZoho } from "../hooks/use-send-quote-to-zoho";
 import { ConvertQuoteToOrderModal } from "./convert-quote-to-order-modal";
 import { QuoteItemsCard } from "./quote-items-card";
 import { AddQuoteItemsSheet } from "./add-quote-items";
+import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
 import { RefreshCcw } from "lucide-react";
 import { useZohoEnabled } from "@/features/settings/integrations/zoho/hooks/use-zoho-enbled";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -92,9 +93,7 @@ function PaymentTermsEditor({
           rows={2}
         />
       ) : (
-        <div className="text-sm whitespace-pre-wrap">
-          {initialValue || "—"}
-        </div>
+        <div className="text-sm whitespace-pre-wrap">{initialValue || "—"}</div>
       )}
     </div>
   );
@@ -115,6 +114,11 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const { isEnabled: zohoEnabled } = useZohoEnabled(activeStoreId);
   const [convertOpen, setConvertOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
+  const [editPriceItem, setEditPriceItem] = useState<{
+    itemId: string;
+    itemName: string;
+    unitPrice: number | null;
+  } | null>(null);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useQuotePermissions(permissions);
 
@@ -143,7 +147,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   };
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-8">
       <PageHeader
         title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}
         description="Quote request details and actions."
@@ -210,10 +214,10 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
         )}
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_450px]">
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
         {/* LEFT */}
-        <div className="">
-          <div className="rounded-lg border p-4 space-y-7">
+        <div className="lg:col-span-4">
+          <div className="space-y-10">
             <div className="flex flex-row items-start justify-between gap-4">
               <div>
                 <p className="text-base font-semibold">Quote summary</p>
@@ -226,14 +230,16 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
               <StatusBadge status={quote.status} />
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
                 <div className="text-xs text-muted-foreground">Customer</div>
                 <div className="text-sm font-medium">{quote.customerName}</div>
                 <div className="text-xs">{quote.customerEmail}</div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              {/* Single column from lg up: the sidebar is only 4/12 wide and
+                  the full date format wraps badly side-by-side. */}
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
                 <div>
                   <div className="text-xs text-muted-foreground">Created</div>
                   <div className="text-sm">
@@ -315,7 +321,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
         </div>
 
         {/* RIGHT */}
-        <div className="space-y-6">
+        <div className="space-y-6 lg:col-span-8">
           <QuoteItemsCard
             currency="NGN"
             items={quote?.items ?? []}
@@ -332,10 +338,32 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
                 itemIds: [itemId],
               });
             }}
+            onEditPrice={(item) => setEditPriceItem(item)}
             canEdit={canUpdate}
           />
         </div>
       </div>
+
+      {editPriceItem && (
+        <EditQuoteItemPriceSheet
+          open={!!editPriceItem}
+          onClose={() => setEditPriceItem(null)}
+          itemName={editPriceItem.itemName}
+          currentUnitPrice={editPriceItem.unitPrice}
+          currency="NGN"
+          isSaving={updateItems.isPending}
+          onSubmit={async (unitPrice) => {
+            await updateItems.mutateAsync({
+              quoteId,
+              // Field is named unitPriceMinor for wire compatibility but
+              // carries naira — see the note in quote-items-card.
+              items: [
+                { itemId: editPriceItem.itemId, unitPriceMinor: unitPrice },
+              ],
+            });
+          }}
+        />
+      )}
 
       <ConvertQuoteToOrderModal
         open={convertOpen}
