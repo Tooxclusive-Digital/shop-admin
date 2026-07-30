@@ -126,7 +126,7 @@ export function AnalyticsClient() {
       : "Select range";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* ── Header ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
@@ -150,7 +150,7 @@ export function AnalyticsClient() {
       </div>
 
       {/* ── Section tabs ── */}
-      <div className="-mx-1 px-1 py-2">
+      <div className="-mx-1 px-1">
         <FilterChips<AnalyticsSection>
           value={activeSection}
           onChange={setActiveSection}
@@ -233,7 +233,7 @@ export function AnalyticsClient() {
         )}
 
         {activeSection === "finance" && (
-          <div className="space-y-8">
+          <div className="space-y-20">
             <Section
               title="VAT"
               description={`VAT on invoices issued in ${rangeLabel}. Based on issue date — the tax point — so it will not match Gross Sales, which counts fulfilled orders.`}
