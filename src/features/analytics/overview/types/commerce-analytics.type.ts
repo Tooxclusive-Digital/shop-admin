@@ -124,8 +124,66 @@ export type CommerceGrossSalesCards = {
       change: number;
       changePct: number | null;
     };
+    vatAmountMinor: {
+      current: number;
+      previous: number;
+      change: number;
+      changePct: number | null;
+    };
   };
   previousRange: { from: string; to: string };
+};
+
+export type VatRateBreakdownRow = {
+  taxName: string;
+  rateBps: number;
+  taxableBaseMinor: number;
+  taxMinor: number;
+};
+
+/** VAT on issued invoices. See backend VatSummaryResult for scope rules. */
+export type VatSummary = {
+  vatAmountMinor: number;
+  netAmountMinor: number;
+  grossAmountMinor: number;
+  invoiceCount: number;
+  byRate: VatRateBreakdownRow[];
+  deltas: {
+    vatAmountMinor: {
+      current: number;
+      previous: number;
+      change: number;
+      changePct: number | null;
+    };
+  };
+  previousRange: { from: string; to: string };
+};
+
+export type ArAgingBuckets = {
+  currentMinor: number;
+  d1to30Minor: number;
+  d31to60Minor: number;
+  d61to90Minor: number;
+  d90PlusMinor: number;
+  noDueDateMinor: number;
+};
+
+export type AccountsReceivableRow = ArAgingBuckets & {
+  customerId: string | null;
+  customerName: string;
+  outstandingMinor: number;
+  invoiceCount: number;
+  oldestDueAt: string | null;
+  currency: string;
+};
+
+export type AccountsReceivable = {
+  rows: AccountsReceivableRow[];
+  totals: ArAgingBuckets & {
+    outstandingMinor: number;
+    customerCount: number;
+    invoiceCount: number;
+  };
 };
 
 export type LatestPaymentRow = {

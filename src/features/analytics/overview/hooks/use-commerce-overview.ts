@@ -11,6 +11,8 @@ import type {
   OrdersByChannelPoint,
   CommerceGrossSalesCards,
   LatestPaymentRow,
+  VatSummary,
+  AccountsReceivable,
 } from "../../overview/types/commerce-analytics.type";
 
 /** ✅ only for Sales over time */
@@ -220,5 +222,56 @@ export function useCommerceLatestPayments(
       return (res.data.data ?? res.data) as LatestPaymentRow[];
     },
     enabled: hasToken && !!normalized.from && !!normalized.to,
+  });
+}
+
+export function useVatSummary(
+  params: DashboardRangeParams,
+  session?: { backendTokens?: { accessToken?: string } } | null,
+) {
+  const axios = useAxiosAuth();
+  const hasToken = Boolean(session?.backendTokens?.accessToken);
+
+  const normalized = {
+    from: params.from,
+    to: params.to,
+    storeId: params.storeId ?? undefined,
+  };
+
+  return useQuery<VatSummary>({
+    queryKey: ["analytics-commerce-vat-summary", normalized],
+    queryFn: async () => {
+      const res = await axios.get("/api/analytics/commerce/admin/vat-summary", {
+        params: normalized,
+      });
+      return (res.data.data ?? res.data) as VatSummary;
+    },
+    enabled: hasToken && !!normalized.from && !!normalized.to,
+  });
+}
+
+/** Current-state snapshot — deliberately not scoped to a date range. */
+export function useAccountsReceivable(
+  params: { storeId?: string | null; limit?: number },
+  session?: { backendTokens?: { accessToken?: string } } | null,
+) {
+  const axios = useAxiosAuth();
+  const hasToken = Boolean(session?.backendTokens?.accessToken);
+
+  const normalized = {
+    storeId: params.storeId ?? undefined,
+    limit: params.limit ?? 100,
+  };
+
+  return useQuery<AccountsReceivable>({
+    queryKey: ["analytics-commerce-accounts-receivable", normalized],
+    queryFn: async () => {
+      const res = await axios.get(
+        "/api/analytics/commerce/admin/accounts-receivable",
+        { params: normalized },
+      );
+      return (res.data.data ?? res.data) as AccountsReceivable;
+    },
+    enabled: hasToken,
   });
 }

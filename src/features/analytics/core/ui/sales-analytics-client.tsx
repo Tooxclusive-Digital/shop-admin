@@ -20,6 +20,7 @@ const SalesAnalyticsClient = ({
   showSummary = true,
   showRecentLists = true,
   showLatestPayments = true,
+  recentOrdersLimit = 10,
 }: {
   range: { from: string; to: string; storeId?: string | null };
   channelPie?: React.ReactNode;
@@ -34,6 +35,10 @@ const SalesAnalyticsClient = ({
   /** Latest payments card specifically. Off on the homepage, which keeps
    * just Recent orders + Top products as a 2-column row. */
   showLatestPayments?: boolean;
+  /** How many rows the Recent orders card shows. 10 on the overview
+   * (homepage), 5 on the Analytics Sales tab where it sits beside shorter
+   * cards. */
+  recentOrdersLimit?: number;
 }) => {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
@@ -44,7 +49,7 @@ const SalesAnalyticsClient = ({
       ...range,
       storeId: activeStoreId ?? undefined,
       topProductsLimit: 5,
-      recentOrdersLimit: 8,
+      recentOrdersLimit,
       paymentsLimit: 5,
       topProductsBy: "revenue",
     },
