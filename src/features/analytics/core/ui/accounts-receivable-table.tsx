@@ -45,7 +45,7 @@ export function AccountsReceivableTable({
 }) {
   if (isLoading || !data) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-8">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-[92px] w-full rounded-xl" />
@@ -65,7 +65,7 @@ export function AccountsReceivableTable({
     totals.d90PlusMinor;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SummaryCard
           label="Total outstanding"
