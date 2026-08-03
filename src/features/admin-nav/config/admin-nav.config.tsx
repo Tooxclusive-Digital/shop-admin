@@ -9,27 +9,12 @@ import {
   MdEmail,
   MdLocalOffer,
 } from "react-icons/md";
-import {
-  FaReceipt,
-  FaFileAlt,
-  FaMapMarkedAlt,
-  FaPercentage,
-  FaFileInvoiceDollar,
-  FaTag,
-  FaStar,
-} from "react-icons/fa";
+import { FaReceipt, FaFileAlt, FaTag, FaStar } from "react-icons/fa";
 import { TbUsers } from "react-icons/tb";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { BsFillBoxSeamFill } from "react-icons/bs";
 import { BarcodeIcon } from "lucide-react";
-import {
-  FaCode,
-  FaCreditCard,
-  FaGlobe,
-  FaPlug,
-  FaTruckFast,
-  FaWallet,
-} from "react-icons/fa6";
+import { FaCreditCard, FaGlobe, FaWallet } from "react-icons/fa6";
 import { RiMailSendLine } from "react-icons/ri";
 import {
   PlanFeatureKey,
@@ -353,18 +338,13 @@ export const main: readonly MenuItem[] = [
     planFeature: "analyticsDeep",
   },
 
-  // ── Promotions ────────────────────────────────────────────
-  // Incentives that apply at checkout — configured once, then they
-  // just run. Distinct from Marketing below, which is about actively
-  // reaching out to customers.
+  // ── Marketing ─────────────────────────────────────────────
+  // Promotions (checkout incentives, configured once) and Marketing
+  // (actively reaching out to customers) are both "grow sales" tools —
+  // merged into one group so they don't each sit at two items apiece.
   {
-    title: "Promotions",
-    icon: <MdLocalOffer size={18} />,
-    // Both children need Growth (see FEATURE_MIN_PLAN), so gating the
-    // group is equivalent to gating each child — and the parent gets the
-    // locked-with-tooltip upsell instead of reading as a normal group
-    // whose contents happen to be disabled.
-    planFeature: "discountCodes",
+    title: "Marketing",
+    icon: <RiMailSendLine size={18} />,
     subItems: [
       {
         title: "Discounts",
@@ -380,16 +360,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["loyalty.read"],
         planFeature: "loyaltyProgram",
       },
-    ],
-  },
-
-  // ── Marketing ─────────────────────────────────────────────
-  // Credits stays here: it's email-sending credits, gated behind the
-  // same emailCampaigns plan feature as Campaigns.
-  {
-    title: "Marketing",
-    icon: <RiMailSendLine size={18} />,
-    subItems: [
       {
         title: "Campaigns",
         link: "/marketing/campaigns",
@@ -421,68 +391,6 @@ export const main: readonly MenuItem[] = [
         link: "/content/blog",
         icon: <MdArticle size={18} />,
         planFeature: "blogPosts",
-      },
-    ],
-  },
-
-  // ── Operations ────────────────────────────────────────────
-  {
-    title: "Operations",
-    icon: <FaPlug size={18} />,
-    subItems: [
-      {
-        title: "Shipping",
-        link: "/shipping",
-        icon: <FaTruckFast size={18} />,
-        permissions: ["shipping.zones.read"],
-      },
-      {
-        title: "Locations",
-        link: "/settings/inventory/locations",
-        icon: <FaMapMarkedAlt size={18} />,
-        permissions: ["locations.read"],
-        planFeature: "multiLocation",
-      },
-      {
-        title: "Payment Methods",
-        link: "/settings/payment-methods",
-        icon: <FaCreditCard size={18} />,
-        permissions: ["payments.read"],
-      },
-      {
-        title: "Tax Settings",
-        link: "/settings/tax-settings",
-        icon: <FaPercentage size={18} />,
-        permissions: ["billing.taxes.read", "settings.manage_tax"],
-        planFeature: "taxSettings",
-      },
-      {
-        title: "Invoice Template",
-        link: "/settings/invoice-template",
-        icon: <FaFileInvoiceDollar size={18} />,
-        permissions: [
-          "billing.invoiceTemplates.read",
-          "billing.invoiceBranding.read",
-        ],
-      },
-      {
-        title: "Quote Branding",
-        link: "/settings/quote-branding",
-        icon: <FaReceipt size={18} />,
-        permissions: ["quotes.read"],
-      },
-      {
-        title: "Integrations",
-        link: "/settings/integrations",
-        icon: <FaPlug size={18} />,
-        permissions: ["integrations.analytics.read", "integrations.zoho.read"],
-        planFeature: "googleAnalytics",
-      },
-      {
-        title: "API & Webhooks",
-        link: "/settings/developers",
-        icon: <FaCode size={18} />,
-        permissions: ["apikeys.read"],
       },
     ],
   },
