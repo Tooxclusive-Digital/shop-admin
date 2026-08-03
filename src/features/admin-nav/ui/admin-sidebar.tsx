@@ -218,7 +218,7 @@ export default function AdminSidebar() {
           const isPermissionLocked = item.lockReason === "permission";
           const isPlanLocked = item.locked && !isPermissionLocked;
 
-          const topLevelClassName = `flex items-center gap-2 px-2 py-[8px] rounded transition-colors ${
+          const topLevelClassName = `flex items-center gap-2 px-2 py-[10px] rounded transition-colors ${
             item.locked
               ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
               : `cursor-pointer ${
@@ -231,7 +231,7 @@ export default function AdminSidebar() {
           const TopLevelContent = (
             <div className={topLevelClassName}>
               {item.icon}
-              <span className="flex items-center justify-between w-full text-[14px]">
+              <span className="flex items-center justify-between w-full text-[15px]">
                 <span className="flex items-center gap-2">
                   {item.title}
                   {topBadge && !item.locked ? (
