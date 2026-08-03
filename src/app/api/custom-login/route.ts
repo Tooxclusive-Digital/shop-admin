@@ -18,6 +18,17 @@ export async function POST(req: NextRequest) {
 
     const payload = await loginRes.json();
 
+    if (loginRes.status === 429) {
+      return NextResponse.json(
+        {
+          error:
+            payload?.message ??
+            "Too many login attempts. Please wait a moment and try again.",
+        },
+        { status: 429 }
+      );
+    }
+
     if (
       (payload.message && payload.message === "Invalid email or password") ||
       payload.message === "Invalid credentials"
