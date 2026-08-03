@@ -92,7 +92,7 @@ export const settingsItems: readonly SettingsItem[] = [
     category: "Store Operations",
     title: "Shipping",
     description: "Set up shipping zones, rates, and delivery options.",
-    link: "/shipping",
+    link: "/settings/shipping",
     icon: <FaTruckFast size={20} />,
     permissions: ["shipping.zones.read"],
   },

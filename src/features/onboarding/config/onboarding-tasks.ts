@@ -19,7 +19,7 @@ export const onboardingTaskLabels: Record<
   shipping_setup: {
     label: "Set up shipping",
     description: "Create shipping zones and rates to deliver orders.",
-    url: "/shipping",
+    url: "/settings/shipping",
   },
 
   products_added: {

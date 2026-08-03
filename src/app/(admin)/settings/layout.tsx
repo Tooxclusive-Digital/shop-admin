@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   account: "Account",
   "invoice-template": "Invoice Template",
   "tax-settings": "Tax Settings",
+  shipping: "Shipping",
 };
 
 function isProbablyId(segment: string) {
