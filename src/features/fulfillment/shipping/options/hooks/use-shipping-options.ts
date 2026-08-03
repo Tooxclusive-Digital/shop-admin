@@ -43,7 +43,13 @@ export function useCreateShippingOption(
       const res = await axios.post("/api/shipping/options", body);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["shipping", "options"] });
+      // Creating the first shipping option is what flips the onboarding
+      // checklist's shipping step — invalidate so it reflects immediately
+      // instead of only after a page reload.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
