@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 import { StorePaymentMethodRow } from "../types/payment-methods.type";
 
@@ -26,6 +26,7 @@ export function useGetStorePaymentMethods(
 }
 
 export function useToggleStorePaymentMethod(axios: AxiosInstance) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
@@ -39,10 +40,15 @@ export function useToggleStorePaymentMethod(axios: AxiosInstance) {
       );
       return res.data;
     },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["payments", "store-methods"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
 export function useUpsertGatewayConfig(axios: AxiosInstance) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
@@ -57,10 +63,15 @@ export function useUpsertGatewayConfig(axios: AxiosInstance) {
       );
       return res.data;
     },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["payments", "store-methods"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
 export function useUpsertBankTransferConfig(axios: AxiosInstance) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
@@ -73,10 +84,15 @@ export function useUpsertBankTransferConfig(axios: AxiosInstance) {
       );
       return res.data;
     },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["payments", "store-methods"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
 export function useUpsertWhatsAppConfig(axios: AxiosInstance) {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
@@ -88,6 +104,10 @@ export function useUpsertWhatsAppConfig(axios: AxiosInstance) {
         payload
       );
       return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["payments", "store-methods"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }

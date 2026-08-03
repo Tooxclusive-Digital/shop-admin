@@ -22,7 +22,7 @@ export function useCreateProduct() {
   const createProduct = useCreateMutation<CreateProductPayload>({
     endpoint: `/api/catalog/products`,
     successMessage: "Product created successfully",
-    refetchKey: "products",
+    refetchKey: "products onboarding",
   });
 
   return { createProduct };

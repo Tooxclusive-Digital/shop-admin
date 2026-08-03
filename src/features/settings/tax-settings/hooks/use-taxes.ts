@@ -44,6 +44,7 @@ export function useCreateTax(session: Session | null, axios: AxiosInstance) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["billing", "taxes"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }

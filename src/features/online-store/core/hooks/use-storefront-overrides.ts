@@ -192,6 +192,7 @@ export function useUpsertDraftOverride(
       await qc.invalidateQueries({
         queryKey: storefrontKeys.themeStatus(storeId),
       });
+      await qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }
@@ -229,6 +230,7 @@ export function usePublishDraftOverride(
       await qc.invalidateQueries({
         queryKey: storefrontKeys.themeStatus(storeId),
       });
+      await qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }
