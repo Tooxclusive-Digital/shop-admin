@@ -18,6 +18,11 @@ export type PaymentLink = {
   usedCount: number;
   expiresAt?: string | null;
   createdAt: string;
+  /** Resolved against this store's own domain — null if the store has no
+   * domain configured yet. Never reconstruct this from a global env var:
+   * every store has its own domain, so there's no single base URL that's
+   * correct for all of them. */
+  payUrl: string | null;
 };
 
 export type CreatePaymentLinkPayload = {

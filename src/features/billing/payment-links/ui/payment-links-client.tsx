@@ -5,22 +5,15 @@ import { useSession } from "next-auth/react";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { Button } from "@/shared/ui/button";
-import {
-  FiLink,
-  FiPlus,
-  FiCopy,
-  FiCheck,
-  FiToggleLeft,
-  FiToggleRight,
-  FiTrash2,
-  FiExternalLink,
-} from "react-icons/fi";
+import { FiLink, FiPlus } from "react-icons/fi";
 import {
   usePaymentLinks,
   type CreatePaymentLinkPayload,
+  type PaymentLink,
 } from "../hooks/use-payment-links";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { FilterChips } from "@/shared/ui/filter-chips";
+import { DataTable } from "@/shared/ui/data-table";
+import { paymentLinkColumns } from "./payment-link-columns";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
@@ -32,44 +25,16 @@ import {
   SelectContent,
   SelectItem,
 } from "@/shared/ui/select";
-import { cn } from "@/lib/utils";
-
-type StatusFilter = "all" | "active" | "inactive";
-
-function formatAmount(amountMinor: number, currency: string) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amountMinor / 100);
-}
-
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
-  };
-
-  return (
-    <button
-      onClick={onCopy}
-      className="inline-flex items-center gap-1 text-xs transition-colors text-muted-foreground hover:text-foreground"
-      title="Copy link"
-    >
-      {copied ? (
-        <FiCheck className="h-3.5 w-3.5 text-green-600" />
-      ) : (
-        <FiCopy className="h-3.5 w-3.5" />
-      )}
-      {copied ? "Copied!" : "Copy"}
-    </button>
-  );
-}
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/shared/ui/alert-dialog";
 
 type CreateFormState = {
   title: string;
@@ -89,26 +54,18 @@ const defaultForm: CreateFormState = {
   expiresAt: "",
 };
 
-const STOREFRONT_BASE = process.env.NEXT_PUBLIC_CLIENT_URL ?? "";
-
 export function PaymentLinksClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const { list, create, deactivate, activate, remove } = usePaymentLinks();
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateFormState>(defaultForm);
   const [submitting, setSubmitting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PaymentLink | null>(null);
 
   if (!session || list.isLoading) return <Loading />;
 
   const links = list.data ?? [];
-
-  const filtered = links.filter((l) => {
-    if (statusFilter === "active") return l.status === "active";
-    if (statusFilter === "inactive") return l.status === "inactive";
-    return true;
-  });
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -137,7 +94,18 @@ export function PaymentLinksClient() {
     }
   };
 
-  const getPayUrl = (token: string) => `${STOREFRONT_BASE}/pay/${token}`;
+  const handleToggle = (link: PaymentLink) => {
+    if (link.status === "active") {
+      deactivate.mutate(link.id);
+    } else {
+      activate.mutate(link.id);
+    }
+  };
+
+  const columns = paymentLinkColumns({
+    onToggle: handleToggle,
+    onDelete: (link) => setDeleteTarget(link),
+  });
 
   return (
     <div className="space-y-4">
@@ -156,154 +124,31 @@ export function PaymentLinksClient() {
         </Button>
       </PageHeader>
 
-      <div className="mt-10 space-y-4">
-        <FilterChips
-          value={statusFilter}
-          onChange={setStatusFilter}
-          chips={[
-            { value: "all", label: "All", count: links.length },
-            {
-              value: "active",
-              label: "Active",
-              count: links.filter((l) => l.status === "active").length,
-            },
-            {
-              value: "inactive",
-              label: "Inactive",
-              count: links.filter((l) => l.status === "inactive").length,
-            },
-          ]}
+      <div className="mt-10">
+        <DataTable
+          columns={columns}
+          data={links}
+          filterKey="title"
+          filterPlaceholder="Search links..."
+          defaultPageSize={20}
+          pageSizeOptions={[10, 20, 50, 100]}
+          allowCustomPageSize
+          emptyState={{
+            title: "No payment links yet",
+            description:
+              "Create a link and share it on social media, WhatsApp, or email.",
+            action: (
+              <Button
+                onClick={() => setCreateOpen(true)}
+                variant="outline"
+                className="mt-2 gap-1.5"
+              >
+                <FiLink className="w-4 h-4" />
+                Create your first link
+              </Button>
+            ),
+          }}
         />
-
-        {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-center border border-dashed rounded-xl">
-            <FiLink className="w-8 h-8 text-muted-foreground" />
-            <div>
-              <p className="font-medium">No payment links yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Create a link and share it on social media, WhatsApp, or email.
-              </p>
-            </div>
-            <Button
-              onClick={() => setCreateOpen(true)}
-              variant="outline"
-              className="mt-2 gap-1.5"
-            >
-              <FiPlus className="w-4 h-4" />
-              Create your first link
-            </Button>
-          </div>
-        ) : (
-          <div className="overflow-hidden border divide-y rounded-xl">
-            {filtered.map((link) => {
-              const payUrl = getPayUrl(link.token);
-              const isActive = link.status === "active";
-
-              return (
-                <div
-                  key={link.id}
-                  className="flex items-start gap-4 px-4 py-4 transition-colors bg-card hover:bg-muted/30"
-                >
-                  {/* Status dot */}
-                  <div className="mt-1.5 shrink-0">
-                    <span
-                      className={cn(
-                        "inline-block w-2 h-2 rounded-full",
-                        isActive ? "bg-green-500" : "bg-gray-300",
-                      )}
-                    />
-                  </div>
-
-                  {/* Main content */}
-                  <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-medium truncate">
-                        {link.title}
-                      </p>
-                      <span
-                        className={cn(
-                          "text-[11px] px-1.5 py-0.5 rounded font-medium",
-                          isActive
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-500",
-                        )}
-                      >
-                        {isActive ? "Active" : "Inactive"}
-                      </span>
-                    </div>
-
-                    {link.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">
-                        {link.description}
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-sm font-semibold tabular-nums">
-                        {formatAmount(link.amountMinor, link.currency)}
-                      </span>
-                      {link.maxUses != null && (
-                        <span className="text-xs text-muted-foreground">
-                          {link.usedCount}/{link.maxUses} uses
-                        </span>
-                      )}
-                      {link.expiresAt && (
-                        <span className="text-xs text-muted-foreground">
-                          Expires{" "}
-                          {new Date(link.expiresAt).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <span className="max-w-xs text-xs truncate text-muted-foreground">
-                        {payUrl}
-                      </span>
-                      <CopyButton value={payUrl} />
-                      <a
-                        href={payUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs transition-colors text-muted-foreground hover:text-foreground"
-                      >
-                        <FiExternalLink className="h-3.5 w-3.5" />
-                        Preview
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title={isActive ? "Deactivate" : "Activate"}
-                      onClick={() =>
-                        isActive
-                          ? deactivate.mutate(link.id)
-                          : activate.mutate(link.id)
-                      }
-                    >
-                      {isActive ? (
-                        <FiToggleRight className="w-4 h-4 text-green-600" />
-                      ) : (
-                        <FiToggleLeft className="w-4 h-4 text-gray-400" />
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Delete"
-                      onClick={() => remove.mutate(link.id)}
-                    >
-                      <FiTrash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* Create modal */}
@@ -409,6 +254,38 @@ export function PaymentLinksClient() {
           </div>
         </div>
       </FormModal>
+
+      {/* Delete confirm */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete payment link?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget &&
+                `"${deleteTarget.title}" will be permanently removed. This can't be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (!deleteTarget) return;
+                await remove.mutateAsync(deleteTarget.id);
+                setDeleteTarget(null);
+              }}
+              disabled={remove.isPending}
+              className="bg-destructive hover:bg-destructive/90 text-white"
+            >
+              {remove.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
