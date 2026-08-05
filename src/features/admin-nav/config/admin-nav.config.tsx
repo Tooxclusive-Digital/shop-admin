@@ -1,21 +1,29 @@
 import type { ReactNode } from "react";
 import {
-  MdDashboard,
-  MdShoppingCart,
-  MdOutlineInventory2,
-  MdBarChart,
-  MdArticle,
-  MdCreditScore,
-  MdEmail,
-  MdLocalOffer,
-} from "react-icons/md";
-import { FaReceipt, FaFileAlt, FaTag, FaStar } from "react-icons/fa";
-import { TbUsers } from "react-icons/tb";
+  PiSquaresFour,
+  PiShoppingCart,
+  PiReceipt,
+  PiWallet,
+  PiCreditCard,
+  PiShoppingBag,
+  PiTag,
+  PiStack,
+  PiStar,
+  PiBarcode,
+  PiUsers,
+  PiWarehouse,
+  PiArrowsClockwise,
+  PiTruck,
+  PiChartBar,
+  PiTicket,
+  PiGift,
+  PiEnvelopeSimple,
+  PiCoins,
+  PiFolderSimple,
+  PiNewspaper,
+  PiGlobe,
+} from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
-import { BsFillBoxSeamFill } from "react-icons/bs";
-import { BarcodeIcon } from "lucide-react";
-import { FaCreditCard, FaGlobe, FaWallet } from "react-icons/fa6";
-import { RiMailSendLine } from "react-icons/ri";
 import {
   PlanFeatureKey,
   FEATURE_MIN_PLAN,
@@ -190,18 +198,18 @@ export const main: readonly MenuItem[] = [
   // ── Core ──────────────────────────────────────────────────
   {
     title: "Overview",
-    icon: <MdDashboard size={18} />,
+    icon: <PiSquaresFour size={18} />,
     link: "/dashboard",
   },
   {
     title: "Sales",
-    icon: <MdShoppingCart size={18} />,
+    icon: <PiShoppingCart size={18} />,
     link: "/sales/orders",
     subItems: [
       {
         title: "Orders",
         link: "/sales/orders",
-        icon: <MdShoppingCart size={18} />,
+        icon: <PiShoppingCart size={18} />,
         permissions: ["orders.read"],
         badgeKey: "ordersCount",
         planFeature: "orders",
@@ -209,14 +217,14 @@ export const main: readonly MenuItem[] = [
       {
         title: "Quotes",
         link: "/sales/rfqs",
-        icon: <FaReceipt size={18} />,
+        icon: <PiReceipt size={18} />,
         permissions: ["quotes.read"],
         badgeKey: "quotesCount",
       },
       {
         title: "Abandoned Carts",
         link: "/sales/abandoned-carts",
-        icon: <MdShoppingCart size={18} />,
+        icon: <PiShoppingCart size={18} />,
         permissions: ["orders.read"],
         planFeature: "abandonedCarts",
       },
@@ -226,25 +234,25 @@ export const main: readonly MenuItem[] = [
   // ── Finance ───────────────────────────────────────────────
   {
     title: "Finance",
-    icon: <FaWallet size={18} />,
+    icon: <PiWallet size={18} />,
     subItems: [
       {
         title: "Invoices",
         link: "/sales/invoices",
-        icon: <FaReceipt size={18} />,
+        icon: <PiReceipt size={18} />,
         permissions: ["billing.invoices.read"],
         planFeature: "invoicing",
       },
       {
         title: "Payments Received",
         link: "/sales/payments-received",
-        icon: <FaReceipt size={18} />,
+        icon: <PiReceipt size={18} />,
         permissions: ["billing.payments.read"],
       },
       {
         title: "Payment Links",
         link: "/sales/payment-links",
-        icon: <FaCreditCard size={18} />,
+        icon: <PiCreditCard size={18} />,
         permissions: ["orders.read"],
         planFeature: "paymentLinks",
       },
@@ -252,19 +260,19 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Products",
-    icon: <BsFillBoxSeamFill size={18} />,
+    icon: <PiShoppingBag size={18} />,
     subItems: [
       {
         title: "Products",
         link: "/products",
-        icon: <BsFillBoxSeamFill size={18} />,
+        icon: <PiShoppingBag size={18} />,
         permissions: ["products.catalog.read"],
         exact: true,
       },
       {
         title: "Collections",
         link: "/collections",
-        icon: <FaTag size={18} />,
+        icon: <PiTag size={18} />,
         permissions: ["categories.catalog.read"],
       },
     ],
@@ -275,26 +283,26 @@ export const main: readonly MenuItem[] = [
     // under Products just because they all touch a product record — split
     // out so Products stays pure catalog.
     title: "Catalog Extras",
-    icon: <BarcodeIcon size={18} />,
+    icon: <PiStack size={18} />,
     subItems: [
       {
         title: "Bundles",
         link: "/products/bundles",
-        icon: <BsFillBoxSeamFill size={18} />,
+        icon: <PiStack size={18} />,
         permissions: ["products.catalog.read"],
         planFeature: "bundles",
       },
       {
         title: "Reviews",
         link: "/reviews",
-        icon: <FaStar size={18} />,
+        icon: <PiStar size={18} />,
         permissions: ["reviews.read"],
         planFeature: "productReviews",
       },
       {
         title: "Barcodes",
         link: "/barcodes",
-        icon: <BarcodeIcon size={18} />,
+        icon: <PiBarcode size={18} />,
         permissions: ["products.catalog.read"],
         planFeature: "barcodes",
       },
@@ -302,38 +310,38 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Customers",
-    icon: <TbUsers size={18} />,
+    icon: <PiUsers size={18} />,
     link: "/customers",
     permissions: ["customers.read"],
   },
   {
     title: "Inventory",
-    icon: <MdOutlineInventory2 size={18} />,
+    icon: <PiWarehouse size={18} />,
     subItems: [
       {
         title: "Overview",
         link: "/inventory",
-        icon: <MdOutlineInventory2 size={18} />,
+        icon: <PiWarehouse size={18} />,
         permissions: ["inventory.read"],
         exact: true,
       },
       {
         title: "Stock Movements",
         link: "/inventory/movements",
-        icon: <MdOutlineInventory2 size={18} />,
+        icon: <PiArrowsClockwise size={18} />,
         permissions: ["inventory.adjustments.read"],
       },
       {
         title: "Transfers",
         link: "/inventory/transfers",
-        icon: <MdOutlineInventory2 size={18} />,
+        icon: <PiArrowsClockwise size={18} />,
         permissions: ["inventory.transfers.read"],
         planFeature: "multiLocation",
       },
       {
         title: "Dispatches",
         link: "/inventory/dispatches",
-        icon: <MdOutlineInventory2 size={18} />,
+        icon: <PiTruck size={18} />,
         permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
@@ -346,33 +354,33 @@ export const main: readonly MenuItem[] = [
   // merged into one group so they don't each sit at two items apiece.
   {
     title: "Marketing",
-    icon: <RiMailSendLine size={18} />,
+    icon: <PiEnvelopeSimple size={18} />,
     subItems: [
       {
         title: "Discounts",
         link: "/marketing/discounts",
-        icon: <MdLocalOffer size={18} />,
+        icon: <PiTicket size={18} />,
         planFeature: "discountCodes",
         permissions: ["discounts.manage_view"],
       },
       {
         title: "Loyalty",
         link: "/loyalty",
-        icon: <MdCreditScore size={18} />,
+        icon: <PiGift size={18} />,
         permissions: ["loyalty.read"],
         planFeature: "loyaltyProgram",
       },
       {
         title: "Campaigns",
         link: "/marketing/campaigns",
-        icon: <MdEmail size={18} />,
+        icon: <PiEnvelopeSimple size={18} />,
         permissions: ["campaigns.read"],
         planFeature: "emailCampaigns",
       },
       {
         title: "Credits",
         link: "/marketing/credits",
-        icon: <MdCreditScore size={18} />,
+        icon: <PiCoins size={18} />,
         permissions: ["credits.read"],
         planFeature: "emailCampaigns",
       },
@@ -380,25 +388,25 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Content",
-    icon: <FaFileAlt size={18} />,
+    icon: <PiFolderSimple size={18} />,
     permissions: ["blog.posts.read"],
     subItems: [
       {
         title: "Files",
         link: "/content/files",
-        icon: <FaFileAlt size={18} />,
+        icon: <PiFolderSimple size={18} />,
       },
       {
         title: "Blogpost",
         link: "/content/blog",
-        icon: <MdArticle size={18} />,
+        icon: <PiNewspaper size={18} />,
         planFeature: "blogPosts",
       },
     ],
   },
   {
     title: "Analytics",
-    icon: <MdBarChart size={18} />,
+    icon: <PiChartBar size={18} />,
     link: "/analytics",
     permissions: ["analytics.read"],
     planFeature: "analyticsDeep",
@@ -412,7 +420,7 @@ export const main: readonly MenuItem[] = [
   {
     title: "Website",
     link: "/online-store",
-    icon: <FaGlobe size={18} />,
+    icon: <PiGlobe size={18} />,
     permissions: ["stores.read"],
   },
 ];
