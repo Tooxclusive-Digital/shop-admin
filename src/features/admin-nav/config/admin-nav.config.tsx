@@ -267,6 +267,16 @@ export const main: readonly MenuItem[] = [
         icon: <FaTag size={18} />,
         permissions: ["categories.catalog.read"],
       },
+    ],
+  },
+  {
+    // Bundles, Reviews, and Barcodes are each a different job (pricing/
+    // merchandising, social proof, warehouse ops) that happened to live
+    // under Products just because they all touch a product record — split
+    // out so Products stays pure catalog.
+    title: "Catalog Extras",
+    icon: <BarcodeIcon size={18} />,
+    subItems: [
       {
         title: "Bundles",
         link: "/products/bundles",
