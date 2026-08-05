@@ -220,13 +220,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["orders.read"],
         planFeature: "abandonedCarts",
       },
-      {
-        title: "Payment Links",
-        link: "/sales/payment-links",
-        icon: <FaCreditCard size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "paymentLinks",
-      },
     ],
   },
 
@@ -247,6 +240,13 @@ export const main: readonly MenuItem[] = [
         link: "/sales/payments-received",
         icon: <FaReceipt size={18} />,
         permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Payment Links",
+        link: "/sales/payment-links",
+        icon: <FaCreditCard size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "paymentLinks",
       },
     ],
   },
@@ -405,7 +405,11 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // ── Account & Setup ───────────────────────────────────────
+  // ── Sales Channels ────────────────────────────────────────
+  // Website is really a sales channel (the online storefront) rather than
+  // account/setup — split out with its own divider so it doesn't read as
+  // an afterthought tacked onto the end of the list.
+  { type: "divider", title: "Sales Channels" },
   {
     title: "Website",
     link: "/online-store",
