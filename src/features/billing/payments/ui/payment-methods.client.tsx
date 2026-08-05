@@ -25,8 +25,6 @@ import {
   DialogTrigger,
 } from "@/shared/ui/dialog";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-
 import { FiSettings } from "react-icons/fi";
 import { MdErrorOutline, MdCheckCircle } from "react-icons/md";
 
@@ -525,60 +523,59 @@ export function PaymentMethodsClient() {
         </p>
       </header>
 
-      {/* Manual first, and the default tab: it needs only a bank account
-          or phone number, so a merchant can trade immediately. Landing on
-          Online instead showed a wall of "not connected" gateways and
-          implied the store couldn't sell yet. */}
-      <Tabs defaultValue="manual" className="md:max-w-4xl">
-        <TabsList>
-          <TabsTrigger value="manual">Manual</TabsTrigger>
-          <TabsTrigger value="online">Online</TabsTrigger>
-        </TabsList>
+      {/* Manual first: it needs only a bank account or phone number, so a
+          merchant can trade immediately. A single list with a divider
+          instead of tabs keeps both groups visible without hiding Online
+          behind a click. */}
+      <div className="md:max-w-4xl space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 items-stretch">
+          {manual.map((cfg: any) => (
+            <PaymentMethodCard
+              key={cfg.key}
+              cfg={cfg}
+              rowByKey={rowByKey}
+              enabledByKey={enabledByKey}
+              formByKey={formByKey}
+              openByKey={openByKey}
+              setOpenByKey={setOpenByKey}
+              setField={setField}
+              toggleEnabled={toggleEnabled}
+              save={save}
+              togglePending={toggleMutation.isPending}
+              savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+              canWrite={canWrite}
+            />
+          ))}
+        </div>
 
-        <TabsContent value="manual" className="mt-6">
-          <div className="grid gap-4 md:grid-cols-2 items-stretch">
-            {manual.map((cfg: any) => (
-              <PaymentMethodCard
-                key={cfg.key}
-                cfg={cfg}
-                rowByKey={rowByKey}
-                enabledByKey={enabledByKey}
-                formByKey={formByKey}
-                openByKey={openByKey}
-                setOpenByKey={setOpenByKey}
-                setField={setField}
-                toggleEnabled={toggleEnabled}
-                save={save}
-                togglePending={toggleMutation.isPending}
-                savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-                canWrite={canWrite}
-              />
-            ))}
-          </div>
-        </TabsContent>
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Online
+          </span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
 
-        <TabsContent value="online" className="mt-6">
-          <div className="grid gap-4 md:grid-cols-2 items-stretch">
-            {online.map((cfg: any) => (
-              <PaymentMethodCard
-                key={cfg.key}
-                cfg={cfg}
-                rowByKey={rowByKey}
-                enabledByKey={enabledByKey}
-                formByKey={formByKey}
-                openByKey={openByKey}
-                setOpenByKey={setOpenByKey}
-                setField={setField}
-                toggleEnabled={toggleEnabled}
-                save={save}
-                togglePending={toggleMutation.isPending}
-                savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-                canWrite={canWrite}
-              />
-            ))}
-          </div>
-        </TabsContent>
-      </Tabs>
+        <div className="grid gap-4 md:grid-cols-2 items-stretch">
+          {online.map((cfg: any) => (
+            <PaymentMethodCard
+              key={cfg.key}
+              cfg={cfg}
+              rowByKey={rowByKey}
+              enabledByKey={enabledByKey}
+              formByKey={formByKey}
+              openByKey={openByKey}
+              setOpenByKey={setOpenByKey}
+              setField={setField}
+              toggleEnabled={toggleEnabled}
+              save={save}
+              togglePending={toggleMutation.isPending}
+              savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+              canWrite={canWrite}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

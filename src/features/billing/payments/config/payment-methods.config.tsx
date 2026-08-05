@@ -56,7 +56,8 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     method: "gateway",
     provider: "paystack",
     title: "Paystack",
-    description: "Accept card & bank payments via Paystack.",
+    description:
+      "Accept card & bank payments via Paystack. Requires your own Paystack account — sign up at paystack.com and paste your API keys below.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images.png",
     fields: [
       {
@@ -97,9 +98,8 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     method: "gateway",
     provider: "stripe",
     title: "Stripe",
-    description: "Accept card payments via Stripe.",
-    // Config shape only — no charge/verify/webhook implementation yet.
-    comingSoon: true,
+    description:
+      "Accept card payments via Stripe. Requires your own Stripe account — sign up at stripe.com and paste your API keys below.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
     fields: [
       {
@@ -265,29 +265,5 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     fields: [],
     fromConfig: () => ({}),
     toConfig: () => ({}),
-  },
-
-  {
-    key: "pos",
-    category: "manual",
-    method: "pos",
-    title: "POS Terminal",
-    description: "Accept card payments via POS terminal (manual confirmation).",
-    icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/pos-terminal_8560971.png",
-    fields: [
-      {
-        key: "instructions",
-        label: "Instructions (optional)",
-        placeholder:
-          "e.g. Ask customer to keep the POS slip. Use order number as reference.",
-        type: "textarea",
-      },
-    ],
-    fromConfig: (row) => ({
-      instructions: row?.config?.instructions ?? "",
-    }),
-    toConfig: (values) => ({
-      instructions: String(values.instructions ?? "").trim() || null,
-    }),
   },
 ];

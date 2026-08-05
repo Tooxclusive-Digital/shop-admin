@@ -47,7 +47,7 @@ export default function SettingsLayout({
 
   return (
     <div>
-      <header className="my-3">
+      <header className="mb-3">
         {/* No breadcrumbs on /settings */}
         {!isSettingsRoot && inSettings && crumbs.length > 0 && (
           <nav className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

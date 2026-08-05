@@ -41,9 +41,7 @@ function Sections({ title, items }: { title: string; items: SettingItem[] }) {
           const card = (
             <div
               className={`rounded-md transition-shadow h-full p-4 flex items-start gap-5 ${
-                item.locked
-                  ? "cursor-pointer opacity-60"
-                  : "hover:bg-muted"
+                item.locked ? "cursor-pointer opacity-60" : "hover:bg-muted"
               }`}
             >
               <div className="flex flex-row items-center gap-4">

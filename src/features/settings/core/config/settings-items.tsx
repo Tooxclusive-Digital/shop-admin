@@ -84,12 +84,14 @@ export const settingsItems: readonly SettingsItem[] = [
     icon: <MdEmail size={20} />,
   },
 
-  // ── Store Operations ─────────────────────────────────────
+  // ── Fulfillment / Billing / Developer ────────────────────
   // Moved here from the sidebar's "Operations" group — these are
   // configure-once-and-forget settings, not day-to-day tools, so they
-  // don't need permanent top-level nav real estate.
+  // don't need permanent top-level nav real estate. Split into three
+  // smaller categories (was one "Store Operations" group of 8) so the
+  // page doesn't read as one undifferentiated wall of cards.
   {
-    category: "Store Operations",
+    category: "Fulfillment",
     title: "Shipping",
     description: "Set up shipping zones, rates, and delivery options.",
     link: "/settings/shipping",
@@ -97,7 +99,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["shipping.zones.read"],
   },
   {
-    category: "Store Operations",
+    category: "Fulfillment",
     title: "Locations",
     description: "Manage warehouses and store locations for inventory.",
     link: "/settings/inventory/locations",
@@ -106,7 +108,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "multiLocation",
   },
   {
-    category: "Store Operations",
+    category: "Billing",
     title: "Payment Methods",
     description: "Configure how customers can pay you.",
     link: "/settings/payment-methods",
@@ -114,7 +116,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["payments.read"],
   },
   {
-    category: "Store Operations",
+    category: "Billing",
     title: "Tax Settings",
     description: "Configure tax rates and rules for your orders.",
     link: "/settings/tax-settings",
@@ -123,7 +125,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "taxSettings",
   },
   {
-    category: "Store Operations",
+    category: "Billing",
     title: "Invoice Template",
     description: "Customize the look and branding of your invoices.",
     link: "/settings/invoice-template",
@@ -134,7 +136,7 @@ export const settingsItems: readonly SettingsItem[] = [
     ],
   },
   {
-    category: "Store Operations",
+    category: "Billing",
     title: "Quote Branding",
     description: "Customize the look and branding of your quotes.",
     link: "/settings/quote-branding",
@@ -142,7 +144,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["quotes.read"],
   },
   {
-    category: "Store Operations",
+    category: "Developer",
     title: "Integrations",
     description: "Connect Google Analytics, Zoho, and other tools.",
     link: "/settings/integrations",
@@ -151,7 +153,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "googleAnalytics",
   },
   {
-    category: "Store Operations",
+    category: "Developer",
     title: "API & Webhooks",
     description: "Manage API keys and webhook endpoints.",
     link: "/settings/developers",
