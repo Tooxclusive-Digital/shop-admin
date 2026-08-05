@@ -14,6 +14,7 @@ import {
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DataTable } from "@/shared/ui/data-table";
 import { paymentLinkColumns } from "./payment-link-columns";
+import { PaymentLinkPaymentsSheet } from "./payment-link-payments-sheet";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
@@ -62,6 +63,9 @@ export function PaymentLinksClient() {
   const [form, setForm] = useState<CreateFormState>(defaultForm);
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PaymentLink | null>(null);
+  const [paymentsTarget, setPaymentsTarget] = useState<PaymentLink | null>(
+    null,
+  );
 
   if (!session || list.isLoading) return <Loading />;
 
@@ -105,6 +109,7 @@ export function PaymentLinksClient() {
   const columns = paymentLinkColumns({
     onToggle: handleToggle,
     onDelete: (link) => setDeleteTarget(link),
+    onViewPayments: (link) => setPaymentsTarget(link),
   });
 
   return (
@@ -286,6 +291,12 @@ export function PaymentLinksClient() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Payments panel */}
+      <PaymentLinkPaymentsSheet
+        link={paymentsTarget}
+        onClose={() => setPaymentsTarget(null)}
+      />
     </div>
   );
 }

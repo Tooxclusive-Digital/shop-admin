@@ -10,6 +10,7 @@ import {
   FiToggleLeft,
   FiToggleRight,
   FiTrash2,
+  FiCreditCard,
 } from "react-icons/fi";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -61,9 +62,11 @@ function CopyLinkButton({ url }: { url: string }) {
 export function paymentLinkColumns({
   onToggle,
   onDelete,
+  onViewPayments,
 }: {
   onToggle: (row: PaymentLink) => void;
   onDelete: (row: PaymentLink) => void;
+  onViewPayments: (row: PaymentLink) => void;
 }): ColumnDef<PaymentLink>[] {
   return [
     {
@@ -86,6 +89,9 @@ export function paymentLinkColumns({
         return (
           <div className="min-w-0 max-w-[280px]">
             <div className="font-medium truncate">{link.title}</div>
+            <div className="text-xs text-muted-foreground font-mono">
+              {link.reference}
+            </div>
             {link.description && (
               <div className="text-xs text-muted-foreground truncate">
                 {link.description}
@@ -109,14 +115,26 @@ export function paymentLinkColumns({
       header: "Usage",
       cell: ({ row }) => {
         const link = row.original;
-        return link.maxUses != null ? (
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {link.usedCount}/{link.maxUses} uses
-          </span>
-        ) : (
-          <span className="text-sm text-muted-foreground">
-            {link.usedCount} used
-          </span>
+        const label =
+          link.maxUses != null
+            ? `${link.usedCount}/${link.maxUses} uses`
+            : `${link.usedCount} used`;
+
+        if (link.usedCount === 0) {
+          return <span className="text-sm text-muted-foreground">{label}</span>;
+        }
+
+        return (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewPayments(link);
+            }}
+            className="text-sm text-primary hover:underline tabular-nums"
+          >
+            {label}
+          </button>
         );
       },
       enableSorting: false,
@@ -150,7 +168,7 @@ export function paymentLinkColumns({
             className="flex items-center gap-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="max-w-[160px] truncate text-xs text-muted-foreground">
+            <span className="max-w-40 truncate text-xs text-muted-foreground">
               {payUrl}
             </span>
             <CopyLinkButton url={payUrl} />
@@ -190,6 +208,10 @@ export function paymentLinkColumns({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44 bg-white">
+                <DropdownMenuItem onClick={() => onViewPayments(link)}>
+                  <FiCreditCard className="h-4 w-4 mr-2 text-gray-400" />
+                  View payments
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onToggle(link)}>
                   {isActive ? (
                     <FiToggleLeft className="h-4 w-4 mr-2 text-gray-400" />

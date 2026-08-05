@@ -9,6 +9,7 @@ export type PaymentLink = {
   companyId: string;
   storeId: string;
   token: string;
+  reference: string;
   title: string;
   description?: string | null;
   currency: string;
