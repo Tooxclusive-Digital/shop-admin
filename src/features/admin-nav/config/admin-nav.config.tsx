@@ -340,14 +340,6 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  {
-    title: "Analytics",
-    icon: <MdBarChart size={18} />,
-    link: "/analytics",
-    permissions: ["analytics.read"],
-    planFeature: "analyticsDeep",
-  },
-
   // ── Marketing ─────────────────────────────────────────────
   // Promotions (checkout incentives, configured once) and Marketing
   // (actively reaching out to customers) are both "grow sales" tools —
@@ -403,6 +395,13 @@ export const main: readonly MenuItem[] = [
         planFeature: "blogPosts",
       },
     ],
+  },
+  {
+    title: "Analytics",
+    icon: <MdBarChart size={18} />,
+    link: "/analytics",
+    permissions: ["analytics.read"],
+    planFeature: "analyticsDeep",
   },
 
   // ── Sales Channels ────────────────────────────────────────
