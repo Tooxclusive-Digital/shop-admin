@@ -32,6 +32,7 @@ export type Product = {
   seoDescription: string | null;
   metadata: Record<string, any>;
   imageUrl: string | null;
+  channels?: ("storefront" | "pos")[];
 };
 
 export type CreateProductPayload = {
@@ -48,6 +49,7 @@ export type CreateProductPayload = {
   seoDescription?: string | null;
 
   categoryIds?: string[];
+  channels?: ("storefront" | "pos")[];
   links?: Partial<Record<"related" | "upsell" | "cross_sell", string[]>>;
 
   metadata?: Record<string, any>;

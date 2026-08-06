@@ -20,6 +20,12 @@ export const CreateProductSchema = z.object({
 
   categoryIds: arrayOfStrings,
 
+  // Where this product is sellable/visible — defaults to every channel;
+  // unchecking one hides it there while leaving it live elsewhere.
+  channels: z
+    .array(z.enum(["storefront", "pos"]))
+    .default(["storefront", "pos"]),
+
   // ---------- Images (max 9) ----------
   images: z
     .preprocess(

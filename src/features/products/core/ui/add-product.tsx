@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { Switch } from "@/shared/ui/switch";
 import {
   Select,
   SelectContent,
@@ -285,6 +286,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       seoTitle: values.seoTitle ?? null,
       seoDescription: values.seoDescription ?? null,
       categoryIds: values.categoryIds ?? [],
+      channels: values.channels ?? ["storefront", "pos"],
       links: values.links ?? { related: [], upsell: [], cross_sell: [] },
       metadata: md,
       images: imagesDto?.length ? imagesDto : undefined,
@@ -600,6 +602,43 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       )}
                     />
                   </div>
+                </div>
+
+                <div className="rounded-lg border p-4 space-y-3">
+                  <p className="text-sm font-medium">Sales channels</p>
+                  <FormField
+                    control={form.control}
+                    name="channels"
+                    render={({ field }) => {
+                      const value: string[] = field.value ?? [];
+                      const toggle = (channel: string, checked: boolean) => {
+                        field.onChange(
+                          checked
+                            ? [...new Set([...value, channel])]
+                            : value.filter((c) => c !== channel),
+                        );
+                      };
+                      return (
+                        <FormItem className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm">Online store</span>
+                            <Switch
+                              checked={value.includes("storefront")}
+                              onCheckedChange={(v) => toggle("storefront", v)}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm">POS</span>
+                            <Switch
+                              checked={value.includes("pos")}
+                              onCheckedChange={(v) => toggle("pos", v)}
+                            />
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
                 </div>
 
                 <div>
@@ -1144,6 +1183,49 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     />
                   </div>
                 </div>
+
+                {/* Sales channels */}
+                <div className="rounded-lg border p-4 space-y-4">
+                  <SectionHeading>Sales channels</SectionHeading>
+                  <p className="text-xs text-muted-foreground -mt-2">
+                    Where this product is sellable. Turn a channel off to
+                    hide it there without affecting other channels.
+                  </p>
+                  <FormField
+                    control={form.control}
+                    name="channels"
+                    render={({ field }) => {
+                      const value: string[] = field.value ?? [];
+                      const toggle = (channel: string, checked: boolean) => {
+                        field.onChange(
+                          checked
+                            ? [...new Set([...value, channel])]
+                            : value.filter((c) => c !== channel),
+                        );
+                      };
+                      return (
+                        <FormItem className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm">Online store</span>
+                            <Switch
+                              checked={value.includes("storefront")}
+                              onCheckedChange={(v) => toggle("storefront", v)}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm">POS</span>
+                            <Switch
+                              checked={value.includes("pos")}
+                              onCheckedChange={(v) => toggle("pos", v)}
+                            />
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
+                  />
+                </div>
+
                 {/* Product type */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>Product type</SectionHeading>
