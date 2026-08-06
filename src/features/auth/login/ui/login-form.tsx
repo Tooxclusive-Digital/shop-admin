@@ -40,7 +40,7 @@ function LoginForm() {
   }
 
   return (
-    <section className="w-full max-w-lg p-4 mx-auto">
+    <section className="w-full max-w-md p-4 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {sessionExpired && (
