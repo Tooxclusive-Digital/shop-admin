@@ -17,11 +17,16 @@ const EditProductClient = ({ productId }: { productId: string }) => {
         </TabsList>
 
         <TabsContent value="attributes" className="space-y-6">
-          <EditProduct productId={productId} />
+          {/* key forces a full remount per product — without it React
+              reuses the same form/localImages state across navigations
+              between products, which is what caused productType (and
+              anything else keyed off internal state) to render stale or
+              blank on a second visit instead of properly re-hydrating. */}
+          <EditProduct key={productId} productId={productId} />
         </TabsContent>
 
         <TabsContent value="variations" className="space-y-6">
-          <ProductVariants productId={productId} />
+          <ProductVariants key={productId} productId={productId} />
         </TabsContent>
       </Tabs>
     </>

@@ -1108,25 +1108,34 @@ export function EditProduct({ productId }: Props) {
                 <FormField
                   control={form.control}
                   name="productType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger className="w-64">
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="variable">Variable</SelectItem>
-                            <SelectItem value="simple">Simple</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                  render={({ field }) => {
+                    // On a revisit to the same product, React Query serves
+                    // the cached response synchronously before this
+                    // Select's own field.value has necessarily caught up
+                    // with form.reset() — fall back to the fetched
+                    // product's real type so the control is never blank
+                    // even if that race happens.
+                    const value =
+                      field.value || (product as any)?.productType || "variable";
+
+                    return (
+                      <FormItem>
+                        <FormControl>
+                          <Select value={value} onValueChange={field.onChange}>
+                            <SelectTrigger className="w-64">
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="variable">Variable</SelectItem>
+                              <SelectItem value="simple">Simple</SelectItem>
+                              <SelectItem value="bundle">Bundle</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
               </div>
 
