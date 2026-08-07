@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -35,6 +35,23 @@ import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-invent
 import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
+import type { CustomerAddress } from "@/features/customers/types/admin-customer.type";
+
+function toOrderAddress(addr: CustomerAddress) {
+  return {
+    firstName: addr.firstName,
+    lastName: addr.lastName,
+    line1: addr.line1,
+    line2: addr.line2,
+    city: addr.city,
+    state: addr.state,
+    postalCode: addr.postalCode,
+    country: addr.country,
+    phone: addr.phone,
+  };
+}
 
 export function ManualOrderFormSheet({
   open,
@@ -72,6 +89,37 @@ export function ManualOrderFormSheet({
     const first = locations?.[0];
     return first?.locationId ?? "";
   }, [locations]);
+
+  // Auto-fill shipping/billing from the selected customer's saved
+  // addresses — previously this modal had no customer field rendered at
+  // all despite customerId being in the schema, so address always
+  // submitted null even when creating an order for a real customer.
+  const selectedCustomerId = useWatch({
+    control: form.control,
+    name: "customerId",
+  });
+  const { data: customerDetail } = useAdminCustomerDetail(
+    selectedCustomerId || null,
+    session,
+    axios,
+  );
+
+  useEffect(() => {
+    if (!selectedCustomerId) {
+      form.setValue("shippingAddress", null);
+      form.setValue("billingAddress", null);
+      return;
+    }
+    if (!customerDetail?.addresses?.length) return;
+
+    const addresses = customerDetail.addresses;
+    const shipping =
+      addresses.find((a) => a.isDefaultShipping) ?? addresses[0];
+    const billing = addresses.find((a) => a.isDefaultBilling) ?? shipping;
+
+    if (shipping) form.setValue("shippingAddress", toOrderAddress(shipping));
+    if (billing) form.setValue("billingAddress", toOrderAddress(billing));
+  }, [customerDetail, selectedCustomerId, form]);
 
   useEffect(() => {
     if (mode !== "create") return;
@@ -119,6 +167,33 @@ export function ManualOrderFormSheet({
     >
       <Form {...form}>
         <div className="space-y-4">
+          {/* Customer (optional) */}
+          <FormField
+            control={form.control}
+            name="customerId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Customer (optional)</FormLabel>
+                <FormControl>
+                  <AdminCustomerCombobox
+                    storeId={activeStoreId}
+                    value={field.value ?? ""}
+                    onChange={(id) => field.onChange(id || null)}
+                    placeholder="Select a customer (optional)"
+                    disabled={!activeStoreId}
+                  />
+                </FormControl>
+                {field.value && customerDetail?.addresses?.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    Shipping and billing address filled from this
+                    customer&apos;s saved address.
+                  </p>
+                ) : null}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           {/* Channel — icon grid */}
           <FormField
             control={form.control}

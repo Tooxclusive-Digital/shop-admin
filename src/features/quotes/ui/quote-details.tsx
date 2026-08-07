@@ -129,13 +129,19 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const convertedOrderId = quote?.convertedOrderId ?? null;
 
   const handleConvert = async (values: any) => {
-    const res = await convert.mutateAsync({
-      quoteId,
-      payload: values,
-    });
+    try {
+      const res = await convert.mutateAsync({
+        quoteId,
+        payload: values,
+      });
 
-    setConvertOpen(false);
-    router.push(`/sales/orders/${res.orderId}`);
+      setConvertOpen(false);
+      router.push(`/sales/orders/${res.orderId}`);
+    } catch (e) {
+      toast.error("Failed to create order", {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
   };
 
   const handleSendToZoho = async () => {

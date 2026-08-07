@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useWatch } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
@@ -33,6 +34,22 @@ import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/config/channel-options";
+import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
+import type { CustomerAddress } from "@/features/customers/types/admin-customer.type";
+
+function toOrderAddress(addr: CustomerAddress) {
+  return {
+    firstName: addr.firstName,
+    lastName: addr.lastName,
+    line1: addr.line1,
+    line2: addr.line2,
+    city: addr.city,
+    state: addr.state,
+    postalCode: addr.postalCode,
+    country: addr.country,
+    phone: addr.phone,
+  };
+}
 
 export type ConvertQuoteToOrderModalProps = {
   open: boolean;
@@ -79,18 +96,56 @@ export function ConvertQuoteToOrderModal({
     return first?.locationId ?? "";
   }, [locations]);
 
+  // Auto-fill shipping/billing from the selected customer's saved
+  // addresses — previously this modal always submitted null for both,
+  // even when a real customer with real addresses was picked.
+  const selectedCustomerId = useWatch({
+    control: form.control,
+    name: "customerId",
+  });
+  const { data: customerDetail } = useAdminCustomerDetail(
+    selectedCustomerId || null,
+    session,
+    axios,
+  );
+
   useEffect(() => {
-    if (!open) return;
-    form.reset({
-      currency: "NGN",
-      channel: "manual",
-      originInventoryLocationId: "",
-      fulfillmentModel: "payment_first",
-      customerId: defaultCustomerId,
-      shippingAddress: null,
-      billingAddress: null,
-      skipDraft: false,
-    });
+    if (!selectedCustomerId) {
+      form.setValue("shippingAddress", null);
+      form.setValue("billingAddress", null);
+      return;
+    }
+    if (!customerDetail?.addresses?.length) return;
+
+    const addresses = customerDetail.addresses;
+    const shipping =
+      addresses.find((a) => a.isDefaultShipping) ?? addresses[0];
+    const billing = addresses.find((a) => a.isDefaultBilling) ?? shipping;
+
+    if (shipping) form.setValue("shippingAddress", toOrderAddress(shipping));
+    if (billing) form.setValue("billingAddress", toOrderAddress(billing));
+  }, [customerDetail, selectedCustomerId, form]);
+
+  // Only reset on a genuine closed->open transition, not on every
+  // re-render while already open — this used to run whenever
+  // defaultCustomerId/form's dependency identity changed for any reason,
+  // and since it unconditionally nulls both addresses, it could wipe out
+  // whatever the address-autofill effect above had just set.
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      form.reset({
+        currency: "NGN",
+        channel: "manual",
+        originInventoryLocationId: "",
+        fulfillmentModel: "payment_first",
+        customerId: defaultCustomerId,
+        shippingAddress: null,
+        billingAddress: null,
+        skipDraft: false,
+      });
+    }
+    wasOpenRef.current = open;
   }, [open, form, quoteId, defaultCustomerId]);
 
   useEffect(() => {
@@ -137,6 +192,12 @@ export function ConvertQuoteToOrderModal({
                     disabled={!activeStoreId}
                   />
                 </FormControl>
+                {field.value && customerDetail?.addresses?.length ? (
+                  <p className="text-xs text-muted-foreground">
+                    Shipping and billing address filled from this
+                    customer&apos;s saved address.
+                  </p>
+                ) : null}
                 <FormMessage />
               </FormItem>
             )}
