@@ -12,6 +12,7 @@ import {
   getDispatchStatusLabel,
   getDispatchStatusVariant,
 } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function StatusBadge({ status }: { status: DispatchStatus }) {
   return (
@@ -78,7 +79,8 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
   },
   {
     id: "total",
-    header: "Total",
+    accessorFn: (d) => Number(d.total ?? 0),
+    header: ({ column }) => <SortableHeader column={column} title="Total" />,
     cell: ({ row }) => {
       const d = row.original;
       if (!d.total) return <span className="text-muted-foreground">—</span>;
@@ -91,7 +93,7 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
@@ -105,7 +107,10 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
   },
   {
     id: "requested",
-    header: "Requested",
+    accessorFn: (d) => d.createdAt ?? "",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Requested" />
+    ),
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
         {row.original.createdAt
@@ -116,21 +121,15 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
   },
   {
     id: "dispatched",
-    header: "Dispatched At",
+    accessorFn: (d) => d.dispatchedAt ?? "",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Dispatched At" />
+    ),
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
         {row.original.dispatchedAt
           ? new Date(row.original.dispatchedAt).toLocaleString()
           : "—"}
-      </span>
-    ),
-  },
-  {
-    id: "note",
-    header: "Note",
-    cell: ({ row }) => (
-      <span className="text-sm text-muted-foreground">
-        {row.original.note ?? "—"}
       </span>
     ),
   },

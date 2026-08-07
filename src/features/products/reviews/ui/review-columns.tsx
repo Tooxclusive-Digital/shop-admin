@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import type { Review } from "../types/review.type";
 import { getReviewStatusVariant } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 export function reviewColumns(opts: {
   onModerate: (review: Review) => void;
@@ -25,7 +26,7 @@ export function reviewColumns(opts: {
     },
     {
       accessorKey: "rating",
-      header: "Rating",
+      header: ({ column }) => <SortableHeader column={column} title="Rating" />,
       cell: ({ row }) => (
         <div className="tabular-nums">{row.original.rating}</div>
       ),
@@ -41,7 +42,7 @@ export function reviewColumns(opts: {
     },
     {
       accessorKey: "isApproved",
-      header: "Status",
+      header: ({ column }) => <SortableHeader column={column} title="Status" />,
       cell: ({ row }) => {
         const approved = row.original.isApproved;
         return (
@@ -53,7 +54,9 @@ export function reviewColumns(opts: {
     },
     {
       accessorKey: "createdAt",
-      header: "Created",
+      header: ({ column }) => (
+        <SortableHeader column={column} title="Created" />
+      ),
       cell: ({ row }) => {
         const raw = row.original.createdAt;
         const date = raw ? new Date(raw) : null;

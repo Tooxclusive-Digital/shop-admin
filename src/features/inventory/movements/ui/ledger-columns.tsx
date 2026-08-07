@@ -7,6 +7,7 @@ import {
   getMovementTypeLabel,
   getMovementTypeVariant,
 } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function TypeBadge({ type }: { type: string }) {
   return (
@@ -28,7 +29,7 @@ function Delta({ n }: { n: number }) {
 export const ledgerColumns = (): ColumnDef<InventoryLedgerRow>[] => [
   {
     accessorKey: "createdAt",
-    header: "Time",
+    header: ({ column }) => <SortableHeader column={column} title="Time" />,
     cell: ({ row }) =>
       row.original.createdAt
         ? new Date(row.original.createdAt).toLocaleString()
@@ -69,7 +70,10 @@ export const ledgerColumns = (): ColumnDef<InventoryLedgerRow>[] => [
   },
   {
     id: "deltaAvailable",
-    header: "Available Δ",
+    accessorFn: (r) => Number(r.deltaAvailable ?? 0),
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Available Δ" />
+    ),
     cell: ({ row }) => {
       const n = Number(row.original.deltaAvailable ?? 0);
       if (n === 0) return <span className="text-muted-foreground">—</span>;
@@ -78,7 +82,10 @@ export const ledgerColumns = (): ColumnDef<InventoryLedgerRow>[] => [
   },
   {
     id: "deltaReserved",
-    header: "Reserved Δ",
+    accessorFn: (r) => Number(r.deltaReserved ?? 0),
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Reserved Δ" />
+    ),
     cell: ({ row }) => {
       const n = Number(row.original.deltaReserved ?? 0);
       if (n === 0) return <span className="text-muted-foreground">—</span>;

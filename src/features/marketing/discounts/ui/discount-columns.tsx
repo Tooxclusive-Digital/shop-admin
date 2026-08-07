@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import type { DiscountCode } from "../types/discount.type";
 import { getDiscountStatusVariant } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 const TYPE_LABEL: Record<DiscountCode["type"], string> = {
   percentage: "Percentage",
@@ -35,7 +36,7 @@ export const discountColumns = ({
 }): ColumnDef<DiscountCode>[] => [
   {
     accessorKey: "code",
-    header: "Code",
+    header: ({ column }) => <SortableHeader column={column} title="Code" />,
     cell: ({ row }) => (
       <div className="space-y-0.5">
         <div className="font-mono font-medium">{row.original.code}</div>
@@ -61,7 +62,8 @@ export const discountColumns = ({
   },
   {
     id: "usage",
-    header: "Usage",
+    accessorFn: (r) => Number(r.timesRedeemed ?? 0),
+    header: ({ column }) => <SortableHeader column={column} title="Usage" />,
     cell: ({ row }) => {
       const r = row.original;
       return (

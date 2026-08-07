@@ -10,6 +10,7 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   return (
@@ -37,7 +38,7 @@ export const orderColumns: ColumnDef<Order>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
@@ -56,8 +57,13 @@ export const orderColumns: ColumnDef<Order>[] = [
     cell: ({ row }) => row.original.shippingMethodLabel ?? "",
   },
   {
-    accessorKey: "total",
-    header: () => <div className="text-right">Total</div>,
+    id: "total",
+    accessorFn: (o) => Number(o.total ?? 0),
+    header: ({ column }) => (
+      <div className="text-right">
+        <SortableHeader column={column} title="Total" />
+      </div>
+    ),
     cell: ({ row }) => {
       const o = row.original;
       const amt = o.total ?? "0";
@@ -68,7 +74,7 @@ export const orderColumns: ColumnDef<Order>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: "Created",
+    header: ({ column }) => <SortableHeader column={column} title="Created" />,
     cell: ({ row }) =>
       row.original.createdAt
         ? new Date(row.original.createdAt).toLocaleDateString()
