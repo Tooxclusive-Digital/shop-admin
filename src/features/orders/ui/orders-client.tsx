@@ -137,17 +137,14 @@ export default function OrdersClient() {
     );
   }
 
+  // Only the statuses merchants check most often stay as one-click chips.
+  // Rarer/terminal statuses (draft, lay-buy, refunded, cancelled) live in
+  // the "More statuses" select in the page header instead, so the chip
+  // row doesn't stretch across 9 options.
   const orderChips: FilterChip<OrderTab>[] = [
     { value: "all", label: "All", count: counts.all },
-    { value: "draft", label: "Draft", count: counts.draft },
     { value: "on_hold", label: "On hold", count: counts.onHold },
     { value: "paid", label: "Paid", count: counts.paid, showZero: false },
-    {
-      value: "lay_buy",
-      label: "Lay-buy",
-      count: counts.layBuy,
-      showZero: false,
-    },
     {
       value: "awaiting_dispatch",
       label: "Awaiting dispatch",
@@ -160,19 +157,15 @@ export default function OrdersClient() {
       count: counts.fulfilled,
       showZero: false,
     },
-    {
-      value: "refunded",
-      label: "Refunded",
-      count: counts.refunded,
-      showZero: false,
-    },
-    {
-      value: "cancelled",
-      label: "Cancelled",
-      count: counts.cancelled,
-      showZero: false,
-    },
   ];
+
+  const MORE_STATUS_OPTIONS: { value: OrderTab; label: string }[] = [
+    { value: "draft", label: "Draft" },
+    { value: "lay_buy", label: "Lay-buy" },
+    { value: "refunded", label: "Refunded" },
+    { value: "cancelled", label: "Cancelled" },
+  ];
+  const isMoreStatusTab = MORE_STATUS_OPTIONS.some((o) => o.value === tab);
 
   const EMPTY_STATE: Record<OrderTab, { title: string; description: string }> =
     {
@@ -226,6 +219,21 @@ export default function OrdersClient() {
         description="View and manage customer orders."
         tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
       >
+        <Select
+          value={isMoreStatusTab ? tab : ""}
+          onValueChange={(v) => setTab(v as OrderTab)}
+        >
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="More statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            {MORE_STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={channel} onValueChange={setChannel}>
           <SelectTrigger className="w-35">
             <SelectValue placeholder="All channels" />
