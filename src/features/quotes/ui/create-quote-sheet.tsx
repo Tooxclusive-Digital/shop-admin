@@ -97,22 +97,20 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
                     value={field.value ?? ""}
                     onChange={(id) => field.onChange(id || null)}
                     onSelectCustomer={(customer) => {
-                      // Non-destructive: only fill fields the merchant
-                      // hasn't already typed into, never overwrite.
+                      // Picking a customer always syncs name/email to that
+                      // customer's real record — switching to a different
+                      // customer must update the fields, not leave the
+                      // previous pick's values behind. Clearing back to
+                      // "No customer" leaves whatever's typed as-is, since
+                      // the merchant may still want free-text details.
                       if (!customer) return;
-                      if (!form.getValues("customerName")?.trim()) {
-                        const name =
-                          customer.displayName ??
-                          [customer.firstName, customer.lastName]
-                            .filter(Boolean)
-                            .join(" ") ??
-                          "";
-                        if (name) form.setValue("customerName", name);
-                      }
-                      if (!form.getValues("customerEmail")?.trim()) {
-                        if (customer.email)
-                          form.setValue("customerEmail", customer.email);
-                      }
+                      const name =
+                        customer.displayName ??
+                        [customer.firstName, customer.lastName]
+                          .filter(Boolean)
+                          .join(" ");
+                      form.setValue("customerName", name || "");
+                      form.setValue("customerEmail", customer.email ?? "");
                     }}
                     placeholder="Search customers…"
                   />

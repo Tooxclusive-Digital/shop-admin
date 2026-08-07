@@ -147,7 +147,18 @@ export function useAdminCustomersOnly(
       const res = await axios.get(
         `/api/admin/customers/only${toQueryString(query)}`,
       );
-      return res.data.data as AdminCustomerRow[];
+      const rows = (res.data.data ?? []) as Array<
+        AdminCustomerRow & { billingEmail?: string; loginEmail?: string }
+      >;
+      // The /only endpoint's raw response has billingEmail/loginEmail,
+      // never a plain `email` field — AdminCustomerRow.email is typed as
+      // always present, so normalize here (same fallback already used in
+      // admin-customers-client.tsx for the main customers list) rather
+      // than leaving every consumer to rediscover this mismatch.
+      return rows.map((r) => ({
+        ...r,
+        email: r.email ?? r.billingEmail ?? r.loginEmail ?? "",
+      }));
     },
   });
 }
