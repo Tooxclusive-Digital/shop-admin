@@ -92,6 +92,10 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const isLocked = ["fulfilled", "cancelled", "refunded"].includes(
     order.status,
   );
+  // Dispatch pending confirmation at the current location — changing it
+  // now would desync the dispatch record from where goods are picked.
+  const canChangeOriginLocation =
+    !isLocked && order.status !== "awaiting_dispatch";
 
   const handleCreateManualPayment = () => {
     try {
@@ -211,7 +215,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     {order.originLocationName ?? "—"}
-                    {canUpdate && !isLocked && (
+                    {canUpdate && canChangeOriginLocation && (
                       <button
                         type="button"
                         onClick={() => setOriginLocationOpen(true)}
