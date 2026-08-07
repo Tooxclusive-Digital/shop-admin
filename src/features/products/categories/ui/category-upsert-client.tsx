@@ -432,7 +432,7 @@ export function CategoryUpsertClient({
         if (!id) throw new Error("Category created but no id returned.");
 
         router.push(
-          afterSubmitPath ? afterSubmitPath(id) : "/products?tab=collections",
+          afterSubmitPath ? afterSubmitPath(id) : "/collections",
         );
         return;
       } catch (err: any) {
@@ -456,7 +456,7 @@ export function CategoryUpsertClient({
       router.push(
         afterSubmitPath
           ? afterSubmitPath(categoryId)
-          : "/products?tab=collections",
+          : "/collections",
       );
       return;
     } catch (err: any) {
@@ -470,7 +470,7 @@ export function CategoryUpsertClient({
   return (
     <div className="space-y-6">
       <BackButton
-        href="/products?tab=collections"
+        href="/collections"
         label="Back to collections"
       />
 

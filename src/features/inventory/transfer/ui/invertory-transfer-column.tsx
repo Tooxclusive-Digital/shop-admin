@@ -8,6 +8,7 @@ import {
   getTransferStatusLabel,
   getTransferStatusVariant,
 } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function StatusBadge({ status }: { status: TransferListItem["status"] }) {
   return (
@@ -21,7 +22,10 @@ export const transfersColumns: ColumnDef<TransferListItem>[] = [
   // ✅ Like inventory's "Product" column: rich primary column
   {
     id: "transfer",
-    header: "Transfer",
+    accessorFn: (t) => t.createdAt ?? "",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Transfer" />
+    ),
     cell: ({ row }) => {
       const t = row.original;
 
@@ -45,19 +49,19 @@ export const transfersColumns: ColumnDef<TransferListItem>[] = [
   // ✅ Simple numeric columns like inventory
   {
     accessorKey: "itemsCount",
-    header: "Items",
+    header: ({ column }) => <SortableHeader column={column} title="Items" />,
     cell: ({ row }) => <span>{row.original.itemsCount}</span>,
   },
   {
     accessorKey: "totalQuantity",
-    header: "Qty",
+    header: ({ column }) => <SortableHeader column={column} title="Qty" />,
     cell: ({ row }) => <span>{row.original.totalQuantity ?? 0}</span>,
   },
 
   // ✅ Status like inventory's status column
   {
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
 

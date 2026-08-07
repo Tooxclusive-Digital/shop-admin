@@ -172,7 +172,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <BackButton href="/inventory" label="Back to Inventory" />
+      <BackButton label="Back" />
 
       <div>
         <h1 className="text-xl font-semibold">Edit transfer items</h1>
