@@ -33,7 +33,9 @@ const PageHeader = ({
           </p>
         )}
       </div>
-      <div className="flex space-x-6 mt-4 md:mt-0">{children}</div>
+      <div className="flex flex-wrap items-center gap-3 mt-4 md:mt-0 md:flex-nowrap md:space-x-6 md:gap-0">
+        {children}
+      </div>
     </div>
   );
 };
