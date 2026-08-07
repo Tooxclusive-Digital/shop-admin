@@ -93,3 +93,39 @@ export function useUpdateShippingFee(
     },
   });
 }
+
+export function useUpdateOrderOriginLocation(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      locationId,
+    }: {
+      orderId: string;
+      locationId: string;
+    }) => {
+      try {
+        const res = await axios.patch(
+          `/api/orders/${orderId}/origin-location`,
+          { locationId },
+        );
+        return res.data.data;
+      } catch (err) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const e = err as AxiosError<any>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}

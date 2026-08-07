@@ -47,6 +47,10 @@ export type Order = {
   shippingAddress?: any | null;
   billingAddress?: any | null;
 
+  fulfillmentModel?: "stock_first" | "payment_first" | null;
+  originInventoryLocationId?: string | null;
+  originLocationName?: string | null;
+
   createdAt?: string;
   updatedAt?: string;
 };

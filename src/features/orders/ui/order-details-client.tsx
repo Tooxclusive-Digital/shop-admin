@@ -26,6 +26,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ApplyDiscountSheet } from "./apply-discount-modal";
 import { BackButton } from "@/shared/ui/back-button";
 import { EditShippingFeeModal } from "./edit-shipping-fee-modal";
+import { EditOriginLocationModal } from "./edit-origin-location-modal";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { OrderPaymentsCard } from "./order-payments-card";
@@ -54,6 +55,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const [editCustomerShippingOpen, setEditCustomerShippingOpen] =
     useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
+  const [originLocationOpen, setOriginLocationOpen] = useState(false);
 
   const { data, isLoading } = useGetOrder(session, axios, orderId);
 
@@ -185,12 +187,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                   </div>
                 </div>
 
-                <div>
-                  <div className="text-xs text-muted-foreground">Method</div>
-                  <div className="text-sm">
-                    {order.shippingMethodLabel ?? "—"}
+                {order.shippingMethodLabel && (
+                  <div>
+                    <div className="text-xs text-muted-foreground">
+                      Method
+                    </div>
+                    <div className="text-sm">{order.shippingMethodLabel}</div>
                   </div>
-                </div>
+                )}
 
                 <div>
                   <div className="text-xs text-muted-foreground">Created</div>
@@ -198,6 +202,24 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                     {order.createdAt
                       ? new Date(order.createdAt).toLocaleString()
                       : "—"}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-muted-foreground">
+                    Fulfillment location
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    {order.originLocationName ?? "—"}
+                    {canUpdate && !isLocked && (
+                      <button
+                        type="button"
+                        onClick={() => setOriginLocationOpen(true)}
+                        className="text-muted-foreground hover:text-foreground"
+                      >
+                        <FaRegEdit className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -344,6 +366,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         orderId={order.id}
         currentShipping={order.shippingTotal}
         currency={order.currency}
+      />
+
+      <EditOriginLocationModal
+        open={originLocationOpen}
+        onClose={() => setOriginLocationOpen(false)}
+        orderId={order.id}
+        currentLocationId={order.originInventoryLocationId}
+        currentLocationName={order.originLocationName}
       />
     </section>
   );

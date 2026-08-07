@@ -53,7 +53,7 @@ export const orderColumns: ColumnDef<Order>[] = [
   {
     accessorKey: "shippingMethodLabel",
     header: "Method",
-    cell: ({ row }) => row.original.shippingMethodLabel ?? "—",
+    cell: ({ row }) => row.original.shippingMethodLabel ?? "",
   },
   {
     accessorKey: "total",
