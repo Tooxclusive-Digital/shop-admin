@@ -15,6 +15,10 @@ export async function searchStoreVariantsApi(
   axios: AxiosInstance,
   params: {
     storeId: string;
+    /** Scopes `available` to this location instead of summing across
+     * every location in the store — pass the transfer/dispatch's
+     * origin location so stock shown matches what's actually there. */
+    locationId?: string;
     search?: string;
     limit?: number;
     requireStock?: boolean;

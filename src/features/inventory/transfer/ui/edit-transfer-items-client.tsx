@@ -11,7 +11,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { StoreVariantCombobox } from "@/shared/ui/store-variant-combobox";
+import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
 import { Trash2 } from "lucide-react";
 import { useGetTransfer } from "../hooks/use-transfers";
 import { useQueryClient } from "@tanstack/react-query";
@@ -54,6 +54,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
   const [stockErrors, setStockErrors] = useState<StockError[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [seeded, setSeeded] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const { data: transfer, isLoading } = useGetTransfer(
     transferId,
@@ -88,14 +89,37 @@ export function EditTransferItemsPage({ transferId }: Props) {
       prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)),
     );
 
-  const addLine = () =>
-    setLines((prev) => [
-      ...prev,
-      { productVariantId: "", quantity: "1", isNew: true },
-    ]);
-
   const removeLine = (idx: number) =>
     setLines((prev) => prev.filter((_, i) => i !== idx));
+
+  const handlePickItems = (items: PickedItem[]) => {
+    setLines((prev) => {
+      const next = [...prev];
+      for (const picked of items) {
+        const existingIdx = next.findIndex(
+          (l) => l.productVariantId === picked.variantId,
+        );
+        if (existingIdx >= 0) {
+          const current = Number(next[existingIdx].quantity) || 0;
+          next[existingIdx] = {
+            ...next[existingIdx],
+            quantity: String(current + picked.quantity),
+          };
+        } else {
+          next.push({
+            productVariantId: picked.variantId,
+            quantity: String(picked.quantity),
+            productName: picked.productName ?? null,
+            variantTitle: picked.title ?? null,
+            sku: picked.sku ?? null,
+            isNew: true,
+          });
+        }
+      }
+      return next;
+    });
+    setPickerOpen(false);
+  };
 
   const errorVariantIds = new Set(stockErrors.map((e) => e.productVariantId));
 
@@ -174,17 +198,28 @@ export function EditTransferItemsPage({ transferId }: Props) {
     <div className="space-y-6 max-w-3xl">
       <BackButton label="Back" />
 
-      <div>
-        <h1 className="text-xl font-semibold">Edit transfer items</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {meta.fromLocationName ?? meta.fromLocationId} →{" "}
-          {meta.toLocationName ?? meta.toLocationId}
-        </p>
-        {meta.reference && (
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Ref: {meta.reference}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Edit transfer items</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {meta.fromLocationName ?? meta.fromLocationId} →{" "}
+            {meta.toLocationName ?? meta.toLocationId}
           </p>
-        )}
+          {meta.reference && (
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Ref: {meta.reference}
+            </p>
+          )}
+        </div>
+
+        <Button
+          type="button"
+          variant="clean"
+          onClick={() => setPickerOpen(true)}
+          className="shrink-0"
+        >
+          + Add item
+        </Button>
       </div>
 
       <form onSubmit={onSubmit} className="space-y-6">
@@ -211,51 +246,38 @@ export function EditTransferItemsPage({ transferId }: Props) {
                 <div className="grid grid-cols-12 gap-2 items-center">
                   {/* Variant cell */}
                   <div className="md:col-span-9 col-span-7">
-                    {line.isNew ? (
-                      <StoreVariantCombobox
-                        storeId={activeStoreId}
-                        value={line.productVariantId}
-                        onChange={(variantId) =>
-                          setLine(idx, { productVariantId: variantId })
-                        }
-                        requireStock={false}
-                      />
-                    ) : (
-                      <div
-                        className={[
-                          "flex flex-col justify-center min-h-9 px-3 py-1.5 border rounded-md",
-                          hasError ? "border-red-400 bg-red-50" : "bg-muted/40",
-                        ].join(" ")}
-                      >
-                        <span className="text-xs font-medium truncate">
-                          {line.productName ?? "Unknown product"}
-                          {line.variantTitle ? (
-                            <span
-                              className={
-                                hasError
-                                  ? "text-red-400 font-normal"
-                                  : "text-muted-foreground font-normal"
-                              }
-                            >
-                              {" "}
-                              — {line.variantTitle}
-                            </span>
-                          ) : null}
-                        </span>
-                        {line.sku ? (
+                    <div
+                      className={[
+                        "flex flex-col justify-center min-h-9 px-3 py-1.5 border rounded-md",
+                        hasError ? "border-red-400 bg-red-50" : "bg-muted/40",
+                      ].join(" ")}
+                    >
+                      <span className="text-xs font-medium truncate">
+                        {line.productName ?? "Unknown product"}
+                        {line.variantTitle ? (
                           <span
-                            className={[
-                              "text-[10px] truncate",
+                            className={
                               hasError
-                                ? "text-red-400"
-                                : "text-muted-foreground",
-                            ].join(" ")}
+                                ? "text-red-400 font-normal"
+                                : "text-muted-foreground font-normal"
+                            }
                           >
-                            SKU: {line.sku}
+                            {" "}
+                            — {line.variantTitle}
                           </span>
                         ) : null}
-                      </div>
-                    )}
+                      </span>
+                      {line.sku ? (
+                        <span
+                          className={[
+                            "text-[10px] truncate",
+                            hasError ? "text-red-400" : "text-muted-foreground",
+                          ].join(" ")}
+                        >
+                          SKU: {line.sku}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
 
                   {/* Qty cell */}
@@ -326,10 +348,6 @@ export function EditTransferItemsPage({ transferId }: Props) {
           })}
         </div>
 
-        <Button type="button" variant="clean" onClick={addLine}>
-          + Add item
-        </Button>
-
         {/* Generic error */}
         {submitError && (
           <div className="rounded-md border border-red-200 bg-red-50 p-3 space-y-1">
@@ -382,6 +400,19 @@ export function EditTransferItemsPage({ transferId }: Props) {
           </div>
         </div>
       </form>
+
+      <VariantPickerSheet
+        storeId={activeStoreId}
+        locationId={meta.fromLocationId}
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        title="Add transfer items"
+        description={`Stock shown is what's available at ${meta.fromLocationName ?? "the origin location"}.`}
+        requireStock={false}
+        disableOutOfStock
+        submitLabel="Add"
+        onSubmit={handlePickItems}
+      />
     </div>
   );
 }
