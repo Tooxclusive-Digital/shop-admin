@@ -37,6 +37,10 @@ import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/co
 export type ConvertQuoteToOrderModalProps = {
   open: boolean;
   quoteId: string;
+  /** The quote's own linked customer, if any — seeds the combobox so
+   * conversion keeps the same customer link by default rather than
+   * silently dropping it (this field previously always submitted null). */
+  defaultCustomerId?: string | null;
   onClose: () => void;
   onSubmit: (values: ConvertQuoteFormValues) => Promise<void>;
 };
@@ -44,6 +48,7 @@ export type ConvertQuoteToOrderModalProps = {
 export function ConvertQuoteToOrderModal({
   open,
   quoteId,
+  defaultCustomerId = null,
   onClose,
   onSubmit,
 }: ConvertQuoteToOrderModalProps) {
@@ -61,7 +66,7 @@ export function ConvertQuoteToOrderModal({
       channel: "manual",
       originInventoryLocationId: "",
       fulfillmentModel: "payment_first", // default for quote-derived orders
-      customerId: null,
+      customerId: defaultCustomerId,
       shippingAddress: null,
       billingAddress: null,
       skipDraft: false,
@@ -81,12 +86,12 @@ export function ConvertQuoteToOrderModal({
       channel: "manual",
       originInventoryLocationId: "",
       fulfillmentModel: "payment_first",
-      customerId: null,
+      customerId: defaultCustomerId,
       shippingAddress: null,
       billingAddress: null,
       skipDraft: false,
     });
-  }, [open, form, quoteId]);
+  }, [open, form, quoteId, defaultCustomerId]);
 
   useEffect(() => {
     if (!open) return;
@@ -117,7 +122,7 @@ export function ConvertQuoteToOrderModal({
       <Form {...form}>
         <div className="space-y-4">
           {/* Customer (optional) */}
-          {/* <FormField
+          <FormField
             control={form.control}
             name="customerId"
             render={({ field }) => (
@@ -135,7 +140,7 @@ export function ConvertQuoteToOrderModal({
                 <FormMessage />
               </FormItem>
             )}
-          /> */}
+          />
 
           {/* Channel — icon grid, matching manual order creation */}
           <FormField

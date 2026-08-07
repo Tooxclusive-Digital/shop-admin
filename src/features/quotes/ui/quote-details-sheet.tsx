@@ -151,6 +151,7 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
         <ConvertQuoteToOrderModal
           open={convertOpen}
           quoteId={quoteId}
+          defaultCustomerId={quote?.customerId ?? null}
           onClose={() => setConvertOpen(false)}
           onSubmit={handleConvert}
         />

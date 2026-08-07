@@ -23,6 +23,8 @@ import {
   createQuoteSchema,
 } from "../schema/quote.schema";
 import { toast } from "sonner";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import { Label } from "@/shared/ui/label";
 
 type Props = {
   open: boolean;
@@ -39,6 +41,7 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
     resolver: zodResolver(createQuoteSchema),
     defaultValues: {
       storeId: activeStoreId ?? "",
+      customerId: null,
       customerName: "",
       customerEmail: "",
       customerNote: "",
@@ -82,6 +85,47 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
     >
       <Form {...form}>
         <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="customerId"
+            render={({ field }) => (
+              <FormItem>
+                <Label>Customer (optional)</Label>
+                <FormControl>
+                  <AdminCustomerCombobox
+                    storeId={activeStoreId}
+                    value={field.value ?? ""}
+                    onChange={(id) => field.onChange(id || null)}
+                    onSelectCustomer={(customer) => {
+                      // Non-destructive: only fill fields the merchant
+                      // hasn't already typed into, never overwrite.
+                      if (!customer) return;
+                      if (!form.getValues("customerName")?.trim()) {
+                        const name =
+                          customer.displayName ??
+                          [customer.firstName, customer.lastName]
+                            .filter(Boolean)
+                            .join(" ") ??
+                          "";
+                        if (name) form.setValue("customerName", name);
+                      }
+                      if (!form.getValues("customerEmail")?.trim()) {
+                        if (customer.email)
+                          form.setValue("customerEmail", customer.email);
+                      }
+                    }}
+                    placeholder="Search customers…"
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">
+                  Link this quote to an existing customer, or leave blank
+                  and just fill in their details below.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="customerName"

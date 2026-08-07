@@ -12,6 +12,9 @@ export const quoteItemSchema = z.object({
 
 export const createQuoteSchema = z.object({
   storeId: z.string("Store is required"),
+  // Optional link to an existing customer record — independent of the
+  // free-text fields below, which stay required regardless.
+  customerId: z.string().nullable().optional(),
   customerName: z.string().min(1, "Customer name is required"), // ← add
   customerEmail: z.email("Valid email is required"),
   customerNote: z.string().nullable(),

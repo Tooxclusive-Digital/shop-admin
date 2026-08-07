@@ -29,6 +29,7 @@ type CreateQuoteItemInput = {
 
 type CreateQuoteInput = {
   storeId: string;
+  customerId?: string | null;
   customerName?: string;
   customerEmail: string;
   customerNote?: string | null;
@@ -40,6 +41,7 @@ type CreateQuoteInput = {
 
 type UpdateQuoteInput = {
   id: string;
+  customerId?: string | null;
   customerEmail?: string;
   customerNote?: string | null;
   paymentTerms?: string | null;

@@ -17,11 +17,16 @@ import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAdminCustomersOnly } from "@/features/customers/hooks/use-admin-customers";
+import type { AdminCustomerRow } from "@/features/customers/types/admin-customer.type";
 
 type Props = {
   storeId: string | null;
   value: string; // customerId
   onChange: (customerId: string) => void;
+  /** Fires with the full customer record on selection (null on clear) —
+   * lets consumers autofill other fields (name/email) without a second
+   * fetch, since the combobox already has the row in memory. */
+  onSelectCustomer?: (customer: AdminCustomerRow | null) => void;
   placeholder?: string;
   disabled?: boolean;
 };
@@ -30,6 +35,7 @@ export function AdminCustomerCombobox({
   storeId,
   value,
   onChange,
+  onSelectCustomer,
   placeholder = "Select a customer",
   disabled,
 }: Props) {
@@ -110,6 +116,7 @@ export function AdminCustomerCombobox({
               value="__none__"
               onSelect={() => {
                 onChange("");
+                onSelectCustomer?.(null);
                 setOpen(false);
               }}
             >
@@ -128,6 +135,9 @@ export function AdminCustomerCombobox({
                 value={opt.label}
                 onSelect={() => {
                   onChange(opt.id);
+                  onSelectCustomer?.(
+                    rows.find((r: any) => r.id === opt.id) ?? null,
+                  );
                   setOpen(false);
                 }}
               >

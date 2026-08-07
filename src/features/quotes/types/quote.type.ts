@@ -31,6 +31,7 @@ export type Quote = {
   storeId: string;
   quoteNumber: string | null;
   status: QuoteStatus;
+  customerId: string | null;
   customerEmail: string;
   customerName: string;
   customerNote: string | null;

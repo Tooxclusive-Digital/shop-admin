@@ -368,6 +368,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
       <ConvertQuoteToOrderModal
         open={convertOpen}
         quoteId={quoteId}
+        defaultCustomerId={data?.customerId ?? null}
         onClose={() => setConvertOpen(false)}
         onSubmit={handleConvert}
       />
