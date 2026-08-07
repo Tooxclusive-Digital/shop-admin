@@ -181,9 +181,11 @@ export function EditProduct({ productId }: Props) {
         status: (product as any).status ?? "draft",
         productType: (product as any).productType ?? "variable",
         categoryIds: (product as any).categoryIds ?? [],
-        channels: (product as any).channels?.length
-          ? (product as any).channels
-          : ["storefront", "pos"],
+        // Only fall back to "every channel" when the field is genuinely
+        // absent (old cached response, etc) — an empty array is a real,
+        // intentional saved state (product hidden everywhere) and must
+        // not be silently reverted back to both channels on.
+        channels: (product as any).channels ?? ["storefront", "pos"],
         links: (product as any).links ?? emptyLinks,
         seoTitle: (product as any).seoTitle ?? "",
         seoDescription: (product as any).seoDescription ?? "",
