@@ -43,11 +43,22 @@ type SelectedMeta = {
 
 type Props = {
   storeId: string | null;
+  /** Scopes stock shown to this location instead of the whole store —
+   * pass the origin/fulfilling location when the caller has one (e.g.
+   * a transfer's fromLocationId) so "in stock" reflects what's
+   * actually there. */
+  locationId?: string | null;
   open: boolean;
   onClose: () => void;
   title: string;
   description?: string;
   requireStock?: boolean;
+  /** Prevents selecting variants with zero stock at the scoped
+   * location/store — for flows like transfers where you can't move
+   * stock that isn't there. Leave off for orders/quotes, where
+   * out-of-stock items are still legitimately pickable (e.g.
+   * payment_first, backorders). */
+  disableOutOfStock?: boolean;
   isSubmitting?: boolean;
   submitLabel?: string;
   /** External validation error (e.g. "select a destination location") */
@@ -59,11 +70,13 @@ type Props = {
 
 export function VariantPickerSheet({
   storeId,
+  locationId,
   open,
   onClose,
   title,
   description,
   requireStock = false,
+  disableOutOfStock = false,
   isSubmitting,
   submitLabel = "Add items",
   error: externalError,
@@ -76,6 +89,7 @@ export function VariantPickerSheet({
   const { options, isLoading, search, setSearch } = useVariantSearch(
     storeId,
     requireStock,
+    locationId,
   );
 
   const selectedIds = Object.keys(selected);
@@ -90,6 +104,7 @@ export function VariantPickerSheet({
   const displayError = externalError ?? internalError;
 
   const toggle = (v: (typeof options)[0]) => {
+    if (disableOutOfStock && v.available === 0 && !selected[v.id]) return;
     setInternalError(null);
     setSelected((prev) => {
       if (prev[v.id]) {
@@ -212,6 +227,8 @@ export function VariantPickerSheet({
                 const isSelected = !!selected[v.id];
                 const qty = selected[v.id]?.quantity ?? 0;
                 const outOfStock = v.available === 0;
+                const isDisabled =
+                  disableOutOfStock && outOfStock && !isSelected;
 
                 return (
                   <div
@@ -221,13 +238,15 @@ export function VariantPickerSheet({
                       isSelected
                         ? "border-primary bg-primary/5"
                         : "border-border bg-muted/30",
+                      isDisabled && "opacity-50",
                     )}
                   >
                     {/* Thumbnail */}
                     <button
                       type="button"
                       onClick={() => toggle(v)}
-                      className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-background flex items-center justify-center"
+                      disabled={isDisabled}
+                      className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-background flex items-center justify-center disabled:cursor-not-allowed"
                     >
                       {v.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -245,7 +264,8 @@ export function VariantPickerSheet({
                     <button
                       type="button"
                       onClick={() => toggle(v)}
-                      className="flex-1 min-w-0 text-left"
+                      disabled={isDisabled}
+                      className="flex-1 min-w-0 text-left disabled:cursor-not-allowed"
                     >
                       <p className="text-sm font-medium leading-tight truncate">
                         {v.productName ?? "Product"}
@@ -299,7 +319,8 @@ export function VariantPickerSheet({
                       <button
                         type="button"
                         onClick={() => toggle(v)}
-                        className="h-5 w-5 shrink-0 rounded-full border-2 border-border"
+                        disabled={isDisabled}
+                        className="h-5 w-5 shrink-0 rounded-full border-2 border-border disabled:cursor-not-allowed"
                       />
                     )}
                   </div>

@@ -11,16 +11,27 @@ import {
 export function useVariantSearch(
   storeId?: string | null,
   requireStock?: boolean,
+  locationId?: string | null,
 ) {
   const axios = useAxiosAuth();
   const [search, setSearch] = useState("");
 
   const query = useQuery<VariantSearchRow[]>({
-    queryKey: ["variants", "store", storeId, "search", search, requireStock],
+    queryKey: [
+      "variants",
+      "store",
+      storeId,
+      "location",
+      locationId ?? null,
+      "search",
+      search,
+      requireStock,
+    ],
     enabled: !!storeId,
     queryFn: () =>
       searchStoreVariantsApi(axios, {
         storeId: storeId!,
+        locationId: locationId ?? undefined,
         search,
         limit: 500,
         requireStock,
