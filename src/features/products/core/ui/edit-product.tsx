@@ -152,6 +152,20 @@ export function EditProduct({ productId }: Props) {
   const watchedProductType =
     useWatch({ control: form.control, name: "productType" }) ?? "variable";
 
+  // Self-heal: productType has occasionally been observed going empty in
+  // form state (not just at render) after a reset/revisit race — `??`
+  // above only catches null/undefined, not "". Whenever that happens,
+  // restore the real value from the fetched product so both the Select's
+  // display AND the actual submitted payload stay correct, not just one
+  // or the other.
+  useEffect(() => {
+    if (watchedProductType) return;
+    const real = (product as any)?.productType;
+    if (real) {
+      form.setValue("productType", real, { shouldDirty: false });
+    }
+  }, [watchedProductType, product, form]);
+
   const maxImages = useMemo(
     () =>
       watchedProductType === "variable"
@@ -1111,26 +1125,19 @@ export function EditProduct({ productId }: Props) {
                   control={form.control}
                   name="productType"
                   render={({ field }) => {
-                    // On a revisit to the same product, React Query serves
-                    // the cached response synchronously before this
-                    // Select's own field.value has necessarily caught up
-                    // with form.reset() — fall back to the fetched
-                    // product's real type so the control is never blank
-                    // even if that race happens.
-                    const value =
-                      field.value || (product as any)?.productType || "variable";
-
                     return (
                       <FormItem>
                         <FormControl>
-                          <Select value={value} onValueChange={field.onChange}>
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
                             <SelectTrigger className="w-64">
                               <SelectValue placeholder="Select type" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="variable">Variable</SelectItem>
                               <SelectItem value="simple">Simple</SelectItem>
-                              <SelectItem value="bundle">Bundle</SelectItem>
                             </SelectContent>
                           </Select>
                         </FormControl>
