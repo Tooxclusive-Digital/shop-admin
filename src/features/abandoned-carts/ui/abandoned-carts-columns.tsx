@@ -6,6 +6,7 @@ import { Badge } from "@/shared/ui/badge";
 import { format, parseISO, isValid } from "date-fns";
 import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { getRecoveryEmailVariant } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -65,7 +66,10 @@ export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
   },
   {
     id: "total",
-    header: "Cart total",
+    accessorFn: (c) => Number(c.total ?? 0),
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Cart total" />
+    ),
     cell: ({ row }) => {
       const total = Number(row.original.total ?? 0);
       return (
@@ -77,7 +81,9 @@ export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
   },
   {
     accessorKey: "abandonedAt",
-    header: "Abandoned",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Abandoned" />
+    ),
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
         {fmt(row.original.abandonedAt)}

@@ -3,6 +3,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { StoreTransferHistoryRow } from "../types/transfer-history.type";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function humanStatus(status?: string | null) {
   switch (status) {
@@ -40,7 +41,7 @@ export const storeTransferHistoryColumns: ColumnDef<StoreTransferHistoryRow>[] =
   [
     {
       accessorKey: "timestamp",
-      header: "Time",
+      header: ({ column }) => <SortableHeader column={column} title="Time" />,
       cell: ({ row }) => {
         const d = new Date(row.original.timestamp);
         return (

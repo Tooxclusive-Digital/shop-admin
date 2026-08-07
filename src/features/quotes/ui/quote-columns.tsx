@@ -10,6 +10,7 @@ import {
   getQuoteStatusLabel,
   getQuoteStatusVariant,
 } from "@/shared/lib/status-variants";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function StatusBadge({ status }: { status: QuoteStatus }) {
   return (
@@ -49,12 +50,12 @@ export const quoteColumns: ColumnDef<Quote>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
   {
     accessorKey: "createdAt",
-    header: "Created",
+    header: ({ column }) => <SortableHeader column={column} title="Created" />,
     cell: ({ row }) =>
       row.original.createdAt
         ? new Date(row.original.createdAt).toLocaleString()

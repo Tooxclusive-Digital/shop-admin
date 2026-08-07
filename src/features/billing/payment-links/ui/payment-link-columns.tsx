@@ -22,6 +22,7 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import type { PaymentLink } from "../hooks/use-payment-links";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function formatAmount(amountMinor: number, currency: string) {
   return new Intl.NumberFormat("en-NG", {
@@ -71,7 +72,7 @@ export function paymentLinkColumns({
   return [
     {
       accessorKey: "status",
-      header: "Status",
+      header: ({ column }) => <SortableHeader column={column} title="Status" />,
       cell: ({ row }) => {
         const isActive = row.original.status === "active";
         return (
@@ -103,7 +104,7 @@ export function paymentLinkColumns({
     },
     {
       accessorKey: "amountMinor",
-      header: "Amount",
+      header: ({ column }) => <SortableHeader column={column} title="Amount" />,
       cell: ({ row }) => (
         <span className="tabular-nums font-semibold">
           {formatAmount(row.original.amountMinor, row.original.currency)}
@@ -141,7 +142,7 @@ export function paymentLinkColumns({
     },
     {
       accessorKey: "expiresAt",
-      header: "Expires",
+      header: ({ column }) => <SortableHeader column={column} title="Expires" />,
       cell: ({ row }) => {
         const expiresAt = row.original.expiresAt;
         return (
