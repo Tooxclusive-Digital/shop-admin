@@ -36,10 +36,9 @@ export function ServicesTable() {
   const cols = useMemo(
     () =>
       serviceColumns({
-        onEdit: (s) => router.push(`/bookings/services/${s.id}`),
         onDelete: (s) => setDeleting(s),
       }),
-    [router],
+    [],
   );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
@@ -71,6 +70,7 @@ export function ServicesTable() {
           columns={cols}
           data={services}
           showSearch={false}
+          onRowClick={(s) => router.push(`/bookings/services/${s.id}`)}
           emptyState={{
             title: "No services match this filter",
             description: "Try a different search term.",

@@ -21,7 +21,6 @@ function formatPrice(service: Service) {
 }
 
 export function serviceColumns(opts: {
-  onEdit: (service: Service) => void;
   onDelete: (service: Service) => void;
 }): ColumnDef<Service>[] {
   return [
@@ -75,9 +74,6 @@ export function serviceColumns(opts: {
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => (
         <div className="flex justify-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => opts.onEdit(row.original)}>
-            Edit
-          </Button>
           <Button
             variant="outline"
             size="sm"
