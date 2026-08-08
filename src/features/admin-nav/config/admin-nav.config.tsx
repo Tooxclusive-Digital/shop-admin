@@ -360,6 +360,12 @@ export const main: readonly MenuItem[] = [
         icon: <PiTag size={18} />,
         permissions: ["bookings.services.read"],
       },
+      {
+        title: "Categories",
+        link: "/bookings/categories",
+        icon: <PiFolderSimple size={18} />,
+        permissions: ["bookings.services.read"],
+      },
     ],
   },
   // ── Marketing ─────────────────────────────────────────────

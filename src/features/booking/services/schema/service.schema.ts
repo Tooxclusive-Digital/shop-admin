@@ -9,7 +9,7 @@ export const ServiceFormSchema = z
     features: z.array(z.string()).optional(),
     pricingType: z.enum(["flat", "perPerson", "fromPrice", "custom"]),
     priceMinor: z.coerce.number().int().min(0).optional(),
-    currency: z.string().min(1),
+    currency: z.enum(["NGN", "GBP", "USD"]),
     priceSuffix: z.string().optional(),
     depositPercent: z.coerce.number().int().min(0).max(100).optional(),
     durationMinutes: z.coerce.number().int().min(1, "Required"),

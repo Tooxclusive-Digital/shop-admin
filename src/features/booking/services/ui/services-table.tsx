@@ -21,7 +21,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useServices, useDeleteService } from "../hooks/use-services";
 import type { Service } from "../types/service.type";
 import { serviceColumns } from "./service-columns";
-import { ServiceFormModal } from "./service-form-modal";
+import { ServiceFormSheet } from "./service-form-sheet";
 
 export function ServicesTable() {
   const { data: session, status: authStatus } = useSession();
@@ -97,7 +97,7 @@ export function ServicesTable() {
       )}
 
       {activeStoreId && (
-        <ServiceFormModal
+        <ServiceFormSheet
           open={formOpen}
           onClose={() => {
             setFormOpen(false);

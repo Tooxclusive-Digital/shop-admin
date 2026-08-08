@@ -1,6 +1,6 @@
 "use client";
 
-import { FormModal } from "@/shared/ui/form-modal";
+import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
@@ -26,11 +26,12 @@ import {
 
 import { z } from "zod";
 import { ServiceFormSchema } from "../schema/service.schema";
+import { useCreateService, useUpdateService } from "../hooks/use-services";
+import type { Service } from "../types/service.type";
+import { SERVICE_CURRENCY_OPTIONS, currencySymbol } from "../config/currency-options";
 
 type ServiceFormInput = z.input<typeof ServiceFormSchema>;
 type ServiceFormOutput = z.output<typeof ServiceFormSchema>;
-import { useCreateService, useUpdateService } from "../hooks/use-services";
-import type { Service } from "../types/service.type";
 
 type Props = {
   open: boolean;
@@ -46,7 +47,7 @@ const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[]
   { value: "custom", label: "Custom / Enquire" },
 ];
 
-export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
+export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
   const mode = service ? "edit" : "create";
   const createService = useCreateService();
   const updateService = useUpdateService(service?.id ?? "");
@@ -61,7 +62,7 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
       features: service?.features ?? [],
       pricingType: service?.pricingType ?? "flat",
       priceMinor: service?.priceMinor ?? undefined,
-      currency: service?.currency ?? "GBP",
+      currency: (service?.currency as ServiceFormOutput["currency"]) ?? "GBP",
       priceSuffix: service?.priceSuffix ?? "",
       depositPercent: service?.depositPercent ?? undefined,
       durationMinutes: service?.durationMinutes ?? 60,
@@ -79,6 +80,7 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
 
   const isSubmitting = form.formState.isSubmitting;
   const pricingType = form.watch("pricingType");
+  const currency = form.watch("currency");
 
   const submit = form.handleSubmit(async (values) => {
     const featuresText = (values.features ?? []).filter(
@@ -99,7 +101,7 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
   });
 
   return (
-    <FormModal
+    <FormSheet
       open={open}
       onClose={() => {
         if (!isSubmitting) onClose();
@@ -176,7 +178,10 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Price {pricingType === "custom" ? "(unused)" : "(minor units, e.g. pence)"}
+                    Price
+                    {pricingType === "custom"
+                      ? " (unused)"
+                      : ` (minor units, e.g. 1 ${currencySymbol(currency)} = 100)`}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -203,9 +208,20 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Currency</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="GBP" disabled={isSubmitting} />
-                  </FormControl>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger disabled={isSubmitting}>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {SERVICE_CURRENCY_OPTIONS.map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          {c.symbol} {c.label} ({c.value})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -432,6 +448,6 @@ export function ServiceFormModal({ open, onClose, service, storeId }: Props) {
           />
         </div>
       </Form>
-    </FormModal>
+    </FormSheet>
   );
 }
