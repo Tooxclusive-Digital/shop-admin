@@ -25,10 +25,12 @@ import {
 } from "@/shared/ui/form";
 
 import { z } from "zod";
+import { useSession } from "next-auth/react";
 import { ServiceFormSchema } from "../schema/service.schema";
 import { useCreateService, useUpdateService } from "../hooks/use-services";
 import type { Service } from "../types/service.type";
 import { SERVICE_CURRENCY_OPTIONS, currencySymbol } from "../config/currency-options";
+import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
 
 type ServiceFormInput = z.input<typeof ServiceFormSchema>;
 type ServiceFormOutput = z.output<typeof ServiceFormSchema>;
@@ -48,9 +50,11 @@ const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[]
 ];
 
 export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
+  const { data: session } = useSession();
   const mode = service ? "edit" : "create";
   const createService = useCreateService();
   const updateService = useUpdateService(service?.id ?? "");
+  const { categories } = useServiceCategories(session, storeId);
 
   const form = useForm<ServiceFormInput, unknown, ServiceFormOutput>({
     resolver: zodResolver(ServiceFormSchema),
@@ -127,6 +131,35 @@ export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
                 <FormControl>
                   <Input {...field} placeholder="Bridal Trial" disabled={isSubmitting} />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="categoryId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Category (optional)</FormLabel>
+                <Select
+                  value={field.value ?? "none"}
+                  onValueChange={(v) => field.onChange(v === "none" ? undefined : v)}
+                >
+                  <FormControl>
+                    <SelectTrigger disabled={isSubmitting}>
+                      <SelectValue placeholder="No category" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="none">No category</SelectItem>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
