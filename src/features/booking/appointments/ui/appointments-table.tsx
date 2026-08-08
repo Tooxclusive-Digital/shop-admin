@@ -66,7 +66,7 @@ export function AppointmentsTable() {
     <section className="space-y-4 mt-10">
       {appointments.length === 0 && statusTab === "all" ? (
         <EmptyState
-          illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+          illustration={{ src: "/illustrations/coffee.svg", alt: "" }}
           title="No appointments yet"
           description="Bookings made from your storefront (or created here manually) will show up here."
           primaryAction={{

@@ -63,7 +63,7 @@ export function ServicesTable() {
     <section className="space-y-4 mt-10">
       {services.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+          illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
           title="No services yet"
           description="Add a service so customers can view pricing and book appointments from your storefront."
           primaryAction={{

@@ -67,7 +67,7 @@ export function ResourcesTable() {
     <section className="space-y-4 mt-10">
       {resources.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+          illustration={{ src: "/illustrations/selfie.svg", alt: "" }}
           title="No staff yet"
           description="Add the people who perform your bookable services."
           primaryAction={{

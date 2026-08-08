@@ -66,7 +66,7 @@ export function ServiceCategoriesTable() {
     <section className="space-y-4 mt-10">
       {categories.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+          illustration={{ src: "/illustrations/plant.svg", alt: "" }}
           title="No categories yet"
           description="Group related services together, e.g. Bridal, Editorial."
           primaryAction={{
