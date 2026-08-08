@@ -112,7 +112,7 @@ export const settingsItems: readonly SettingsItem[] = [
     category: "Fulfillment",
     title: "Booking Staff",
     description: "Manage who performs your bookable services.",
-    link: "/settings/booking/staff",
+    link: "/settings/staff",
     icon: <FaUserTie size={20} />,
     permissions: ["bookings.resources.read"],
   },

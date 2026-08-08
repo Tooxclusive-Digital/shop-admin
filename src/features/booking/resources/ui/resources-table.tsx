@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
-import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +21,6 @@ import { useResources, useDeleteResource, useResource } from "../hooks/use-resou
 import type { BookingResource } from "../types/resource.type";
 import { resourceColumns } from "./resource-columns";
 import { ResourceFormSheet } from "./resource-form-sheet";
-import { AvailabilitySheet } from "./availability-sheet";
 
 export function ResourcesTable() {
   const { data: session, status: authStatus } = useSession();
@@ -33,7 +31,6 @@ export function ResourcesTable() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<BookingResource | null>(null);
-  const [availabilityFor, setAvailabilityFor] = useState<BookingResource | null>(null);
 
   const { resource: editingResource } = useResource(session, editingId);
   const deleteResource = useDeleteResource(deleting?.id ?? "");
@@ -46,7 +43,6 @@ export function ResourcesTable() {
           setFormOpen(true);
         },
         onDelete: (r) => setDeleting(r),
-        onManageAvailability: (r) => setAvailabilityFor(r),
       }),
     [],
   );
@@ -83,16 +79,6 @@ export function ResourcesTable() {
           columns={cols}
           data={resources}
           showSearch={false}
-          toolbarRight={
-            <Button
-              onClick={() => {
-                setEditingId(null);
-                setFormOpen(true);
-              }}
-            >
-              New staff member
-            </Button>
-          }
           emptyState={{
             title: "No staff match this filter",
             description: "Try a different search term.",
@@ -108,12 +94,6 @@ export function ResourcesTable() {
         }}
         resource={editingId ? editingResource : null}
         storeId={activeStoreId}
-      />
-
-      <AvailabilitySheet
-        open={!!availabilityFor}
-        onClose={() => setAvailabilityFor(null)}
-        resource={availabilityFor}
       />
 
       <AlertDialog

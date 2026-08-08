@@ -136,7 +136,7 @@ export function ScheduleCalendar() {
         description="Add a staff member in Settings before managing their schedule."
         primaryAction={{
           label: "Go to Staff settings",
-          href: "/settings/booking/staff",
+          href: "/settings/staff",
         }}
       />
     );

@@ -9,7 +9,6 @@ import type { BookingResource } from "../types/resource.type";
 export function resourceColumns(opts: {
   onEdit: (resource: BookingResource) => void;
   onDelete: (resource: BookingResource) => void;
-  onManageAvailability: (resource: BookingResource) => void;
 }): ColumnDef<BookingResource>[] {
   return [
     {
@@ -43,13 +42,6 @@ export function resourceColumns(opts: {
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => (
         <div className="flex justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => opts.onManageAvailability(row.original)}
-          >
-            Availability
-          </Button>
           <Button variant="outline" size="sm" onClick={() => opts.onEdit(row.original)}>
             Edit
           </Button>
