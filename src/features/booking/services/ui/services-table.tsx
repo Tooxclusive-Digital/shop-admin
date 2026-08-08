@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
-import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,11 +71,6 @@ export function ServicesTable() {
           columns={cols}
           data={services}
           showSearch={false}
-          toolbarRight={
-            <Button onClick={() => router.push("/bookings/services/new")}>
-              New service
-            </Button>
-          }
           emptyState={{
             title: "No services match this filter",
             description: "Try a different search term.",
