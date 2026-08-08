@@ -4,8 +4,8 @@ import { ResourcesTable } from "@/features/booking/resources/ui/resources-table"
 const page = () => (
   <>
     <PageHeader
-      title="Staff & Availability"
-      description="Who performs your services, and when they're available for bookings."
+      title="Staff"
+      description="Who performs your bookable services. Manage their working hours from Schedule."
     />
     <ResourcesTable />
   </>

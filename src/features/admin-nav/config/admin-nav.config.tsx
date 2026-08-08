@@ -23,6 +23,7 @@ import {
   PiNewspaper,
   PiGlobe,
   PiCalendarCheck,
+  PiClipboardText,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -367,15 +368,15 @@ export const main: readonly MenuItem[] = [
         permissions: ["bookings.services.read"],
       },
       {
-        title: "Staff & Availability",
-        link: "/bookings/resources",
-        icon: <PiUsers size={18} />,
-        permissions: ["bookings.resources.read"],
+        title: "Schedule",
+        link: "/bookings/schedule",
+        icon: <PiCalendarCheck size={18} />,
+        permissions: ["bookings.availability.read"],
       },
       {
         title: "Appointments",
         link: "/bookings/appointments",
-        icon: <PiCalendarCheck size={18} />,
+        icon: <PiClipboardText size={18} />,
         permissions: ["bookings.appointments.read"],
       },
     ],

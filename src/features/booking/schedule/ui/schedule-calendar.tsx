@@ -1,0 +1,243 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
+import {
+  format,
+  startOfMonth,
+  endOfMonth,
+  addMonths,
+  subMonths,
+  eachDayOfInterval,
+  isSameMonth,
+  isToday,
+  getDay,
+} from "date-fns";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
+import Loading from "@/shared/ui/loading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useResources } from "@/features/booking/resources/hooks/use-resources";
+import { useWeeklyHours } from "@/features/booking/resources/hooks/use-availability";
+import { useScheduleEvents } from "../hooks/use-schedule-events";
+import { DayDetailSheet } from "./day-detail-sheet";
+import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
+import { useAppointments } from "@/features/booking/appointments/hooks/use-appointments";
+import type { Appointment } from "@/features/booking/appointments/types/appointment.type";
+
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export function ScheduleCalendar() {
+  const { data: session, status: authStatus } = useSession();
+  const { activeStoreId } = useStoreScope();
+
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  const [viewingAppointmentId, setViewingAppointmentId] = useState<string | null>(null);
+
+  const { resources, isLoading: resourcesLoading } = useResources(
+    session,
+    activeStoreId,
+  );
+
+  const activeResourceId =
+    selectedResourceId ?? (resources.length === 1 ? resources[0].id : null);
+
+  const { slots: weeklyHours } = useWeeklyHours(session, activeResourceId);
+
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+  const range = useMemo(
+    () => ({
+      from: format(monthStart, "yyyy-MM-dd"),
+      to: format(monthEnd, "yyyy-MM-dd'T'23:59:59"),
+    }),
+    [monthStart, monthEnd],
+  );
+
+  const { events, isLoading: eventsLoading } = useScheduleEvents(
+    session,
+    activeStoreId,
+    range,
+  );
+
+  const { appointments } = useAppointments(session, activeStoreId, {
+    from: range.from,
+    to: range.to,
+  });
+
+  const viewingAppointment: Appointment | null =
+    appointments.find((a) => a.id === viewingAppointmentId) ?? null;
+
+  const handlePrevMonth = () => setCurrentMonth((d) => subMonths(d, 1));
+  const handleNextMonth = () => setCurrentMonth((d) => addMonths(d, 1));
+
+  const openDay = (date: Date) => {
+    setSelectedDate(date);
+    setDayDetailOpen(true);
+  };
+
+  if (authStatus === "loading" || resourcesLoading) return <Loading />;
+
+  if (!activeStoreId) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        title="Select a store"
+        description="Choose a store to view its schedule."
+      />
+    );
+  }
+
+  if (resources.length === 0) {
+    return (
+      <EmptyState
+        illustration={{ src: "/illustrations/selfie.svg", alt: "" }}
+        title="No staff yet"
+        description="Add a staff member in Settings before managing their schedule."
+        primaryAction={{
+          label: "Go to Staff settings",
+          href: "/settings/booking/staff",
+        }}
+      />
+    );
+  }
+
+  const renderDays = () => {
+    const startDay = getDay(monthStart);
+    const totalCells = Math.ceil((daysInMonth.length + startDay) / 7) * 7;
+
+    return Array.from({ length: totalCells }).map((_, index) => {
+      const date = new Date(monthStart);
+      date.setDate(date.getDate() + (index - startDay));
+
+      const isCurrentMonth = isSameMonth(date, currentMonth);
+      const isTodayDay = isToday(date);
+      const dateStr = format(date, "yyyy-MM-dd");
+      const dayEvents = events.filter(
+        (e) => format(new Date(e.startAt), "yyyy-MM-dd") === dateStr,
+      );
+
+      let baseBg = "bg-background";
+      if (isTodayDay) baseBg = "bg-primary/5";
+
+      return (
+        <button
+          key={index}
+          type="button"
+          onClick={() => openDay(date)}
+          className={`p-2 text-sm border h-28 md:h-32 flex flex-col items-start text-left border-border ${
+            !isCurrentMonth ? "opacity-40" : ""
+          } ${baseBg} hover:bg-muted/60 transition-colors`}
+        >
+          <div
+            className={`font-semibold ${isTodayDay ? "text-primary" : ""}`}
+          >
+            {format(date, "d")}
+          </div>
+          <div className="mt-1 flex-1 w-full space-y-1 overflow-hidden">
+            {dayEvents.slice(0, 3).map((e) => (
+              <div
+                key={e.id}
+                className="truncate rounded bg-primary/10 px-1.5 py-0.5 text-[0.68rem] text-primary"
+              >
+                {format(new Date(e.startAt), "HH:mm")} {e.title}
+              </div>
+            ))}
+            {dayEvents.length > 3 && (
+              <div className="text-[0.65rem] text-muted-foreground">
+                +{dayEvents.length - 3} more
+              </div>
+            )}
+          </div>
+        </button>
+      );
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xl font-semibold">{format(currentMonth, "MMMM yyyy")}</h2>
+          {eventsLoading && (
+            <Badge variant="secondary" className="text-xs">
+              Loading…
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {resources.length > 1 && (
+            <Select
+              value={activeResourceId ?? undefined}
+              onValueChange={setSelectedResourceId}
+            >
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Choose staff" />
+              </SelectTrigger>
+              <SelectContent>
+                {resources.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          <Button size="icon" variant="outline" onClick={handlePrevMonth}>
+            <ArrowLeft className="size-4" />
+          </Button>
+          <Button size="icon" variant="outline" onClick={handleNextMonth}>
+            <ArrowRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-7 gap-px text-center text-xs font-medium text-muted-foreground">
+        {WEEKDAY_LABELS.map((d) => (
+          <div key={d} className="py-2">
+            {d}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-px bg-border">{renderDays()}</div>
+
+      <DayDetailSheet
+        open={dayDetailOpen}
+        onClose={() => {
+          setDayDetailOpen(false);
+          setSelectedDate(null);
+        }}
+        date={selectedDate}
+        resourceId={activeResourceId}
+        weeklyHours={weeklyHours}
+        events={events}
+        onViewEvent={(appointmentId) => {
+          setViewingAppointmentId(appointmentId);
+        }}
+      />
+
+      <AppointmentDetailSheet
+        open={!!viewingAppointmentId}
+        onClose={() => setViewingAppointmentId(null)}
+        appointment={viewingAppointment}
+      />
+    </div>
+  );
+}
