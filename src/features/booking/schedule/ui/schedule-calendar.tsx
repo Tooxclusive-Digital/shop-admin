@@ -13,7 +13,7 @@ import {
   isToday,
   getDay,
 } from "date-fns";
-import { ArrowLeft, ArrowRight, CalendarDays, List } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, List, Moon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import Loading from "@/shared/ui/loading";
@@ -42,6 +42,18 @@ import type { Appointment } from "@/features/booking/appointments/types/appointm
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 type ViewMode = "calendar" | "list";
+
+// Soft colored event chips, cycled by appointment status — gives the grid
+// life without inventing a palette disconnected from the status meaning
+// already used in the appointments table.
+const EVENT_CHIP_CLASSES: Record<string, string> = {
+  pending: "bg-amber-50 text-amber-800 border border-amber-200",
+  confirmed: "bg-emerald-50 text-emerald-800 border border-emerald-200",
+  completed: "bg-sky-50 text-sky-800 border border-sky-200",
+  cancelled: "bg-rose-50 text-rose-800 border border-rose-200 line-through opacity-70",
+  no_show: "bg-rose-50 text-rose-800 border border-rose-200",
+};
+const DEFAULT_CHIP_CLASS = "bg-primary/10 text-primary border border-primary/20";
 
 export function ScheduleCalendar() {
   const { data: session, status: authStatus } = useSession();
@@ -157,25 +169,33 @@ export function ScheduleCalendar() {
           ? `${defaultSlots[0].startTime.slice(0, 5)}–${defaultSlots[defaultSlots.length - 1].endTime.slice(0, 5)}`
           : null;
 
-      let baseBg = "bg-background";
-      if (isTodayDay) baseBg = "bg-primary/5";
-      if (isClosed) baseBg = "bg-muted/40";
+      let baseBg = "bg-card";
+      if (isClosed) baseBg = "bg-muted/50";
 
       return (
         <button
           key={index}
           type="button"
           onClick={() => openDay(date)}
-          className={`p-2 text-sm border h-28 md:h-32 flex flex-col items-start text-left border-border ${
+          className={`group relative p-2 text-sm h-28 md:h-32 flex flex-col items-start text-left rounded-xl transition-all ${
             !isCurrentMonth ? "opacity-40" : ""
-          } ${baseBg} hover:bg-muted/60 transition-colors`}
+          } ${baseBg} ${
+            isTodayDay
+              ? "ring-2 ring-primary ring-offset-1"
+              : "ring-1 ring-border hover:ring-primary/40"
+          } hover:shadow-sm`}
         >
           <div className="flex w-full items-center justify-between gap-1">
-            <div className={`font-semibold ${isTodayDay ? "text-primary" : ""}`}>
+            <div
+              className={`flex size-6 items-center justify-center rounded-full text-sm font-semibold ${
+                isTodayDay ? "bg-primary text-primary-foreground" : ""
+              }`}
+            >
               {format(date, "d")}
             </div>
             {isClosed ? (
-              <span className="text-[0.62rem] text-muted-foreground shrink-0">
+              <span className="flex items-center gap-1 text-[0.62rem] text-muted-foreground shrink-0">
+                <Moon className="size-2.5" />
                 Closed
               </span>
             ) : (
@@ -186,17 +206,23 @@ export function ScheduleCalendar() {
               )
             )}
           </div>
-          <div className="mt-1 flex-1 w-full space-y-1 overflow-hidden">
+          <div className="mt-1.5 flex-1 w-full space-y-1 overflow-hidden">
             {dayEvents.slice(0, 3).map((e) => (
               <div
                 key={e.id}
-                className="truncate rounded bg-primary/10 px-1.5 py-0.5 text-[0.68rem] text-primary"
+                className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[0.68rem] font-medium ${
+                  EVENT_CHIP_CLASSES[e.status] ?? DEFAULT_CHIP_CLASS
+                }`}
               >
-                {format(new Date(e.startAt), "HH:mm")} {e.title}
+                <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" />
+                <span className="tabular-nums shrink-0">
+                  {format(new Date(e.startAt), "HH:mm")}
+                </span>
+                <span className="truncate">{e.title}</span>
               </div>
             ))}
             {dayEvents.length > 3 && (
-              <div className="text-[0.65rem] text-muted-foreground">
+              <div className="text-[0.65rem] text-muted-foreground pl-1">
                 +{dayEvents.length - 3} more
               </div>
             )}
@@ -273,7 +299,7 @@ export function ScheduleCalendar() {
 
       {viewMode === "calendar" ? (
         <>
-          <div className="grid grid-cols-7 gap-px text-center text-xs font-medium text-muted-foreground">
+          <div className="grid grid-cols-7 text-center text-xs font-medium text-muted-foreground">
             {WEEKDAY_LABELS.map((d) => (
               <div key={d} className="py-2">
                 {d}
@@ -281,7 +307,7 @@ export function ScheduleCalendar() {
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-px bg-border">{renderDays()}</div>
+          <div className="grid grid-cols-7 gap-1.5">{renderDays()}</div>
         </>
       ) : (
         <AppointmentsTable />
