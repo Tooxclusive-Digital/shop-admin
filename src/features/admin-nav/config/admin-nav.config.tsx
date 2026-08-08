@@ -366,6 +366,12 @@ export const main: readonly MenuItem[] = [
         icon: <PiFolderSimple size={18} />,
         permissions: ["bookings.services.read"],
       },
+      {
+        title: "Staff & Availability",
+        link: "/bookings/resources",
+        icon: <PiUsers size={18} />,
+        permissions: ["bookings.resources.read"],
+      },
     ],
   },
   // ── Marketing ─────────────────────────────────────────────
