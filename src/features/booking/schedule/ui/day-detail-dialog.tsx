@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
-import { format } from "date-fns";
+import { format, isBefore, startOfDay } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -81,6 +81,7 @@ export function DayDetailDialog({
   // default weekly hours — not just "is there an override," so the action
   // offered always matches what the day actually looks like.
   const isOpenNow = override ? !override.isClosed : isOpenByDefault;
+  const isPastDay = isBefore(date, startOfDay(new Date()));
 
   const closeDay = async () => {
     setIsSubmitting(true);
@@ -157,74 +158,82 @@ export function DayDetailDialog({
             <div className="space-y-3 rounded-lg border p-3">
               <h3 className="text-sm font-medium">Availability</h3>
 
-              <div className="flex flex-wrap gap-2">
-                {isOpenNow ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={closeDay}
-                      disabled={isSubmitting}
-                    >
-                      Close this day
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setCustomHoursOpen((v) => !v)}
-                      disabled={isSubmitting}
-                    >
-                      Set custom hours
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setCustomHoursOpen((v) => !v)}
-                    disabled={isSubmitting}
-                  >
-                    Open this day
-                  </Button>
-                )}
+              {isPastDay ? (
+                <p className="text-sm text-muted-foreground">
+                  This day has passed — availability can&apos;t be edited.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {isOpenNow ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={closeDay}
+                          disabled={isSubmitting}
+                        >
+                          Close this day
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setCustomHoursOpen((v) => !v)}
+                          disabled={isSubmitting}
+                        >
+                          Set custom hours
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setCustomHoursOpen((v) => !v)}
+                        disabled={isSubmitting}
+                      >
+                        Open this day
+                      </Button>
+                    )}
 
-                {override && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={reopenDay}
-                    disabled={isSubmitting}
-                  >
-                    <Trash2 className="size-4 mr-1" />
-                    Remove override (use default hours)
-                  </Button>
-                )}
-              </div>
+                    {override && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={reopenDay}
+                        disabled={isSubmitting}
+                      >
+                        <Trash2 className="size-4 mr-1" />
+                        Remove override (use default hours)
+                      </Button>
+                    )}
+                  </div>
 
-              {customHoursOpen && (
-                <div className="flex items-end gap-2 pt-2">
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">From</label>
-                    <Input
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      disabled={isSubmitting}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs text-muted-foreground">Until</label>
-                    <Input
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      disabled={isSubmitting}
-                    />
-                  </div>
-                  <Button size="sm" onClick={saveCustomHours} disabled={isSubmitting}>
-                    Save
-                  </Button>
-                </div>
+                  {customHoursOpen && (
+                    <div className="flex items-end gap-2 pt-2">
+                      <div className="space-y-1">
+                        <label className="text-xs text-muted-foreground">From</label>
+                        <Input
+                          type="time"
+                          value={startTime}
+                          onChange={(e) => setStartTime(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs text-muted-foreground">Until</label>
+                        <Input
+                          type="time"
+                          value={endTime}
+                          onChange={(e) => setEndTime(e.target.value)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
+                      <Button size="sm" onClick={saveCustomHours} disabled={isSubmitting}>
+                        Save
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
