@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/shared/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/shared/ui/dialog";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -39,7 +39,7 @@ function statusVariant(status: string) {
   return "secondary" as const;
 }
 
-export function DayDetailSheet({
+export function DayDetailDialog({
   open,
   onClose,
   date,
@@ -59,9 +59,9 @@ export function DayDetailSheet({
 
   if (!date) {
     return (
-      <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-        <SheetContent className="w-full sm:max-w-[480px] bg-white" />
-      </Sheet>
+      <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+        <DialogContent className="sm:max-w-[440px] bg-white" />
+      </Dialog>
     );
   }
 
@@ -103,11 +103,11 @@ export function DayDetailSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[480px] bg-white">
-        <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
-          <SheetTitle>{format(date, "EEEE, d MMMM yyyy")}</SheetTitle>
-          <SheetDescription>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className="flex flex-col max-h-[85vh] p-0 gap-0 sm:max-w-[440px] bg-white">
+        <DialogHeader className="px-4 pt-6 pb-4 border-b shrink-0">
+          <DialogTitle>{format(date, "EEEE, d MMMM yyyy")}</DialogTitle>
+          <DialogDescription>
             {override
               ? override.isClosed
                 ? "Closed (override)"
@@ -115,8 +115,8 @@ export function DayDetailSheet({
               : isOpenByDefault
                 ? `Open ${defaultSlots[0].startTime.slice(0, 5)} – ${defaultSlots[defaultSlots.length - 1].endTime.slice(0, 5)}`
                 : "Closed (no weekly hours set for this day)"}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
 
         <ScrollArea className="flex-1 min-h-0 px-4 py-4">
           <div className="space-y-6">
@@ -211,7 +211,7 @@ export function DayDetailSheet({
             </div>
           </div>
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

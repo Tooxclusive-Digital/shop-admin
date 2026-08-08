@@ -43,7 +43,7 @@ export function AvailabilitySheet({ open, onClose, resource }: Props) {
                 <TabsTrigger value="overrides">Date overrides</TabsTrigger>
               </TabsList>
               <TabsContent value="weekly" className="pt-4">
-                <WeeklyHoursEditor resourceId={resource.id} />
+                <WeeklyHoursEditor resourceId={resource.id} onSaved={onClose} />
               </TabsContent>
               <TabsContent value="overrides" className="pt-4">
                 <DateOverridesEditor resourceId={resource.id} />

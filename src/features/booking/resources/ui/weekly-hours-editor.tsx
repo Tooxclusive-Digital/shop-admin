@@ -26,7 +26,13 @@ const DAY_LABELS = [
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function WeeklyHoursEditor({ resourceId }: { resourceId: string }) {
+export function WeeklyHoursEditor({
+  resourceId,
+  onSaved,
+}: {
+  resourceId: string;
+  onSaved?: () => void;
+}) {
   const { data: session } = useSession();
   const { slots, isLoading } = useWeeklyHours(session, resourceId);
   const setWeeklyHours = useSetWeeklyHours(resourceId);
@@ -52,6 +58,7 @@ export function WeeklyHoursEditor({ resourceId }: { resourceId: string }) {
 
   const submit = form.handleSubmit(async (values) => {
     await setWeeklyHours(values);
+    onSaved?.();
   });
 
   const [bulkDays, setBulkDays] = useState<number[]>([1, 2, 3, 4, 5]);

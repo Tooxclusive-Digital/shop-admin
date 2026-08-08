@@ -30,7 +30,7 @@ import { useResources } from "@/features/booking/resources/hooks/use-resources";
 import { useWeeklyHours } from "@/features/booking/resources/hooks/use-availability";
 import { useScheduleEvents } from "../hooks/use-schedule-events";
 import { SetHoursButton } from "./set-hours-button";
-import { DayDetailSheet } from "./day-detail-sheet";
+import { DayDetailDialog } from "./day-detail-dialog";
 import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
 import { AppointmentsTable } from "@/features/booking/appointments/ui/appointments-table";
 import { useAppointments } from "@/features/booking/appointments/hooks/use-appointments";
@@ -257,7 +257,7 @@ export function ScheduleCalendar() {
         <AppointmentsTable />
       )}
 
-      <DayDetailSheet
+      <DayDetailDialog
         open={dayDetailOpen}
         onClose={() => {
           setDayDetailOpen(false);
