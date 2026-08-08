@@ -6,10 +6,12 @@ import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Calendar } from "@/shared/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import {
   Select,
   SelectContent,
@@ -66,6 +68,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
       date: "",
       startAt: "",
       resourceId: "",
+      customerId: null,
       guestName: "",
       guestEmail: "",
       guestPhone: "",
@@ -89,6 +92,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
       storeId,
       serviceId: values.serviceId,
       resourceId: values.resourceId,
+      customerId: values.customerId ?? undefined,
       guestName: values.guestName,
       guestEmail: values.guestEmail,
       guestPhone: values.guestPhone,
@@ -252,6 +256,45 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                     </SelectContent>
                   </Select>
                 )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="customerId"
+            render={({ field }) => (
+              <FormItem>
+                <Label>Customer (optional)</Label>
+                <FormControl>
+                  <AdminCustomerCombobox
+                    storeId={storeId}
+                    value={field.value ?? ""}
+                    onChange={(id) => field.onChange(id || null)}
+                    onSelectCustomer={(customer) => {
+                      // Same as create-quote: picking a customer always
+                      // syncs name/email/phone to that customer's real
+                      // record. Clearing back to "No customer" leaves
+                      // whatever's typed as-is for a genuine walk-in guest.
+                      if (!customer) return;
+                      const name =
+                        customer.displayName ??
+                        [customer.firstName, customer.lastName]
+                          .filter(Boolean)
+                          .join(" ");
+                      form.setValue("guestName", name || "");
+                      form.setValue("guestEmail", customer.email ?? "");
+                      form.setValue("guestPhone", customer.phone ?? "");
+                    }}
+                    placeholder="Search customers…"
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">
+                  Link this appointment to an existing customer, or leave
+                  blank and just fill in their details below.
+                </p>
                 <FormMessage />
               </FormItem>
             )}

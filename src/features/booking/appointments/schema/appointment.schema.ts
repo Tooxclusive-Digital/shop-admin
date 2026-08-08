@@ -5,6 +5,7 @@ export const CreateAppointmentFormSchema = z.object({
   date: z.string().min(1, "Select a date"),
   startAt: z.string().min(1, "Select a time slot"),
   resourceId: z.string().min(1, "Select a time slot"),
+  customerId: z.string().nullable(),
   guestName: z.string().min(1, "Name is required"),
   guestEmail: z.string().email("Enter a valid email"),
   guestPhone: z.string().optional(),
