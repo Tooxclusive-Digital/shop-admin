@@ -1,11 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
-import { Button } from "@/shared/ui/button";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import {
   Select,
@@ -42,6 +41,9 @@ type ServiceFormOutput = z.output<typeof ServiceFormSchema>;
 type Props = {
   service: Service | null; // null = create mode
   storeId: string;
+  // Submit/cancel controls live in the page header, not this form — this
+  // lets the header's submit button reflect in-flight state.
+  onSubmittingChange?: (isSubmitting: boolean) => void;
 };
 
 const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[] = [
@@ -51,7 +53,9 @@ const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[]
   { value: "custom", label: "Custom / Enquire" },
 ];
 
-export function ServiceForm({ service, storeId }: Props) {
+export const SERVICE_FORM_ID = "service-form";
+
+export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
   const router = useRouter();
   const { data: session } = useSession();
   const mode = service ? "edit" : "create";
@@ -89,6 +93,10 @@ export function ServiceForm({ service, storeId }: Props) {
   });
 
   const isSubmitting = form.formState.isSubmitting;
+
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
   const pricingType = form.watch("pricingType");
   const currency = form.watch("currency");
   // ServiceImageUpload needs both the media id (persisted as imageId) and
@@ -117,6 +125,7 @@ export function ServiceForm({ service, storeId }: Props) {
   return (
     <Form {...form}>
       <form
+        id={SERVICE_FORM_ID}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -535,20 +544,6 @@ export function ServiceForm({ service, storeId }: Props) {
               />
             </div>
           </div>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push("/bookings/services")}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" isLoading={isSubmitting}>
-            {mode === "create" ? "Create service" : "Save changes"}
-          </Button>
         </div>
       </form>
     </Form>
