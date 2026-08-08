@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
@@ -52,6 +53,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
   const createAppointment = useCreateAppointment();
   const { services } = useServices(session, storeId);
   const { resources } = useResources(session, storeId);
+  const [datePopoverOpen, setDatePopoverOpen] = useState(false);
 
   const form = useForm<
     CreateAppointmentFormInput,
@@ -157,7 +159,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel>Date</FormLabel>
-                <Popover>
+                <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
                   <PopoverTrigger asChild disabled={isSubmitting || !serviceId}>
                     <FormControl>
                       <Button
@@ -183,6 +185,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                         field.onChange(d ? format(d, "yyyy-MM-dd") : "");
                         form.setValue("startAt", "");
                         form.setValue("resourceId", "");
+                        setDatePopoverOpen(false);
                       }}
                       disabled={{ before: new Date() }}
                     />
@@ -207,7 +210,9 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                   <p className="text-xs text-muted-foreground">Loading slots…</p>
                 ) : slots.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    No open slots for this date.
+                    No open slots for this date — check that working hours are
+                    set for this day on the Schedule page, and that the date
+                    isn&apos;t inside the service&apos;s minimum lead time.
                   </p>
                 ) : (
                   <Select
