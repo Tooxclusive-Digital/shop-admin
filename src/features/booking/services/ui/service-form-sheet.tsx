@@ -65,7 +65,10 @@ export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
       description: service?.description ?? "",
       features: service?.features ?? [],
       pricingType: service?.pricingType ?? "flat",
-      priceMinor: service?.priceMinor ?? undefined,
+      price:
+        service?.priceMinor !== null && service?.priceMinor !== undefined
+          ? service.priceMinor / 100
+          : undefined,
       currency: (service?.currency as ServiceFormOutput["currency"]) ?? "GBP",
       priceSuffix: service?.priceSuffix ?? "",
       depositPercent: service?.depositPercent ?? undefined,
@@ -91,14 +94,21 @@ export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
       (f: string) => f.trim().length,
     );
 
+    const { price, ...rest } = values;
+    const priceMinor =
+      rest.pricingType === "custom" || price === undefined
+        ? undefined
+        : Math.round(price * 100);
+
     if (mode === "create") {
       await createService({
         storeId,
-        ...values,
+        ...rest,
+        priceMinor,
         features: featuresText,
       });
     } else {
-      await updateService({ ...values, features: featuresText });
+      await updateService({ ...rest, priceMinor, features: featuresText });
     }
 
     onClose();
@@ -207,14 +217,11 @@ export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
 
             <FormField
               control={form.control}
-              name="priceMinor"
+              name="price"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Price
-                    {pricingType === "custom"
-                      ? " (unused)"
-                      : ` (minor units, e.g. 1 ${currencySymbol(currency)} = 100)`}
+                    Price {pricingType === "custom" ? "(unused)" : `(${currencySymbol(currency)})`}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -225,6 +232,8 @@ export function ServiceFormSheet({ open, onClose, service, storeId }: Props) {
                       value={(field.value as number | undefined) ?? ""}
                       type="number"
                       min={0}
+                      step="0.01"
+                      placeholder="90.00"
                       disabled={isSubmitting || pricingType === "custom"}
                     />
                   </FormControl>

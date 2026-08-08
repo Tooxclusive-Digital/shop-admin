@@ -8,7 +8,10 @@ export const ServiceFormSchema = z
     description: z.string().optional(),
     features: z.array(z.string()).optional(),
     pricingType: z.enum(["flat", "perPerson", "fromPrice", "custom"]),
-    priceMinor: z.coerce.number().int().min(0).optional(),
+    // Major units (e.g. 90 or 90.50 for £90.50) — converted to minor
+    // units (priceMinor) only at submit time, so merchants never have to
+    // do that math themselves.
+    price: z.coerce.number().min(0).optional(),
     currency: z.enum(["NGN", "GBP", "USD"]),
     priceSuffix: z.string().optional(),
     depositPercent: z.coerce.number().int().min(0).max(100).optional(),
@@ -24,10 +27,10 @@ export const ServiceFormSchema = z
     isBookableOnline: z.boolean(),
   })
   .refine(
-    (data) => data.pricingType === "custom" || data.priceMinor !== undefined,
+    (data) => data.pricingType === "custom" || data.price !== undefined,
     {
       message: "Price is required unless pricing type is Custom",
-      path: ["priceMinor"],
+      path: ["price"],
     }
   );
 
