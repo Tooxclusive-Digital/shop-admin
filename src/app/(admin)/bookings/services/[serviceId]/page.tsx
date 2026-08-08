@@ -1,10 +1,10 @@
 "use client";
 
 import { use, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
+import { BackButton } from "@/shared/ui/back-button";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -17,7 +17,6 @@ type PageProps = {
 
 const Page = ({ params }: PageProps) => {
   const { serviceId } = use(params);
-  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
   const { service, isLoading } = useService(session, serviceId);
@@ -37,18 +36,11 @@ const Page = ({ params }: PageProps) => {
 
   return (
     <>
+      <BackButton href="/bookings/services" label="Back to services" />
       <PageHeader
         title={service.name}
         description="Services customers can book directly from your storefront."
       >
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/bookings/services")}
-          disabled={isSubmitting}
-        >
-          Cancel
-        </Button>
         <Button type="submit" form={SERVICE_FORM_ID} isLoading={isSubmitting}>
           Save changes
         </Button>
