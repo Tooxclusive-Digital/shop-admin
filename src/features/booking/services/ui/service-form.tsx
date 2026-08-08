@@ -121,401 +121,421 @@ export function ServiceForm({ service, storeId }: Props) {
           e.preventDefault();
           void submit();
         }}
-        className="space-y-6 max-w-3xl"
+        className="space-y-6"
       >
-        <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-          <div className="space-y-2">
-            <FormLabel>Image</FormLabel>
-            <ServiceImageUpload
-              imageUrl={imageUrl}
-              onChange={(image) => {
-                setImageUrl(image?.url ?? null);
-                form.setValue("imageId", image?.id ?? undefined);
-              }}
-            />
-          </div>
-
-          <div className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="Bridal Trial" disabled={isSubmitting} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="categoryId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category (optional)</FormLabel>
-                  <Select
-                    value={field.value ?? "none"}
-                    onValueChange={(v) => field.onChange(v === "none" ? undefined : v)}
-                  >
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Main column */}
+          <div className="space-y-6 lg:col-span-7">
+            <div className="space-y-4 rounded-lg border p-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
                     <FormControl>
-                      <SelectTrigger disabled={isSubmitting}>
-                        <SelectValue placeholder="No category" />
-                      </SelectTrigger>
+                      <Input {...field} placeholder="Bridal Trial" disabled={isSubmitting} />
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">No category</SelectItem>
-                      {categories.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category (optional)</FormLabel>
+                    <Select
+                      value={field.value ?? "none"}
+                      onValueChange={(v) => field.onChange(v === "none" ? undefined : v)}
+                    >
+                      <FormControl>
+                        <SelectTrigger disabled={isSubmitting}>
+                          <SelectValue placeholder="No category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="none">No category</SelectItem>
+                        {categories.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (optional)</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} rows={3} disabled={isSubmitting} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
             <FormField
               control={form.control}
-              name="description"
+              name="featuresHtml"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Description (optional)</FormLabel>
+                <FormItem className="rounded-lg border p-4">
+                  <FormLabel>Features</FormLabel>
+                  <p className="text-xs text-muted-foreground pb-1">
+                    Shown on this service&apos;s storefront card — e.g. a
+                    bullet list of what&apos;s included.
+                  </p>
                   <FormControl>
-                    <Textarea {...field} rows={3} disabled={isSubmitting} />
+                    <TiptapEditor
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      placeholder="60 min consultation&#10;Free touch-up kit&#10;..."
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
+            <div className="space-y-2 rounded-lg border p-4">
+              <FormLabel>Image</FormLabel>
+              <ServiceImageUpload
+                imageUrl={imageUrl}
+                onChange={(image) => {
+                  setImageUrl(image?.url ?? null);
+                  form.setValue("imageId", image?.id ?? undefined);
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Sidebar column */}
+          <div className="space-y-6 lg:col-span-5">
+            <div className="space-y-4 rounded-lg border p-4">
+              <h3 className="text-sm font-medium">Pricing</h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="pricingType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pricing type</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger disabled={isSubmitting}>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {PRICING_TYPES.map((p) => (
+                            <SelectItem key={p.value} value={p.value}>
+                              {p.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="price"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Price {pricingType === "custom" ? "(unused)" : `(${currencySymbol(currency)})`}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          placeholder="90.00"
+                          disabled={isSubmitting || pricingType === "custom"}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Currency</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger disabled={isSubmitting}>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {SERVICE_CURRENCY_OPTIONS.map((c) => (
+                            <SelectItem key={c.value} value={c.value}>
+                              {c.symbol} {c.label} ({c.value})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="priceSuffix"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price suffix (optional)</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="/Onwards" disabled={isSubmitting} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="depositPercent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Deposit required (%) — optional</FormLabel>
+                    <FormControl>
+                      <Input
+                        name={field.name}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        value={(field.value as number | undefined) ?? ""}
+                        type="number"
+                        min={0}
+                        max={100}
+                        placeholder="e.g. 20"
+                        disabled={isSubmitting}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="space-y-4 rounded-lg border p-4">
+              <h3 className="text-sm font-medium">Duration &amp; buffers</h3>
+
+              <div className="grid grid-cols-3 gap-3">
+                <FormField
+                  control={form.control}
+                  name="durationMinutes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Duration (min)</FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={1}
+                          disabled={isSubmitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="bufferBeforeMinutes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Before (min)</FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={0}
+                          disabled={isSubmitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="bufferAfterMinutes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>After (min)</FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={0}
+                          disabled={isSubmitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-lg border p-4">
+              <h3 className="text-sm font-medium">Booking rules</h3>
+
+              <div className="grid grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="minLeadTimeHours"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Min lead time (hrs)</FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={0}
+                          disabled={isSubmitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="maxAdvanceDays"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Max advance (days)</FormLabel>
+                      <FormControl>
+                        <Input
+                          name={field.name}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          value={(field.value as number | undefined) ?? ""}
+                          type="number"
+                          min={1}
+                          disabled={isSubmitting}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="maxPartySize"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Max party size</FormLabel>
+                    <FormControl>
+                      <Input
+                        name={field.name}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                        value={(field.value as number | undefined) ?? ""}
+                        type="number"
+                        min={1}
+                        disabled={isSubmitting}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="space-y-3">
+              <FormField
+                control={form.control}
+                name="isBookableOnline"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                    <div>
+                      <FormLabel>Bookable online</FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Off = shows as &quot;Enquire Now&quot; only, no live calendar.
+                      </p>
+                    </div>
+                    <FormControl>
+                      <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                    <div>
+                      <FormLabel>Active</FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Off hides this service from the storefront entirely.
+                      </p>
+                    </div>
+                    <FormControl>
+                      <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
           </div>
         </div>
-
-        <FormField
-          control={form.control}
-          name="featuresHtml"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Features</FormLabel>
-              <p className="text-xs text-muted-foreground pb-1">
-                Shown on this service&apos;s storefront card — e.g. a bullet
-                list of what&apos;s included.
-              </p>
-              <FormControl>
-                <TiptapEditor
-                  value={field.value ?? ""}
-                  onChange={field.onChange}
-                  placeholder="60 min consultation&#10;Free touch-up kit&#10;..."
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="grid grid-cols-2 gap-3">
-          <FormField
-            control={form.control}
-            name="pricingType"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Pricing type</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger disabled={isSubmitting}>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {PRICING_TYPES.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="price"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  Price {pricingType === "custom" ? "(unused)" : `(${currencySymbol(currency)})`}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="90.00"
-                    disabled={isSubmitting || pricingType === "custom"}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <FormField
-            control={form.control}
-            name="currency"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Currency</FormLabel>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <FormControl>
-                    <SelectTrigger disabled={isSubmitting}>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {SERVICE_CURRENCY_OPTIONS.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.symbol} {c.label} ({c.value})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="priceSuffix"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Price suffix (optional)</FormLabel>
-                <FormControl>
-                  <Input {...field} placeholder="/Onwards" disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="depositPercent"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Deposit required (%) — optional</FormLabel>
-              <FormControl>
-                <Input
-                  name={field.name}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  value={(field.value as number | undefined) ?? ""}
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="e.g. 20"
-                  disabled={isSubmitting}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className="grid grid-cols-3 gap-3">
-          <FormField
-            control={form.control}
-            name="durationMinutes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Duration (min)</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={1}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="bufferBeforeMinutes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Buffer before (min)</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={0}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="bufferAfterMinutes"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Buffer after (min)</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={0}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <div className="grid grid-cols-3 gap-3">
-          <FormField
-            control={form.control}
-            name="minLeadTimeHours"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Min lead time (hrs)</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={0}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="maxAdvanceDays"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Max advance (days)</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={1}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="maxPartySize"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Max party size</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={1}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="isBookableOnline"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-lg border p-3">
-              <div>
-                <FormLabel>Bookable online</FormLabel>
-                <p className="text-xs text-muted-foreground">
-                  Off = shows as &quot;Enquire Now&quot; only, no live calendar.
-                </p>
-              </div>
-              <FormControl>
-                <Switch checked={!!field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="isActive"
-          render={({ field }) => (
-            <FormItem className="flex items-center justify-between rounded-lg border p-3">
-              <div>
-                <FormLabel>Active</FormLabel>
-                <p className="text-xs text-muted-foreground">
-                  Off hides this service from the storefront entirely.
-                </p>
-              </div>
-              <FormControl>
-                <Switch checked={!!field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
 
         <div className="flex justify-end gap-2 border-t pt-4">
           <Button
