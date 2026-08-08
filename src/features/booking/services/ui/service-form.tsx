@@ -1,0 +1,536 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { Switch } from "@/shared/ui/switch";
+import { Button } from "@/shared/ui/button";
+import { TiptapEditor } from "@/shared/ui/tiptap-editor";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/shared/ui/form";
+
+import { z } from "zod";
+import { useSession } from "next-auth/react";
+import { ServiceFormSchema } from "../schema/service.schema";
+import { useCreateService, useUpdateService } from "../hooks/use-services";
+import type { Service } from "../types/service.type";
+import { SERVICE_CURRENCY_OPTIONS, currencySymbol } from "../config/currency-options";
+import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
+import { ServiceImageUpload } from "./service-image-upload";
+
+type ServiceFormInput = z.input<typeof ServiceFormSchema>;
+type ServiceFormOutput = z.output<typeof ServiceFormSchema>;
+
+type Props = {
+  service: Service | null; // null = create mode
+  storeId: string;
+};
+
+const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[] = [
+  { value: "flat", label: "Flat price" },
+  { value: "perPerson", label: "Per person" },
+  { value: "fromPrice", label: "From (starting price)" },
+  { value: "custom", label: "Custom / Enquire" },
+];
+
+export function ServiceForm({ service, storeId }: Props) {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const mode = service ? "edit" : "create";
+  const createService = useCreateService();
+  const updateService = useUpdateService(service?.id ?? "");
+  const { categories } = useServiceCategories(session, storeId);
+
+  const form = useForm<ServiceFormInput, unknown, ServiceFormOutput>({
+    resolver: zodResolver(ServiceFormSchema),
+    values: {
+      categoryId: service?.categoryId ?? undefined,
+      name: service?.name ?? "",
+      slug: service?.slug ?? "",
+      description: service?.description ?? "",
+      featuresHtml: service?.featuresHtml ?? "",
+      pricingType: service?.pricingType ?? "flat",
+      price:
+        service?.priceMinor !== null && service?.priceMinor !== undefined
+          ? service.priceMinor / 100
+          : undefined,
+      currency: (service?.currency as ServiceFormOutput["currency"]) ?? "GBP",
+      priceSuffix: service?.priceSuffix ?? "",
+      depositPercent: service?.depositPercent ?? undefined,
+      durationMinutes: service?.durationMinutes ?? 60,
+      bufferBeforeMinutes: service?.bufferBeforeMinutes ?? 0,
+      bufferAfterMinutes: service?.bufferAfterMinutes ?? 0,
+      minLeadTimeHours: service?.minLeadTimeHours ?? 24,
+      maxAdvanceDays: service?.maxAdvanceDays ?? 180,
+      maxPartySize: service?.maxPartySize ?? 1,
+      imageId: service?.imageId ?? undefined,
+      sortOrder: service?.sortOrder ?? 0,
+      isActive: service?.isActive ?? true,
+      isBookableOnline: service?.isBookableOnline ?? true,
+    },
+  });
+
+  const isSubmitting = form.formState.isSubmitting;
+  const pricingType = form.watch("pricingType");
+  const currency = form.watch("currency");
+  // ServiceImageUpload needs both the media id (persisted as imageId) and
+  // a URL for preview — track the preview locally, seeded from the
+  // existing service's imageUrl when editing.
+  const [imageUrl, setImageUrl] = useState<string | null>(
+    service?.imageUrl ?? null,
+  );
+
+  const submit = form.handleSubmit(async (values) => {
+    const { price, ...rest } = values;
+    const priceMinor =
+      rest.pricingType === "custom" || price === undefined
+        ? undefined
+        : Math.round(price * 100);
+
+    if (mode === "create") {
+      await createService({ storeId, ...rest, priceMinor });
+    } else {
+      await updateService({ ...rest, priceMinor });
+    }
+
+    router.push("/bookings/services");
+  });
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="space-y-6 max-w-3xl"
+      >
+        <div className="grid gap-6 md:grid-cols-[220px_1fr]">
+          <div className="space-y-2">
+            <FormLabel>Image</FormLabel>
+            <ServiceImageUpload
+              imageUrl={imageUrl}
+              onChange={(image) => {
+                setImageUrl(image?.url ?? null);
+                form.setValue("imageId", image?.id ?? undefined);
+              }}
+            />
+          </div>
+
+          <div className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="Bridal Trial" disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category (optional)</FormLabel>
+                  <Select
+                    value={field.value ?? "none"}
+                    onValueChange={(v) => field.onChange(v === "none" ? undefined : v)}
+                  >
+                    <FormControl>
+                      <SelectTrigger disabled={isSubmitting}>
+                        <SelectValue placeholder="No category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="none">No category</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description (optional)</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={3} disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+
+        <FormField
+          control={form.control}
+          name="featuresHtml"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Features</FormLabel>
+              <p className="text-xs text-muted-foreground pb-1">
+                Shown on this service&apos;s storefront card — e.g. a bullet
+                list of what&apos;s included.
+              </p>
+              <FormControl>
+                <TiptapEditor
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  placeholder="60 min consultation&#10;Free touch-up kit&#10;..."
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="grid grid-cols-2 gap-3">
+          <FormField
+            control={form.control}
+            name="pricingType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pricing type</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger disabled={isSubmitting}>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {PRICING_TYPES.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>
+                        {p.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="price"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  Price {pricingType === "custom" ? "(unused)" : `(${currencySymbol(currency)})`}
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    placeholder="90.00"
+                    disabled={isSubmitting || pricingType === "custom"}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <FormField
+            control={form.control}
+            name="currency"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Currency</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger disabled={isSubmitting}>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {SERVICE_CURRENCY_OPTIONS.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.symbol} {c.label} ({c.value})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="priceSuffix"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Price suffix (optional)</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="/Onwards" disabled={isSubmitting} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="depositPercent"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Deposit required (%) — optional</FormLabel>
+              <FormControl>
+                <Input
+                  name={field.name}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  value={(field.value as number | undefined) ?? ""}
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="e.g. 20"
+                  disabled={isSubmitting}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="grid grid-cols-3 gap-3">
+          <FormField
+            control={form.control}
+            name="durationMinutes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Duration (min)</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={1}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="bufferBeforeMinutes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Buffer before (min)</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={0}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="bufferAfterMinutes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Buffer after (min)</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={0}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          <FormField
+            control={form.control}
+            name="minLeadTimeHours"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Min lead time (hrs)</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={0}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="maxAdvanceDays"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Max advance (days)</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={1}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="maxPartySize"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Max party size</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={1}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="isBookableOnline"
+          render={({ field }) => (
+            <FormItem className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <FormLabel>Bookable online</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Off = shows as &quot;Enquire Now&quot; only, no live calendar.
+                </p>
+              </div>
+              <FormControl>
+                <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="isActive"
+          render={({ field }) => (
+            <FormItem className="flex items-center justify-between rounded-lg border p-3">
+              <div>
+                <FormLabel>Active</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Off hides this service from the storefront entirely.
+                </p>
+              </div>
+              <FormControl>
+                <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="flex justify-end gap-2 border-t pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push("/bookings/services")}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={isSubmitting}>
+            {mode === "create" ? "Create service" : "Save changes"}
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}

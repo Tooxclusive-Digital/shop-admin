@@ -6,7 +6,7 @@ export const ServiceFormSchema = z
     name: z.string().min(1, "Name is required"),
     slug: z.string().optional(),
     description: z.string().optional(),
-    features: z.array(z.string()).optional(),
+    featuresHtml: z.string().optional(),
     pricingType: z.enum(["flat", "perPerson", "fromPrice", "custom"]),
     // Major units (e.g. 90 or 90.50 for £90.50) — converted to minor
     // units (priceMinor) only at submit time, so merchants never have to

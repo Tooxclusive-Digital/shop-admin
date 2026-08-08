@@ -53,6 +53,22 @@ export function useServices(
   };
 }
 
+export function useService(session: Session | null, serviceId: string | null) {
+  const axios = useAxiosAuth();
+  const canFetch = !!session?.backendTokens?.accessToken && !!serviceId;
+
+  const q = useQuery<Service>({
+    queryKey: ["booking-service", serviceId],
+    enabled: canFetch,
+    queryFn: async () => {
+      const res = await axios.get(`/api/booking/services/${serviceId}`);
+      return res.data?.data ?? res.data;
+    },
+  });
+
+  return { service: q.data ?? null, isLoading: q.isLoading };
+}
+
 // Separate hooks (not returned from useServices as factory functions) so
 // rules-of-hooks holds, and so components that only need one mutation
 // (e.g. a create/edit modal) don't pay for the list query too.

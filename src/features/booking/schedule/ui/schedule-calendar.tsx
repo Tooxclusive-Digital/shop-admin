@@ -11,6 +11,8 @@ import {
   eachDayOfInterval,
   isSameMonth,
   isToday,
+  isBefore,
+  startOfDay,
   getDay,
 } from "date-fns";
 import { ArrowLeft, ArrowRight, CalendarDays, List, Moon } from "lucide-react";
@@ -150,6 +152,7 @@ export function ScheduleCalendar() {
 
       const isCurrentMonth = isSameMonth(date, currentMonth);
       const isTodayDay = isToday(date);
+      const isPastDay = isBefore(date, startOfDay(new Date()));
       const dateStr = format(date, "yyyy-MM-dd");
       const dayEvents = events.filter(
         (e) => format(new Date(e.startAt), "yyyy-MM-dd") === dateStr,
@@ -177,9 +180,17 @@ export function ScheduleCalendar() {
           key={index}
           type="button"
           onClick={() => openDay(date)}
+          style={
+            isPastDay && isCurrentMonth
+              ? {
+                  backgroundImage:
+                    "repeating-linear-gradient(45deg, hsl(var(--muted-foreground)/0.08) 0px, hsl(var(--muted-foreground)/0.08) 1px, transparent 1px, transparent 7px)",
+                }
+              : undefined
+          }
           className={`group relative p-2 text-sm h-28 md:h-32 flex flex-col items-start text-left rounded-xl transition-all ${
             !isCurrentMonth ? "opacity-40" : ""
-          } ${baseBg} ${
+          } ${isPastDay ? "text-muted-foreground" : ""} ${baseBg} ${
             isTodayDay
               ? "ring-2 ring-primary ring-offset-1"
               : "ring-1 ring-border hover:ring-primary/40"

@@ -77,6 +77,11 @@ export function DayDetailDialog({
     .filter((e) => format(new Date(e.startAt), "yyyy-MM-dd") === dateStr)
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
 
+  // Effective state right now, accounting for both the override and the
+  // default weekly hours — not just "is there an override," so the action
+  // offered always matches what the day actually looks like.
+  const isOpenNow = override ? !override.isClosed : isOpenByDefault;
+
   const closeDay = async () => {
     setIsSubmitting(true);
     await createOverride({ date: dateStr, isClosed: true });
@@ -152,38 +157,51 @@ export function DayDetailDialog({
             <div className="space-y-3 rounded-lg border p-3">
               <h3 className="text-sm font-medium">Availability</h3>
 
-              {override ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={reopenDay}
-                  disabled={isSubmitting}
-                >
-                  <Trash2 className="size-4 mr-1" />
-                  Remove override (use default hours)
-                </Button>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={closeDay}
-                    disabled={isSubmitting}
-                  >
-                    Close this day
-                  </Button>
+              <div className="flex flex-wrap gap-2">
+                {isOpenNow ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={closeDay}
+                      disabled={isSubmitting}
+                    >
+                      Close this day
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCustomHoursOpen((v) => !v)}
+                      disabled={isSubmitting}
+                    >
+                      Set custom hours
+                    </Button>
+                  </>
+                ) : (
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setCustomHoursOpen((v) => !v)}
                     disabled={isSubmitting}
                   >
-                    Set custom hours
+                    Open this day
                   </Button>
-                </div>
-              )}
+                )}
 
-              {customHoursOpen && !override && (
+                {override && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={reopenDay}
+                    disabled={isSubmitting}
+                  >
+                    <Trash2 className="size-4 mr-1" />
+                    Remove override (use default hours)
+                  </Button>
+                )}
+              </div>
+
+              {customHoursOpen && (
                 <div className="flex items-end gap-2 pt-2">
                   <div className="space-y-1">
                     <label className="text-xs text-muted-foreground">From</label>

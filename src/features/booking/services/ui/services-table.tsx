@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
@@ -21,16 +22,14 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useServices, useDeleteService } from "../hooks/use-services";
 import type { Service } from "../types/service.type";
 import { serviceColumns } from "./service-columns";
-import { ServiceFormSheet } from "./service-form-sheet";
 
 export function ServicesTable() {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
+  const router = useRouter();
 
   const { services, isLoading } = useServices(session, activeStoreId);
 
-  const [editing, setEditing] = useState<Service | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Service | null>(null);
 
   const deleteService = useDeleteService(deleting?.id ?? "");
@@ -38,13 +37,10 @@ export function ServicesTable() {
   const cols = useMemo(
     () =>
       serviceColumns({
-        onEdit: (s) => {
-          setEditing(s);
-          setFormOpen(true);
-        },
+        onEdit: (s) => router.push(`/bookings/services/${s.id}`),
         onDelete: (s) => setDeleting(s),
       }),
-    [],
+    [router],
   );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
@@ -68,10 +64,7 @@ export function ServicesTable() {
           description="Add a service so customers can view pricing and book appointments from your storefront."
           primaryAction={{
             label: "New service",
-            onClick: () => {
-              setEditing(null);
-              setFormOpen(true);
-            },
+            href: "/bookings/services/new",
           }}
         />
       ) : (
@@ -80,12 +73,7 @@ export function ServicesTable() {
           data={services}
           showSearch={false}
           toolbarRight={
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setFormOpen(true);
-              }}
-            >
+            <Button onClick={() => router.push("/bookings/services/new")}>
               New service
             </Button>
           }
@@ -93,18 +81,6 @@ export function ServicesTable() {
             title: "No services match this filter",
             description: "Try a different search term.",
           }}
-        />
-      )}
-
-      {activeStoreId && (
-        <ServiceFormSheet
-          open={formOpen}
-          onClose={() => {
-            setFormOpen(false);
-            setEditing(null);
-          }}
-          service={editing}
-          storeId={activeStoreId}
         />
       )}
 

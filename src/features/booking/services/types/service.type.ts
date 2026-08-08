@@ -6,7 +6,7 @@ export type Service = {
   name: string;
   slug: string;
   description: string | null;
-  features: string[] | null;
+  featuresHtml: string | null;
   pricingType: ServicePricingType;
   priceMinor: number | null;
   currency: string;
@@ -31,7 +31,7 @@ export type CreateServicePayload = {
   name: string;
   slug?: string;
   description?: string;
-  features?: string[];
+  featuresHtml?: string;
   pricingType?: ServicePricingType;
   priceMinor?: number;
   currency?: string;
