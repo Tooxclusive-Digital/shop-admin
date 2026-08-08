@@ -23,7 +23,6 @@ import {
   PiNewspaper,
   PiGlobe,
   PiCalendarCheck,
-  PiClipboardText,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -368,16 +367,13 @@ export const main: readonly MenuItem[] = [
         permissions: ["bookings.services.read"],
       },
       {
+        // Both the calendar and the filterable appointments list live
+        // here now (a view toggle on the page) — no separate
+        // "Appointments" nav item.
         title: "Schedule",
         link: "/bookings/schedule",
         icon: <PiCalendarCheck size={18} />,
         permissions: ["bookings.availability.read"],
-      },
-      {
-        title: "Appointments",
-        link: "/bookings/appointments",
-        icon: <PiClipboardText size={18} />,
-        permissions: ["bookings.appointments.read"],
       },
     ],
   },

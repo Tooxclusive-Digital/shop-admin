@@ -13,7 +13,7 @@ import {
   isToday,
   getDay,
 } from "date-fns";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, List } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import Loading from "@/shared/ui/loading";
@@ -31,15 +31,19 @@ import { useWeeklyHours } from "@/features/booking/resources/hooks/use-availabil
 import { useScheduleEvents } from "../hooks/use-schedule-events";
 import { DayDetailSheet } from "./day-detail-sheet";
 import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
+import { AppointmentsTable } from "@/features/booking/appointments/ui/appointments-table";
 import { useAppointments } from "@/features/booking/appointments/hooks/use-appointments";
 import type { Appointment } from "@/features/booking/appointments/types/appointment.type";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+type ViewMode = "calendar" | "list";
+
 export function ScheduleCalendar() {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
+  const [viewMode, setViewMode] = useState<ViewMode>("calendar");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -172,8 +176,12 @@ export function ScheduleCalendar() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="text-xl font-semibold">{format(currentMonth, "MMMM yyyy")}</h2>
-          {eventsLoading && (
+          {viewMode === "calendar" && (
+            <h2 className="text-xl font-semibold">
+              {format(currentMonth, "MMMM yyyy")}
+            </h2>
+          )}
+          {eventsLoading && viewMode === "calendar" && (
             <Badge variant="secondary" className="text-xs">
               Loading…
             </Badge>
@@ -199,24 +207,51 @@ export function ScheduleCalendar() {
             </Select>
           )}
 
-          <Button size="icon" variant="outline" onClick={handlePrevMonth}>
-            <ArrowLeft className="size-4" />
+          <Button
+            size="icon"
+            variant={viewMode === "calendar" ? "default" : "outline"}
+            onClick={() => setViewMode("calendar")}
+            aria-label="Calendar view"
+          >
+            <CalendarDays className="size-4" />
           </Button>
-          <Button size="icon" variant="outline" onClick={handleNextMonth}>
-            <ArrowRight className="size-4" />
+          <Button
+            size="icon"
+            variant={viewMode === "list" ? "default" : "outline"}
+            onClick={() => setViewMode("list")}
+            aria-label="List view"
+          >
+            <List className="size-4" />
           </Button>
+
+          {viewMode === "calendar" && (
+            <>
+              <Button size="icon" variant="outline" onClick={handlePrevMonth}>
+                <ArrowLeft className="size-4" />
+              </Button>
+              <Button size="icon" variant="outline" onClick={handleNextMonth}>
+                <ArrowRight className="size-4" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-px text-center text-xs font-medium text-muted-foreground">
-        {WEEKDAY_LABELS.map((d) => (
-          <div key={d} className="py-2">
-            {d}
+      {viewMode === "calendar" ? (
+        <>
+          <div className="grid grid-cols-7 gap-px text-center text-xs font-medium text-muted-foreground">
+            {WEEKDAY_LABELS.map((d) => (
+              <div key={d} className="py-2">
+                {d}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className="grid grid-cols-7 gap-px bg-border">{renderDays()}</div>
+          <div className="grid grid-cols-7 gap-px bg-border">{renderDays()}</div>
+        </>
+      ) : (
+        <AppointmentsTable />
+      )}
 
       <DayDetailSheet
         open={dayDetailOpen}

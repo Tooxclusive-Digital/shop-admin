@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
-import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -86,9 +85,6 @@ export function AppointmentsTable() {
               chips={STATUS_CHIPS}
               wrap
             />
-          }
-          toolbarRight={
-            <Button onClick={() => setCreateOpen(true)}>New appointment</Button>
           }
           emptyState={{
             title: "No appointments match this filter",
