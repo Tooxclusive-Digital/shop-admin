@@ -215,10 +215,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                     <p className="text-xs text-muted-foreground">Loading slots…</p>
                   ) : slots.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      No open slots for this date — check that working hours
-                      are set for this day on the Schedule page, and that the
-                      date isn&apos;t inside the service&apos;s minimum lead
-                      time.
+                      No open slots for this date.
                     </p>
                   ) : (
                     <Select
