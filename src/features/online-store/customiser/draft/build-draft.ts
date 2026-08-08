@@ -30,6 +30,7 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
   const contactSocial = Array.isArray(contactInfo?.social)
     ? contactInfo.social
     : [];
+  const cs0 = contactSections?.[0] ?? {};
 
   const aboutSections = Array.isArray(resolved?.pages?.about?.sections)
     ? ((resolved.pages.about.sections as any[]) ?? [])
@@ -54,7 +55,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     wishlistEnabled: !!resolved?.header?.nav?.icons?.wishlist,
     announcementEnabled: !!topBar?.enabled,
     announcementText: topBar?.slides?.[0]?.text ?? "",
-    headerMenu: (resolved as any)?.ui?.headerMenu,
+    headerMenu: (resolved as any)?.ui?.headerMenu ?? {
+      about: true,
+      contact: true,
+      blog: true,
+    },
 
     // homepage hero
     heroEnabled: !!hero?.enabled,
@@ -120,5 +125,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     contactEmail: contactInfo?.email ?? "",
     contactAddress: contactInfo?.address ?? "",
     contactInstagram: contactSocial?.[0]?.handle ?? "",
+
+    // Contact Hero section (index 0)
+    contactHero0Title: cs0?.content?.title ?? "",
+    contactHero0Description: cs0?.content?.description ?? "",
+    contactHero0BgSrc: cs0?.background?.image?.src ?? "",
+    contactHero0BgAlt: cs0?.background?.image?.alt ?? "",
   } as DraftState;
 }

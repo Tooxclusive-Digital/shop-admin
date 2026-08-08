@@ -85,6 +85,12 @@ export type DraftState = {
   contactAddress: string;
   contactInstagram: string;
 
+  // Contact Hero section (index 0)
+  contactHero0Title: string;
+  contactHero0Description: string;
+  contactHero0BgSrc: string;
+  contactHero0BgAlt: string;
+
   /**
    * Id of the field currently focused in the editor (e.g. "hero.heading").
    * Preview components use this to highlight the matching element so

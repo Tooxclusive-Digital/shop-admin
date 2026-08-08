@@ -15,6 +15,11 @@ import { Button } from "@/shared/ui/button";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
+import {
+  MediaLibrary,
+  type MediaItem,
+} from "@/features/content/files/ui/media-library";
+import { useSession } from "next-auth/react";
 
 /* -------------------------------------------------- */
 /* editor                                             */
@@ -29,7 +34,8 @@ export function AboutEditor({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
-  const { autosave } = useAutosaveDraft();
+  const { autosave, flush } = useAutosaveDraft();
+  const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
@@ -39,7 +45,12 @@ export function AboutEditor({
 
   const base1 = aboutSections?.[1] ?? {};
 
-  const [uploadOpen, setUploadOpen] = React.useState<null | "split1Img">(null);
+  const [uploadOpen, setUploadOpen] = React.useState<
+    null | "hero0Bg" | "split1Img"
+  >(null);
+  const [libraryOpen, setLibraryOpen] = React.useState<
+    null | "hero0Bg" | "split1Img"
+  >(null);
   const [isUploading, setIsUploading] = React.useState(false);
 
   function autosaveAboutSections(
@@ -60,14 +71,29 @@ export function AboutEditor({
     );
   }
 
-  function autosaveHero0(overrides?: { title?: string; description?: string }) {
+  function autosaveHero0(
+    overrides?: {
+      title?: string;
+      description?: string;
+      bgSrc?: string;
+      bgAlt?: string;
+    },
+    opts?: { debounceMs?: number }
+  ) {
     autosaveAboutSections(
       mergeAtIndex(aboutSections, 0, {
         content: {
           title: overrides?.title ?? draft.aboutHero0Title,
           description: overrides?.description ?? draft.aboutHero0Description,
         },
-      })
+        background: {
+          image: {
+            src: overrides?.bgSrc ?? draft.aboutHero0BgSrc,
+            alt: overrides?.bgAlt ?? draft.aboutHero0BgAlt,
+          },
+        },
+      }),
+      opts
     );
   }
 
@@ -152,6 +178,36 @@ export function AboutEditor({
     return (finalized?.url ?? first.url) as string;
   }
 
+  const pickHero0BgFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setDraft((d) => ({
+      ...d,
+      aboutHero0BgSrc: url,
+      aboutHero0BgAlt: "About hero background",
+    }));
+    autosaveHero0(
+      { bgSrc: url, bgAlt: "About hero background" },
+      { debounceMs: 0 }
+    );
+    flush({ toastOnSuccess: true });
+  };
+
+  const pickSplit1ImgFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setDraft((d) => ({
+      ...d,
+      aboutSplit1ImgSrc: url,
+      aboutSplit1ImgAlt: "About section image",
+    }));
+    autosaveSplit1(
+      { imgSrc: url, imgAlt: "About section image" },
+      { debounceMs: 0 }
+    );
+    flush({ toastOnSuccess: true });
+  };
+
   return (
     <div className="space-y-10">
       {/* ---------------------------------- */}
@@ -181,6 +237,42 @@ export function AboutEditor({
           onFocusField={onFocusField}
           onBlurField={onBlurField}
         />
+
+        {/* Preview */}
+        {draft.aboutHero0BgSrc ? (
+          <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={draft.aboutHero0BgSrc}
+              alt={draft.aboutHero0BgAlt || "About hero background"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
+            No image selected
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={isUploading}
+            onClick={() => setUploadOpen("hero0Bg")}
+          >
+            Upload background image
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isUploading}
+            onClick={() => setLibraryOpen("hero0Bg")}
+          >
+            Choose from library
+          </Button>
+        </div>
       </Panel>
 
       {/* ---------------------------------- */}
@@ -259,6 +351,22 @@ export function AboutEditor({
           onBlurField={onBlurField}
         />
 
+        {/* Preview */}
+        {draft.aboutSplit1ImgSrc ? (
+          <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={draft.aboutSplit1ImgSrc}
+              alt={draft.aboutSplit1ImgAlt || "About section image"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
+            No image selected
+          </div>
+        )}
+
         <div className="flex gap-2">
           <Button
             type="button"
@@ -268,8 +376,64 @@ export function AboutEditor({
           >
             Upload image
           </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isUploading}
+            onClick={() => setLibraryOpen("split1Img")}
+          >
+            Choose from library
+          </Button>
         </div>
       </Panel>
+
+      <MediaLibrary
+        open={libraryOpen === "hero0Bg"}
+        onClose={() => setLibraryOpen(null)}
+        onSelect={pickHero0BgFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
+
+      <MediaLibrary
+        open={libraryOpen === "split1Img"}
+        onClose={() => setLibraryOpen(null)}
+        onSelect={pickSplit1ImgFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
+
+      {/* ---------------------------------- */}
+      {/* Upload modal (hero background)     */}
+      {/* ---------------------------------- */}
+      <UploadImageModal
+        open={uploadOpen === "hero0Bg"}
+        onClose={() => setUploadOpen(null)}
+        isSubmitting={isUploading}
+        defaultFileName="about-hero.jpg"
+        title="Upload About hero background"
+        description="Upload the background image used behind the About hero."
+        onUpload={async ({ file, fileName, mimeType }) => {
+          setIsUploading(true);
+          try {
+            const url = await uploadAndGetUrl(file, fileName, mimeType);
+            setDraft((d) => ({
+              ...d,
+              aboutHero0BgSrc: url,
+              aboutHero0BgAlt: "About hero background",
+            }));
+            autosaveHero0(
+              { bgSrc: url, bgAlt: "About hero background" },
+              { debounceMs: 0 }
+            );
+          } finally {
+            setIsUploading(false);
+          }
+        }}
+      />
 
       {/* ---------------------------------- */}
       {/* Upload modal (split image only)    */}

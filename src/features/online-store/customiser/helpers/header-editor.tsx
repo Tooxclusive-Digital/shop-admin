@@ -39,9 +39,9 @@ export function flagsFromResolved(items: HeaderNavItem[]) {
 export function buildMenu(flags: DraftState["headerMenu"]): HeaderNavItem[] {
   return [
     ...BASE_MENU,
-    ...(flags.about ? [OPTIONAL_MENU.about] : []),
-    ...(flags.contact ? [OPTIONAL_MENU.contact] : []),
-    ...(flags.blog ? [OPTIONAL_MENU.blog] : []),
+    ...(flags?.about ? [OPTIONAL_MENU.about] : []),
+    ...(flags?.contact ? [OPTIONAL_MENU.contact] : []),
+    ...(flags?.blog ? [OPTIONAL_MENU.blog] : []),
   ];
 }
 
