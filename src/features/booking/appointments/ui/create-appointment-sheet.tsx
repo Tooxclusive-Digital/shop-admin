@@ -311,7 +311,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                 <FormItem>
                   <FormLabel>Customer name</FormLabel>
                   <FormControl>
-                    <Input {...field} disabled={isSubmitting} />
+                    <Input {...field} value={field.value ?? ""} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -325,7 +325,12 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                 <FormItem>
                   <FormLabel>Customer email</FormLabel>
                   <FormControl>
-                    <Input {...field} type="email" disabled={isSubmitting} />
+                    <Input
+                      {...field}
+                      value={field.value ?? ""}
+                      type="email"
+                      disabled={isSubmitting}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -339,7 +344,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                 <FormItem>
                   <FormLabel>Customer phone (optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} disabled={isSubmitting} />
+                    <Input {...field} value={field.value ?? ""} disabled={isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -377,7 +382,12 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
               <FormItem>
                 <FormLabel>Note (optional)</FormLabel>
                 <FormControl>
-                  <Textarea {...field} rows={3} disabled={isSubmitting} />
+                  <Textarea
+                    {...field}
+                    value={field.value ?? ""}
+                    rows={3}
+                    disabled={isSubmitting}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
