@@ -30,7 +30,7 @@ export function useServices(
       const res = await axios.get("/api/booking/services", {
         params: { storeId, categoryId: opts?.categoryId },
       });
-      return res.data;
+      return res.data?.data ?? res.data;
     },
     retry: (failureCount, err) => {
       const code = (err as { response?: { status?: number } })?.response
