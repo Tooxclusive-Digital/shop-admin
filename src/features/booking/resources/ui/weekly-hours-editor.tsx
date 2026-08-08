@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +24,8 @@ const DAY_LABELS = [
   "Saturday",
 ];
 
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 export function WeeklyHoursEditor({ resourceId }: { resourceId: string }) {
   const { data: session } = useSession();
   const { slots, isLoading } = useWeeklyHours(session, resourceId);
@@ -40,7 +43,7 @@ export function WeeklyHoursEditor({ resourceId }: { resourceId: string }) {
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "slots",
   });
@@ -51,13 +54,78 @@ export function WeeklyHoursEditor({ resourceId }: { resourceId: string }) {
     await setWeeklyHours(values);
   });
 
+  const [bulkDays, setBulkDays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [bulkStart, setBulkStart] = useState("09:00");
+  const [bulkEnd, setBulkEnd] = useState("18:00");
+
+  const toggleBulkDay = (day: number) =>
+    setBulkDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort(),
+    );
+
+  const applyBulkHours = () => {
+    if (bulkDays.length === 0 || bulkStart >= bulkEnd) return;
+    const kept = form
+      .getValues("slots")
+      .filter((s) => !bulkDays.includes(s.dayOfWeek));
+    const added = bulkDays.map((dayOfWeek) => ({
+      dayOfWeek,
+      startTime: bulkStart,
+      endTime: bulkEnd,
+      isActive: true,
+    }));
+    replace([...kept, ...added].sort((a, b) => a.dayOfWeek - b.dayOfWeek));
+  };
+
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+        <p className="text-xs font-medium">Quick set (like Google Business hours)</p>
+        <p className="text-xs text-muted-foreground">
+          Pick the days, set one time range, and apply — replaces those days&apos;
+          hours below. Keeps applying every week until you change it.
+        </p>
+        <div className="flex flex-wrap gap-1">
+          {DAY_SHORT.map((label, day) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => toggleBulkDay(day)}
+              className={`h-8 w-11 rounded-md border text-xs font-medium transition-colors ${
+                bulkDays.includes(day)
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background hover:bg-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            type="time"
+            className="w-28"
+            value={bulkStart}
+            onChange={(e) => setBulkStart(e.target.value)}
+          />
+          <span className="text-muted-foreground text-sm">to</span>
+          <Input
+            type="time"
+            className="w-28"
+            value={bulkEnd}
+            onChange={(e) => setBulkEnd(e.target.value)}
+          />
+          <Button type="button" size="sm" onClick={applyBulkHours}>
+            Apply to selected days
+          </Button>
+        </div>
+      </div>
+
       <p className="text-xs text-muted-foreground">
         Recurring weekly working hours. Add multiple rows for the same day to
-        create split shifts.
+        create split shifts, or fine-tune below.
       </p>
 
       <div className="space-y-2">

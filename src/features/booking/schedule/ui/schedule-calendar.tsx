@@ -29,6 +29,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useResources } from "@/features/booking/resources/hooks/use-resources";
 import { useWeeklyHours } from "@/features/booking/resources/hooks/use-availability";
 import { useScheduleEvents } from "../hooks/use-schedule-events";
+import { SetHoursButton } from "./set-hours-button";
 import { DayDetailSheet } from "./day-detail-sheet";
 import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
 import { AppointmentsTable } from "@/features/booking/appointments/ui/appointments-table";
@@ -55,8 +56,11 @@ export function ScheduleCalendar() {
     activeStoreId,
   );
 
+  // Always resolve to a concrete resource once resources have loaded — a
+  // multi-staff store with no explicit pick still defaults to the first
+  // one, rather than silently showing an unscoped (and wrong) calendar.
   const activeResourceId =
-    selectedResourceId ?? (resources.length === 1 ? resources[0].id : null);
+    selectedResourceId ?? (resources.length > 0 ? resources[0].id : null);
 
   const { slots: weeklyHours } = useWeeklyHours(session, activeResourceId);
 
@@ -189,23 +193,23 @@ export function ScheduleCalendar() {
         </div>
 
         <div className="flex items-center gap-2">
-          {resources.length > 1 && (
-            <Select
-              value={activeResourceId ?? undefined}
-              onValueChange={setSelectedResourceId}
-            >
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Choose staff" />
-              </SelectTrigger>
-              <SelectContent>
-                {resources.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+          <Select
+            value={activeResourceId ?? undefined}
+            onValueChange={setSelectedResourceId}
+          >
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Choose staff" />
+            </SelectTrigger>
+            <SelectContent>
+              {resources.map((r) => (
+                <SelectItem key={r.id} value={r.id}>
+                  {r.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <SetHoursButton resourceId={activeResourceId} />
 
           <Button
             size="icon"
