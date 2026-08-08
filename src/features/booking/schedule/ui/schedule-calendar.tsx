@@ -27,7 +27,10 @@ import {
 } from "@/shared/ui/select";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useResources } from "@/features/booking/resources/hooks/use-resources";
-import { useWeeklyHours } from "@/features/booking/resources/hooks/use-availability";
+import {
+  useWeeklyHours,
+  useDateOverrides,
+} from "@/features/booking/resources/hooks/use-availability";
 import { useScheduleEvents } from "../hooks/use-schedule-events";
 import { SetHoursButton } from "./set-hours-button";
 import { DayDetailDialog } from "./day-detail-dialog";
@@ -63,6 +66,7 @@ export function ScheduleCalendar() {
     selectedResourceId ?? (resources.length > 0 ? resources[0].id : null);
 
   const { slots: weeklyHours } = useWeeklyHours(session, activeResourceId);
+  const { overrides } = useDateOverrides(session, activeResourceId);
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -139,8 +143,23 @@ export function ScheduleCalendar() {
         (e) => format(new Date(e.startAt), "yyyy-MM-dd") === dateStr,
       );
 
+      const override = overrides.find((o) => o.date === dateStr);
+      const defaultSlots = weeklyHours
+        .filter((s) => s.dayOfWeek === getDay(date) && s.isActive)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+      const isClosed = override ? override.isClosed : defaultSlots.length === 0;
+      const hoursLabel = override
+        ? override.isClosed
+          ? null
+          : `${override.startTime?.slice(0, 5)}–${override.endTime?.slice(0, 5)}`
+        : defaultSlots.length > 0
+          ? `${defaultSlots[0].startTime.slice(0, 5)}–${defaultSlots[defaultSlots.length - 1].endTime.slice(0, 5)}`
+          : null;
+
       let baseBg = "bg-background";
       if (isTodayDay) baseBg = "bg-primary/5";
+      if (isClosed) baseBg = "bg-muted/40";
 
       return (
         <button
@@ -151,10 +170,21 @@ export function ScheduleCalendar() {
             !isCurrentMonth ? "opacity-40" : ""
           } ${baseBg} hover:bg-muted/60 transition-colors`}
         >
-          <div
-            className={`font-semibold ${isTodayDay ? "text-primary" : ""}`}
-          >
-            {format(date, "d")}
+          <div className="flex w-full items-center justify-between gap-1">
+            <div className={`font-semibold ${isTodayDay ? "text-primary" : ""}`}>
+              {format(date, "d")}
+            </div>
+            {isClosed ? (
+              <span className="text-[0.62rem] text-muted-foreground shrink-0">
+                Closed
+              </span>
+            ) : (
+              hoursLabel && (
+                <span className="text-[0.62rem] text-muted-foreground tabular-nums shrink-0">
+                  {hoursLabel}
+                </span>
+              )
+            )}
           </div>
           <div className="mt-1 flex-1 w-full space-y-1 overflow-hidden">
             {dayEvents.slice(0, 3).map((e) => (
