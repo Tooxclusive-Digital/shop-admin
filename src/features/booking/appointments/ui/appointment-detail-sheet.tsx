@@ -60,6 +60,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     await updateStatus({ status, cancellationReason: reason });
     setIsSubmitting(false);
     setCancelReason("");
+    if (status === "cancelled" || status === "completed" || status === "no_show") {
+      onClose();
+    }
   };
 
   const symbol = currencySymbol(appointment.currency);
@@ -151,17 +154,12 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 
         <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
           {canConfirm && (
-            <Button
-              size="sm"
-              onClick={() => act("confirmed")}
-              disabled={isSubmitting}
-            >
+            <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
               Confirm
             </Button>
           )}
           {canComplete && (
             <Button
-              size="sm"
               variant="outline"
               onClick={() => act("completed")}
               disabled={isSubmitting}
@@ -171,7 +169,6 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           )}
           {canNoShow && (
             <Button
-              size="sm"
               variant="outline"
               onClick={() => act("no_show")}
               disabled={isSubmitting}
@@ -181,7 +178,6 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           )}
           {canCancel && (
             <Button
-              size="sm"
               variant="destructive"
               onClick={() => act("cancelled", cancelReason || undefined)}
               disabled={isSubmitting}
