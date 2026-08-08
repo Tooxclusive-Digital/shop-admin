@@ -1,9 +1,14 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
+import { Button } from "@/shared/ui/button";
+import { Calendar } from "@/shared/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
   Select,
   SelectContent,
@@ -34,6 +39,7 @@ import {
   useAppointmentAvailability,
 } from "../hooks/use-appointments";
 import { useServices } from "@/features/booking/services/hooks/use-services";
+import { useResources } from "@/features/booking/resources/hooks/use-resources";
 
 type Props = {
   open: boolean;
@@ -45,6 +51,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
   const { data: session } = useSession();
   const createAppointment = useCreateAppointment();
   const { services } = useServices(session, storeId);
+  const { resources } = useResources(session, storeId);
 
   const form = useForm<
     CreateAppointmentFormInput,
@@ -56,6 +63,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
       serviceId: "",
       date: "",
       startAt: "",
+      resourceId: "",
       guestName: "",
       guestEmail: "",
       guestPhone: "",
@@ -78,6 +86,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
     await createAppointment({
       storeId,
       serviceId: values.serviceId,
+      resourceId: values.resourceId,
       guestName: values.guestName,
       guestEmail: values.guestEmail,
       guestPhone: values.guestPhone,
@@ -121,6 +130,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                   onValueChange={(v) => {
                     field.onChange(v);
                     form.setValue("startAt", "");
+                    form.setValue("resourceId", "");
                   }}
                 >
                   <FormControl>
@@ -145,19 +155,39 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
             control={form.control}
             name="date"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="flex flex-col">
                 <FormLabel>Date</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    type="date"
-                    disabled={isSubmitting || !serviceId}
-                    onChange={(e) => {
-                      field.onChange(e);
-                      form.setValue("startAt", "");
-                    }}
-                  />
-                </FormControl>
+                <Popover>
+                  <PopoverTrigger asChild disabled={isSubmitting || !serviceId}>
+                    <FormControl>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-between font-normal"
+                        disabled={isSubmitting || !serviceId}
+                      >
+                        <span className={field.value ? "" : "text-muted-foreground"}>
+                          {field.value
+                            ? format(new Date(`${field.value}T00:00:00`), "dd MMM yyyy")
+                            : "Select a date"}
+                        </span>
+                        <CalendarIcon className="size-4 opacity-60" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
+                      onSelect={(d) => {
+                        field.onChange(d ? format(d, "yyyy-MM-dd") : "");
+                        form.setValue("startAt", "");
+                        form.setValue("resourceId", "");
+                      }}
+                      disabled={{ before: new Date() }}
+                    />
+                  </PopoverContent>
+                </Popover>
                 <FormMessage />
               </FormItem>
             )}
@@ -180,21 +210,40 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                     No open slots for this date.
                   </p>
                 ) : (
-                  <Select value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    value={field.value ? `${field.value}|${form.watch("resourceId")}` : ""}
+                    onValueChange={(v) => {
+                      const [startAt, resourceId] = v.split("|");
+                      field.onChange(startAt);
+                      form.setValue("resourceId", resourceId);
+                    }}
+                  >
                     <FormControl>
                       <SelectTrigger disabled={isSubmitting}>
                         <SelectValue placeholder="Select a time" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {slots.map((slot) => (
-                        <SelectItem key={slot.startAt} value={slot.startAt}>
-                          {new Intl.DateTimeFormat("en-GB", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }).format(new Date(slot.startAt))}
-                        </SelectItem>
-                      ))}
+                      {slots.map((slot) => {
+                        const resourceName = resources.find(
+                          (r) => r.id === slot.resourceId,
+                        )?.name;
+                        const time = new Intl.DateTimeFormat("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }).format(new Date(slot.startAt));
+                        return (
+                          <SelectItem
+                            key={`${slot.startAt}|${slot.resourceId}`}
+                            value={`${slot.startAt}|${slot.resourceId}`}
+                          >
+                            {time}
+                            {resources.length > 1 && resourceName
+                              ? ` — ${resourceName}`
+                              : ""}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                 )}
