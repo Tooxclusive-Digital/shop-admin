@@ -22,6 +22,7 @@ import {
   PiFolderSimple,
   PiNewspaper,
   PiGlobe,
+  PiCalendarCheck,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -345,6 +346,19 @@ export const main: readonly MenuItem[] = [
         permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
+      },
+    ],
+  },
+  // ── Bookings (services catalog + appointments) ──────────────
+  {
+    title: "Bookings",
+    icon: <PiCalendarCheck size={18} />,
+    subItems: [
+      {
+        title: "Services",
+        link: "/bookings/services",
+        icon: <PiTag size={18} />,
+        permissions: ["bookings.services.read"],
       },
     ],
   },
