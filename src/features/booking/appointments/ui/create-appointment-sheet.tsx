@@ -157,109 +157,112 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="date"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Date</FormLabel>
-                <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
-                  <PopoverTrigger asChild disabled={isSubmitting || !serviceId}>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full justify-between font-normal"
-                        disabled={isSubmitting || !serviceId}
-                      >
-                        <span className={field.value ? "" : "text-muted-foreground"}>
-                          {field.value
-                            ? format(new Date(`${field.value}T00:00:00`), "dd MMM yyyy")
-                            : "Select a date"}
-                        </span>
-                        <CalendarIcon className="size-4 opacity-60" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
-                      onSelect={(d) => {
-                        field.onChange(d ? format(d, "yyyy-MM-dd") : "");
-                        form.setValue("startAt", "");
-                        form.setValue("resourceId", "");
-                        setDatePopoverOpen(false);
-                      }}
-                      disabled={{ before: new Date() }}
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date</FormLabel>
+                  <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
+                    <PopoverTrigger asChild disabled={isSubmitting || !serviceId}>
+                      <FormControl>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full justify-between font-normal"
+                          disabled={isSubmitting || !serviceId}
+                        >
+                          <span className={field.value ? "" : "text-muted-foreground"}>
+                            {field.value
+                              ? format(new Date(`${field.value}T00:00:00`), "dd MMM yyyy")
+                              : "Select a date"}
+                          </span>
+                          <CalendarIcon className="size-4 opacity-60" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
+                        onSelect={(d) => {
+                          field.onChange(d ? format(d, "yyyy-MM-dd") : "");
+                          form.setValue("startAt", "");
+                          form.setValue("resourceId", "");
+                          setDatePopoverOpen(false);
+                        }}
+                        disabled={{ before: new Date() }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="startAt"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Time slot</FormLabel>
-                {!serviceId || !date ? (
-                  <p className="text-xs text-muted-foreground">
-                    Choose a service and date first.
-                  </p>
-                ) : slotsLoading ? (
-                  <p className="text-xs text-muted-foreground">Loading slots…</p>
-                ) : slots.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    No open slots for this date — check that working hours are
-                    set for this day on the Schedule page, and that the date
-                    isn&apos;t inside the service&apos;s minimum lead time.
-                  </p>
-                ) : (
-                  <Select
-                    value={field.value ? `${field.value}|${form.watch("resourceId")}` : ""}
-                    onValueChange={(v) => {
-                      const [startAt, resourceId] = v.split("|");
-                      field.onChange(startAt);
-                      form.setValue("resourceId", resourceId);
-                    }}
-                  >
-                    <FormControl>
-                      <SelectTrigger disabled={isSubmitting}>
-                        <SelectValue placeholder="Select a time" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {slots.map((slot) => {
-                        const resourceName = resources.find(
-                          (r) => r.id === slot.resourceId,
-                        )?.name;
-                        const time = new Intl.DateTimeFormat("en-GB", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        }).format(new Date(slot.startAt));
-                        return (
-                          <SelectItem
-                            key={`${slot.startAt}|${slot.resourceId}`}
-                            value={`${slot.startAt}|${slot.resourceId}`}
-                          >
-                            {time}
-                            {resources.length > 1 && resourceName
-                              ? ` — ${resourceName}`
-                              : ""}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="startAt"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Time slot</FormLabel>
+                  {!serviceId || !date ? (
+                    <p className="text-xs text-muted-foreground">
+                      Choose a service and date first.
+                    </p>
+                  ) : slotsLoading ? (
+                    <p className="text-xs text-muted-foreground">Loading slots…</p>
+                  ) : slots.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No open slots for this date — check that working hours
+                      are set for this day on the Schedule page, and that the
+                      date isn&apos;t inside the service&apos;s minimum lead
+                      time.
+                    </p>
+                  ) : (
+                    <Select
+                      value={field.value ? `${field.value}|${form.watch("resourceId")}` : ""}
+                      onValueChange={(v) => {
+                        const [startAt, resourceId] = v.split("|");
+                        field.onChange(startAt);
+                        form.setValue("resourceId", resourceId);
+                      }}
+                    >
+                      <FormControl>
+                        <SelectTrigger disabled={isSubmitting}>
+                          <SelectValue placeholder="Select a time" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {slots.map((slot) => {
+                          const resourceName = resources.find(
+                            (r) => r.id === slot.resourceId,
+                          )?.name;
+                          const time = new Intl.DateTimeFormat("en-GB", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }).format(new Date(slot.startAt));
+                          return (
+                            <SelectItem
+                              key={`${slot.startAt}|${slot.resourceId}`}
+                              value={`${slot.startAt}|${slot.resourceId}`}
+                            >
+                              {time}
+                              {resources.length > 1 && resourceName
+                                ? ` — ${resourceName}`
+                                : ""}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
           <FormField
             control={form.control}
@@ -300,70 +303,72 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="guestName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Customer name</FormLabel>
-                <FormControl>
-                  <Input {...field} disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <FormField
+              control={form.control}
+              name="guestName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer name</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="guestEmail"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Customer email</FormLabel>
-                <FormControl>
-                  <Input {...field} type="email" disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="guestEmail"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer email</FormLabel>
+                  <FormControl>
+                    <Input {...field} type="email" disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="guestPhone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Customer phone (optional)</FormLabel>
-                <FormControl>
-                  <Input {...field} disabled={isSubmitting} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="guestPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer phone (optional)</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled={isSubmitting} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="partySize"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Party size</FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={1}
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="partySize"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Party size</FormLabel>
+                  <FormControl>
+                    <Input
+                      name={field.name}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      value={(field.value as number | undefined) ?? ""}
+                      type="number"
+                      min={1}
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
           <FormField
             control={form.control}
