@@ -372,6 +372,12 @@ export const main: readonly MenuItem[] = [
         icon: <PiUsers size={18} />,
         permissions: ["bookings.resources.read"],
       },
+      {
+        title: "Appointments",
+        link: "/bookings/appointments",
+        icon: <PiCalendarCheck size={18} />,
+        permissions: ["bookings.appointments.read"],
+      },
     ],
   },
   // ── Marketing ─────────────────────────────────────────────
