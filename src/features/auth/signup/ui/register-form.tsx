@@ -25,8 +25,16 @@ import FormError from "@/shared/ui/form-error";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Progress } from "@/shared/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { useRegister } from "../model/useRegister";
 import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
+import { MARKET_COUNTRIES } from "@/shared/config/market-countries.config";
 
 function RegisterForm() {
   const { register, error } = useRegister();
@@ -44,6 +52,7 @@ function RegisterForm() {
       password: "",
       passwordConfirmation: "",
       companyName: "",
+      country: "Nigeria",
       terms: true,
       allowMarketingEmails: true,
     },
@@ -71,6 +80,7 @@ function RegisterForm() {
       "lastName",
       "email",
       "companyName",
+      "country",
       "terms",
     ]);
     if (!valid) return;
@@ -172,19 +182,46 @@ function RegisterForm() {
                 )}
               />
 
-              <FormField
-                control={control}
-                name="companyName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>Company Name</FormLabel>
-                    <FormControl>
-                      <Input type="text" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <FormField
+                  control={control}
+                  name="companyName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Company Name</FormLabel>
+                      <FormControl>
+                        <Input type="text" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Country</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select country" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {MARKET_COUNTRIES.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <div className="mb-6 space-y-2">
                 <FormField

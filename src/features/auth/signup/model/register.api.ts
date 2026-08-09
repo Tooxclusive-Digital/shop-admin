@@ -5,7 +5,7 @@ export const registerApi = {
   async register(values: RegisterValues, slug: string) {
     return axiosInstance.post(
       "/api/companies/register",
-      { ...values, slug, role: "owner", country: "Nigeria" },
+      { ...values, slug, role: "owner" },
       { withCredentials: true }
     );
   },
@@ -14,6 +14,7 @@ export const registerApi = {
     companyName: string;
     firstName: string;
     lastName: string;
+    country: string;
     allowMarketingEmails?: boolean;
     ticket: string;
   }) {
@@ -23,7 +24,7 @@ export const registerApi = {
       {
         companyName: values.companyName,
         slug,
-        country: "Nigeria",
+        country: values.country,
         firstName: values.firstName,
         lastName: values.lastName,
         allowMarketingEmails: values.allowMarketingEmails,

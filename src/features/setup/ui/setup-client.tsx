@@ -36,7 +36,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { currencyOptions } from "@/features/settings/account/config/general-settings.config";
+import {
+  MARKET_COUNTRIES,
+  currencyForCountry,
+} from "@/shared/config/market-countries.config";
 
 const BASE_DOMAIN = "salescenta.com";
 
@@ -201,8 +204,8 @@ function StepIndicator({ step }: { step: number }) {
 const STEP_TITLES = [
   { title: "Set up your store", sub: "Choose a name and your store URL." },
   {
-    title: "Currencies",
-    sub: "Choose your base currency. Add more if you sell internationally.",
+    title: "Where you sell",
+    sub: "Choose your primary market. Add more currencies if you sell internationally.",
   },
   {
     title: "About your business",
@@ -242,6 +245,7 @@ export default function SetupClient() {
 
   const watchedName = useWatch({ control, name: "name" });
   const watchedIndustry = useWatch({ control, name: "industry" });
+  const watchedDefaultCurrency = useWatch({ control, name: "defaultCurrency" });
   const watchedDomain = useWatch({
     control,
     name: "domains.0.domain" as never,
@@ -254,6 +258,19 @@ export default function SetupClient() {
       shouldValidate: true,
     });
   }, [watchedName, setValue]);
+
+  // If the primary market changes to a currency already toggled on as an
+  // "additional" one, drop it from that list — it's redundant now.
+  useEffect(() => {
+    const current = getValues("supportedCurrencies") ?? [];
+    if (!watchedDefaultCurrency || !current.includes(watchedDefaultCurrency as never))
+      return;
+    setValue(
+      "supportedCurrencies",
+      current.filter((c) => c !== watchedDefaultCurrency) as never,
+      { shouldDirty: true },
+    );
+  }, [watchedDefaultCurrency, getValues, setValue]);
 
   const next = async () => {
     let fields: (keyof SetupStoreFormValues)[] = [];
@@ -432,48 +449,62 @@ export default function SetupClient() {
                   <FormField
                     control={control}
                     name="defaultCurrency"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Base currency</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value ?? "NGN"}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select currency" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {currencyOptions.map((option) => (
-                              <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          All transactions settle in this currency.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    render={({ field }) => {
+                      const selectedCountry = MARKET_COUNTRIES.find(
+                        (c) => c.currency === field.value,
+                      )?.value;
+
+                      return (
+                        <FormItem>
+                          <FormLabel>Primary market</FormLabel>
+                          <Select
+                            onValueChange={(country) =>
+                              field.onChange(currencyForCountry(country))
+                            }
+                            value={selectedCountry ?? "Nigeria"}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a country" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {MARKET_COUNTRIES.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormDescription>
+                            {field.value
+                              ? `Your store's prices will be shown in ${field.value}.`
+                              : "This sets the currency your store's prices are shown in."}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      );
+                    }}
                   />
 
                   <FormField
                     control={control}
                     name={"supportedCurrencies" as never}
                     render={({ field }) => {
-                      const options: SupportedCurrency[] = [
+                      const allOptions: SupportedCurrency[] = [
                         "GBP",
                         "USD",
                         "CAD",
                       ];
-                      const current: SupportedCurrency[] = Array.isArray(
-                        field.value,
-                      )
-                        ? field.value
-                        : [];
+                      // Don't offer the primary market's own currency as an
+                      // "additional" one — redundant (e.g. picking UK as
+                      // primary already means GBP).
+                      const options = allOptions.filter(
+                        (code) => code !== watchedDefaultCurrency,
+                      );
+                      const current: SupportedCurrency[] = (
+                        Array.isArray(field.value) ? field.value : []
+                      ).filter((code) => code !== watchedDefaultCurrency);
                       const toggle = (
                         code: SupportedCurrency,
                         checked: boolean,
