@@ -221,9 +221,19 @@ export function ScheduleCalendar() {
             {dayEvents.slice(0, 3).map((e) => (
               <div
                 key={e.id}
+                role={e.appointmentId ? "button" : undefined}
+                tabIndex={e.appointmentId ? 0 : undefined}
+                onClick={(ev) => {
+                  // Skip the day dialog and go straight to this
+                  // appointment's details — stopPropagation so the parent
+                  // day-cell button (openDay) doesn't also fire.
+                  if (!e.appointmentId) return;
+                  ev.stopPropagation();
+                  setViewingAppointmentId(e.appointmentId);
+                }}
                 className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-[0.68rem] font-medium ${
                   EVENT_CHIP_CLASSES[e.status] ?? DEFAULT_CHIP_CLASS
-                }`}
+                } ${e.appointmentId ? "hover:brightness-95" : ""}`}
               >
                 <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" />
                 <span className="tabular-nums shrink-0">

@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -355,7 +356,17 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
             </div>
 
             <div className="space-y-4 rounded-lg border p-4">
-              <h3 className="text-sm font-medium">Duration &amp; buffers</h3>
+              <div>
+                <h3 className="text-sm font-medium">Duration &amp; buffers</h3>
+                <FormDescription>
+                  Duration is how long the appointment itself takes, shown to
+                  customers when they book. Buffers are extra time blocked on
+                  your calendar before and/or after — for setup, cleanup, or
+                  travel — that customers don&apos;t see or pay for. They just
+                  stop back-to-back bookings from being scheduled too
+                  tightly.
+                </FormDescription>
+              </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <FormField

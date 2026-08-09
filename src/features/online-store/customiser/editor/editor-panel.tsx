@@ -12,6 +12,7 @@ import { SeoEditor } from "./seo-editor";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { AboutEditor } from "./about-editor";
 import { ContactEditor } from "./contact-editor";
+import { ServicesEditor } from "./services-editor";
 
 export function EditorPanel({
   section,
@@ -63,6 +64,14 @@ export function EditorPanel({
 
         {section === "contact" && (
           <ContactEditor
+            resolved={resolved}
+            draft={draft}
+            setDraft={setDraft}
+          />
+        )}
+
+        {section === "services" && (
+          <ServicesEditor
             resolved={resolved}
             draft={draft}
             setDraft={setDraft}

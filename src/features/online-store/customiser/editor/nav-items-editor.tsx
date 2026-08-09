@@ -28,8 +28,13 @@ export function NavItemsEditor({
   onChange,
 }: {
   items: NavItemLike[];
-  /** About/Contact/Blog toggles from the switches above. */
-  headerMenu?: { about?: boolean; contact?: boolean; blog?: boolean };
+  /** Shop/About/Contact/Blog toggles from the switches above. */
+  headerMenu?: {
+    shop?: boolean;
+    about?: boolean;
+    contact?: boolean;
+    blog?: boolean;
+  };
   /** Receives the full nav.items array, built-ins included, in order. */
   onChange: (next: NavItemLike[]) => void;
 }) {

@@ -23,6 +23,7 @@ import {
   PiNewspaper,
   PiGlobe,
   PiCalendarCheck,
+  PiPlusCircle,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -350,9 +351,15 @@ export const main: readonly MenuItem[] = [
     ],
   },
   // ── Bookings (services catalog + appointments) ──────────────
+  // Vertical-specific (only useful to service/appointment-based
+  // merchants), gated to Starter+ to match the backend's own check in
+  // booking-checkout.service.ts's assertEnabled(). Its position within
+  // `main` is also promoted/demoted at render time based on whether the
+  // merchant actually has any services set up — see admin-sidebar.tsx.
   {
     title: "Bookings",
     icon: <PiCalendarCheck size={18} />,
+    planFeature: "bookings",
     subItems: [
       {
         title: "Services",
@@ -364,6 +371,12 @@ export const main: readonly MenuItem[] = [
         title: "Categories",
         link: "/bookings/categories",
         icon: <PiFolderSimple size={18} />,
+        permissions: ["bookings.services.read"],
+      },
+      {
+        title: "Add-ons",
+        link: "/bookings/addons",
+        icon: <PiPlusCircle size={18} />,
         permissions: ["bookings.services.read"],
       },
       {

@@ -120,8 +120,26 @@ export function HeaderEditor({
 
         <div className="text-xs font-medium pt-2">Menu links</div>
         <div className="text-[11px] text-muted-foreground">
-          Home and Shop are always shown.
+          Home is always shown.
         </div>
+
+        <LabeledSwitch
+          label="Shop"
+          checked={draft.headerMenu.shop}
+          onCheckedChange={(v) => {
+            const next = {
+              ...draft.headerMenu,
+              shop: v,
+            };
+
+            setDraft((d) => ({
+              ...d,
+              headerMenu: next,
+            }));
+
+            autosave({ ui: { headerMenu: next } }, { debounceMs: 500 });
+          }}
+        />
 
         <LabeledSwitch
           label="About"

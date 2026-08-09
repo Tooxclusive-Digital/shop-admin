@@ -11,6 +11,7 @@ import { hexToHslParts, pickForegroundForHex } from "../helpers/color";
 import type { DraftState, PreviewBreakpoint } from "../types/customiser.type";
 import { AboutPreview } from "../previews/about-preview";
 import { ContactPreview } from "../previews/contact-preview";
+import { ServicesPreview } from "../previews/services-preview";
 import { PreviewShell } from "../previews/preview-shell";
 import { GoogleSerpPreview } from "../previews/google-serp-preview";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
@@ -86,6 +87,12 @@ export function SectionPreview({
       <AboutPreview resolved={resolved} draft={draft} breakpoint={breakpoint} />
     ) : section === "contact" ? (
       <ContactPreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "services" ? (
+      <ServicesPreview
         resolved={resolved}
         draft={draft}
         breakpoint={breakpoint}

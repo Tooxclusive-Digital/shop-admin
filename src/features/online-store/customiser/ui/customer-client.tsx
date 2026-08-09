@@ -4,12 +4,14 @@
 
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useStorefrontResolvedConfig } from "../../core/hooks/use-storefront-config";
+import { useStoreThemeStatusWithId } from "../../core/hooks/use-store-theme-status";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSession } from "next-auth/react";
 import {
   CustomiserSidebar,
   CustomiserSidebarMobile,
   StorefrontSectionId,
+  ANDREA_THEME_ID,
 } from "./customiser-sidebar";
 import { CustomiserTopBar } from "./customiser-topbar";
 import { useEffect, useRef, useState } from "react";
@@ -33,6 +35,12 @@ export function CustomiserClient() {
   const enabled = !!session?.backendTokens?.accessToken && !!storeId;
 
   const { data, isLoading, error } = useStorefrontResolvedConfig(
+    session,
+    axios,
+    storeId,
+  );
+
+  const { data: themeStatus } = useStoreThemeStatusWithId(
     session,
     axios,
     storeId,
@@ -66,9 +74,12 @@ export function CustomiserClient() {
     const contactVisible =
       !!menu?.contact && Array.isArray(resolved.pages?.contact?.sections);
 
+    const servicesVisible = themeStatus?.themeId === ANDREA_THEME_ID;
+
     if (active === "about" && !aboutVisible) setActive("appearance");
     if (active === "contact" && !contactVisible) setActive("appearance");
-  }, [active, draft, resolved]);
+    if (active === "services" && !servicesVisible) setActive("appearance");
+  }, [active, draft, resolved, themeStatus]);
 
   // NEW: section select handler for mobile -> open editor
   const handleSelectMobile = (id: StorefrontSectionId) => {
@@ -100,6 +111,7 @@ export function CustomiserClient() {
             onSelect={handleSelectMobile} // <-- open editor on select
             resolved={resolved}
             headerMenu={draft.headerMenu}
+            themeId={themeStatus?.themeId}
           />
         </div>
 
@@ -110,6 +122,7 @@ export function CustomiserClient() {
             onSelect={setActive}
             resolved={resolved}
             headerMenu={draft.headerMenu}
+            themeId={themeStatus?.themeId}
           />
 
           {/* Preview */}

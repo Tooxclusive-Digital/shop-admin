@@ -15,6 +15,7 @@ import {
   Mail,
   Menu,
   Rows3,
+  Tag,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -88,6 +89,13 @@ const SECTIONS = [
     hint: "Contact sections",
     accent: "teal",
   },
+  {
+    id: "services",
+    label: "Services",
+    icon: Tag,
+    hint: "Services & Pricing page hero",
+    accent: "amber",
+  },
 ] as const;
 
 const ACCENT_CLASSES: Record<
@@ -117,11 +125,18 @@ const ACCENT_CLASSES: Record<
 
 export type StorefrontSectionId = (typeof SECTIONS)[number]["id"];
 
+// Andrea is currently the only theme with a Services & Pricing hero worth
+// editing here — other themes either don't have the page or render it
+// differently. Gate the tab on theme rather than shipping an editor that's
+// a no-op (or worse, wrong) for everyone else.
+export const ANDREA_THEME_ID = "d104f618-9e54-4606-8be1-022d16479586";
+
 function getVisibleSections(args: {
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
+  themeId?: string | null;
 }) {
-  const { resolved, headerMenu } = args;
+  const { resolved, headerMenu, themeId } = args;
   return SECTIONS.filter((s) => {
     if (s.id === "about") {
       return (
@@ -133,6 +148,9 @@ function getVisibleSections(args: {
         !!headerMenu?.contact &&
         Array.isArray(resolved.pages?.contact?.sections)
       );
+    }
+    if (s.id === "services") {
+      return themeId === ANDREA_THEME_ID;
     }
     return true;
   });
@@ -219,13 +237,15 @@ export function CustomiserSidebar({
   onSelect,
   resolved,
   headerMenu,
+  themeId,
 }: {
   active: StorefrontSectionId;
   onSelect: (id: StorefrontSectionId) => void;
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
+  themeId?: string | null;
 }) {
-  const visibleSections = getVisibleSections({ resolved, headerMenu });
+  const visibleSections = getVisibleSections({ resolved, headerMenu, themeId });
 
   return (
     <aside className="hidden md:flex w-80 shrink-0 border-r bg-white flex-col">
@@ -253,14 +273,16 @@ export function CustomiserSidebarMobile({
   onSelect,
   resolved,
   headerMenu,
+  themeId,
 }: {
   active: StorefrontSectionId;
   onSelect: (id: StorefrontSectionId) => void;
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
+  themeId?: string | null;
 }) {
   const router = useRouter();
-  const visibleSections = getVisibleSections({ resolved, headerMenu });
+  const visibleSections = getVisibleSections({ resolved, headerMenu, themeId });
 
   const activeLabel =
     (SECTIONS.find((s) => s.id === active)?.label as string) ?? "Sections";

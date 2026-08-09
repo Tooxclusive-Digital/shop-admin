@@ -1,0 +1,169 @@
+"use client";
+
+import { FormSheet } from "@/shared/ui/form-sheet";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { Switch } from "@/shared/ui/switch";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/shared/ui/form";
+
+import { z } from "zod";
+import { ServiceAddonFormSchema } from "../schema/service-addon.schema";
+import {
+  useCreateServiceAddon,
+  useUpdateServiceAddon,
+} from "../hooks/use-service-addons";
+import type { ServiceAddon } from "../types/service-addon.type";
+
+type ServiceAddonFormInput = z.input<typeof ServiceAddonFormSchema>;
+type ServiceAddonFormOutput = z.output<typeof ServiceAddonFormSchema>;
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  addon: ServiceAddon | null; // null = create mode
+  storeId: string;
+};
+
+export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) {
+  const mode = addon ? "edit" : "create";
+  const createAddon = useCreateServiceAddon();
+  const updateAddon = useUpdateServiceAddon(addon?.id ?? "");
+
+  const form = useForm<ServiceAddonFormInput, unknown, ServiceAddonFormOutput>({
+    resolver: zodResolver(ServiceAddonFormSchema),
+    values: {
+      name: addon?.name ?? "",
+      description: addon?.description ?? "",
+      price: addon ? addon.priceMinor / 100 : 0,
+      currency: addon?.currency ?? "GBP",
+      sortOrder: addon?.sortOrder ?? 0,
+      isActive: addon?.isActive ?? true,
+    },
+  });
+
+  const isSubmitting = form.formState.isSubmitting;
+
+  const submit = form.handleSubmit(async (values) => {
+    const { price, ...rest } = values;
+    const payload = { ...rest, priceMinor: Math.round(price * 100) };
+
+    if (mode === "create") {
+      await createAddon({ storeId, ...payload });
+    } else {
+      await updateAddon(payload);
+    }
+    onClose();
+  });
+
+  return (
+    <FormSheet
+      open={open}
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
+      mode={mode}
+      title={mode === "create" ? "New add-on" : "Edit add-on"}
+      description="An optional charge guests can select when booking any service, e.g. home service fee, transportation."
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      isSubmitting={isSubmitting}
+      submitLabel={mode === "create" ? "Create" : "Save"}
+    >
+      <Form {...form}>
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    placeholder="Home service charge"
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="price"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Price</FormLabel>
+                <FormControl>
+                  <Input
+                    name={field.name}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    value={(field.value as number | undefined) ?? ""}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description (optional)</FormLabel>
+                <FormControl>
+                  <Textarea {...field} rows={3} disabled={isSubmitting} />
+                </FormControl>
+                <FormDescription>
+                  Shown to the guest next to this add-on when booking.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <FormLabel>Active</FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    Off hides this add-on from the storefront booking form.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Form>
+    </FormSheet>
+  );
+}

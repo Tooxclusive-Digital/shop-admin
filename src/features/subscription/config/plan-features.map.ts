@@ -15,6 +15,7 @@ export type PlanFeatureKey =
   | "apiAccess"
   | "barcodes"
   | "blogPosts"
+  | "bookings"
   | "bundles"
   | "bulkActions"
   | "customDomain"
@@ -56,6 +57,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   analyticsBasic: "Free",
   orders: "Free",
   // ── Starter ───────────────────────────────────────────────
+  bookings: "Starter",
   customOrders: "Starter",
 
   emailCampaigns: "Starter",

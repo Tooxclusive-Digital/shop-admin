@@ -1,10 +1,10 @@
 export type NavItemLike = { label: string; href: string };
 
 /**
- * Home, Shop, About, Contact and Blog are managed elsewhere — Home and
- * Shop are always shown, and the other three are toggled by the
- * headerMenu switches. Merchants can add and remove their own items
- * around them, but can't rename or delete these.
+ * Home, Shop, About, Contact and Blog are managed elsewhere — Home is
+ * always shown, and the other four are toggled by the headerMenu
+ * switches. Merchants can add and remove their own items around them,
+ * but can't rename or delete these.
  *
  * The matching mirrors the storefront's own filter
  * (emphasizesAlwaysShowOrAllowed in site-header.tsx): it's tolerant of
@@ -62,19 +62,33 @@ export function collectionHref(
 
 /**
  * Mirrors the storefront's own visibility rule
- * (emphasizesAlwaysShowOrAllowed): Home and Shop always render, the
- * three optional pages follow their headerMenu toggles, and anything
- * else — i.e. the merchant's own links — always renders.
+ * (emphasizesAlwaysShowOrAllowed): Home always renders, the four
+ * optional pages (Shop, About, Contact, Blog) follow their headerMenu
+ * toggles, and anything else — i.e. the merchant's own links — always
+ * renders.
  */
 export function isNavItemVisible(
   item: NavItemLike,
-  flags?: { about?: boolean; contact?: boolean; blog?: boolean },
+  flags?: {
+    shop?: boolean;
+    about?: boolean;
+    contact?: boolean;
+    blog?: boolean;
+  },
 ): boolean {
   if (!flags) return true;
 
   const label = (item.label ?? "").trim().toLowerCase();
   const href = (item.href ?? "").trim().toLowerCase();
 
+  const isShop =
+    label === "shop" ||
+    href === "/shop" ||
+    href.startsWith("/shop/") ||
+    href.startsWith("/products");
+  if (isShop) {
+    return flags.shop !== false;
+  }
   if (label === "blog" || href === "/blog" || href.startsWith("/blog/")) {
     return flags.blog !== false;
   }

@@ -120,6 +120,26 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
               </div>
             )}
 
+            {!!appointment.metadata?.addons?.length && (
+              <div>
+                <p className="text-muted-foreground mb-1">Add-ons requested</p>
+                <div className="space-y-1 rounded-lg border p-3">
+                  {appointment.metadata.addons.map((addon) => (
+                    <div
+                      key={addon.id}
+                      className="flex items-center justify-between"
+                    >
+                      <span>{addon.name}</span>
+                      <span>
+                        {currencySymbol(addon.currency)}
+                        {(addon.priceMinor / 100).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {appointment.customerNote && (
               <div>
                 <p className="text-muted-foreground mb-1">Customer note</p>

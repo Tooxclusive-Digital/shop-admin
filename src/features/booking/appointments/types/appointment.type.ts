@@ -29,6 +29,12 @@ export type Appointment = {
   cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
+  // Free-form extension point — currently used to snapshot selected
+  // service_addons (name + price at booking time). See
+  // backend booking-checkout.service.ts's `start()`.
+  metadata: {
+    addons?: { id: string; name: string; priceMinor: number; currency: string }[];
+  } | null;
 };
 
 export type AvailableSlot = {

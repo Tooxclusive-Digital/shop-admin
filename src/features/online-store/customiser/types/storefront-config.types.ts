@@ -429,6 +429,12 @@ export type ContactPage = {
   sections: Record<string, unknown>[];
 };
 
+export type ServicesPage = {
+  version: number;
+  seo: PageSeo;
+  sections: Record<string, unknown>[];
+};
+
 export type CataloguePage = {
   version: number;
   seo: PageSeo;
@@ -452,6 +458,7 @@ export type PagesConfig = {
   about: AboutPage;
   account: AccountPage;
   contact: ContactPage;
+  services: ServicesPage;
   catalogue: CataloguePage;
   collections: CollectionsPage;
   // future pages

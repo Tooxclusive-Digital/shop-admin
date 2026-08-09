@@ -57,14 +57,28 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // every store; deactivating one (isActive=false) removes it here — the
   // listThemes(activeOnly) query already filters it out, so there's
   // nothing else to wire for the "turn a theme off" switch.
+  //
+  // The backend returns these ordered alphabetically by key, which has
+  // nothing to do with what the store is actually using — sort the
+  // store's current (draft) theme to the front so merchants immediately
+  // see their active theme instead of it landing wherever its name falls
+  // in the alphabet.
   const themes = useMemo<ThemeGalleryItem[]>(() => {
-    return (themesQ.data ?? []).map((t) => ({
+    const mapped = (themesQ.data ?? []).map((t) => ({
       id: t.id,
       name: t.displayName || t.key,
       description: t.description ?? undefined,
       imageSrc: t.previewImageUrl || FALLBACK_PREVIEW_IMAGE,
       disabled: t.isPremium && t.id !== draftThemeId,
     }));
+
+    if (!draftThemeId) return mapped;
+
+    const activeIndex = mapped.findIndex((t) => t.id === draftThemeId);
+    if (activeIndex <= 0) return mapped;
+
+    const [active] = mapped.splice(activeIndex, 1);
+    return [active, ...mapped];
   }, [themesQ.data, draftThemeId]);
 
   const isLoading =
@@ -97,7 +111,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-2 lg:grid-cols-3">
           <ThemeCard
             title={activeThemeQ.data.displayName || activeThemeQ.data.key}
             subtitle="Custom-built theme for this store"
@@ -167,7 +181,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
               No themes are available right now.
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-10 sm:grid-cols-2 lg:grid-cols-3">
               {selectable.map((t) => (
                 <ThemeCard
                   key={t.id}
@@ -187,7 +201,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
             <Separator />
             <div className="space-y-3">
               <div className="text-sm font-semibold">Premium themes</div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-10 lg:grid-cols-3">
                 {premiumLocked.map((t) => (
                   <ThemeCard
                     key={t.id}

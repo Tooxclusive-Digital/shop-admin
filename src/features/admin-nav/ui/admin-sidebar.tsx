@@ -22,10 +22,14 @@ import { Badge } from "@/shared/ui/badge";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
+import { useServices } from "@/features/booking/services/hooks/use-services";
+import { useStoreThemeStatusWithId } from "@/features/online-store/core/hooks/use-store-theme-status";
+import { ANDREA_THEME_ID } from "@/features/online-store/customiser/ui/customiser-sidebar";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import {
   describeRequiredPlan,
+  planHasFeature,
   type PlanName,
 } from "@/features/subscription/config/plan-features.map";
 
@@ -58,6 +62,32 @@ const subItemVariants: Variants = {
 function lockTooltipText(item: NavItem) {
   if (item.lockReason === "suspended") return "Renew your subscription to unlock";
   return `Requires the ${describeRequiredPlan(item.requiredPlan as PlanName)}`;
+}
+
+// Bookings is vertical-specific (only services/appointment merchants use
+// it) — it stays low in the list by default so it doesn't clutter the nav
+// for everyone else who's entitled to it but doesn't use it, and only
+// gets promoted to sit next to Products once the merchant has actually
+// set up a service (a real usage signal, not just plan entitlement).
+function promoteBookingsIfInUse(
+  menu: MenuItem[],
+  hasServices: boolean,
+): MenuItem[] {
+  if (!hasServices) return menu;
+
+  const bookingsIndex = menu.findIndex(
+    (item) => !isDivider(item) && item.title === "Bookings",
+  );
+  const productsIndex = menu.findIndex(
+    (item) => !isDivider(item) && item.title === "Products",
+  );
+  if (bookingsIndex === -1 || productsIndex === -1) return menu;
+  if (bookingsIndex <= productsIndex) return menu; // already promoted
+
+  const next = [...menu];
+  const [bookings] = next.splice(bookingsIndex, 1);
+  next.splice(productsIndex + 1, 0, bookings);
+  return next;
 }
 
 export default function AdminSidebar() {
@@ -96,12 +126,45 @@ export default function AdminSidebar() {
       ? "Pro"
       : (subscription?.plan.name ?? "Free");
 
+  // Only fetch when the plan could even show Bookings — avoids a wasted
+  // request for merchants who'll never see the section regardless.
+  const canUseBookings = planHasFeature(planName, "bookings");
+  const { services: bookingServices } = useServices(
+    canUseBookings ? session : null,
+    canUseBookings ? activeStoreId : null,
+  );
+  const hasServices = bookingServices.length > 0;
+
+  // Booking UI is shared/theme-agnostic feature code, but it's only been
+  // verified to look right on Andrea's storefront layout (and the
+  // customiser's Services-hero editor is Andrea-only too) — hide the nav
+  // entry point on other themes rather than send merchants into an
+  // unpolished flow. This is a hide, not a plan-style "locked" state,
+  // since switching themes isn't a purchase a merchant can make from here.
+  const { data: themeStatus } = useStoreThemeStatusWithId(
+    session,
+    axios,
+    activeStoreId ?? "",
+  );
+  const isAndreaTheme = themeStatus?.themeId === ANDREA_THEME_ID;
+
+  const menuForTheme = useMemo(
+    () =>
+      isAndreaTheme
+        ? main
+        : main.filter((item) => isDivider(item) || item.title !== "Bookings"),
+    [isAndreaTheme],
+  );
+
   const filteredMenu = useMemo(
     () =>
-      flattenSingleSubMenus(
-        filterMenu(main, userPermissions, planName, subscription),
+      promoteBookingsIfInUse(
+        flattenSingleSubMenus(
+          filterMenu(menuForTheme, userPermissions, planName, subscription),
+        ),
+        hasServices,
       ),
-    [userPermissions, planName, subscription],
+    [menuForTheme, userPermissions, planName, subscription, hasServices],
   );
 
   // ── Badge counts keyed by BadgeKey ────────────────────────

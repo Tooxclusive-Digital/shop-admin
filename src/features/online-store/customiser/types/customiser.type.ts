@@ -36,6 +36,7 @@ export type DraftState = {
     about: boolean;
     contact: boolean;
     blog: boolean;
+    shop: boolean;
   };
 
   heroBottomStripEnabled: boolean;
@@ -90,6 +91,12 @@ export type DraftState = {
   contactHero0Description: string;
   contactHero0BgSrc: string;
   contactHero0BgAlt: string;
+
+  // Services Hero section (index 0)
+  servicesHero0Title: string;
+  servicesHero0Description: string;
+  servicesHero0BgSrc: string;
+  servicesHero0BgAlt: string;
 
   /**
    * Id of the field currently focused in the editor (e.g. "hero.heading").
