@@ -10,7 +10,7 @@ const EditProductClient = ({ productId }: { productId: string }) => {
   return (
     <>
       <BackButton href="/products?tab=products" label="Back to products" />
-      <Tabs defaultValue="attributes" className="space-y-6">
+      <Tabs defaultValue="attributes" className="space-y-6 mt-0">
         <TabsList>
           <TabsTrigger value="attributes">Edit Product</TabsTrigger>
           <TabsTrigger value="variations">Attributes & Variations</TabsTrigger>

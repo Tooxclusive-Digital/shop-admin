@@ -42,6 +42,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useLiveStoreUrl } from "@/features/online-store/customiser/hooks/use-live-store-url";
+import { ExternalLink } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
   MediaLibrary,
   type MediaItem,
@@ -87,6 +90,7 @@ export function EditProduct({ productId }: Props) {
   const { data: session, status } = useSession();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: product, isLoading } = useGetProduct(productId, session);
+  const { url: liveStoreUrl } = useLiveStoreUrl(activeStoreId);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const { createCategory, categories } = useCategories(
     session,
@@ -622,14 +626,57 @@ export function EditProduct({ productId }: Props) {
         title="Edit product"
         description="Update product details, categories and linked products."
       >
-        <Button
-          type="submit"
-          form="edit-product-form"
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
-        >
-          {isSubmitting ? "Saving..." : "Save changes"}
-        </Button>
+        <div className="flex items-center gap-2">
+          {liveStoreUrl && product?.slug && (() => {
+            const notSellableReason =
+              product.status !== "active"
+                ? product.status === "draft"
+                  ? "Draft — not published yet."
+                  : "Archived — not visible to customers."
+                : !product.channels?.includes("storefront")
+                  ? "Hidden from the storefront channel."
+                  : null;
+
+            if (notSellableReason) {
+              return (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {/* disabled buttons don't fire hover events, so the
+                        tooltip trigger needs to live on a wrapping span */}
+                    <span className="inline-block cursor-not-allowed">
+                      <Button variant="outline" disabled className="pointer-events-none">
+                        <ExternalLink className="mr-1.5 h-4 w-4" />
+                        View live product
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{notSellableReason}</TooltipContent>
+                </Tooltip>
+              );
+            }
+
+            return (
+              <Button variant="outline" asChild>
+                <a
+                  href={`${liveStoreUrl}/products/${product.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="mr-1.5 h-4 w-4" />
+                  View live product
+                </a>
+              </Button>
+            );
+          })()}
+          <Button
+            type="submit"
+            form="edit-product-form"
+            disabled={isSubmitting}
+            isLoading={isSubmitting}
+          >
+            {isSubmitting ? "Saving..." : "Save changes"}
+          </Button>
+        </div>
       </PageHeader>
 
       <Form {...form}>
