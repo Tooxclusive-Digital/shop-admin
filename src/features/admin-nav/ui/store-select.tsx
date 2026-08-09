@@ -12,6 +12,7 @@ export type StoreSelectItem = {
   name: string;
   imageUrl?: string | null;
   imageAltText?: string | null;
+  defaultCurrency?: string | null;
 };
 
 type StoreSwitcherProps = {
@@ -56,6 +57,11 @@ export function StoreSwitcher({
         <span className="text-xs font-extrabold truncate">
           {active?.name ?? placeholder}
         </span>
+        {active?.defaultCurrency ? (
+          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+            {active.defaultCurrency}
+          </span>
+        ) : null}
       </div>
     );
   }
@@ -81,10 +87,15 @@ export function StoreSwitcher({
                 <div className="rounded-md h-7 w-7 bg-muted" />
               )}
 
-              <div className="min-w-0 text-left">
+              <div className="min-w-0 text-left flex items-center gap-1.5">
                 <div className="text-xs font-extrabold truncate">
                   {active?.name ?? placeholder}
                 </div>
+                {active?.defaultCurrency ? (
+                  <span className="shrink-0 rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/80">
+                    {active.defaultCurrency}
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -125,10 +136,15 @@ export function StoreSwitcher({
                     <div className="w-8 h-8 rounded-md bg-muted" />
                   )}
 
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 flex items-center gap-1.5">
                     <div className="text-sm font-medium truncate">
                       {store.name}
                     </div>
+                    {store.defaultCurrency ? (
+                      <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                        {store.defaultCurrency}
+                      </span>
+                    ) : null}
                   </div>
 
                   {selected ? <Check className="w-4 h-4" /> : null}
