@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { currencyOptions } from "@/features/settings/account/config/general-settings.config";
 
 const BASE_DOMAIN = "salescenta.com";
 
@@ -201,7 +202,7 @@ const STEP_TITLES = [
   { title: "Set up your store", sub: "Choose a name and your store URL." },
   {
     title: "Currencies",
-    sub: "Your base currency is NGN. Add more if you sell internationally.",
+    sub: "Choose your base currency. Add more if you sell internationally.",
   },
   {
     title: "About your business",
@@ -431,19 +432,30 @@ export default function SetupClient() {
                   <FormField
                     control={control}
                     name="defaultCurrency"
-                    render={() => (
+                    render={({ field }) => (
                       <FormItem>
                         <FormLabel>Base currency</FormLabel>
-                        <FormControl>
-                          <div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
-                            <span className="text-base">🇳🇬</span>
-                            <span>NGN — Nigerian Naira</span>
-                            <span className="ml-auto text-xs">Locked</span>
-                          </div>
-                        </FormControl>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value ?? "NGN"}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select currency" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {currencyOptions.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormDescription>
-                          All transactions settle in NGN.
+                          All transactions settle in this currency.
                         </FormDescription>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
