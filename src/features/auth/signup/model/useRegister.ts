@@ -21,6 +21,7 @@ export const useRegister = () => {
             companyName: values.companyName,
             firstName: values.firstName,
             lastName: values.lastName,
+            country: values.country,
             allowMarketingEmails: values.allowMarketingEmails,
             ticket: googleTicket,
           })

@@ -14,6 +14,7 @@ export const RegisterSchema = z
     companyName: z.string().nonempty({}),
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
+    country: z.string().min(1, "Country is required"),
     terms: z.literal(true, {
       message: "You must accept the terms and conditions.",
     }),
