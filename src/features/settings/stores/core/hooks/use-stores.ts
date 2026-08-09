@@ -38,13 +38,13 @@ export function useStores() {
   const createStore = useCreateMutation<CreateStorePayload>({
     endpoint: "/api/stores",
     successMessage: "Store created successfully",
-    refetchKey: "stores",
+    refetchKey: "stores accessible-stores",
   });
 
   const updateStore = useUpdateMutation<UpdateStorePayload>({
     endpoint: "/api/stores",
     successMessage: "Store updated successfully",
-    refetchKey: "stores",
+    refetchKey: "stores accessible-stores",
     method: "PATCH",
   });
 

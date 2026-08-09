@@ -63,7 +63,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   const updateStore = useUpdateMutation<UpdateStorePayload>({
     endpoint: store ? `/api/stores/${store.id}` : "/api/stores/__placeholder",
     successMessage: "Store updated successfully",
-    refetchKey: "stores",
+    refetchKey: "stores accessible-stores",
     method: "PATCH",
   });
 

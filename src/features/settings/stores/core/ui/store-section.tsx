@@ -38,7 +38,7 @@ export default function StoreSection() {
   const createStore = useCreateMutation<CreateStorePayload>({
     endpoint: "/api/stores",
     successMessage: "Store created successfully",
-    refetchKey: "stores",
+    refetchKey: "stores accessible-stores",
   });
 
   // Update store mutation (PATCH /api/stores/:id)
@@ -47,7 +47,7 @@ export default function StoreSection() {
       ? `/api/stores/${selectedStore.id}`
       : "/api/stores/__placeholder", // won't be used when no selectedStore
     successMessage: "Store updated successfully",
-    refetchKey: "stores",
+    refetchKey: "stores accessible-stores",
     method: "PATCH",
   });
 
