@@ -32,6 +32,12 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     : [];
   const cs0 = contactSections?.[0] ?? {};
 
+  const services: any = resolved?.pages?.services ?? {};
+  const servicesSections = Array.isArray(services?.sections)
+    ? services.sections
+    : [];
+  const ss0 = servicesSections?.[0] ?? {};
+
   const aboutSections = Array.isArray(resolved?.pages?.about?.sections)
     ? ((resolved.pages.about.sections as any[]) ?? [])
     : [];
@@ -55,10 +61,15 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     wishlistEnabled: !!resolved?.header?.nav?.icons?.wishlist,
     announcementEnabled: !!topBar?.enabled,
     announcementText: topBar?.slides?.[0]?.text ?? "",
-    headerMenu: (resolved as any)?.ui?.headerMenu ?? {
+    // shop defaults to true even for existing stores that saved a
+    // headerMenu before this flag existed — preserves today's always-on
+    // behavior for anyone who hasn't touched the new switch yet.
+    headerMenu: {
       about: true,
       contact: true,
       blog: true,
+      shop: true,
+      ...((resolved as any)?.ui?.headerMenu ?? {}),
     },
 
     // homepage hero
@@ -131,5 +142,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     contactHero0Description: cs0?.content?.description ?? "",
     contactHero0BgSrc: cs0?.background?.image?.src ?? "",
     contactHero0BgAlt: cs0?.background?.image?.alt ?? "",
+
+    // Services Hero section (index 0)
+    servicesHero0Title: ss0?.content?.title ?? "",
+    servicesHero0Description: ss0?.content?.description ?? "",
+    servicesHero0BgSrc: ss0?.background?.image?.src ?? "",
+    servicesHero0BgAlt: ss0?.background?.image?.alt ?? "",
   } as DraftState;
 }

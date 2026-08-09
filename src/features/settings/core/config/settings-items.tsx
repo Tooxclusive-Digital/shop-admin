@@ -11,6 +11,7 @@ import {
   FaReceipt,
   FaPlug,
   FaCode,
+  FaUserTie,
 } from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
 import { MdEmail } from "react-icons/md";
@@ -106,6 +107,14 @@ export const settingsItems: readonly SettingsItem[] = [
     icon: <FaMapMarkedAlt size={20} />,
     permissions: ["locations.read"],
     planFeature: "multiLocation",
+  },
+  {
+    category: "Fulfillment",
+    title: "Booking Staff",
+    description: "Manage who performs your bookable services.",
+    link: "/settings/staff",
+    icon: <FaUserTie size={20} />,
+    permissions: ["bookings.resources.read"],
   },
   {
     category: "Billing",

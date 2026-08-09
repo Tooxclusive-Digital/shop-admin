@@ -22,6 +22,8 @@ import {
   PiFolderSimple,
   PiNewspaper,
   PiGlobe,
+  PiCalendarCheck,
+  PiPlusCircle,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -345,6 +347,46 @@ export const main: readonly MenuItem[] = [
         permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
+      },
+    ],
+  },
+  // ── Bookings (services catalog + appointments) ──────────────
+  // Vertical-specific (only useful to service/appointment-based
+  // merchants), gated to Starter+ to match the backend's own check in
+  // booking-checkout.service.ts's assertEnabled(). Its position within
+  // `main` is also promoted/demoted at render time based on whether the
+  // merchant actually has any services set up — see admin-sidebar.tsx.
+  {
+    title: "Bookings",
+    icon: <PiCalendarCheck size={18} />,
+    planFeature: "bookings",
+    subItems: [
+      {
+        title: "Services",
+        link: "/bookings/services",
+        icon: <PiTag size={18} />,
+        permissions: ["bookings.services.read"],
+      },
+      {
+        title: "Categories",
+        link: "/bookings/categories",
+        icon: <PiFolderSimple size={18} />,
+        permissions: ["bookings.services.read"],
+      },
+      {
+        title: "Add-ons",
+        link: "/bookings/addons",
+        icon: <PiPlusCircle size={18} />,
+        permissions: ["bookings.services.read"],
+      },
+      {
+        // Both the calendar and the filterable appointments list live
+        // here now (a view toggle on the page) — no separate
+        // "Appointments" nav item.
+        title: "Schedule",
+        link: "/bookings/schedule",
+        icon: <PiCalendarCheck size={18} />,
+        permissions: ["bookings.availability.read"],
       },
     ],
   },
