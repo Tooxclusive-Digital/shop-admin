@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table";
-import { formatFromMinorNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { accountsReceivableColumns } from "./accounts-receivable-columns";
 import { AccountsReceivableMobileRow } from "./accounts-receivable-mobile-row";
@@ -43,6 +43,8 @@ export function AccountsReceivableTable({
   data?: AccountsReceivable;
   isLoading?: boolean;
 }) {
+  const { fromMinor } = useFormatMoney();
+
   if (isLoading || !data) {
     return (
       <div className="space-y-8">
@@ -69,14 +71,14 @@ export function AccountsReceivableTable({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SummaryCard
           label="Total outstanding"
-          value={formatFromMinorNGN(totals.outstandingMinor, "NGN")}
+          value={fromMinor(totals.outstandingMinor, totals.currency)}
           hint={`${new Intl.NumberFormat().format(totals.invoiceCount)} unpaid invoice${
             totals.invoiceCount === 1 ? "" : "s"
           }`}
         />
         <SummaryCard
           label="Overdue"
-          value={formatFromMinorNGN(overdueMinor, "NGN")}
+          value={fromMinor(overdueMinor, totals.currency)}
           hint="past the invoice due date"
           tone="amber"
         />
@@ -93,7 +95,7 @@ export function AccountsReceivableTable({
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
           <span>
-            {formatFromMinorNGN(totals.noDueDateMinor, "NGN")} sits on invoices
+            {fromMinor(totals.noDueDateMinor, totals.currency)} sits on invoices
             with no due date recorded, so it cannot be aged. It is shown in the{" "}
             <span className="font-medium">No due date</span> column, not in
             Current or the overdue buckets.

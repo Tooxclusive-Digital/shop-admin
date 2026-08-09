@@ -18,7 +18,7 @@ import {
 
 import { paymentColumns } from "./payment-columns";
 import { useGetPayments } from "../hooks/use-payments";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { PaymentsMobileRow } from "./payments-mobile-row";
 import { useGeneratePaymentReceiptPdf } from "../hooks/use-payment-receipt";
@@ -43,6 +43,7 @@ export function InvoicePaymentsAccordion({
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { money } = useFormatMoney();
 
   const { data: payments = [], isLoading } = useGetPayments(
     { invoiceId, orderId, limit: 50, offset: 0 },
@@ -63,16 +64,16 @@ export function InvoicePaymentsAccordion({
 
   const cols = useMemo(
     () =>
-      paymentColumns({
+      paymentColumns(money, {
         receiptLoadingId,
         onReceipt,
         compact,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [receiptLoadingId, compact], // onReceipt stable enough; or include receiptPdf if lint complains
+    [receiptLoadingId, compact, money], // onReceipt stable enough; or include receiptPdf if lint complains
   );
 
-  const currency = payments[0]?.currency ?? "NGN";
+  const currency = payments[0]?.currency;
 
   const totalMinor = payments
     .filter((p) => (summaryOnlyConfirmed ? p.status === "confirmed" : true))
@@ -95,7 +96,7 @@ export function InvoicePaymentsAccordion({
                 {payments.length} payment{payments.length === 1 ? "" : "s"}{" "}
                 •{" "}
               </span>
-              <span> {formatMoneyNGN(totalMajor, currency)}</span>
+              <span> {money(totalMajor, currency)}</span>
             </div>
           </div>
         </AccordionTrigger>

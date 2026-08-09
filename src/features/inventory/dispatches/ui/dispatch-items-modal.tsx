@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { useGetDispatch } from "../hooks/use-dispatches";
 import Loading from "@/shared/ui/loading";
 import {
@@ -32,6 +32,7 @@ export function DispatchItemsModal({
 }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { money } = useFormatMoney();
 
   const { data: dispatch, isLoading } = useGetDispatch(
     open ? orderId : null,
@@ -68,10 +69,7 @@ export function DispatchItemsModal({
               )}
               {dispatch.total && (
                 <span className="text-xs text-muted-foreground ml-auto">
-                  {formatMoneyNGN(
-                    Number(dispatch.total),
-                    dispatch.currency ?? "NGN",
-                  )}
+                  {money(Number(dispatch.total), dispatch.currency)}
                 </span>
               )}
             </div>
@@ -112,10 +110,7 @@ export function DispatchItemsModal({
                     </div>
                     {item.unitPrice && (
                       <div className="text-[10px] text-muted-foreground">
-                        {formatMoneyNGN(
-                          Number(item.unitPrice),
-                          dispatch.currency ?? "NGN",
-                        )}
+                        {money(Number(item.unitPrice), dispatch.currency)}
                       </div>
                     )}
                   </div>

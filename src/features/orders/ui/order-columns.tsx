@@ -3,7 +3,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import type { Order, OrderWithItems } from "../types/order.type";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import Link from "next/link";
 import { ChannelBadge } from "./order-channel-badge";
 import {
@@ -20,7 +19,10 @@ function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   );
 }
 
-export const orderColumns: ColumnDef<Order>[] = [
+export function orderColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<Order>[] {
+  return [
   {
     accessorKey: "orderNumber",
     header: "Order #",
@@ -68,7 +70,7 @@ export const orderColumns: ColumnDef<Order>[] = [
       const o = row.original;
       const amt = o.total ?? "0";
       return (
-        <div className="text-right">{formatMoneyNGN(amt, o.currency)}</div>
+        <div className="text-right">{money(amt, o.currency)}</div>
       );
     },
   },
@@ -80,4 +82,5 @@ export const orderColumns: ColumnDef<Order>[] = [
         ? new Date(row.original.createdAt).toLocaleDateString()
         : "—",
   },
-];
+  ];
+}

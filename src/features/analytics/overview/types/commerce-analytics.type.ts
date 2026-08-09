@@ -16,6 +16,7 @@ export type CommerceCards = {
   totalOrders: number;
   newCustomers: number;
   webVisits: number;
+  currency: string;
 
   deltas: {
     totalSalesMinor: Delta;
@@ -99,6 +100,7 @@ export type CommerceGrossSalesCards = {
   fulfilledOrders: number;
   onHoldOrders: number;
   totalOrders: number;
+  currency: string;
   deltas: {
     grossSalesMinor: {
       current: number;
@@ -148,6 +150,7 @@ export type VatSummary = {
   grossAmountMinor: number;
   invoiceCount: number;
   byRate: VatRateBreakdownRow[];
+  currency: string;
   deltas: {
     vatAmountMinor: {
       current: number;
@@ -183,6 +186,7 @@ export type AccountsReceivable = {
     outstandingMinor: number;
     customerCount: number;
     invoiceCount: number;
+    currency: string;
   };
 };
 

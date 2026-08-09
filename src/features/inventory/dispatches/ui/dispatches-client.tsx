@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -15,6 +15,7 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaStore } from "react-icons/fa";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type StatusFilter = DispatchStatus | "all";
 
@@ -29,6 +30,8 @@ export function DispatchesClient() {
   const axios = useAxiosAuth();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
+  const columns = useMemo(() => dispatchesColumns(money), [money]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const { data: dispatches = [], isLoading } = useListDispatches(
@@ -66,7 +69,7 @@ export function DispatchesClient() {
   return (
     <section className="mt-10 space-y-4">
       <DataTable
-        columns={dispatchesColumns}
+        columns={columns}
         data={dispatches}
         filterKey="search"
         filterPlaceholder="Search by order number, customer..."

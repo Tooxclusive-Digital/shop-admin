@@ -17,7 +17,7 @@ import { useUpdateOrderItem } from "../hooks/use-orders";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { toast } from "sonner";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type Props = {
   open: boolean;
@@ -41,6 +41,7 @@ export function EditOrderItemPriceSheet({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const updateItem = useUpdateOrderItem(session, axios);
+  const { money } = useFormatMoney();
 
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function EditOrderItemPriceSheet({
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Original price</span>
               <span className="font-medium">
-                {formatMoneyNGN(originalPrice, currency ?? "NGN")}
+                {money(originalPrice, currency)}
               </span>
             </div>
 
@@ -110,20 +111,20 @@ export function EditOrderItemPriceSheet({
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Was</span>
                   <span className="line-through text-muted-foreground">
-                    {formatMoneyNGN(originalPrice, currency ?? "NGN")}
+                    {money(originalPrice, currency)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Now</span>
                   <span className={`font-medium ${saving ? "text-emerald-600" : "text-amber-600"}`}>
-                    {formatMoneyNGN(newPrice, currency ?? "NGN")}
+                    {money(newPrice, currency)}
                   </span>
                 </div>
                 {saving && (
                   <div className="flex justify-between border-t pt-1 mt-1">
                     <span className="text-muted-foreground">Customer saves</span>
                     <span className="font-medium text-emerald-600">
-                      {formatMoneyNGN(savingAmount, currency ?? "NGN")}
+                      {money(savingAmount, currency)}
                     </span>
                   </div>
                 )}

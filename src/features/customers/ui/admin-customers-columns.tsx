@@ -5,7 +5,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { AdminCustomerRow } from "../types/admin-customer.type";
 import { Badge } from "@/shared/ui/badge";
 import { format, isValid, parseISO } from "date-fns";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 
 function name(c: AdminCustomerRow) {
@@ -13,7 +12,10 @@ function name(c: AdminCustomerRow) {
   return full || c.displayName || c.email || "—";
 }
 
-export const adminCustomersColumns: ColumnDef<AdminCustomerRow>[] = [
+export function adminCustomersColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<AdminCustomerRow>[] {
+  return [
   {
     id: "customer",
     accessorFn: (c) => name(c),
@@ -94,7 +96,7 @@ export const adminCustomersColumns: ColumnDef<AdminCustomerRow>[] = [
         return <span className="text-sm text-muted-foreground">—</span>;
       return (
         <span className="text-sm font-medium tabular-nums">
-          {formatMoneyNGN(minor / 100)}
+          {money(minor / 100)}
         </span>
       );
     },
@@ -117,4 +119,5 @@ export const adminCustomersColumns: ColumnDef<AdminCustomerRow>[] = [
     cell: () => null,
     enableSorting: false,
   },
-];
+  ];
+}

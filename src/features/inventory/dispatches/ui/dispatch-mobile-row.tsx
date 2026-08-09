@@ -9,7 +9,7 @@ import { Package } from "lucide-react";
 import type { DispatchListItem, DispatchStatus } from "../hooks/use-dispatches";
 import { DispatchRowActions } from "./dispatch-row-actions";
 import { DispatchItemsModal } from "./dispatch-items-modal";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   getDispatchStatusLabel,
   getDispatchStatusVariant,
@@ -28,6 +28,7 @@ export function DispatchMobileRow({
 }: DataTableMobileRowProps<DispatchListItem>) {
   const d = row.original;
   const [itemsOpen, setItemsOpen] = useState(false);
+  const { money } = useFormatMoney();
 
   return (
     <>
@@ -85,7 +86,7 @@ export function DispatchMobileRow({
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-muted-foreground">Total</span>
               <span className="text-sm font-medium tabular-nums">
-                {formatMoneyNGN(d.total, d.currency ?? "NGN")}
+                {money(d.total, d.currency)}
               </span>
             </div>
           ) : null}

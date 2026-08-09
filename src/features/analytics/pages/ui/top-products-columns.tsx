@@ -4,7 +4,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import type { CommerceTopProductRow } from "../../overview/types/commerce-analytics.type";
 
 function ProductCell({ row }: { row: CommerceTopProductRow }) {
@@ -45,7 +44,10 @@ function ProductCell({ row }: { row: CommerceTopProductRow }) {
   );
 }
 
-export const topProductsColumns: ColumnDef<CommerceTopProductRow>[] = [
+export function topProductsColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<CommerceTopProductRow>[] {
+  return [
   {
     id: "product",
     header: "Product",
@@ -62,7 +64,7 @@ export const topProductsColumns: ColumnDef<CommerceTopProductRow>[] = [
 
       return (
         <div className="text-right">
-          {formatMoneyNGN(r.price, r.currency ?? "NGN")}
+          {money(r.price, r.currency)}
         </div>
       );
     },
@@ -108,9 +110,10 @@ export const topProductsColumns: ColumnDef<CommerceTopProductRow>[] = [
 
       return (
         <div className="text-right">
-          {formatMoneyNGN(row.original.revenueMinor, r.currency ?? "NGN")}
+          {money(row.original.revenueMinor, r.currency)}
         </div>
       );
     },
   },
-];
+  ];
+}

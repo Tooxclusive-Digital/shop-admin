@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import type { Invoice } from "../types/invoice.type";
 import { minorToMajor } from "../schema/invoice.schema";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { SortableHeader } from "@/shared/ui/sortable-header"; // adjust path if different
 import { format } from "date-fns";
 import {
@@ -21,7 +20,9 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export const invoiceColumns = (): ColumnDef<Invoice>[] => [
+export const invoiceColumns = (
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<Invoice>[] => [
   {
     accessorKey: "createdAt",
     header: ({ column }) => <SortableHeader column={column} title="Date" />,
@@ -71,7 +72,7 @@ export const invoiceColumns = (): ColumnDef<Invoice>[] => [
     accessorKey: "totalMinor",
     header: ({ column }) => <SortableHeader column={column} title="Amount" />,
     cell: ({ row }) =>
-      formatMoneyNGN(
+      money(
         minorToMajor(row.original.totalMinor),
         row.original.currency,
       ),
@@ -82,7 +83,7 @@ export const invoiceColumns = (): ColumnDef<Invoice>[] => [
       <SortableHeader column={column} title="Balance Due" />
     ),
     cell: ({ row }) =>
-      formatMoneyNGN(
+      money(
         minorToMajor(row.original.balanceMinor),
         row.original.currency,
       ),

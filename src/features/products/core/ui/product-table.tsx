@@ -23,7 +23,7 @@ type StatusTab = "active" | "draft" | "archived";
 
 export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   const axios = useAxiosAuth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const router = useRouter();
 
   const { permissions, session, status: authStatus } = useAuthPermissions();
@@ -31,8 +31,13 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
 
   // Memoize so columns don't recreate on every render
   const columns = useMemo(
-    () => productColumns({ canDelete, canUpdate }),
-    [canDelete, canUpdate],
+    () =>
+      productColumns({
+        canDelete,
+        canUpdate,
+        currency: activeStoreCurrency ?? "USD",
+      }),
+    [canDelete, canUpdate, activeStoreCurrency],
   );
 
   // Local state for which status tab is active

@@ -17,13 +17,18 @@ import { useProductPermissions } from "@/features/products/core/hooks/use-produc
 
 export function BundlesClient() {
   const router = useRouter();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const { permissions, session, status: authStatus } = useAuthPermissions();
   const { canDelete, canUpdate } = useProductPermissions(permissions);
 
   const columns = useMemo(
-    () => productColumns({ canDelete, canUpdate }),
-    [canDelete, canUpdate],
+    () =>
+      productColumns({
+        canDelete,
+        canUpdate,
+        currency: activeStoreCurrency ?? "USD",
+      }),
+    [canDelete, canUpdate, activeStoreCurrency],
   );
 
   const { data: list, isLoading } = useGetProducts(

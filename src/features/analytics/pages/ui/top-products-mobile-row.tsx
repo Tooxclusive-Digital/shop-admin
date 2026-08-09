@@ -5,23 +5,23 @@ import * as React from "react";
 import Link from "next/link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { CommerceTopProductRow } from "../../overview/types/commerce-analytics.type";
-
-function priceText(r: CommerceTopProductRow) {
-  if (!r.price) return "—";
-  return formatMoneyNGN(r.price, r.currency ?? "NGN");
-}
-
-function amountText(r: CommerceTopProductRow) {
-  return formatMoneyNGN(r.revenueMinor ?? 0, r.currency ?? "NGN");
-}
 
 export function TopProductsMobileRow({
   row,
   onRowClick,
 }: DataTableMobileRowProps<CommerceTopProductRow>) {
   const r = row.original;
+  const { money } = useFormatMoney();
+
+  const priceText = (row_: CommerceTopProductRow) => {
+    if (!row_.price) return "—";
+    return money(row_.price, row_.currency);
+  };
+
+  const amountText = (row_: CommerceTopProductRow) =>
+    money(row_.revenueMinor ?? 0, row_.currency);
 
   const name = r.productName || "—";
   const variant = r.variantTitle ? ` — ${r.variantTitle}` : "";

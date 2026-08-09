@@ -44,11 +44,12 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import { Barcode, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type PresignReq = { files: { fileName: string; mimeType: string }[] };
 type PresignedUpload = { key: string; uploadUrl: string; url: string };
 
-function nairaPrefixProps() {
+function pricePrefixProps() {
   return {
     inputMode: "decimal" as const,
     placeholder: "0",
@@ -115,6 +116,7 @@ export function VariantEditDialog({
   onClose: () => void;
 }) {
   const { activeStoreId } = useStoreScope();
+  const { symbol } = useFormatMoney();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [localPreview, setLocalPreview] = useState<string | null>(null);
@@ -513,10 +515,12 @@ export function VariantEditDialog({
                     name="regularPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>₦ Regular price</FormLabel>
+                        <FormLabel>
+                          {symbol()} Regular price
+                        </FormLabel>
                         <FormControl>
                           <Input
-                            {...nairaPrefixProps()}
+                            {...pricePrefixProps()}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                           />
@@ -530,10 +534,12 @@ export function VariantEditDialog({
                     name="salePrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>₦ Sale price</FormLabel>
+                        <FormLabel>
+                          {symbol()} Sale price
+                        </FormLabel>
                         <FormControl>
                           <Input
-                            {...nairaPrefixProps()}
+                            {...pricePrefixProps()}
                             placeholder="Optional"
                             value={field.value ?? ""}
                             onChange={field.onChange}

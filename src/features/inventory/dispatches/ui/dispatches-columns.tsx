@@ -7,7 +7,6 @@ import { Badge } from "@/shared/ui/badge";
 import type { DispatchListItem, DispatchStatus } from "../hooks/use-dispatches";
 import { DispatchRowActions } from "./dispatch-row-actions";
 import { DispatchItemsModal } from "./dispatch-items-modal";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import {
   getDispatchStatusLabel,
   getDispatchStatusVariant,
@@ -47,7 +46,10 @@ function ItemsCell({ dispatch }: { dispatch: DispatchListItem }) {
   );
 }
 
-export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
+export function dispatchesColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<DispatchListItem>[] {
+  return [
   {
     id: "order",
     header: "Order",
@@ -86,7 +88,7 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
       if (!d.total) return <span className="text-muted-foreground">—</span>;
       return (
         <span className="tabular-nums font-medium">
-          {formatMoneyNGN(d.total, d.currency ?? "NGN")}
+          {money(d.total, d.currency)}
         </span>
       );
     },
@@ -155,4 +157,5 @@ export const dispatchesColumns: ColumnDef<DispatchListItem>[] = [
     header: "",
     cell: ({ row }) => <DispatchRowActions dispatch={row.original} />,
   },
-];
+  ];
+}

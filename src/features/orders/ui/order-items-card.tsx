@@ -4,7 +4,7 @@ import * as React from "react";
 import { Trash2, Minus, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { useRemoveOrderItem, useUpdateOrderItemQty } from "../hooks/use-orders";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -34,6 +34,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
   const axios = useAxiosAuth();
   const updateQty = useUpdateOrderItemQty(session, axios);
   const removeItem = useRemoveOrderItem(session, axios);
+  const { money } = useFormatMoney();
 
   const [editingItemId, setEditingItemId] = React.useState<string | null>(null);
   const [draftQty, setDraftQty] = React.useState<string>("");
@@ -127,7 +128,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                     </div>
                     {it.isCustom ? (
                       <span className="text-sm font-medium text-foreground">
-                        {formatMoneyNGN(it.unitPrice, currency)}
+                        {money(it.unitPrice, currency)}
                       </span>
                     ) : (
                       <button
@@ -141,7 +142,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <span className="font-medium text-foreground">
-                          {formatMoneyNGN(it.unitPrice, currency)}
+                          {money(it.unitPrice, currency)}
                         </span>
                         <span className="text-[10px] border rounded px-1 py-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                           edit
@@ -149,7 +150,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       </button>
                     )}
                     <div className="text-sm font-bold whitespace-nowrap shrink-0">
-                      {formatMoneyNGN(it.lineTotal, currency)}
+                      {money(it.lineTotal, currency)}
                     </div>
                   </div>
 

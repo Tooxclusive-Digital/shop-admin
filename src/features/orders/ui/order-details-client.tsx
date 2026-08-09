@@ -13,7 +13,7 @@ import { OrderItemsCard } from "./order-items-card";
 import { OrderAddressCard } from "./order-address-card";
 import { OrderActionsCard } from "./order-actions-card";
 import { OrderAuditCard } from "./order-audit-card";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { Button } from "@/shared/ui/button";
 import { useState } from "react";
 import { AddManualOrderItemsSheet } from "./add-manual-order-items-modal";
@@ -56,6 +56,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
     useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
+  const { money } = useFormatMoney();
 
   const { data, isLoading } = useGetOrder(session, axios, orderId);
 
@@ -236,7 +237,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                     Subtotal
                   </span>
                   <span className="text-sm">
-                    {formatMoneyNGN(order.subtotal, order.currency)}
+                    {money(order.subtotal, order.currency)}
                   </span>
                 </div>
 
@@ -245,14 +246,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                     Shipping
                   </span>
                   <span className="text-sm">
-                    {formatMoneyNGN(order.shippingTotal, order.currency)}
+                    {money(order.shippingTotal, order.currency)}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-muted-foreground">Tax</span>
                   <span className="text-sm">
-                    {formatMoneyNGN(order.taxTotal, order.currency)}
+                    {money(order.taxTotal, order.currency)}
                   </span>
                 </div>
 
@@ -261,7 +262,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                     Discount
                   </span>
                   <span className="text-sm">
-                    {formatMoneyNGN(order.discountTotal, order.currency)}
+                    {money(order.discountTotal, order.currency)}
                   </span>
                 </div>
               </div>
@@ -271,7 +272,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Total</span>
                 <span className="text-base font-semibold">
-                  {formatMoneyNGN(order.total, order.currency)}
+                  {money(order.total, order.currency)}
                 </span>
               </div>
             </CardContent>

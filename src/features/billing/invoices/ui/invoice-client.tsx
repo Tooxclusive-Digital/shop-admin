@@ -12,6 +12,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { invoiceColumns } from "./invoice-columns";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { useGetInvoices } from "../hooks/use-invoices";
 import { useInvoiceCountsForTabs } from "../hooks/use-invoice-counts";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
@@ -32,6 +33,7 @@ export function InvoiceClient() {
   const { activeStoreId } = useStoreScope();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { money } = useFormatMoney();
 
   const statusParam = searchParams.get("status");
   const tab: Tab = isValidTab(statusParam) ? statusParam : "all";
@@ -66,7 +68,7 @@ export function InvoiceClient() {
 
   const invoices = Array.isArray(data) ? [] : (data?.rows ?? []);
   const totalCount = Array.isArray(data) ? 0 : (data?.count ?? 0);
-  const cols = useMemo(() => invoiceColumns(), []);
+  const cols = useMemo(() => invoiceColumns(money), [money]);
 
   const chips: FilterChip<Tab>[] = [
     { value: "all", label: "All", count: counts.all },

@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { Target, ShoppingCart, Truck, PauseCircle } from "lucide-react";
-import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -87,6 +87,7 @@ type GrossCardsData = {
   fulfilledOrders?: number | null;
   onHoldOrders?: number | null;
   totalOrders?: number | null;
+  currency?: string | null;
   deltas?: {
     grossSalesMinor?: { changePct?: number | null } | null;
     fulfilledOrders?: { changePct?: number | null } | null;
@@ -104,6 +105,7 @@ export function CommerceGrossSalesCards({
   isLoading?: boolean;
 }) {
   const d = data;
+  const { compact } = useFormatMoney();
 
   if (isLoading || !d) {
     return (
@@ -122,9 +124,9 @@ export function CommerceGrossSalesCards({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Stat
         label="Gross sales"
-        value={fmtCompactMajor(
+        value={compact(
           ((d.grossSalesMinor ?? 0) as number) / 100,
-          "NGN",
+          d.currency ?? undefined,
         )}
         icon={<Target className="h-4 w-4" />}
         iconColor="text-emerald-500"

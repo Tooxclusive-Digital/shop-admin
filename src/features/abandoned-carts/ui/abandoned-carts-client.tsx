@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
@@ -12,7 +12,7 @@ import GenericSheet from "@/shared/ui/generic-sheet";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "@/features/orders/hooks/use-order-permissions";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { format, parseISO, isValid } from "date-fns";
 import {
   useGetAbandonedCarts,
@@ -46,6 +46,7 @@ function CartDetailSheetContent({
     session,
     axios,
   );
+  const { money } = useFormatMoney();
 
   if (isLoading) return <Loading />;
   if (!data) return null;
@@ -107,18 +108,12 @@ function CartDetailSheetContent({
                 )}
                 <div className="text-xs text-muted-foreground">
                   Qty: {item.quantity} ·{" "}
-                  {formatMoneyNGN(
-                    Number(item.unitPrice),
-                    data.currency ?? undefined,
-                  )}{" "}
+                  {money(Number(item.unitPrice), data.currency)}{" "}
                   each
                 </div>
               </div>
               <div className="font-medium tabular-nums shrink-0">
-                {formatMoneyNGN(
-                  Number(item.lineTotal),
-                  data.currency ?? undefined,
-                )}
+                {money(Number(item.lineTotal), data.currency)}
               </div>
             </div>
           ))}
@@ -131,7 +126,7 @@ function CartDetailSheetContent({
       <div className="flex justify-between text-sm font-semibold">
         <span>Cart total</span>
         <span className="tabular-nums">
-          {formatMoneyNGN(Number(data.total ?? 0), data.currency ?? undefined)}
+          {money(Number(data.total ?? 0), data.currency)}
         </span>
       </div>
 
@@ -161,6 +156,8 @@ export default function AbandonedCartsClient() {
   const { canUpdate: canSendRecovery } = useOrderPermissions(permissions);
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
+  const columns = useMemo(() => abandonedCartsColumns(money), [money]);
   const [selectedCart, setSelectedCart] = useState<AbandonedCart | null>(null);
 
   const { data, isLoading } = useGetAbandonedCarts(
@@ -198,7 +195,7 @@ export default function AbandonedCartsClient() {
       />
 
       <DataTable
-        columns={abandonedCartsColumns}
+        columns={columns}
         data={carts}
         filterKey="search"
         filterPlaceholder="Search by customer or email..."

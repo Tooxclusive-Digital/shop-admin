@@ -12,7 +12,7 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type Props = {
   open: boolean;
@@ -40,6 +40,7 @@ export function EditQuoteItemPriceSheet({
 }: Props) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { money } = useFormatMoney();
 
   const hasPrice = currentUnitPrice !== null;
   const original = currentUnitPrice ?? 0;
@@ -101,7 +102,7 @@ export function EditQuoteItemPriceSheet({
               <span className="text-muted-foreground">Current price</span>
               <span className="font-medium">
                 {hasPrice
-                  ? formatMoneyNGN(original, currency ?? "NGN")
+                  ? money(original, currency)
                   : "Not quoted yet"}
               </span>
             </div>
@@ -128,7 +129,7 @@ export function EditQuoteItemPriceSheet({
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Was</span>
                     <span className="text-muted-foreground line-through">
-                      {formatMoneyNGN(original, currency ?? "NGN")}
+                      {money(original, currency)}
                     </span>
                   </div>
                 )}
@@ -139,7 +140,7 @@ export function EditQuoteItemPriceSheet({
                       isDiscount ? "text-emerald-600" : "text-amber-600"
                     }`}
                   >
-                    {formatMoneyNGN(parsed, currency ?? "NGN")}
+                    {money(parsed, currency)}
                   </span>
                 </div>
                 {isDiscount && (
@@ -148,7 +149,7 @@ export function EditQuoteItemPriceSheet({
                       Customer saves
                     </span>
                     <span className="font-medium text-emerald-600">
-                      {formatMoneyNGN(diff, currency ?? "NGN")}
+                      {money(diff, currency)}
                     </span>
                   </div>
                 )}

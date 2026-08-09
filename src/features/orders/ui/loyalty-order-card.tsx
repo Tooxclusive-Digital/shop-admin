@@ -10,7 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Gift } from "lucide-react";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   useGetCustomerBalance,
   useRedeemLoyaltyPoints,
@@ -32,6 +32,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
     axios,
   );
   const { mutate: redeem, isPending } = useRedeemLoyaltyPoints(axios);
+  const { money } = useFormatMoney();
 
   const [open, setOpen] = useState(false);
   const [points, setPoints] = useState("");
@@ -87,7 +88,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
                 {balance.points.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground">
-                ≈ {formatMoneyNGN(balance.valueMajor, currency ?? "NGN")}{" "}
+                ≈ {money(balance.valueMajor, currency)}{" "}
                 available
               </p>
             </div>
@@ -112,7 +113,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
             <p className="text-lg font-bold text-primary">
               {balance.points.toLocaleString()} pts
               <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({formatMoneyNGN(balance.valueMajor, currency ?? "NGN")})
+                ({money(balance.valueMajor, currency)})
               </span>
             </p>
           </div>
@@ -132,7 +133,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
             />
             {pointsNum > 0 && (
               <p className="text-xs text-muted-foreground">
-                = {formatMoneyNGN(discountMajor, currency ?? "NGN")} discount
+                = {money(discountMajor, currency)} discount
                 applied to order
               </p>
             )}

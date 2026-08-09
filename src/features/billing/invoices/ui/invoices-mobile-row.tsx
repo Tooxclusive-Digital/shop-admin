@@ -5,7 +5,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Invoice } from "../types/invoice.type";
 import { Badge } from "@/shared/ui/badge";
 import { minorToMajor } from "../schema/invoice.schema";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { format } from "date-fns";
 import {
   getInvoiceStatusLabel,
@@ -25,14 +25,15 @@ export function InvoicesMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<Invoice>) {
   const inv = row.original;
+  const { money } = useFormatMoney();
 
   const date = inv.createdAt
     ? format(new Date(inv.createdAt), "dd MMM yyyy")
     : "—";
   const number = inv.number ?? "—";
 
-  const amount = formatMoneyNGN(minorToMajor(inv.totalMinor), inv.currency);
-  const balance = formatMoneyNGN(minorToMajor(inv.balanceMinor), inv.currency);
+  const amount = money(minorToMajor(inv.totalMinor), inv.currency);
+  const balance = money(minorToMajor(inv.balanceMinor), inv.currency);
 
   const orderNumber = (inv.meta?.orderNumber ?? "") as string;
   const orderId = inv.orderId;

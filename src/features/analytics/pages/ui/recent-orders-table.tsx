@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { DataTable } from "@/shared/ui/data-table";
 import { recentOrdersColumns } from "./recent-orders-columns";
 import { useCommerceRecentOrders } from "../../overview/hooks/use-commerce-overview";
@@ -8,6 +9,7 @@ import { useSession } from "next-auth/react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import PageHeader from "@/shared/ui/page-header";
 import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 import {
   Select,
@@ -23,6 +25,8 @@ import { useRouter } from "next/navigation";
 export function RecentOrdersTable() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
+  const columns = useMemo(() => recentOrdersColumns(money), [money]);
   const router = useRouter();
 
   const [preset, setPreset] = usePersistedState<Preset>(
@@ -68,7 +72,7 @@ export function RecentOrdersTable() {
       </PageHeader>
 
       <DataTable
-        columns={recentOrdersColumns}
+        columns={columns}
         data={data ?? []}
         filterKey="orderNumber"
         filterPlaceholder="Search by order #…"

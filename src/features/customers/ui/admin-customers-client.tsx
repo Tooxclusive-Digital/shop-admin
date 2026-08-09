@@ -17,6 +17,7 @@ import {
 } from "../hooks/use-admin-customers";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { adminCustomersColumns } from "./admin-customers-columns";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { CreateCustomerSheet } from "./create-customer-modal";
 import { FaPlus } from "react-icons/fa6";
 import { Button } from "@/shared/ui/button";
@@ -33,6 +34,7 @@ export default function AdminCustomersClient() {
   const { activeStoreId } = useStoreScope();
   const { data: session, status: authStatus } = useSession();
   const router = useRouter();
+  const { money } = useFormatMoney();
 
   const [tab, setTab] = useState<CustomerTab>("all");
   const [isBulkOpen, setIsBulkOpen] = useState(false);
@@ -165,7 +167,7 @@ export default function AdminCustomersClient() {
 
       <section className="mt-10">
         <DataTable
-          columns={adminCustomersColumns}
+          columns={adminCustomersColumns(money)}
           data={rows}
           onRowClick={(customer) => {
             if (customer.entityType === "subscriber") return;

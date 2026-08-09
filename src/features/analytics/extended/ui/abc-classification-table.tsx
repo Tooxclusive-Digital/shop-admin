@@ -2,7 +2,7 @@
 "use client";
 
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { ProductAbcRow, AbcTier } from "../types/extended-analytics.type";
 
 function TierBadge({ tier }: { tier: AbcTier }) {
@@ -48,6 +48,8 @@ export function AbcClassificationTable({
   data?: ProductAbcRow[];
   isLoading: boolean;
 }) {
+  const { money } = useFormatMoney();
+
   if (isLoading) {
     return (
       <div className="space-y-2">
@@ -111,7 +113,7 @@ export function AbcClassificationTable({
                 {new Intl.NumberFormat().format(r.quantity)}
               </td>
               <td className="px-4 py-2.5 text-right tabular-nums font-medium">
-                {formatMoneyNGN(r.revenueMinor, "NGN")}
+                {money(r.revenueMinor)}
               </td>
               <td className="px-4 py-2.5">
                 <RevenueBar share={r.revenueShare} />

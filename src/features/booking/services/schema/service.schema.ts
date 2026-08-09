@@ -12,7 +12,6 @@ export const ServiceFormSchema = z
     // units (priceMinor) only at submit time, so merchants never have to
     // do that math themselves.
     price: z.coerce.number().min(0).optional(),
-    currency: z.enum(["NGN", "GBP", "USD"]),
     priceSuffix: z.string().optional(),
     depositPercent: z.coerce.number().int().min(0).max(100).optional(),
     durationMinutes: z.coerce.number().int().min(1, "Required"),

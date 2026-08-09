@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Order, OrderWithItems } from "../types/order.type";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { Badge } from "@/shared/ui/badge";
 import { ChannelBadge } from "./order-channel-badge";
 import {
@@ -24,6 +24,7 @@ export function OrdersMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<Order>) {
   const o = row.original;
+  const { money } = useFormatMoney();
 
   return (
     <div
@@ -58,7 +59,7 @@ export function OrdersMobileRow({
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Total</span>
           <span className="text-sm font-medium">
-            {formatMoneyNGN(o.total ?? "0", o.currency)}
+            {money(o.total ?? "0", o.currency)}
           </span>
         </div>
 

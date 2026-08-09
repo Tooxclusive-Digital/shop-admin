@@ -5,7 +5,7 @@ import * as React from "react";
 import { Trash2, Minus, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type Item = {
   id: string;
@@ -43,6 +43,7 @@ export function QuoteItemsCard({
 }: Props) {
   const [editingItemId, setEditingItemId] = React.useState<string | null>(null);
   const [draftQty, setDraftQty] = React.useState<string>("");
+  const { money } = useFormatMoney();
 
   const count = items?.length ?? 0;
 
@@ -85,8 +86,8 @@ export function QuoteItemsCard({
             const qty = Number(it.quantity ?? 0);
             const isEditing = editingItemId === it.id;
             // NOTE: despite the name, unit_price_minor stores MAJOR units
-            // (naira) — verified against production data. So format with
-            // formatMoneyNGN, not formatFromMinorNGN.
+            // (not minor/cents) — verified against production data. So
+            // format with money(), not fromMinor().
             //
             // null until the item has been quoted, which is distinct from a
             // genuine zero price.
@@ -138,7 +139,7 @@ export function QuoteItemsCard({
                         >
                           <span className="font-medium text-foreground whitespace-nowrap">
                             {hasPrice
-                              ? formatMoneyNGN(unitPrice, currency)
+                              ? money(unitPrice, currency)
                               : "—"}
                           </span>
                           <span className="rounded border px-1 py-0.5 text-[10px] opacity-0 transition-opacity group-hover:opacity-100">
@@ -147,13 +148,13 @@ export function QuoteItemsCard({
                         </button>
                       ) : (
                         <span className="px-2 py-1 text-sm font-medium text-foreground whitespace-nowrap">
-                          {hasPrice ? formatMoneyNGN(unitPrice, currency) : "—"}
+                          {hasPrice ? money(unitPrice, currency) : "—"}
                         </span>
                       )}
                     </div>
 
                     <div className="w-28 shrink-0 text-right text-sm font-bold whitespace-nowrap">
-                      {hasPrice ? formatMoneyNGN(lineTotal, currency) : "—"}
+                      {hasPrice ? money(lineTotal, currency) : "—"}
                     </div>
                   </div>
 

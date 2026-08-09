@@ -2,15 +2,24 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { SortableHeader } from "@/shared/ui/sortable-header";
-import { formatFromMinorNGN } from "@/shared/utils/format-to-naira";
 import type { AccountsReceivableRow } from "../../overview/types/commerce-analytics.type";
+import { moneyFormatter } from "@/shared/utils/format-money";
+
+function formatFromMinor(minor: unknown, currency: string): string {
+  if (minor == null) return "—";
+  const n = Number(minor);
+  if (Number.isNaN(n)) return "—";
+  return moneyFormatter(currency).format(n / 100);
+}
 
 function Amount({
   minor,
+  currency,
   dim,
   tone,
 }: {
   minor: number;
+  currency: string;
   dim?: boolean;
   tone?: "amber" | "red";
 }) {
@@ -25,7 +34,9 @@ function Amount({
           ? "text-muted-foreground"
           : undefined;
 
-  return <span className={toneCls}>{formatFromMinorNGN(minor, "NGN")}</span>;
+  return (
+    <span className={toneCls}>{formatFromMinor(minor, currency)}</span>
+  );
 }
 
 /** Right-aligned numeric column, since every aging bucket looks the same. */
@@ -45,6 +56,7 @@ function bucketColumn(
       <div className="text-right tabular-nums">
         <Amount
           minor={row.original[key] as number}
+          currency={row.original.currency}
           dim={opts?.dim}
           tone={opts?.tone}
         />
@@ -80,7 +92,10 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
     ),
     cell: ({ row }) => (
       <div className="text-right font-semibold tabular-nums">
-        {formatFromMinorNGN(row.original.outstandingMinor, "NGN")}
+        {formatFromMinor(
+          row.original.outstandingMinor,
+          row.original.currency,
+        )}
       </div>
     ),
   },

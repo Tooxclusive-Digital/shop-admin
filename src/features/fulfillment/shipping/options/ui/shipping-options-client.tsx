@@ -19,6 +19,7 @@ import {
 import { NIGERIA_STATES } from "@/shared/constants/ng-regions";
 import { shippingOptionColumns } from "./shipping-option-columns";
 import { ShippingOptionMobileRow } from "./shipping-option-mobile-row";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 import { FormModal } from "@/shared/ui/form-modal";
 import {
@@ -275,6 +276,7 @@ export default function ShippingOptionsClient({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
 
   const { data: options = [], isLoading } = useGetShippingOptions(
     session,
@@ -345,6 +347,7 @@ export default function ShippingOptionsClient({
     onToggle: handleToggle,
     canUpdate,
     canDelete,
+    money,
   });
 
   return (

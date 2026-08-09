@@ -12,7 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Gift, Trophy, TrendingUp } from "lucide-react";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import {
   useGetLoyaltySettings,
@@ -68,6 +68,7 @@ function SettingsForm() {
   const { mutate: save, isPending } = useUpsertLoyaltySettings(axios);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
+  const { money } = useFormatMoney();
 
   const [earnRate, setEarnRate] = useState<string>("");
   const [earnAmount, setEarnAmount] = useState<string>("");
@@ -200,7 +201,7 @@ function SettingsForm() {
               </p>
               <p className="font-medium">
                 1 pt ={" "}
-                {formatMoneyNGN((settings?.pointValueMinor ?? 1000) / 100, "NGN")}
+                {money((settings?.pointValueMinor ?? 1000) / 100)}
               </p>
             </div>
             <div>
@@ -295,7 +296,7 @@ export function LoyaltyClient() {
                   </div>
 
                   <p className="text-xs text-muted-foreground border-t pt-3">
-                    This is a <strong>company-wide</strong> programme — a customer's points balance is the same across all your stores and locations. Points only accrue when a customer is linked to an order at the time of payment.
+                    This is a <strong>company-wide</strong> programme — a customer&apos;s points balance is the same across all your stores and locations. Points only accrue when a customer is linked to an order at the time of payment.
                   </p>
                 </div>
               </div>

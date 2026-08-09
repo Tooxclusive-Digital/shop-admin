@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { ServiceAddon } from "../types/service-addon.type";
+import { moneyFormatter } from "@/shared/utils/format-money";
 
 export function serviceAddonColumns(opts: {
   onEdit: (addon: ServiceAddon) => void;
@@ -21,11 +22,9 @@ export function serviceAddonColumns(opts: {
       header: "Price",
       cell: ({ row }) => (
         <div className="tabular-nums">
-          {new Intl.NumberFormat(undefined, {
-            style: "currency",
-            currency: row.original.currency,
-            minimumFractionDigits: 2,
-          }).format(row.original.priceMinor / 100)}
+          {moneyFormatter(row.original.currency).format(
+            row.original.priceMinor / 100,
+          )}
         </div>
       ),
     },

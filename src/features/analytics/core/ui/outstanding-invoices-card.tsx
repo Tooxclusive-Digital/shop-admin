@@ -10,7 +10,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/shared/ui/chart";
-import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { InvoiceStatusBucket } from "../hooks/use-commerce-overview";
 
 const chartConfig = {
@@ -50,6 +50,7 @@ export function InvoicesStatusChart({
   isLoading?: boolean;
 }) {
   const router = useRouter();
+  const { compact } = useFormatMoney();
 
   if (isLoading) {
     return (
@@ -83,7 +84,7 @@ export function InvoicesStatusChart({
       <CardHeader>
         <CardTitle>Invoices</CardTitle>
         <CardDescription>
-          {fmtCompactMajor(totalOutstanding / 100, "NGN")} owed to you
+          {compact(totalOutstanding / 100)} owed to you
         </CardDescription>
       </CardHeader>
       <CardContent>

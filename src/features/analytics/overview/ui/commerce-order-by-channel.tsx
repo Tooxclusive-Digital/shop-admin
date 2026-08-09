@@ -16,7 +16,7 @@ import {
 } from "@/shared/ui/chart";
 
 import { useCommerceOrdersByChannel } from "../hooks/use-commerce-overview";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 
 type OrdersByChannelPoint = {
@@ -52,6 +52,8 @@ export function CommerceOrdersByChannelPie({
   activeStoreId: string | null;
   range: { from: string; to: string };
 }) {
+  const { money } = useFormatMoney();
+
   // ✅ no UI filter for orders vs revenue — always revenue
   const q = useCommerceOrdersByChannel(
     { ...range, storeId: activeStoreId, metric: "revenue" },
@@ -127,7 +129,7 @@ export function CommerceOrdersByChannelPie({
                   formatter={(_value, _name, item) => {
                     const payload = item?.payload as any;
                     const revenueMinor = Number(payload?.value ?? 0);
-                    return [formatMoneyNGN(revenueMinor / 100, "NGN"), "Sales"];
+                    return [money(revenueMinor / 100), "Sales"];
                   }}
                 />
               }
@@ -226,7 +228,7 @@ export function CommerceOrdersByChannelPie({
 
                 <div className="flex items-center gap-3">
                   <span className="font-medium">
-                    {formatMoneyNGN(Number(r.value) / 100, "NGN")}
+                    {money(Number(r.value) / 100)}
                   </span>
                   <span className="w-12 text-xs text-right text-muted-foreground">
                     {pct.toFixed(0)}%

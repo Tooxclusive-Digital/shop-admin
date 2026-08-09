@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
 
 function StatusBadge({ status }: { status: string }) {
@@ -38,6 +38,8 @@ export function RecentOrdersCard({
   rows: RecentOrderRow[] | null | undefined;
   isLoading?: boolean;
 }) {
+  const { money } = useFormatMoney();
+
   if (isLoading) return <Skeleton className="h-72 w-full rounded-xl" />;
 
   const data = rows ?? [];
@@ -143,7 +145,7 @@ export function RecentOrdersCard({
               {/* RIGHT: total + when */}
               <div className="text-right">
                 <div className="text-xs font-semibold">
-                  {formatMoneyNGN(o.totalMinor ?? 0, o.currency ?? "NGN")}
+                  {money(o.totalMinor ?? 0, o.currency)}
                 </div>
                 <div className="text-[10px] text-muted-foreground">
                   {fmtWhen(o)}

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import {
@@ -30,7 +31,6 @@ import {
   ManualOrderFormValues,
   ManualOrderSchema,
 } from "../schema/manual-orders.schema";
-import { currencyOptions } from "../../settings/account/config/general-settings.config";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -70,10 +70,18 @@ export function ManualOrderFormSheet({
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
 
+  // Manual orders previously always defaulted to NGN regardless of the
+  // store's own configured currency — for a non-Nigerian store this
+  // silently wrote the wrong currency onto every order a merchant didn't
+  // think to correct in the dropdown below.
+  const { stores } = useStores();
+  const activeStore = stores.find((s) => s.id === activeStoreId);
+  const storeDefaultCurrency = activeStore?.defaultCurrency ?? "NGN";
+
   const form = useForm<ManualOrderFormValues>({
     resolver: zodResolver(ManualOrderSchema),
     defaultValues: {
-      currency: "NGN",
+      currency: storeDefaultCurrency,
       channel: "manual",
       originInventoryLocationId: "",
       fulfillmentModel: "stock_first",
@@ -125,7 +133,7 @@ export function ManualOrderFormSheet({
     if (mode !== "create") return;
     if (open && !order) {
       form.reset({
-        currency: "NGN",
+        currency: storeDefaultCurrency,
         channel: "manual",
         originInventoryLocationId: "",
         fulfillmentModel: isCustomPlan ? "payment_first" : "stock_first",
@@ -135,7 +143,7 @@ export function ManualOrderFormSheet({
         skipDraft: false,
       });
     }
-  }, [open, mode, order, form]);
+  }, [open, mode, order, form, isCustomPlan, storeDefaultCurrency]);
 
   useEffect(() => {
     if (!open) return;
@@ -242,32 +250,6 @@ export function ManualOrderFormSheet({
             )}
           />
 
-          {/* Currency */}
-          <FormField
-            control={form.control}
-            name="currency"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Currency</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select currency" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {currencyOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           {/* Fulfillment Model — Custom plan only */}
           {isCustomPlan && (
             <FormField
@@ -300,50 +282,82 @@ export function ManualOrderFormSheet({
             />
           )}
 
-          {/* Origin Inventory Location */}
-          <FormField
-            control={form.control}
-            name="originInventoryLocationId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Origin Inventory Location</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value ?? ""}
-                  disabled={!activeStoreId || locationsLoading}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue
-                        placeholder={
-                          locationsLoading
-                            ? "Loading locations..."
-                            : "Select a location"
-                        }
-                      />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {locations.map(
-                      (loc: { locationId: string; name: string }) => (
-                        <SelectItem key={loc.locationId} value={loc.locationId}>
-                          {loc.name}
-                        </SelectItem>
-                      ),
+          {/* Origin Inventory Location + Currency */}
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="originInventoryLocationId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Origin Inventory Location</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value ?? ""}
+                    disabled={!activeStoreId || locationsLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={
+                            locationsLoading
+                              ? "Loading locations..."
+                              : "Select a location"
+                          }
+                        />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {locations.map(
+                        (loc: { locationId: string; name: string }) => (
+                          <SelectItem
+                            key={loc.locationId}
+                            value={loc.locationId}
+                          >
+                            {loc.name}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                  {!locationsLoading &&
+                    activeStoreId &&
+                    locations.length === 0 && (
+                      <p className="text-xs text-destructive">
+                        No locations found for this store.
+                      </p>
                     )}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-                {!locationsLoading &&
-                  activeStoreId &&
-                  locations.length === 0 && (
-                    <p className="text-xs text-destructive">
-                      No locations found for this store.
-                    </p>
-                  )}
-              </FormItem>
-            )}
-          />
+                </FormItem>
+              )}
+            />
+
+            {/* Always the store's own currency — not a merchant choice
+                here, so there's no dropdown/options list to keep in sync
+                with real currencies (it previously only offered
+                NGN/USD/EUR and had no way to represent e.g. GBP). */}
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <Select value={field.value} disabled>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={field.value}>
+                        {field.value}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
           {/* Skip Draft */}
           <FormField

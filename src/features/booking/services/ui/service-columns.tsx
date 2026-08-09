@@ -5,15 +5,16 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { Service } from "../types/service.type";
-import { currencySymbol } from "../config/currency-options";
+import { moneyFormatter } from "@/shared/utils/format-money";
 
 function formatPrice(service: Service) {
   if (service.pricingType === "custom" || service.priceMinor === null) {
     return "Enquire";
   }
 
-  const symbol = currencySymbol(service.currency);
-  const amount = `${symbol}${(service.priceMinor / 100).toLocaleString()}`;
+  const amount = moneyFormatter(service.currency).format(
+    service.priceMinor / 100,
+  );
 
   if (service.pricingType === "perPerson") return `${amount} / person`;
   if (service.pricingType === "fromPrice") return `From ${amount}`;

@@ -25,7 +25,10 @@ export const SetupStoreSchema = z.object({
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
       'Slug must be lowercase and hyphenated (e.g. "my-store")'
     ),
-  defaultCurrency: z.enum(["NGN"]).optional(),
+  // stores.defaultCurrency is a free-text column (any ISO 4217 code works
+  // end-to-end) — this used to hard-lock setup to NGN even though nothing
+  // downstream requires that.
+  defaultCurrency: z.string().min(1).optional(),
   defaultLocale: z.enum(["en-NG", "en-US"]).optional(),
   isActive: z.boolean().optional(),
   domains: z

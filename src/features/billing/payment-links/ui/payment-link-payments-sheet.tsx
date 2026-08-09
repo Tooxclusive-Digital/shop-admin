@@ -15,14 +15,7 @@ import {
   type PaymentLinkPayment,
 } from "../hooks/use-payment-link-payments";
 import type { PaymentLink } from "../hooks/use-payment-links";
-
-function formatAmount(amountMinor: number, currency: string) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amountMinor / 100);
-}
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 function statusVariant(status: PaymentLinkPayment["status"]) {
   if (status === "succeeded") return "success" as const;
@@ -39,6 +32,7 @@ function PaymentRow({
   onConfirm: (paymentId: string) => void;
   confirming: boolean;
 }) {
+  const { fromMinor } = useFormatMoney();
   const isPendingBankTransfer =
     payment.method === "bank_transfer" && payment.status === "pending";
 
@@ -53,7 +47,7 @@ function PaymentRow({
               : "Reversed"}
         </Badge>
         <span className="text-sm font-semibold tabular-nums">
-          {formatAmount(payment.amountMinor, payment.currency)}
+          {fromMinor(payment.amountMinor, payment.currency)}
         </span>
       </div>
 
