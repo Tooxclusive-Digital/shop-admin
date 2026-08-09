@@ -34,9 +34,7 @@ function Amount({
           ? "text-muted-foreground"
           : undefined;
 
-  return (
-    <span className={toneCls}>{formatFromMinor(minor, currency)}</span>
-  );
+  return <span className={toneCls}>{formatFromMinor(minor, currency)}</span>;
 }
 
 /** Right-aligned numeric column, since every aging bucket looks the same. */
@@ -72,7 +70,7 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
     cell: ({ row }) => {
       const r = row.original;
       return (
-        <div className="min-w-0 max-w-[240px]">
+        <div className="min-w-0 max-w-60">
           <div className="truncate font-medium" title={r.customerName}>
             {r.customerName}
           </div>
@@ -92,10 +90,7 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
     ),
     cell: ({ row }) => (
       <div className="text-right font-semibold tabular-nums">
-        {formatFromMinor(
-          row.original.outstandingMinor,
-          row.original.currency,
-        )}
+        {formatFromMinor(row.original.outstandingMinor, row.original.currency)}
       </div>
     ),
   },

@@ -317,6 +317,32 @@ export function StoreFormModal({
             />
           </div>
 
+          {/* Active toggle — moved up near Name/Email since this controls
+              whether the store is reachable at all; it was previously the
+              very last field in the form, easy to miss. */}
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+                <div>
+                  <FormLabel className="font-medium">Store is active</FormLabel>
+                  <div className="text-xs text-muted-foreground">
+                    Inactive stores are not reachable by customers.
+                  </div>
+                </div>
+                <FormControl>
+                  <Checkbox
+                    checked={!!field.value}
+                    onCheckedChange={(v) => field.onChange(!!v)}
+                    aria-label="Store is active"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           {/* Slug (auto, disabled)
           <FormField
             control={form.control}
@@ -471,25 +497,6 @@ export function StoreFormModal({
                 </FormItem>
               );
             }}
-          />
-
-          {/* Active toggle */}
-          <FormField
-            control={form.control}
-            name="isActive"
-            render={({ field }) => (
-              <FormItem className="flex items-center space-x-2">
-                <FormControl>
-                  <input
-                    type="checkbox"
-                    checked={!!field.value}
-                    onChange={(e) => field.onChange(e.target.checked)}
-                  />
-                </FormControl>
-                <FormLabel className="font-normal">Store is active</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
           />
         </div>
       </Form>
