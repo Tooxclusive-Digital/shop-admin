@@ -17,9 +17,17 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { slugify } from "@/shared/utils/slugify";
+import { currencyOptions } from "@/features/settings/account/config/general-settings.config";
 
 type Props = {
   onSuccess: (storeId: string) => void;
@@ -149,6 +157,35 @@ export function SetupStep1Store({ onSuccess }: Props) {
               </FormItem>
             );
           }}
+        />
+
+        {/* Currency */}
+        <FormField
+          control={form.control}
+          name="defaultCurrency"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Currency</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value ?? "NGN"}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {currencyOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
         />
 
         {submitError && (

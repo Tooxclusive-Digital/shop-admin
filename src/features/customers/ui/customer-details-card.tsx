@@ -25,7 +25,7 @@ import {
   customerDetailsSchema,
 } from "../schema/customer.schema";
 import { FaEdit } from "react-icons/fa";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 
@@ -44,6 +44,7 @@ export function CustomerDetailsCard({ customer }: Props) {
   const [serverError, setServerError] = useState("");
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
+  const { money } = useFormatMoney();
 
   const editCustomerDetails = useUpdateMutation({
     endpoint: `/api/admin/customers/${customer.id}`,
@@ -144,7 +145,7 @@ export function CustomerDetailsCard({ customer }: Props) {
             <div className="text-xs text-muted-foreground">Total spend</div>
             <div className="text-sm font-medium tabular-nums">
               {customer.totalSpendMinor
-                ? formatMoneyNGN(Number(customer.totalSpendMinor) / 100)
+                ? money(Number(customer.totalSpendMinor) / 100)
                 : "—"}
             </div>
           </div>

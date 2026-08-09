@@ -5,7 +5,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
 import {
   getOrderStatusLabel,
@@ -25,7 +24,10 @@ function fmtWhen(row: RecentOrderRow) {
   return new Date(iso).toLocaleString();
 }
 
-export const recentOrdersColumns: ColumnDef<RecentOrderRow>[] = [
+export function recentOrdersColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<RecentOrderRow>[] {
+  return [
   {
     accessorKey: "orderNumber",
     header: "Order #",
@@ -97,7 +99,7 @@ export const recentOrdersColumns: ColumnDef<RecentOrderRow>[] = [
       const o = row.original;
       return (
         <div className="text-right">
-          {formatMoneyNGN(o.totalMinor ?? 0, o.currency ?? "NGN")}
+          {money(o.totalMinor ?? 0, o.currency)}
         </div>
       );
     },
@@ -112,4 +114,5 @@ export const recentOrdersColumns: ColumnDef<RecentOrderRow>[] = [
     header: "When",
     cell: ({ row }) => fmtWhen(row.original),
   },
-];
+  ];
+}

@@ -7,23 +7,21 @@ import type { ProductListRow } from "../types/product.type";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import { useRouter } from "next/navigation";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { moneyFormatter } from "@/shared/utils/format-money";
 
-const ngn = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-function formatPriceHtml(priceHtml: string) {
-  return priceHtml.replace(/\d+/g, (match) => ngn.format(Number(match)));
+function formatPriceHtml(priceHtml: string, currency: string) {
+  const formatter = moneyFormatter(currency);
+  return priceHtml.replace(/\d+/g, (match) => formatter.format(Number(match)));
 }
 
-function renderPrice(priceHtml?: string | null) {
+function renderPrice(priceHtml: string | null | undefined, currency: string) {
   if (!priceHtml) return <span className="text-muted-foreground">—</span>;
 
+  const formatter = moneyFormatter(currency);
+
   if (priceHtml.includes("<")) {
-    const formatted = formatPriceHtml(priceHtml);
+    const formatted = formatPriceHtml(priceHtml, currency);
     return (
       <span
         className="tabular-nums [&_del]:text-muted-foreground [&_del]:mr-2 [&_del]:line-through [&_ins]:font-semibold [&_ins]:text-green-600"
@@ -35,8 +33,8 @@ function renderPrice(priceHtml?: string | null) {
   const parts = priceHtml.split("-").map((p) => p.trim());
   const formatted =
     parts.length === 2
-      ? `${ngn.format(+parts[0])} - ${ngn.format(+parts[1])}`
-      : ngn.format(+parts[0]);
+      ? `${formatter.format(+parts[0])} - ${formatter.format(+parts[1])}`
+      : formatter.format(+parts[0]);
 
   return <span className="tabular-nums">{formatted}</span>;
 }
@@ -46,6 +44,8 @@ export function ProductsMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<ProductListRow>) {
   const router = useRouter();
+  const { activeStoreCurrency } = useStoreScope();
+  const currency = activeStoreCurrency ?? "USD";
   const p = row.original;
 
   const editHref = `/products/${p.id}?tab=products`;
@@ -102,7 +102,7 @@ export function ProductsMobileRow({
             </span>
           </div>
 
-          <div className="mt-2 text-xs">{renderPrice(p.price_html)}</div>
+          <div className="mt-2 text-xs">{renderPrice(p.price_html, currency)}</div>
         </div>
 
         {/* Actions — prevent row navigation */}

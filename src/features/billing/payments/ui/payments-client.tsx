@@ -8,6 +8,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
 import { BiExport } from "react-icons/bi";
 import { paymentColumns } from "./payment-columns";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   useGetPayments,
   useGetPendingOrderPaymentsForReview,
@@ -27,6 +28,7 @@ export function PaymentsClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
+  const { money } = useFormatMoney();
 
   const [tab, setTab] = useState<PaymentsTab>("all");
   const [exportOpen, setExportOpen] = useState(false);
@@ -133,7 +135,7 @@ export function PaymentsClient() {
             />
           ) : (
             <DataTable
-              columns={paymentColumns({
+              columns={paymentColumns(money, {
                 onReceipt,
                 receiptLoadingId,
                 payments, // 👈 pass rows so allZoho check works

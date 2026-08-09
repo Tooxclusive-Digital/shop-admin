@@ -19,7 +19,7 @@ import {
 } from "@/shared/ui/select";
 
 import { minorToMajor } from "../schema/invoice.schema";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useUpdateInvoiceLine } from "../hooks/use-invoices";
@@ -48,6 +48,7 @@ export function InvoiceLineItemsTable({
   const axios = useAxiosAuth();
   const updateLine = useUpdateInvoiceLine(session, axios);
   const editable = isDraft && canEdit;
+  const { money } = useFormatMoney();
 
   const [draftEdits, setDraftEdits] = useState<Record<string, DraftEdit>>({});
 
@@ -158,7 +159,7 @@ export function InvoiceLineItemsTable({
 
                   <TableCell>
                     <span className="text-sm">
-                      {formatMoneyNGN(
+                      {money(
                         minorToMajor(Number(l.unitPriceMinor ?? 0)),
                         inv.currency,
                       )}
@@ -169,7 +170,7 @@ export function InvoiceLineItemsTable({
 
                   <TableCell className="text-right">
                     <div className="font-medium">
-                      {formatMoneyNGN(
+                      {money(
                         minorToMajor(Number(l.lineTotalMinor ?? 0)),
                         inv.currency,
                       )}
@@ -206,7 +207,7 @@ export function InvoiceLineItemsTable({
                   )}
                 </div>
                 <div className="shrink-0 text-sm font-semibold whitespace-nowrap">
-                  {formatMoneyNGN(
+                  {money(
                     minorToMajor(Number(l.lineTotalMinor ?? 0)),
                     inv.currency,
                   )}
@@ -223,7 +224,7 @@ export function InvoiceLineItemsTable({
                 <div className="space-y-1">
                   <div className="text-xs text-muted-foreground">Rate</div>
                   <div className="text-sm font-medium">
-                    {formatMoneyNGN(
+                    {money(
                       minorToMajor(Number(l.unitPriceMinor ?? 0)),
                       inv.currency,
                     )}
@@ -246,7 +247,7 @@ export function InvoiceLineItemsTable({
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Subtotal</span>
             <span className="font-medium">
-              {formatMoneyNGN(minorToMajor(inv.subtotalMinor), inv.currency)}
+              {money(minorToMajor(inv.subtotalMinor), inv.currency)}
             </span>
           </div>
 
@@ -254,7 +255,7 @@ export function InvoiceLineItemsTable({
             <div className="flex justify-between text-sm">
               <span className="text-red-500">Discount</span>
               <span className="font-medium text-red-500">
-                -{formatMoneyNGN(minorToMajor(inv.discountMinor), inv.currency)}
+                -{money(minorToMajor(inv.discountMinor), inv.currency)}
               </span>
             </div>
           )}
@@ -262,21 +263,21 @@ export function InvoiceLineItemsTable({
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Tax</span>
             <span className="font-medium">
-              {formatMoneyNGN(minorToMajor(inv.taxMinor), inv.currency)}
+              {money(minorToMajor(inv.taxMinor), inv.currency)}
             </span>
           </div>
 
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Total</span>
             <span className="font-semibold">
-              {formatMoneyNGN(minorToMajor(inv.totalMinor), inv.currency)}
+              {money(minorToMajor(inv.totalMinor), inv.currency)}
             </span>
           </div>
 
           <div className="pt-2 border-t flex justify-between text-sm">
             <span className="text-muted-foreground">Balance Due</span>
             <span className="font-semibold">
-              {formatMoneyNGN(minorToMajor(inv.balanceMinor), inv.currency)}
+              {money(minorToMajor(inv.balanceMinor), inv.currency)}
             </span>
           </div>
         </div>

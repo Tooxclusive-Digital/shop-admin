@@ -7,7 +7,7 @@ export function useCreateStoreWithDomains() {
   return useCreateMutation<SetupCreateStorePayload>({
     endpoint: "/api/setup/store",
     successMessage: "Store created",
-    refetchKey: "stores", // optional
+    refetchKey: "accessible-stores",
   });
 }
 

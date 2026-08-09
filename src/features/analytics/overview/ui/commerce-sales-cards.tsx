@@ -11,8 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { usePersistedState } from "../../core/hooks/use-persisted-state";
 import { Preset, usePresetRange } from "../../core/hooks/use-preset-range";
 
@@ -112,6 +112,7 @@ export function CommerceSalesCards({
   );
 
   const presetRange = usePresetRange(preset);
+  const { money } = useFormatMoney();
 
   // ✅ If parent passes a range, use it. Otherwise use preset range.
   const range = externalRange ?? presetRange;
@@ -140,7 +141,9 @@ export function CommerceSalesCards({
         <Stat
           label="Total sales"
           value={
-            cards.isLoading ? "" : formatMoneyNGN(d?.totalSalesMinor, "NGN")
+            cards.isLoading
+              ? ""
+              : money(d?.totalSalesMinor, d?.currency)
           }
           icon={<Target className="h-4 w-4" />}
           iconBg="bg-indigo-600"

@@ -15,6 +15,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DataTable } from "@/shared/ui/data-table";
 import { paymentLinkColumns } from "./payment-link-columns";
 import { PaymentLinkPaymentsSheet } from "./payment-link-payments-sheet";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
@@ -58,6 +59,7 @@ const defaultForm: CreateFormState = {
 export function PaymentLinksClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
+  const { fromMinor } = useFormatMoney();
   const { list, create, deactivate, activate, remove } = usePaymentLinks();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateFormState>(defaultForm);
@@ -110,6 +112,7 @@ export function PaymentLinksClient() {
     onToggle: handleToggle,
     onDelete: (link) => setDeleteTarget(link),
     onViewPayments: (link) => setPaymentsTarget(link),
+    fromMinor,
   });
 
   return (

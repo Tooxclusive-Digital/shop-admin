@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type PaymentRow = {
   id: string;
@@ -29,6 +29,8 @@ export function LatestPaymentsCard({
   rows: PaymentRow[] | null | undefined;
   isLoading?: boolean;
 }) {
+  const { money } = useFormatMoney();
+
   if (isLoading) {
     return <Skeleton className="h-72 w-full rounded-xl" />;
   }
@@ -77,10 +79,7 @@ export function LatestPaymentsCard({
             {/* Right */}
             <div className="shrink-0 text-right">
               <div className="text-sm font-semibold">
-                {formatMoneyNGN(
-                  (p.amountMinor ?? 0) / 100,
-                  p.currency ?? "NGN"
-                )}
+                {money((p.amountMinor ?? 0) / 100, p.currency)}
               </div>
               <div className="text-xs text-muted-foreground">
                 {p.confirmedAt ? new Date(p.confirmedAt).toLocaleString() : "—"}

@@ -11,7 +11,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/shared/ui/chart";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type Bucket = "15m" | "day" | "month";
 type SalesTimeseriesPoint = { t: string; orders: number; salesMinor: number };
@@ -85,6 +85,8 @@ export function CommerceSalesChartToday({
   // ✅ parent can pass bucket (preferred)
   bucket?: Bucket;
 }) {
+  const { money } = useFormatMoney();
+
   // ✅ infer bucket from range length (only used if parent didn’t pass bucket)
   const inferredBucket = React.useMemo<Bucket>(() => {
     const days = diffDays(range.from, range.to);
@@ -170,7 +172,10 @@ export function CommerceSalesChartToday({
                   }
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
-                      return [formatMoneyNGN(Number(value), "NGN"), "Revenue"];
+                      return [
+                        money(Number(value)),
+                        "Revenue",
+                      ];
                     }
                     if (name === "orders") {
                       return [

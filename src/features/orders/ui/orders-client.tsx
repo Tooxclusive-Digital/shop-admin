@@ -17,6 +17,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { CreateManualOrderButton } from "./open-manual-orders-button";
 import { DataTable } from "@/shared/ui/data-table";
 import { orderColumns } from "./order-columns";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { OrdersMobileRow } from "./orders-mobile-row";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -55,6 +56,7 @@ export default function OrdersClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { canCreateManual } = useOrderPermissions(permissions);
+  const { money } = useFormatMoney();
 
   // Read tab from URL, fall back to "all"
   const statusParam = searchParams.get("status");
@@ -252,7 +254,7 @@ export default function OrdersClient() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as OrderTab)}>
         <DataTable
-          columns={orderColumns}
+          columns={orderColumns(money)}
           data={rows}
           isLoading={isLoading}
           serverPagination={{

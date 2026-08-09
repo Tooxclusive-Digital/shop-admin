@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { FormSheet } from "@/shared/ui/form-sheet";
-import { currencyOptions } from "@/features/settings/account/config/general-settings.config";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import {
   ConvertQuoteFormValues,
@@ -76,10 +76,17 @@ export function ConvertQuoteToOrderModal({
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
 
+  // Quote-derived orders previously always defaulted to NGN regardless of
+  // the store's own configured currency — see manual-order-form-modal.tsx
+  // for the same fix.
+  const { stores } = useStores();
+  const activeStore = stores.find((s) => s.id === activeStoreId);
+  const storeDefaultCurrency = activeStore?.defaultCurrency ?? "NGN";
+
   const form = useForm<ConvertQuoteFormValues>({
     resolver: zodResolver(ConvertQuoteSchema),
     defaultValues: {
-      currency: "NGN",
+      currency: storeDefaultCurrency,
       channel: "manual",
       originInventoryLocationId: "",
       fulfillmentModel: "payment_first", // default for quote-derived orders
@@ -135,7 +142,7 @@ export function ConvertQuoteToOrderModal({
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       form.reset({
-        currency: "NGN",
+        currency: storeDefaultCurrency,
         channel: "manual",
         originInventoryLocationId: "",
         fulfillmentModel: "payment_first",
@@ -146,7 +153,7 @@ export function ConvertQuoteToOrderModal({
       });
     }
     wasOpenRef.current = open;
-  }, [open, form, quoteId, defaultCustomerId]);
+  }, [open, form, quoteId, defaultCustomerId, storeDefaultCurrency]);
 
   useEffect(() => {
     if (!open) return;
@@ -251,32 +258,6 @@ export function ConvertQuoteToOrderModal({
             )}
           />
 
-          {/* Currency */}
-          <FormField
-            control={form.control}
-            name="currency"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Currency</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select currency" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {currencyOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           {/* Fulfillment Model */}
           <FormField
             control={form.control}
@@ -305,50 +286,80 @@ export function ConvertQuoteToOrderModal({
             )}
           />
 
-          {/* Origin Inventory Location */}
-          <FormField
-            control={form.control}
-            name="originInventoryLocationId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Origin Inventory Location</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value ?? ""}
-                  disabled={!activeStoreId || locationsLoading}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue
-                        placeholder={
-                          locationsLoading
-                            ? "Loading locations..."
-                            : "Select a location"
-                        }
-                      />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {locations.map(
-                      (loc: { locationId: string; name: string }) => (
-                        <SelectItem key={loc.locationId} value={loc.locationId}>
-                          {loc.name}
-                        </SelectItem>
-                      ),
+          {/* Origin Inventory Location + Currency */}
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="originInventoryLocationId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Origin Inventory Location</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value ?? ""}
+                    disabled={!activeStoreId || locationsLoading}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={
+                            locationsLoading
+                              ? "Loading locations..."
+                              : "Select a location"
+                          }
+                        />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {locations.map(
+                        (loc: { locationId: string; name: string }) => (
+                          <SelectItem
+                            key={loc.locationId}
+                            value={loc.locationId}
+                          >
+                            {loc.name}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                  {!locationsLoading &&
+                    activeStoreId &&
+                    locations.length === 0 && (
+                      <p className="text-xs text-destructive">
+                        No locations found for this store.
+                      </p>
                     )}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-                {!locationsLoading &&
-                  activeStoreId &&
-                  locations.length === 0 && (
-                    <p className="text-xs text-destructive">
-                      No locations found for this store.
-                    </p>
-                  )}
-              </FormItem>
-            )}
-          />
+                </FormItem>
+              )}
+            />
+
+            {/* Always the store's own currency — not a merchant choice
+                here, matching manual-order-form-modal.tsx. */}
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <Select value={field.value} disabled>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={field.value}>
+                        {field.value}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
           {/* Skip Draft */}
           <FormField
             control={form.control}

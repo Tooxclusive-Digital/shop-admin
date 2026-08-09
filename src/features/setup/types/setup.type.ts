@@ -6,7 +6,7 @@ export type SetupDomain = {
 export type SetupCreateStorePayload = {
   name: string;
   slug: string;
-  defaultCurrency?: "NGN";
+  defaultCurrency?: string;
   defaultLocale?: "en-NG" | "en-US";
   isActive?: boolean;
   domains: SetupDomain[];

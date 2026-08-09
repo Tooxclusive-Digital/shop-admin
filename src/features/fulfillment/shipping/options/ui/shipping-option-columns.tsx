@@ -5,7 +5,6 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
 import type { ShippingOption } from "../hooks/use-shipping-options";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export const shippingOptionColumns = ({
@@ -14,12 +13,14 @@ export const shippingOptionColumns = ({
   onToggle,
   canUpdate = true,
   canDelete = true,
+  money,
 }: {
   onEdit: (row: ShippingOption) => void;
   onDelete: (row: ShippingOption) => void;
   onToggle: (row: ShippingOption) => void;
   canUpdate?: boolean;
   canDelete?: boolean;
+  money: (value: unknown, currency?: string | null) => string;
 }): ColumnDef<ShippingOption>[] => [
   {
     accessorKey: "name",
@@ -43,7 +44,7 @@ export const shippingOptionColumns = ({
   {
     accessorKey: "price",
     header: "Fee",
-    cell: ({ row }) => formatMoneyNGN(row.original.price),
+    cell: ({ row }) => money(row.original.price),
   },
   {
     accessorKey: "isActive",

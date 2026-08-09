@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
 
 function StatusBadge({ status }: { status: string }) {
@@ -41,6 +41,7 @@ export function RecentOrdersMobileRow({
   const o = row.original;
   const items = o.itemsPreview ?? [];
   const href = `/sales/orders/${o.id}`;
+  const { money } = useFormatMoney();
 
   return (
     <div
@@ -118,7 +119,7 @@ export function RecentOrdersMobileRow({
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">Total</span>
         <span className="text-sm font-semibold tabular-nums">
-          {formatMoneyNGN(o.totalMinor ?? 0, o.currency ?? "NGN")}
+          {money(o.totalMinor ?? 0, o.currency)}
         </span>
       </div>
     </div>

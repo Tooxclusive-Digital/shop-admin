@@ -7,7 +7,6 @@ import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { format } from "date-fns";
 import type { Payment, PaymentStatus } from "../types/payment.type";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { IoMdPrint } from "react-icons/io";
 import { FaMailBulk } from "react-icons/fa";
@@ -37,15 +36,18 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-export const paymentColumns = (opts?: {
-  onReceipt?: (paymentId: string) => void;
-  receiptLoadingId?: string | null;
-  payments?: Payment[];
-  // Drops Method/Provider/Reference/Status — used by InvoicePaymentsAccordion,
-  // where those fields are redundant on an invoice already showing balance
-  // and status elsewhere on the page.
-  compact?: boolean;
-}): ColumnDef<Payment>[] => {
+export const paymentColumns = (
+  money: (value: unknown, currency?: string | null) => string,
+  opts?: {
+    onReceipt?: (paymentId: string) => void;
+    receiptLoadingId?: string | null;
+    payments?: Payment[];
+    // Drops Method/Provider/Reference/Status — used by InvoicePaymentsAccordion,
+    // where those fields are redundant on an invoice already showing balance
+    // and status elsewhere on the page.
+    compact?: boolean;
+  },
+): ColumnDef<Payment>[] => {
   // If every row is Zoho-managed, drop the actions column entirely
   const allZoho =
     (opts?.payments?.length ?? 0) > 0 &&
@@ -124,7 +126,7 @@ export const paymentColumns = (opts?: {
       accessorKey: "amountMinor",
       header: ({ column }) => <SortableHeader column={column} title="Amount" />,
       cell: ({ row }) =>
-        formatMoneyNGN(
+        money(
           minorToMajor(row.original.amountMinor),
           row.original.currency,
         ),

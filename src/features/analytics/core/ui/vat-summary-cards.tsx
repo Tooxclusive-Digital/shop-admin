@@ -7,10 +7,7 @@ import {
   Banknote,
   Percent,
 } from "lucide-react";
-import {
-  fmtCompactMajor,
-  formatFromMinorNGN,
-} from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { VatSummary } from "../../overview/types/commerce-analytics.type";
 
@@ -55,6 +52,8 @@ export function VatSummaryCards({
   data?: VatSummary;
   isLoading?: boolean;
 }) {
+  const { fromMinor, compact } = useFormatMoney();
+
   if (isLoading || !data) {
     return (
       <div className="space-y-4">
@@ -71,24 +70,24 @@ export function VatSummaryCards({
   const cards = [
     {
       label: "VAT Collected",
-      value: fmtCompactMajor(data.vatAmountMinor / 100, "NGN"),
-      exact: formatFromMinorNGN(data.vatAmountMinor, "NGN"),
+      value: compact(data.vatAmountMinor / 100, data.currency),
+      exact: fromMinor(data.vatAmountMinor, data.currency),
       icon: <Receipt className="h-4 w-4" />,
       iconColor: "text-emerald-500",
       delta: data.deltas.vatAmountMinor.changePct,
     },
     {
       label: "Net of VAT",
-      value: fmtCompactMajor(data.netAmountMinor / 100, "NGN"),
-      exact: formatFromMinorNGN(data.netAmountMinor, "NGN"),
+      value: compact(data.netAmountMinor / 100, data.currency),
+      exact: fromMinor(data.netAmountMinor, data.currency),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-blue-500",
       delta: null,
     },
     {
       label: "Invoiced Total",
-      value: fmtCompactMajor(data.grossAmountMinor / 100, "NGN"),
-      exact: formatFromMinorNGN(data.grossAmountMinor, "NGN"),
+      value: compact(data.grossAmountMinor / 100, data.currency),
+      exact: fromMinor(data.grossAmountMinor, data.currency),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-violet-500",
       delta: null,
@@ -164,10 +163,10 @@ export function VatSummaryCards({
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums">
-                      {formatFromMinorNGN(r.taxableBaseMinor, "NGN")}
+                      {fromMinor(r.taxableBaseMinor, data.currency)}
                     </td>
                     <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
-                      {formatFromMinorNGN(r.taxMinor, "NGN")}
+                      {fromMinor(r.taxMinor, data.currency)}
                     </td>
                   </tr>
                 ))}

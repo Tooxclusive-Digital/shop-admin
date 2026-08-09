@@ -7,7 +7,7 @@ import type { Payment, PaymentStatus } from "../types/payment.type";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { format } from "date-fns";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { IoMdPrint } from "react-icons/io";
 
@@ -33,10 +33,11 @@ export function PaymentsMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<Payment>) {
   const p = row.original;
+  const { money } = useFormatMoney();
 
   const date = p.createdAt ? format(new Date(p.createdAt), "dd MMM yyyy") : "—";
   const method = PAYMENT_METHOD_LABEL[p.method] ?? p.method ?? "—";
-  const amount = formatMoneyNGN(minorToMajor(p.amountMinor), p.currency);
+  const amount = money(minorToMajor(p.amountMinor), p.currency);
   const ref = p.reference ?? "—";
 
   // This expects you pass onReceipt + receiptLoadingId via meta (see PaymentsClient below)

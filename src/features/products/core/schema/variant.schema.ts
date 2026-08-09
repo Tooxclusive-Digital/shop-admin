@@ -9,7 +9,7 @@ export const VariantSchema = z.object({
   // ---------- Image ----------
   base64Image: z.string().optional().nullable(),
 
-  // ---------- Pricing (NGN fixed) ----------
+  // ---------- Pricing (store's currency) ----------
   regularPrice: z
     .string()
     .min(1, "Regular price is required")

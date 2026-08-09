@@ -6,7 +6,7 @@ import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
 import { format } from "date-fns";
 import { H3 } from "@/shared/ui/typography";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import {
   useGetPayments,
@@ -45,6 +45,7 @@ function PendingBankTransferPayment({
     axios,
   );
   const finalize = useFinalizePendingOrderBankTransferPayment(session, axios);
+  const { money } = useFormatMoney();
 
   return (
     <div className="border rounded-lg p-3 space-y-3">
@@ -59,7 +60,7 @@ function PendingBankTransferPayment({
           </span>
         </div>
         <span className="font-semibold shrink-0">
-          {formatMoneyNGN(
+          {money(
             Number(minorToMajor(payment.amountMinor ?? 0)),
             payment.currency,
           )}
@@ -127,6 +128,7 @@ export function OrderPaymentsCard({
 }) {
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const receiptPdf = useGeneratePaymentReceiptPdf(axios);
+  const { money } = useFormatMoney();
 
   const { data: payments = [] } = useGetPayments(
     { orderId, limit: 50, offset: 0 },
@@ -201,7 +203,7 @@ export function OrderPaymentsCard({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-semibold">
-                {formatMoneyNGN(
+                {money(
                   Number(minorToMajor(p.amountMinor ?? 0)),
                   p.currency,
                 )}
@@ -223,12 +225,12 @@ export function OrderPaymentsCard({
 
       <div className="border-t pt-2 flex justify-between text-sm font-medium">
         <span>Paid</span>
-        <span>{formatMoneyNGN(paid, currency)}</span>
+        <span>{money(paid, currency)}</span>
       </div>
       {remaining > 0 && (
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>Outstanding</span>
-          <span>{formatMoneyNGN(remaining, currency)}</span>
+          <span>{money(remaining, currency)}</span>
         </div>
       )}
     </div>

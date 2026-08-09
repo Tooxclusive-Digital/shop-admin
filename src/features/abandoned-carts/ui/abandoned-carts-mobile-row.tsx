@@ -3,7 +3,7 @@
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { format, parseISO, isValid } from "date-fns";
 import { getRecoveryEmailVariant } from "@/shared/lib/status-variants";
 
@@ -18,6 +18,7 @@ export function AbandonedCartsMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<AbandonedCart>) {
   const c = row.original;
+  const { money } = useFormatMoney();
   const name = [c.customerFirstName, c.customerLastName]
     .filter(Boolean)
     .join(" ");
@@ -45,7 +46,7 @@ export function AbandonedCartsMobileRow({
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Cart total</span>
           <span className="text-sm font-medium tabular-nums">
-            {formatMoneyNGN(Number(c.total ?? 0), c.currency ?? undefined)}
+            {money(Number(c.total ?? 0), c.currency)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-3">

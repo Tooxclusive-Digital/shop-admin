@@ -1,7 +1,7 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
-import { formatFromMinorNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { AccountsReceivableRow } from "../../overview/types/commerce-analytics.type";
 
 type Bucket = {
@@ -15,6 +15,7 @@ export function AccountsReceivableMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<AccountsReceivableRow>) {
   const r = row.original;
+  const { fromMinor } = useFormatMoney();
 
   // Only show buckets that carry a balance — a row of dashes is noise on a
   // narrow screen.
@@ -58,7 +59,7 @@ export function AccountsReceivableMobileRow({
 
         <div className="shrink-0 text-right">
           <div className="text-sm font-semibold tabular-nums">
-            {formatFromMinorNGN(r.outstandingMinor, "NGN")}
+            {fromMinor(r.outstandingMinor)}
           </div>
           <div className="text-[10px] text-muted-foreground">owing</div>
         </div>
@@ -70,7 +71,7 @@ export function AccountsReceivableMobileRow({
             <div key={b.label} className="text-[11px]">
               <span className="text-muted-foreground">{b.label}: </span>
               <span className={`tabular-nums ${toneCls(b.tone)}`}>
-                {formatFromMinorNGN(b.minor, "NGN")}
+                {fromMinor(b.minor)}
               </span>
             </div>
           ))}

@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Banknote, Percent, Tag, AlertCircle, ShoppingBag } from "lucide-react";
-import { fmtCompactMajor } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type {
   Delta,
   ExtendedSalesCards,
@@ -105,6 +105,8 @@ export function ExtendedSalesCards({
   data?: ExtendedSalesCards;
   isLoading: boolean;
 }) {
+  const { compact } = useFormatMoney();
+
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
@@ -121,36 +123,36 @@ export function ExtendedSalesCards({
   const cards: CardConfig[] = [
     {
       label: "Gross Sales",
-      value: fmtCompactMajor(data.grossSalesMinor.current / 100, "NGN"),
+      value: compact(data.grossSalesMinor.current / 100),
       delta: data.grossSalesMinor,
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-violet-500",
-      prevLabel: fmtCompactMajor(data.grossSalesMinor.previous / 100, "NGN"),
+      prevLabel: compact(data.grossSalesMinor.previous / 100),
     },
     {
       label: "Net Sales",
-      value: fmtCompactMajor(data.netSalesMinor.current / 100, "NGN"),
+      value: compact(data.netSalesMinor.current / 100),
       delta: data.netSalesMinor,
       icon: <ShoppingBag className="h-4 w-4" />,
       iconColor: "text-blue-500",
-      prevLabel: fmtCompactMajor(data.netSalesMinor.previous / 100, "NGN"),
+      prevLabel: compact(data.netSalesMinor.previous / 100),
     },
     {
       label: "Avg Order Value",
-      value: fmtCompactMajor(data.aov.current / 100, "NGN"),
+      value: compact(data.aov.current / 100),
       delta: data.aov,
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
-      prevLabel: fmtCompactMajor(data.aov.previous / 100, "NGN"),
+      prevLabel: compact(data.aov.previous / 100),
     },
     {
       label: "Discounts",
-      value: fmtCompactMajor(data.discountTotalMinor.current / 100, "NGN"),
+      value: compact(data.discountTotalMinor.current / 100),
       delta: data.discountTotalMinor,
       icon: <Tag className="h-4 w-4" />,
       iconColor: "text-amber-500",
       invertGood: true,
-      prevLabel: fmtCompactMajor(data.discountTotalMinor.previous / 100, "NGN"),
+      prevLabel: compact(data.discountTotalMinor.previous / 100),
     },
     {
       label: "Refunded Orders",

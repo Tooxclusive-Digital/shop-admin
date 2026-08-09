@@ -9,7 +9,7 @@ import {
   ChartLegendContent,
   type ChartConfig,
 } from "@/shared/ui/chart";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { UserPlus, Users, Banknote } from "lucide-react";
 
@@ -25,6 +25,8 @@ export function NewVsReturningChart({
   data?: NewVsReturningRow[];
   isLoading: boolean;
 }) {
+  const { money } = useFormatMoney();
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -69,13 +71,13 @@ export function NewVsReturningChart({
     },
     {
       label: "New revenue",
-      value: formatMoneyNGN(totalRevNew, "NGN"),
+      value: money(totalRevNew),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
     },
     {
       label: "Returning revenue",
-      value: formatMoneyNGN(totalRevReturning, "NGN"),
+      value: money(totalRevReturning),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-indigo-500",
     },

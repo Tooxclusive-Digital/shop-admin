@@ -32,8 +32,9 @@ import { useSession } from "next-auth/react";
 import { ServiceFormSchema } from "../schema/service.schema";
 import { useCreateService, useUpdateService } from "../hooks/use-services";
 import type { Service } from "../types/service.type";
-import { SERVICE_CURRENCY_OPTIONS, currencySymbol } from "../config/currency-options";
+import { currencySymbol } from "../config/currency-options";
 import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { ServiceImageUpload } from "./service-image-upload";
 
 type ServiceFormInput = z.input<typeof ServiceFormSchema>;
@@ -63,6 +64,9 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
   const createService = useCreateService();
   const updateService = useUpdateService(service?.id ?? "");
   const { categories } = useServiceCategories(session, storeId);
+  const { stores } = useStores();
+  const activeStore = stores.find((s) => s.id === storeId);
+  const storeDefaultCurrency = activeStore?.defaultCurrency ?? "USD";
 
   const form = useForm<ServiceFormInput, unknown, ServiceFormOutput>({
     resolver: zodResolver(ServiceFormSchema),
@@ -77,7 +81,6 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
         service?.priceMinor !== null && service?.priceMinor !== undefined
           ? service.priceMinor / 100
           : undefined,
-      currency: (service?.currency as ServiceFormOutput["currency"]) ?? "GBP",
       priceSuffix: service?.priceSuffix ?? "",
       depositPercent: service?.depositPercent ?? undefined,
       durationMinutes: service?.durationMinutes ?? 60,
@@ -99,7 +102,7 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
     onSubmittingChange?.(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
   const pricingType = form.watch("pricingType");
-  const currency = form.watch("currency");
+  const currency = service?.currency ?? storeDefaultCurrency;
   // ServiceImageUpload needs both the media id (persisted as imageId) and
   // a URL for preview — track the preview locally, seeded from the
   // existing service's imageUrl when editing.
@@ -289,30 +292,13 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <FormField
-                  control={form.control}
-                  name="currency"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Currency</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl>
-                          <SelectTrigger disabled={isSubmitting}>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {SERVICE_CURRENCY_OPTIONS.map((c) => (
-                            <SelectItem key={c.value} value={c.value}>
-                              {c.symbol} {c.label} ({c.value})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  <Input value={currency} disabled />
+                  <p className="text-xs text-muted-foreground">
+                    Set from the store&apos;s currency in Settings.
+                  </p>
+                </FormItem>
 
                 <FormField
                   control={form.control}

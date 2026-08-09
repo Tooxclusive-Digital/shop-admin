@@ -18,6 +18,10 @@ type StoreScope = {
   activeStoreId: string | null;
   setActiveStoreId: (id: string | null) => void;
   switching: boolean;
+  /** The active store's configured currency (stores.defaultCurrency),
+   * e.g. "GBP", "NGN" — falls back to "NGN" until stores have loaded or
+   * if the active store somehow isn't in the accessible-stores list. */
+  activeStoreCurrency: string;
 };
 
 const StoreScopeContext = createContext<StoreScope | null>(null);
@@ -114,9 +118,20 @@ export function StoreScopeProvider({
     [activeStoreId, queryClient, router],
   );
 
+  const activeStoreCurrency = useMemo(
+    () =>
+      stores.find((s) => s.id === activeStoreId)?.defaultCurrency ?? "NGN",
+    [stores, activeStoreId],
+  );
+
   const value = useMemo(
-    () => ({ activeStoreId, setActiveStoreId, switching }),
-    [activeStoreId, setActiveStoreId, switching],
+    () => ({
+      activeStoreId,
+      setActiveStoreId,
+      switching,
+      activeStoreCurrency,
+    }),
+    [activeStoreId, setActiveStoreId, switching, activeStoreCurrency],
   );
 
   return (

@@ -4,7 +4,6 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
 import { format, parseISO, isValid } from "date-fns";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
 import { getRecoveryEmailVariant } from "@/shared/lib/status-variants";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 
@@ -14,7 +13,10 @@ function fmt(iso: string | null | undefined) {
   return isValid(d) ? format(d, "MMM d, yyyy · HH:mm") : "—";
 }
 
-export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
+export function abandonedCartsColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<AbandonedCart>[] {
+  return [
   {
     id: "search",
     accessorFn: (c) =>
@@ -74,7 +76,7 @@ export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
       const total = Number(row.original.total ?? 0);
       return (
         <span className="text-sm font-medium tabular-nums">
-          {formatMoneyNGN(total, row.original.currency ?? undefined)}
+          {money(total, row.original.currency)}
         </span>
       );
     },
@@ -102,4 +104,5 @@ export const abandonedCartsColumns: ColumnDef<AbandonedCart>[] = [
       );
     },
   },
-];
+  ];
+}

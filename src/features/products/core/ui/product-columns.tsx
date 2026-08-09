@@ -8,25 +8,22 @@ import type { ProductListRow } from "../types/product.type";
 import Link from "next/link";
 import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
 import { getProductStatusVariant } from "@/shared/lib/status-variants";
+import { moneyFormatter } from "@/shared/utils/format-money";
 
-const ngn = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-function formatPriceHtml(priceHtml: string) {
-  return priceHtml.replace(/\d+/g, (match) => ngn.format(Number(match)));
+function formatPriceHtml(priceHtml: string, formatter: Intl.NumberFormat) {
+  return priceHtml.replace(/\d+/g, (match) => formatter.format(Number(match)));
 }
 
 export function productColumns({
   canDelete,
   canUpdate,
+  currency,
 }: {
   canDelete: boolean;
   canUpdate: boolean;
+  currency: string;
 }): ColumnDef<ProductListRow>[] {
+  const formatter = moneyFormatter(currency);
   return [
     {
       accessorKey: "imageUrl",
@@ -119,7 +116,7 @@ export function productColumns({
 
         // case 1: contains <del>/<ins> (on sale)
         if (priceHtml.includes("<")) {
-          const formatted = formatPriceHtml(priceHtml);
+          const formatted = formatPriceHtml(priceHtml, formatter);
           return (
             <div
               className="tabular-nums [&_del]:text-muted-foreground [&_del]:mr-2 [&_del]:line-through [&_ins]:font-semibold [&_ins]:text-green-600"
@@ -132,8 +129,8 @@ export function productColumns({
         const parts = priceHtml.split("-").map((p) => p.trim());
         const formatted =
           parts.length === 2
-            ? `${ngn.format(+parts[0])} - ${ngn.format(+parts[1])}`
-            : ngn.format(+parts[0]);
+            ? `${formatter.format(+parts[0])} - ${formatter.format(+parts[1])}`
+            : formatter.format(+parts[0]);
 
         return <div className="tabular-nums">{formatted}</div>;
       },

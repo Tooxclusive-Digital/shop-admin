@@ -25,6 +25,7 @@ import {
   useUpdateServiceAddon,
 } from "../hooks/use-service-addons";
 import type { ServiceAddon } from "../types/service-addon.type";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 
 type ServiceAddonFormInput = z.input<typeof ServiceAddonFormSchema>;
 type ServiceAddonFormOutput = z.output<typeof ServiceAddonFormSchema>;
@@ -40,6 +41,9 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
   const mode = addon ? "edit" : "create";
   const createAddon = useCreateServiceAddon();
   const updateAddon = useUpdateServiceAddon(addon?.id ?? "");
+  const { stores } = useStores();
+  const activeStore = stores.find((s) => s.id === storeId);
+  const storeDefaultCurrency = activeStore?.defaultCurrency ?? "USD";
 
   const form = useForm<ServiceAddonFormInput, unknown, ServiceAddonFormOutput>({
     resolver: zodResolver(ServiceAddonFormSchema),
@@ -47,7 +51,6 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
       name: addon?.name ?? "",
       description: addon?.description ?? "",
       price: addon ? addon.priceMinor / 100 : 0,
-      currency: addon?.currency ?? "GBP",
       sortOrder: addon?.sortOrder ?? 0,
       isActive: addon?.isActive ?? true,
     },
@@ -108,7 +111,9 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
             name="price"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Price</FormLabel>
+                <FormLabel>
+                  Price ({addon?.currency ?? storeDefaultCurrency})
+                </FormLabel>
                 <FormControl>
                   <Input
                     name={field.name}

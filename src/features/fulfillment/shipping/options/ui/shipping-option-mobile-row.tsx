@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
 import type { ShippingOption } from "../hooks/use-shipping-options";
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
 export function ShippingOptionMobileRow({
@@ -13,6 +13,7 @@ export function ShippingOptionMobileRow({
   table,
 }: DataTableMobileRowProps<ShippingOption>) {
   const opt = row.original;
+  const { money } = useFormatMoney();
   const meta = (table.options.meta ?? {}) as {
     onEdit?: (row: ShippingOption) => void;
     onDelete?: (row: ShippingOption) => void;
@@ -93,7 +94,7 @@ export function ShippingOptionMobileRow({
           <div className="mt-3 flex items-center justify-between gap-3 text-xs">
             <span className="text-muted-foreground">Fee</span>
             <span className="font-medium text-foreground">
-              {formatMoneyNGN(opt.price)}
+              {money(opt.price)}
             </span>
           </div>
         </div>

@@ -14,13 +14,7 @@ import { Button } from "@/shared/ui/button";
 import { useVariantSearch } from "@/shared/hooks/use-variant-search";
 import { Search, Package, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-const ngn = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 export type PickedItem = {
   variantId: string;
@@ -85,6 +79,7 @@ export function VariantPickerSheet({
 }: Props) {
   const [selected, setSelected] = useState<Record<string, SelectedMeta>>({});
   const [internalError, setInternalError] = useState<string | null>(null);
+  const { money } = useFormatMoney();
 
   const { options, isLoading, search, setSearch } = useVariantSearch(
     storeId,
@@ -277,7 +272,7 @@ export function VariantPickerSheet({
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs">
                         {v.suggestedUnitPrice != null && (
                           <span className="font-medium text-foreground">
-                            {ngn.format(v.suggestedUnitPrice)}
+                            {money(v.suggestedUnitPrice)}
                           </span>
                         )}
                         <span
@@ -343,7 +338,7 @@ export function VariantPickerSheet({
                   {" "}
                   ·{" "}
                   <span className="font-medium text-foreground">
-                    {ngn.format(totalPrice)} combined
+                    {money(totalPrice)} combined
                   </span>
                 </>
               )}

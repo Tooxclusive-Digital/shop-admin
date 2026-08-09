@@ -24,14 +24,6 @@ import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import type { PaymentLink } from "../hooks/use-payment-links";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 
-function formatAmount(amountMinor: number, currency: string) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amountMinor / 100);
-}
-
 function CopyLinkButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -64,10 +56,12 @@ export function paymentLinkColumns({
   onToggle,
   onDelete,
   onViewPayments,
+  fromMinor,
 }: {
   onToggle: (row: PaymentLink) => void;
   onDelete: (row: PaymentLink) => void;
   onViewPayments: (row: PaymentLink) => void;
+  fromMinor: (value: unknown, currency?: string | null) => string;
 }): ColumnDef<PaymentLink>[] {
   return [
     {
@@ -107,7 +101,7 @@ export function paymentLinkColumns({
       header: ({ column }) => <SortableHeader column={column} title="Amount" />,
       cell: ({ row }) => (
         <span className="tabular-nums font-semibold">
-          {formatAmount(row.original.amountMinor, row.original.currency)}
+          {fromMinor(row.original.amountMinor, row.original.currency)}
         </span>
       ),
     },

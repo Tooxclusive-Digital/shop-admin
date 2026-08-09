@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 
-import { formatMoneyNGN } from "@/shared/utils/format-to-naira";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   useCommerceSalesTimeseries,
   type SalesChartPreset,
@@ -131,6 +131,7 @@ export function CommerceSalesChart({
     "analytics:chart-preset",
     "30d",
   );
+  const { money } = useFormatMoney();
 
   const ts = useCommerceSalesTimeseries(
     { preset, storeId: activeStoreId },
@@ -253,7 +254,10 @@ export function CommerceSalesChart({
                   }
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
-                      return [formatMoneyNGN(Number(value), "NGN"), "Revenue"];
+                      return [
+                        money(Number(value)),
+                        "Revenue",
+                      ];
                     }
                     if (name === "orders") {
                       return [
