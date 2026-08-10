@@ -32,10 +32,17 @@ function CustomerDetailsCard({
 }: {
   snapshot: Invoice["customerSnapshot"];
 }) {
-  const hasIdentity = !!(snapshot?.name || snapshot?.email || snapshot?.phone);
+  const name =
+    snapshot?.name && snapshot.name !== "Customer" ? snapshot.name : null;
+  const hasIdentity = !!(name || snapshot?.email || snapshot?.phone);
 
   if (!hasIdentity) {
-    return null;
+    return (
+      <div className="space-y-2">
+        <p className="font-bold">Customer</p>
+        <p className="text-sm text-muted-foreground">No customer assigned</p>
+      </div>
+    );
   }
 
   const address = snapshot?.address;
@@ -54,11 +61,9 @@ function CustomerDetailsCard({
     <div className="space-y-2">
       <p className="font-bold">Customer</p>
       <div className="text-sm space-y-1">
-        <p className="font-bold">
-          {snapshot?.companyName || snapshot?.name || "—"}
-        </p>
-        {snapshot?.companyName && snapshot?.name && (
-          <p className="text-muted-foreground">{snapshot.name}</p>
+        <p className="font-bold">{snapshot?.companyName || name || "—"}</p>
+        {snapshot?.companyName && name && (
+          <p className="text-muted-foreground">{name}</p>
         )}
         {snapshot?.email && (
           <p className="text-muted-foreground">{snapshot.email}</p>
