@@ -3,11 +3,17 @@
 import SalesAnalyticsClient from "./sales-analytics-client";
 import * as React from "react";
 import { useSession } from "next-auth/react";
-import { format, subDays } from "date-fns";
 import type { DateRange } from "react-day-picker";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { DateRangePicker } from "@/shared/ui/date-range-picker";
-import { CompareModePicker } from "@/shared/ui/compare-mode-picker";
+import {
+  OverviewDateRangePicker,
+  OverviewPresetDropdown,
+  overviewRangeLabel,
+} from "@/shared/ui/overview-date-range-picker";
+import {
+  Preset,
+  usePresetRange,
+} from "@/features/analytics/core/hooks/use-preset-range";
 import { CompareMode } from "@/features/analytics/extended/types/extended-analytics.type";
 import {
   useAbcClassification,
@@ -23,7 +29,6 @@ import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-c
 import { ExtendedSalesCards } from "@/features/analytics/extended/ui/extended-sales-cards";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
-import { usePersistedState } from "../hooks/use-persisted-state";
 import { VatSummaryCards } from "./vat-summary-cards";
 import { AccountsReceivableTable } from "./accounts-receivable-table";
 import {
@@ -41,10 +46,6 @@ const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "fulfillment", label: "Fulfillment" },
   { value: "finance", label: "Finance" },
 ];
-
-function toIso(d: Date) {
-  return d.toISOString();
-}
 
 function Section({
   title,
@@ -74,36 +75,33 @@ export function AnalyticsClient() {
   const [activeSection, setActiveSection] =
     React.useState<AnalyticsSection>("sales");
 
-  const [extRange, setExtRange] = React.useState<DateRange>({
-    from: subDays(new Date(), 30),
-    to: new Date(),
+  const [preset, setPreset] = React.useState<Preset>("30d");
+  const [customRange, setCustomRange] = React.useState<DateRange | undefined>();
+  const [calendarOpen, setCalendarOpen] = React.useState(false);
+
+  const extRangeIso = usePresetRange(preset, {
+    from: customRange?.from,
+    to: customRange?.to,
   });
 
-  const [compareMode, setCompareMode] = usePersistedState<CompareMode>(
-    "analytics:compare-mode",
-    "mom",
-  );
+  const extRange: DateRange = {
+    from: extRangeIso.displayFrom ? new Date(extRangeIso.displayFrom) : undefined,
+    to: extRangeIso.displayTo ? new Date(extRangeIso.displayTo) : undefined,
+  };
 
-  const [customCompareRange, setCustomCompareRange] = React.useState<
-    DateRange | undefined
-  >(undefined);
+  // Comparison mode was previously user-selectable via CompareModePicker;
+  // that control has been removed, so this stays fixed at "mom" (the prior
+  // default) rather than left dangling with no way to change it.
+  const compareMode: CompareMode = "mom";
 
-  const extFrom = extRange.from ? toIso(extRange.from) : "";
-  const extTo = extRange.to ? toIso(extRange.to) : "";
+  const extFrom = extRangeIso.from;
+  const extTo = extRangeIso.to;
 
   const baseParams = {
     from: extFrom,
     to: extTo,
     storeId: activeStoreId,
     compareMode,
-    compareFrom:
-      compareMode === "custom" && customCompareRange?.from
-        ? toIso(customCompareRange.from)
-        : undefined,
-    compareTo:
-      compareMode === "custom" && customCompareRange?.to
-        ? toIso(customCompareRange.to)
-        : undefined,
   };
 
   // SalesAnalyticsClient expects { from, to } as strings
@@ -120,10 +118,7 @@ export function AnalyticsClient() {
   // Current-state snapshot: not scoped to the selected range.
   const ar = useAccountsReceivable({ storeId: activeStoreId }, session);
 
-  const rangeLabel =
-    extRange.from && extRange.to
-      ? `${format(extRange.from, "MMM d")} – ${format(extRange.to, "MMM d, yyyy")}`
-      : "Select range";
+  const rangeLabel = overviewRangeLabel(extRange);
 
   return (
     <div className="space-y-8">
@@ -134,17 +129,19 @@ export function AnalyticsClient() {
           description="Overview of your store's performance"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker
-            value={extRange}
-            onChange={(r) => r && setExtRange(r)}
-            placeholder="Select range"
-            className="h-8"
+          <OverviewPresetDropdown
+            preset={preset}
+            onPresetChange={setPreset}
+            onRequestCalendar={() => setCalendarOpen(true)}
           />
-          <CompareModePicker
-            value={compareMode}
-            onChange={setCompareMode}
-            customRange={customCompareRange}
-            onCustomRangeChange={setCustomCompareRange}
+          <OverviewDateRangePicker
+            preset={preset}
+            onPresetChange={setPreset}
+            customRange={customRange}
+            onCustomRangeChange={setCustomRange}
+            resolvedRange={extRange}
+            open={calendarOpen}
+            onOpenChange={setCalendarOpen}
           />
         </div>
       </div>

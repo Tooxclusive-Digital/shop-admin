@@ -8,7 +8,7 @@ import { TopPagesMobileRow } from "./top-pages-mobile-row";
 import { useSession } from "next-auth/react";
 import { useDashboardTopPages } from "../../core/hooks/use-dashboard-overview";
 import { usePersistedState } from "../../core/hooks/use-persisted-state";
-import { Preset, useChartRange } from "../../core/hooks/use-preset-range";
+import { ChartPreset, useChartRange } from "../../core/hooks/use-preset-range";
 
 import {
   Select,
@@ -21,7 +21,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 export function AnalyticsTopPagesTable() {
-  const [preset, setPreset] = usePersistedState<Preset>(
+  const [preset, setChartPreset] = usePersistedState<ChartPreset>(
     "analytics:chart-preset",
     "30d",
   );
@@ -41,7 +41,7 @@ export function AnalyticsTopPagesTable() {
         title="Top pages"
         description="View the most visited pages on your site and their performance metrics."
       >
-        <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
+        <Select value={preset} onValueChange={(v) => setChartPreset(v as ChartPreset)}>
           <SelectTrigger
             className="ml-auto hidden w-40 rounded-lg sm:flex"
             aria-label="Select range"
