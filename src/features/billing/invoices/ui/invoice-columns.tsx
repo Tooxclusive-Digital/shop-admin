@@ -32,6 +32,12 @@ export const invoiceColumns = (
     },
   },
   {
+    id: "customerName",
+    header: "Customer",
+    enableSorting: false,
+    cell: ({ row }) => row.original.customerSnapshot?.name ?? "—",
+  },
+  {
     accessorKey: "number",
     header: ({ column }) => <SortableHeader column={column} title="Invoice#" />,
     cell: ({ row }) => row.original.number ?? "—",
