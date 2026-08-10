@@ -37,6 +37,7 @@ export function InvoicesMobileRow({
 
   const orderNumber = (inv.meta?.orderNumber ?? "") as string;
   const orderId = inv.orderId;
+  const customerName = inv.customerSnapshot?.name;
 
   return (
     <div
@@ -50,6 +51,11 @@ export function InvoicesMobileRow({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-medium truncate">Invoice {number}</div>
+          {customerName ? (
+            <div className="mt-0.5 text-sm text-muted-foreground truncate">
+              {customerName}
+            </div>
+          ) : null}
           <div className="mt-1 text-xs text-muted-foreground">{date}</div>
         </div>
 

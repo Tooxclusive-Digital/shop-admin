@@ -6,6 +6,7 @@ import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
 import { Tabs } from "@/shared/ui/tabs";
 import Loading from "@/shared/ui/loading";
@@ -38,10 +39,12 @@ export function InvoiceClient() {
   const statusParam = searchParams.get("status");
   const tab: Tab = isValidTab(statusParam) ? statusParam : "all";
 
+  const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 100,
   });
+  const debouncedSearch = useDebounceValue(search, 400);
   const resetPage = () =>
     setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
 
@@ -59,6 +62,7 @@ export function InvoiceClient() {
     {
       storeId: activeStoreId,
       status: tab === "all" ? undefined : tab,
+      q: debouncedSearch.trim() || undefined,
       limit: pagination.pageSize,
       offset: pagination.pageIndex * pagination.pageSize,
     },
@@ -154,6 +158,14 @@ export function InvoiceClient() {
             emptyState={{
               title: empty.title,
               description: empty.description,
+            }}
+            serverSearch={{
+              value: search,
+              onChange: (value) => {
+                resetPage();
+                setSearch(value);
+              },
+              placeholder: "Search by customer, order #, invoice #...",
             }}
             toolbarLeft={
               <>
