@@ -17,10 +17,16 @@ import {
 
 type UsersColumnsOptions = {
   onEdit: (user: User) => void;
+  onRemove: (user: User) => void;
+  onRestore: (user: User) => void;
+  currentUserId?: string;
 };
 
 export const usersColumns = ({
   onEdit,
+  onRemove,
+  onRestore,
+  currentUserId,
 }: UsersColumnsOptions): ColumnDef<User>[] => [
   {
     id: "user",
@@ -79,10 +85,10 @@ export const usersColumns = ({
   },
   {
     id: "status",
-    accessorFn: (row) => row.status ?? "active",
+    accessorFn: (row) => (row.isActive === false ? "inactive" : "active"),
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => {
-      const status = row.original.status ?? "active";
+      const status = row.original.isActive === false ? "inactive" : "active";
       return (
         <Badge variant={getUserStatusVariant(status)}>
           {getUserStatusLabel(status)}
@@ -112,8 +118,11 @@ export const usersColumns = ({
     header: "Action",
     cell: ({ row }) => {
       const u = row.original;
+      const isSelf = currentUserId != null && u.id === currentUserId;
+      const isInactive = u.isActive === false;
+
       return (
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -122,6 +131,21 @@ export const usersColumns = ({
           >
             Edit
           </Button>
+          {isInactive ? (
+            <Button size="sm" variant="outline" onClick={() => onRestore(u)}>
+              Restore
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-destructive hover:text-destructive"
+              onClick={() => onRemove(u)}
+              disabled={u.role === "owner" || isSelf}
+            >
+              Remove
+            </Button>
+          )}
         </div>
       );
     },

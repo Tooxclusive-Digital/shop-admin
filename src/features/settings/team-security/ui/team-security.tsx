@@ -12,6 +12,17 @@ import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
+import { useSession } from "next-auth/react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 
 import { useUsersAndRoles } from "../hooks/use-users-and-roles";
 import { useUserRoles } from "../hooks/use-user-roles";
@@ -102,6 +113,8 @@ export default function TeamAndSecurity() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
+  const { data: session } = useSession();
+
   const {
     users,
     isLoading,
@@ -111,6 +124,11 @@ export default function TeamAndSecurity() {
     selectedUser,
     isOpen,
     closeModal,
+    removingUser,
+    setRemovingUser,
+    confirmRemove,
+    isRemoving,
+    restoreUser,
   } = useUsersAndRoles();
 
   const {
@@ -200,7 +218,13 @@ export default function TeamAndSecurity() {
           </div>
 
           <TabsContent value="users">
-            <UsersTable data={users} onEdit={openEdit} />
+            <UsersTable
+              data={users}
+              onEdit={openEdit}
+              onRemove={setRemovingUser}
+              onRestore={restoreUser}
+              currentUserId={session?.user?.id}
+            />
           </TabsContent>
 
           <TabsContent value="roles">
@@ -217,6 +241,34 @@ export default function TeamAndSecurity() {
         </Tabs>
 
         <EditUserModal open={isOpen} onClose={closeModal} user={selectedUser} />
+
+        <AlertDialog
+          open={!!removingUser}
+          onOpenChange={(open) => {
+            if (!open) setRemovingUser(null);
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove this user?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {removingUser?.first_name} {removingUser?.last_name} will lose
+                access to this account immediately. Their record and past
+                activity are kept, and you can restore access later.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmRemove}
+                disabled={isRemoving}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {isRemoving ? "Removing…" : "Yes, remove"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );
