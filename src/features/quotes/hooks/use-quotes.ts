@@ -63,14 +63,29 @@ type UpdateQuoteItemsInput = {
     itemId: string;
     /** Omit to leave quantity unchanged. */
     quantity?: number;
-    /** Integer kobo. Omit to leave the price unchanged. */
+    /** Despite the name, this is naira (major units), not kobo. Omit to
+     * leave the price unchanged. */
     unitPriceMinor?: number;
+    /** Omit to leave the tax selection unchanged; null clears it. */
+    taxId?: string | null;
+    taxExempt?: boolean;
   }[];
 };
 
 type RemoveQuoteItemsInput = {
   quoteId: string;
   itemIds: string[];
+};
+
+type UpdateQuotePricingInput = {
+  quoteId: string;
+  /** Naira. Setting this clears discountPercent server-side. */
+  discountMinor?: number;
+  /** 0-100. Setting this clears discountMinor server-side. */
+  discountPercent?: number;
+  shippingMinor?: number;
+  adjustmentMinor?: number;
+  taxInclusive?: boolean;
 };
 
 export function useGetQuotes(
@@ -198,6 +213,28 @@ export function useUpdateQuoteItems(
       const res = await axios.patch(`/api/quotes/${payload.quoteId}/items`, {
         items: payload.items,
       });
+      return res.data.data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+    onError: (err) => {
+      throw new Error(getApiErrorMessage(err));
+    },
+  });
+}
+
+export function useUpdateQuotePricing(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: UpdateQuotePricingInput): Promise<Quote> => {
+      const { quoteId, ...body } = payload;
+      const res = await axios.patch(`/api/quotes/${quoteId}/pricing`, body);
       return res.data.data;
     },
     onSuccess: (_data, vars) => {
