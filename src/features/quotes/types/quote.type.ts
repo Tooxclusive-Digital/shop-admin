@@ -20,6 +20,21 @@ export type QuoteItem = {
   quantity: number;
   position: number;
 
+  // Despite the "Minor" name, this stores plain naira (major units) — see
+  // the note in quote-items-card.tsx.
+  unitPriceMinor: number | null;
+  discountMinor: number | null;
+  lineNote: string | null;
+
+  taxId: string | null;
+  taxName: string | null;
+  taxRateBps: number;
+  taxInclusive: boolean;
+  taxExempt: boolean;
+  taxMinor: number;
+  lineNetMinor: number;
+  lineTotalMinor: number;
+
   createdAt: string;
   deletedAt: string | null;
   name: string;
@@ -50,6 +65,19 @@ export type Quote = {
   deletedAt: string | null;
   zohoEstimateId: string | null;
   zohoEstimateNumber: string | null;
+
+  currency: string | null;
+
+  // Zoho-style header totals (minor units — see backend recalc for scale
+  // notes; these are computed/stored server-side, read-only from the UI).
+  subtotalMinor: number;
+  discountMinor: number;
+  discountPercent: string | number;
+  shippingMinor: number;
+  taxMinor: number;
+  adjustmentMinor: number;
+  totalMinor: number;
+  taxInclusive: boolean;
 };
 
 export type QuoteWithItems = Quote & { items: QuoteItem[] };

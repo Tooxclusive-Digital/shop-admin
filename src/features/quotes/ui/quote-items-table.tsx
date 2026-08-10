@@ -1,0 +1,456 @@
+"use client";
+
+import * as React from "react";
+import { useSession } from "next-auth/react";
+import { Plus, X } from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useGetTaxes } from "@/features/settings/tax-settings/hooks/use-taxes";
+import type { QuoteItem, Quote } from "../types/quote.type";
+import {
+  useAddQuoteItems,
+  useUpdateQuoteItems,
+  useRemoveQuoteItems,
+  useUpdateQuotePricing,
+} from "../hooks/use-quotes";
+import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
+
+// Local editable-cell debounce: commit on blur/Enter rather than on every
+// keystroke, same convention as PaymentTermsEditor in quote-details.tsx —
+// avoids firing a PATCH per character typed.
+function EditableMoneyCell({
+  value,
+  onCommit,
+  disabled,
+  placeholder = "0",
+}: {
+  value: number | null;
+  onCommit: (next: number) => void;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
+  const [draft, setDraft] = React.useState(value === null ? "" : String(value));
+
+  React.useEffect(() => {
+    setDraft(value === null ? "" : String(value));
+  }, [value]);
+
+  const commit = () => {
+    // Empty input means "clear it to zero" — not "revert to the last
+    // saved value". Previously `!draft` treated a cleared field the same
+    // as invalid input, so blurring an emptied Discount/Shipping/
+    // Adjustment field silently snapped back to its old value instead of
+    // actually committing 0.
+    const effective = draft === "" ? 0 : Number(draft);
+    if (!Number.isFinite(effective) || effective < 0) {
+      setDraft(value === null ? "" : String(value));
+      return;
+    }
+    if (effective !== value) onCommit(Math.trunc(effective));
+  };
+
+  return (
+    <Input
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+      disabled={disabled}
+      inputMode="decimal"
+      className="h-8 text-right"
+      placeholder={placeholder}
+    />
+  );
+}
+
+function EditableQtyCell({
+  value,
+  onCommit,
+  disabled,
+}: {
+  value: number;
+  onCommit: (next: number) => void;
+  disabled?: boolean;
+}) {
+  const [draft, setDraft] = React.useState(String(value));
+
+  React.useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
+  const commit = () => {
+    const parsed = Number(draft);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setDraft(String(value));
+      return;
+    }
+    if (parsed !== value) onCommit(Math.trunc(parsed));
+  };
+
+  return (
+    <Input
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+      disabled={disabled}
+      inputMode="numeric"
+      className="h-8 w-20 text-center"
+    />
+  );
+}
+
+type Props = {
+  quote: Quote;
+  items: QuoteItem[];
+  canEdit: boolean;
+};
+
+export function QuoteItemsTable({ quote, items, canEdit }: Props) {
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { activeStoreId, activeStoreCurrency } = useStoreScope();
+  const { money } = useFormatMoney();
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+
+  const { data: taxes = [] } = useGetTaxes(
+    { active: true, storeId: activeStoreId },
+    session,
+    axios,
+  );
+
+  const addItems = useAddQuoteItems(session, axios);
+  const updateItems = useUpdateQuoteItems(session, axios);
+  const removeItems = useRemoveQuoteItems(session, axios);
+  const updatePricing = useUpdateQuotePricing(session, axios);
+
+  // The active store's currency is the source of truth for display — a
+  // quote's own `currency` column can be stale (e.g. GBP default schema
+  // value from before the store's real currency was set), so don't let it
+  // override what the store actually transacts in.
+  const currency = activeStoreCurrency ?? quote.currency ?? "NGN";
+
+  // Discount input mode: whichever the quote currently has set wins on
+  // load; user can still type into either field, which clears the other
+  // server-side (see updateQuotePricing).
+  const [discountMode, setDiscountMode] = React.useState<"percent" | "flat">(
+    Number(quote.discountPercent ?? 0) > 0 ? "percent" : "flat",
+  );
+
+  const lineSubtotalMinor = Number(quote.subtotalMinor ?? 0);
+
+  // No client-side preview math — Discount/Shipping/Adjustment/Tax/Total
+  // all read straight from the server's committed quote fields, same as
+  // Qty→Amount already does (the number updates promptly on commit via
+  // the mutation's refetch, not per-keystroke). A client-side re-derivation
+  // of the backend's discount-ratio-on-tax formula previously drifted out
+  // of sync with recalcQuoteTotalsTx and produced wrong numbers.
+  const discountAppliedMinor = Number(quote.discountMinor ?? 0);
+
+  const [addItemsError, setAddItemsError] = React.useState<string | null>(null);
+
+  const handleAddItems = async (picked: PickedItem[]) => {
+    setAddItemsError(null);
+    try {
+      await addItems.mutateAsync({
+        quoteId: quote.id,
+        items: picked.map((p) => ({ variantId: p.variantId, quantity: p.quantity })),
+      });
+      setPickerOpen(false);
+    } catch (e) {
+      setAddItemsError(e instanceof Error ? e.message : "Failed to add items");
+    }
+  };
+
+  return (
+    <section>
+      <div className="flex items-center justify-between border-b pb-3">
+        <h3 className="text-sm font-semibold">Item Table</h3>
+        {canEdit && (
+          <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+            <Plus className="mr-1 h-4 w-4" />
+            Add Row
+          </Button>
+        )}
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr className="border-b text-xs text-muted-foreground">
+              <th className="px-4 py-2 text-left font-medium">Item Details</th>
+              <th className="px-2 py-2 text-center font-medium w-24">Qty</th>
+              <th className="px-2 py-2 text-right font-medium w-32">Rate</th>
+              <th className="px-2 py-2 text-left font-medium w-40">Tax</th>
+              <th className="px-4 py-2 text-right font-medium w-32">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                  No items yet. Add a row to start pricing this quote.
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => {
+                const hasPrice =
+                  item.unitPriceMinor !== null && item.unitPriceMinor !== undefined;
+
+                return (
+                  <tr key={item.id} className="group align-middle">
+                    <td className="px-4 py-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-medium">{item.nameSnapshot}</div>
+                          {item.variantSnapshot && (
+                            <div className="text-xs text-muted-foreground">
+                              {item.variantSnapshot}
+                            </div>
+                          )}
+                        </div>
+                        {canEdit && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                            disabled={removeItems.isPending}
+                            onClick={() =>
+                              removeItems.mutate({
+                                quoteId: quote.id,
+                                itemIds: [item.id],
+                              })
+                            }
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-2 py-2 text-center">
+                      <EditableQtyCell
+                        value={item.quantity}
+                        disabled={!canEdit || updateItems.isPending}
+                        onCommit={(quantity) =>
+                          updateItems.mutate({
+                            quoteId: quote.id,
+                            items: [{ itemId: item.id, quantity }],
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      {canEdit ? (
+                        <EditableMoneyCell
+                          value={hasPrice ? Number(item.unitPriceMinor) : null}
+                          disabled={updateItems.isPending}
+                          placeholder="Set price"
+                          onCommit={(unitPriceMinor) =>
+                            updateItems.mutate({
+                              quoteId: quote.id,
+                              items: [{ itemId: item.id, unitPriceMinor }],
+                            })
+                          }
+                        />
+                      ) : (
+                        <div className="text-right">
+                          {hasPrice ? money(Number(item.unitPriceMinor), currency) : "—"}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-2 py-2">
+                      {canEdit ? (
+                        <Select
+                          value={item.taxId ?? "none"}
+                          disabled={updateItems.isPending}
+                          onValueChange={(v) =>
+                            updateItems.mutate({
+                              quoteId: quote.id,
+                              items: [
+                                { itemId: item.id, taxId: v === "none" ? null : v },
+                              ],
+                            })
+                          }
+                        >
+                          <SelectTrigger className="h-8">
+                            <SelectValue placeholder="Select a tax" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No tax</SelectItem>
+                            {taxes.map((t) => (
+                              <SelectItem key={t.id} value={t.id}>
+                                {t.name} ({(t.rateBps / 100).toFixed(2)}%)
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <div className="text-xs text-muted-foreground">
+                          {item.taxName ?? "—"}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right font-medium">
+                      {/* Pre-tax (Qty × Rate less any per-line discount) —
+                          matches Sub Total below, which is also pre-tax.
+                          Tax is shown as its own line in the totals panel,
+                          not folded into this column. */}
+                      {hasPrice ? money(item.lineNetMinor, currency) : "—"}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+
+        </table>
+      </div>
+
+      {/* Totals panel — its own wider block below the table (max-w-xl), so
+          the label+edit-controls on the left and the numbers on the right
+          both get real room, instead of being squeezed into the table's
+          narrow Tax/Amount column widths. pr-4 matches the Amount column's
+          own right padding so the numbers share the same right edge. */}
+      <div className="flex flex-col gap-3 border-t pr-4 pt-4 sm:items-end">
+        <div className="w-full max-w-xl space-y-3 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Sub Total</span>
+            <span className="w-32 text-right font-medium">
+              {money(quote.subtotalMinor, currency)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="text-muted-foreground">Discount</span>
+              {/* Zoho-style "(Applied On X)" — shows what base the % or
+                  flat amount is being calculated against. */}
+              <div className="text-xs text-muted-foreground">
+                (Applied On {money(lineSubtotalMinor, currency)})
+              </div>
+              {canEdit && (
+                <div className="mt-2 flex items-center gap-2">
+                  <Select
+                    value={discountMode}
+                    onValueChange={(v) => setDiscountMode(v as "percent" | "flat")}
+                  >
+                    <SelectTrigger className="h-8 w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percent">%</SelectItem>
+                      <SelectItem value="flat">{currency}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="w-28">
+                    <EditableMoneyCell
+                      value={
+                        discountMode === "percent"
+                          ? Number(quote.discountPercent ?? 0) || null
+                          : Number(quote.discountMinor ?? 0) || null
+                      }
+                      disabled={updatePricing.isPending}
+                      onCommit={(next) =>
+                        updatePricing.mutate(
+                          discountMode === "percent"
+                            ? { quoteId: quote.id, discountPercent: next }
+                            : { quoteId: quote.id, discountMinor: next },
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+            <span className="w-32 shrink-0 text-right font-medium">
+              {discountAppliedMinor > 0
+                ? `-${money(discountAppliedMinor, currency)}`
+                : money(0, currency)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="text-muted-foreground">Shipping</span>
+              {canEdit && (
+                <div className="w-28">
+                  <EditableMoneyCell
+                    value={Number(quote.shippingMinor ?? 0) || null}
+                    disabled={updatePricing.isPending}
+                    onCommit={(shippingMinor) =>
+                      updatePricing.mutate({ quoteId: quote.id, shippingMinor })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+            <span className="w-32 shrink-0 text-right font-medium">
+              {money(Number(quote.shippingMinor ?? 0), currency)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="text-muted-foreground">Adjustment</span>
+              {canEdit && (
+                <div className="w-28">
+                  <EditableMoneyCell
+                    value={Number(quote.adjustmentMinor ?? 0) || null}
+                    disabled={updatePricing.isPending}
+                    onCommit={(adjustmentMinor) =>
+                      updatePricing.mutate({ quoteId: quote.id, adjustmentMinor })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+            <span className="w-32 shrink-0 text-right font-medium">
+              {money(Number(quote.adjustmentMinor ?? 0), currency)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between border-t pt-3">
+            <span className="text-muted-foreground">Tax</span>
+            <span className="w-32 text-right font-medium">
+              {money(Number(quote.taxMinor ?? 0), currency)}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between border-t pt-3 text-base font-bold">
+            <span>Total ({currency})</span>
+            <span className="w-32 text-right">
+              {money(Number(quote.totalMinor ?? 0), currency)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <VariantPickerSheet
+        storeId={activeStoreId}
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        title="Add items to quote"
+        description="Select variants and quantities to add to this quote."
+        requireStock={false}
+        isSubmitting={addItems.isPending}
+        submitLabel="Add"
+        error={addItemsError}
+        onSubmit={handleAddItems}
+      />
+    </section>
+  );
+}
