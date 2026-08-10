@@ -30,8 +30,8 @@ function RoleBadge({ role }: { role?: string | null }) {
   return <Badge variant="outline">{label}</Badge>;
 }
 
-function StatusBadge({ status }: { status?: string | null }) {
-  const s = status ?? "active";
+function StatusBadge({ isActive }: { isActive?: boolean }) {
+  const s = isActive === false ? "inactive" : "active";
   return (
     <Badge variant={getUserStatusVariant(s)}>{getUserStatusLabel(s)}</Badge>
   );
@@ -44,10 +44,16 @@ export function UsersMobileRow({
 }: DataTableMobileRowProps<User>) {
   const u = row.original;
 
-  // pull onEdit from table meta (no need to change your columns)
+  // pull actions from table meta (no need to change your columns)
   const meta = (table.options.meta ?? {}) as {
     onEdit?: (user: User) => void;
+    onRemove?: (user: User) => void;
+    onRestore?: (user: User) => void;
+    currentUserId?: string;
   };
+
+  const isSelf = meta.currentUserId != null && u.id === meta.currentUserId;
+  const isInactive = u.isActive === false;
 
   const lastLogin = u.lastLogin
     ? formatDistanceToNow(new Date(u.lastLogin), { addSuffix: true })
@@ -89,7 +95,7 @@ export function UsersMobileRow({
             {/* chips */}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <RoleBadge role={u.role as any} />
-              <StatusBadge status={u.status as any} />
+              <StatusBadge isActive={u.isActive} />
             </div>
 
             <div className="mt-2 text-xs text-muted-foreground">
@@ -107,14 +113,35 @@ export function UsersMobileRow({
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => meta.onEdit?.(u)}
-            disabled={u.role === "owner"}
-          >
-            Edit
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => meta.onEdit?.(u)}
+              disabled={u.role === "owner"}
+            >
+              Edit
+            </Button>
+            {isInactive ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => meta.onRestore?.(u)}
+              >
+                Restore
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive hover:text-destructive"
+                onClick={() => meta.onRemove?.(u)}
+                disabled={u.role === "owner" || isSelf}
+              >
+                Remove
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

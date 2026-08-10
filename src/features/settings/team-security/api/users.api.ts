@@ -30,3 +30,15 @@ export async function updateUserRole(
   const res = await axios.patch(`/api/auth/edit-user-role/${userId}`, payload);
   return res.data;
 }
+
+// Remove user (revoke access, keeps the record)
+export async function removeUser(axios: AxiosInstance, userId: string) {
+  const res = await axios.patch(`/api/auth/${userId}/remove`);
+  return res.data;
+}
+
+// Restore a previously removed user
+export async function restoreUser(axios: AxiosInstance, userId: string) {
+  const res = await axios.patch(`/api/auth/${userId}/restore`);
+  return res.data;
+}

@@ -19,6 +19,7 @@ export interface User {
   role: UserRole;
   companyRoleId: string;
   status?: "active" | "inactive" | "invited";
+  isActive: boolean;
   lastLogin?: string | null;
 }
 
