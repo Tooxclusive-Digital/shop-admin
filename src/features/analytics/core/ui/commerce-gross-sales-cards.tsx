@@ -124,10 +124,7 @@ export function CommerceGrossSalesCards({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Stat
         label="Gross sales"
-        value={compact(
-          ((d.grossSalesMinor ?? 0) as number) / 100,
-          d.currency ?? undefined,
-        )}
+        value={compact((d.grossSalesMinor ?? 0) as number, d.currency ?? undefined)}
         icon={<Target className="h-4 w-4" />}
         iconColor="text-emerald-500"
         deltaPct={d.deltas?.grossSalesMinor?.changePct ?? null}

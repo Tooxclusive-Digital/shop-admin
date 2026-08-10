@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 import { landingPagesColumns } from "./landing-pages-columns";
 import { useDashboardLandingPages } from "../../core/hooks/use-dashboard-overview";
 import { usePersistedState } from "../../core/hooks/use-persisted-state";
-import { Preset, useChartRange } from "../../core/hooks/use-preset-range";
+import { ChartPreset, useChartRange } from "../../core/hooks/use-preset-range";
 
 import {
   Select,
@@ -21,7 +21,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { LandingPagesMobileRow } from "./landing-pages-mobile-row";
 
 export function AnalyticsLandingPagesTable() {
-  const [preset, setPreset] = usePersistedState<Preset>(
+  const [preset, setChartPreset] = usePersistedState<ChartPreset>(
     "analytics:chart-preset",
     "30d",
   );
@@ -40,7 +40,7 @@ export function AnalyticsLandingPagesTable() {
         title="Landing pages"
         description="See which pages users land on first and how much traffic they drive."
       >
-        <Select value={preset} onValueChange={(v) => setPreset(v as Preset)}>
+        <Select value={preset} onValueChange={(v) => setChartPreset(v as ChartPreset)}>
           <SelectTrigger
             className="ml-auto hidden w-40 rounded-lg sm:flex"
             aria-label="Select range"
