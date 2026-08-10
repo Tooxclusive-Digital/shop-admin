@@ -35,7 +35,10 @@ export const invoiceColumns = (
     id: "customerName",
     header: "Customer",
     enableSorting: false,
-    cell: ({ row }) => row.original.customerSnapshot?.name ?? "—",
+    cell: ({ row }) => {
+      const name = row.original.customerSnapshot?.name;
+      return name && name !== "Customer" ? name : "—";
+    },
   },
   {
     accessorKey: "number",

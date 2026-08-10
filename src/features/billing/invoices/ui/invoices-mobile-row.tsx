@@ -37,7 +37,11 @@ export function InvoicesMobileRow({
 
   const orderNumber = (inv.meta?.orderNumber ?? "") as string;
   const orderId = inv.orderId;
-  const customerName = inv.customerSnapshot?.name;
+  const rawCustomerName = inv.customerSnapshot?.name;
+  const customerName =
+    rawCustomerName && rawCustomerName !== "Customer"
+      ? rawCustomerName
+      : undefined;
 
   return (
     <div
