@@ -18,20 +18,34 @@ const SalesAnalyticsClient = ({
   range,
   channelPie,
   showSummary = true,
+  showChartAndBreakdowns,
   showRecentLists = true,
+  showTopProducts,
   showLatestPayments = true,
   recentOrdersLimit = 10,
 }: {
   range: { from: string; to: string; storeId?: string | null };
   channelPie?: React.ReactNode;
-  /** Gross-sales stat row + sales-over-time chart + channel pie. Off by
-   * default on pages that already render an equivalent summary above this
-   * (e.g. the deep Analytics page's ExtendedSalesCards). */
+  /** Gross-sales stat row + sales-over-time chart + invoices/channel
+   * breakdowns. Off by default on pages that already render an equivalent
+   * summary above this (e.g. the deep Analytics page's ExtendedSalesCards),
+   * since showSummary controls the stat cards specifically — see
+   * showChartAndBreakdowns to pull in the chart/invoices/channel pie
+   * without duplicating stat cards a page already has. */
   showSummary?: boolean;
-  /** Recent orders / top products (+ latest payments, unless disabled
-   * separately). Off on pages that already show these lists elsewhere
-   * (e.g. the Analytics page). */
+  /** Sales-over-time chart + invoices status + channel pie, independent of
+   * the stat-cards row above. Defaults to whatever showSummary is, so
+   * existing callers relying on showSummary's old all-in-one behavior are
+   * unaffected; pass this explicitly to decouple the two. */
+  showChartAndBreakdowns?: boolean;
+  /** Recent orders card. Off on pages that show it elsewhere. */
   showRecentLists?: boolean;
+  /** Top products card specifically. Defaults to showRecentLists, so
+   * existing callers keep the old "recent lists = orders + products
+   * together" behavior; pass this explicitly to decouple the two (e.g.
+   * Overview keeps Recent Orders but drops Top Products, which now lives
+   * on the Analytics tab instead). */
+  showTopProducts?: boolean;
   /** Latest payments card specifically. Off on the homepage, which keeps
    * just Recent orders + Top products as a 2-column row. */
   showLatestPayments?: boolean;
@@ -40,6 +54,8 @@ const SalesAnalyticsClient = ({
    * cards. */
   recentOrdersLimit?: number;
 }) => {
+  const showChart = showChartAndBreakdowns ?? showSummary;
+  const showProducts = showTopProducts ?? showRecentLists;
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const { hasAccess: hasInvoicing } = usePlanFeature("invoicing");
@@ -59,21 +75,25 @@ const SalesAnalyticsClient = ({
   if (q.isLoading) {
     return (
       <div className="space-y-6">
-        {showSummary ? (
+        {showSummary || showChart ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             <div className="md:col-span-8 space-y-6">
-              <Skeleton className="h-40 w-full rounded-xl" />
-              <Skeleton className="h-[380px] w-full rounded-xl" />
+              {showSummary && <Skeleton className="h-40 w-full rounded-xl" />}
+              {showChart && (
+                <Skeleton className="h-[380px] w-full rounded-xl" />
+              )}
               {showRecentLists && (
                 <Skeleton className="h-[380px] w-full rounded-xl" />
               )}
             </div>
             <div className="md:col-span-4 space-y-6">
-              {hasInvoicing && (
+              {showChart && hasInvoicing && (
                 <Skeleton className="h-[220px] w-full rounded-xl" />
               )}
-              <Skeleton className="h-[380px] w-full rounded-xl" />
-              {showRecentLists && (
+              {showChart && (
+                <Skeleton className="h-[380px] w-full rounded-xl" />
+              )}
+              {showProducts && (
                 <Skeleton className="h-[380px] w-full rounded-xl" />
               )}
             </div>
@@ -93,7 +113,7 @@ const SalesAnalyticsClient = ({
             </div>
           )
         )}
-        {showSummary && showRecentLists && showLatestPayments && (
+        {(showSummary || showChart) && showRecentLists && showLatestPayments && (
           <Skeleton className="h-[380px] w-full rounded-xl" />
         )}
       </div>
@@ -104,7 +124,11 @@ const SalesAnalyticsClient = ({
 
   if (!bundle) return null;
 
-  if (!showSummary) {
+  // Plain grid path: no chart/breakdowns, just the recent-lists row(s) —
+  // used when a page wants only Recent orders / Top products / Latest
+  // payments with no stat cards or chart at all (e.g. Overview's trimmed
+  // layout composes this separately from its own stat row).
+  if (!showSummary && !showChart) {
     return (
       showRecentLists && (
         <div
@@ -134,18 +158,22 @@ const SalesAnalyticsClient = ({
     <>
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
         <div className="md:col-span-8 space-y-6">
-          <CommerceGrossSalesCards
-            data={bundle.grossCards}
-            isLoading={q.isLoading}
-            hasRangeSelector={false}
-          />
+          {showSummary && (
+            <CommerceGrossSalesCards
+              data={bundle.grossCards}
+              isLoading={q.isLoading}
+              hasRangeSelector={false}
+            />
+          )}
 
-          <CommerceSalesChartToday
-            range={range}
-            data={bundle.salesTimeseries}
-            isLoading={q.isLoading}
-            bucket={bundle.bucket}
-          />
+          {showChart && (
+            <CommerceSalesChartToday
+              range={range}
+              data={bundle.salesTimeseries}
+              isLoading={q.isLoading}
+              bucket={bundle.bucket}
+            />
+          )}
 
           {showRecentLists && (
             <RecentOrdersCard
@@ -156,16 +184,16 @@ const SalesAnalyticsClient = ({
         </div>
 
         <div className="md:col-span-4 space-y-6">
-          {hasInvoicing && (
+          {showChart && hasInvoicing && (
             <InvoicesStatusChart
               unpaid={bundle.invoiceSummary?.unpaid}
               byStatus={bundle.invoiceSummary?.byStatus}
               isLoading={q.isLoading}
             />
           )}
-          {channelPie}
+          {showChart && channelPie}
 
-          {showRecentLists && (
+          {showProducts && (
             <TopProductsCard
               rows={bundle.topProducts}
               isLoading={q.isLoading}

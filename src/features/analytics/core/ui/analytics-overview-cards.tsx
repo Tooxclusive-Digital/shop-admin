@@ -1,15 +1,9 @@
 "use client";
 
-import {
-  Eye,
-  Users,
-  Layers,
-  CornerDownLeft,
-  ArrowUpRight,
-  ArrowDownRight,
-} from "lucide-react";
+import { Eye, Users, Layers, CornerDownLeft } from "lucide-react";
 import type { DashboardOverview } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { TrendBadge } from "@/shared/ui/trend-badge";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -18,46 +12,6 @@ function fmtInt(n: number) {
 function fmtPct01(n01: number) {
   const pct = Math.max(0, Math.min(1, n01)) * 100;
   return `${pct.toFixed(1)}%`;
-}
-
-function fmtPctSigned(p: number | null) {
-  if (p === null) return "—";
-  const pct = p * 100;
-  const sign = pct > 0 ? "+" : "";
-  if (Math.abs(pct) >= 100) return `${sign}99%+`;
-  return `${sign}${pct.toFixed(1)}%`;
-}
-
-function Delta({
-  pct,
-  invertGood,
-}: {
-  pct: number | null;
-  invertGood?: boolean;
-}) {
-  if (pct === null) return <span className="text-xs text-muted-foreground" />;
-
-  const good = invertGood ? pct < 0 : pct > 0;
-  const isZero = pct === 0;
-
-  const cls = good
-    ? "text-emerald-600 dark:text-emerald-400"
-    : isZero
-      ? "text-muted-foreground"
-      : "text-red-600 dark:text-red-400";
-
-  return (
-    <div
-      className={`flex items-center gap-1 text-xs font-semibold tabular-nums ${cls}`}
-    >
-      {isZero ? null : good ? (
-        <ArrowUpRight className="h-4 w-4" />
-      ) : (
-        <ArrowDownRight className="h-4 w-4" />
-      )}
-      <span>{fmtPctSigned(pct)}</span>
-    </div>
-  );
 }
 
 function Sparkline({ points }: { points: number[] }) {
@@ -133,7 +87,9 @@ function Stat({
               {value}
             </div>
           )}
-          {!isLoading && <Delta pct={deltaPct} invertGood={invertDeltaGood} />}
+          {!isLoading && (
+            <TrendBadge pct={deltaPct} invertGood={invertDeltaGood} />
+          )}
         </div>
 
         {isLoading ? (
