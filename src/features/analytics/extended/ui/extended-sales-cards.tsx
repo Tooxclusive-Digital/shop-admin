@@ -105,7 +105,7 @@ export function ExtendedSalesCards({
   data?: ExtendedSalesCards;
   isLoading: boolean;
 }) {
-  const { compact } = useFormatMoney();
+  const { compactFromMinor } = useFormatMoney();
 
   if (isLoading || !data) {
     return (
@@ -123,36 +123,36 @@ export function ExtendedSalesCards({
   const cards: CardConfig[] = [
     {
       label: "Gross Sales",
-      value: compact(data.grossSalesMinor.current),
+      value: compactFromMinor(data.grossSalesMinor.current),
       delta: data.grossSalesMinor,
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-violet-500",
-      prevLabel: compact(data.grossSalesMinor.previous),
+      prevLabel: compactFromMinor(data.grossSalesMinor.previous),
     },
     {
       label: "Net Sales",
-      value: compact(data.netSalesMinor.current),
+      value: compactFromMinor(data.netSalesMinor.current),
       delta: data.netSalesMinor,
       icon: <ShoppingBag className="h-4 w-4" />,
       iconColor: "text-blue-500",
-      prevLabel: compact(data.netSalesMinor.previous),
+      prevLabel: compactFromMinor(data.netSalesMinor.previous),
     },
     {
       label: "Avg Order Value",
-      value: compact(data.aov.current),
+      value: compactFromMinor(data.aov.current),
       delta: data.aov,
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
-      prevLabel: compact(data.aov.previous),
+      prevLabel: compactFromMinor(data.aov.previous),
     },
     {
       label: "Discounts",
-      value: compact(data.discountTotalMinor.current),
+      value: compactFromMinor(data.discountTotalMinor.current),
       delta: data.discountTotalMinor,
       icon: <Tag className="h-4 w-4" />,
       iconColor: "text-amber-500",
       invertGood: true,
-      prevLabel: compact(data.discountTotalMinor.previous),
+      prevLabel: compactFromMinor(data.discountTotalMinor.previous),
     },
     {
       label: "Refunded Orders",

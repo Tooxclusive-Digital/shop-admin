@@ -5,6 +5,7 @@ import type { AxiosInstance } from "axios";
 export type ShippingOption = {
   id: string;
   name: string;
+  countryCode?: string | null;
   states: string[];
   area?: string;
   price: number;
