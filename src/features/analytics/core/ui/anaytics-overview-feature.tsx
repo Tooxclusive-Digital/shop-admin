@@ -44,8 +44,13 @@ function RowEmptyState({
 
 export function AnalyticsOverviewFeature({
   range,
+  showOverviewCards = true,
 }: {
   range: { from: string; to: string; storeId?: string | null };
+  /** Off on pages that already render an equivalent stat row using this
+   * same data (e.g. Overview's merged Gross sales/Page views/Visits/Orders
+   * card), so the numbers aren't shown twice. */
+  showOverviewCards?: boolean;
 }) {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
@@ -99,11 +104,13 @@ export function AnalyticsOverviewFeature({
 
   return (
     <div className="space-y-6">
-      <AnalyticsOverviewCards
-        data={overview.data ?? null}
-        isLoading={overview.isLoading}
-        timeseries={timeseries.data ?? null}
-      />
+      {showOverviewCards && (
+        <AnalyticsOverviewCards
+          data={overview.data ?? null}
+          isLoading={overview.isLoading}
+          timeseries={timeseries.data ?? null}
+        />
+      )}
 
       {!hasDeepAnalytics ? (
         <PlanGate feature="analyticsDeep" featureName="Deep web insights">
