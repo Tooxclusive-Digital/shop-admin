@@ -2,49 +2,11 @@
 
 import * as React from "react";
 import { Target, ShoppingCart, Truck, PauseCircle } from "lucide-react";
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { TrendBadge } from "@/shared/ui/trend-badge";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
-}
-
-function fmtPctSigned(p: number | null) {
-  if (p === null) return "—";
-  const pct = p * 100;
-  const sign = pct > 0 ? "+" : "";
-  if (Math.abs(pct) >= 100) return `${sign}99%+`;
-  return `${sign}${pct.toFixed(1)}%`;
-}
-
-function Delta({
-  pct,
-  invertGood,
-}: {
-  pct: number | null;
-  invertGood?: boolean;
-}) {
-  if (pct === null) return <span className="text-xs text-muted-foreground" />;
-
-  const good = invertGood ? pct < 0 : pct > 0;
-  const isZero = pct === 0;
-
-  const cls = good
-    ? "text-emerald-600"
-    : isZero
-      ? "text-muted-foreground"
-      : "text-red-600";
-
-  return (
-    <div className={`flex items-center gap-1 text-[10px] font-semibold ${cls}`}>
-      {isZero ? null : good ? (
-        <ArrowUpRight className="h-3 w-3" />
-      ) : (
-        <ArrowDownRight className="h-3 w-3" />
-      )}
-      <span>{fmtPctSigned(pct)}</span>
-    </div>
-  );
 }
 
 function Stat({
@@ -76,7 +38,9 @@ function Stat({
         <div className="text-lg font-bold text-foreground">
           {isLoading ? "" : value}
         </div>
-        {!isLoading && <Delta pct={deltaPct} invertGood={invertDeltaGood} />}
+        {!isLoading && (
+          <TrendBadge pct={deltaPct} invertGood={invertDeltaGood} size="sm" />
+        )}
       </div>
     </div>
   );
