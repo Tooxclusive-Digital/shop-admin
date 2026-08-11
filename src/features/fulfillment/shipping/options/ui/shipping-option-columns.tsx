@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { Country } from "country-state-city";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
@@ -32,13 +33,28 @@ export const shippingOptionColumns = ({
     header: "Coverage",
     cell: ({ row }) => {
       const opt = row.original;
-      if (opt.states.length === 0) return <span className="text-muted-foreground">All states</span>;
-      if (opt.area) return <span className="text-muted-foreground">{opt.states[0]} · {opt.area}</span>;
-      const label =
-        opt.states.length <= 4
+      const country = opt.countryCode
+        ? Country.getCountryByCode(opt.countryCode)
+        : null;
+      const countryLabel = country ? `${country.flag} ${country.name}` : null;
+
+      if (opt.states.length === 0) {
+        return (
+          <span className="text-muted-foreground">
+            {countryLabel ? `All of ${countryLabel}` : "Any country"}
+          </span>
+        );
+      }
+      const statesLabel = opt.area
+        ? `${opt.states[0]} · ${opt.area}`
+        : opt.states.length <= 4
           ? opt.states.join(", ")
           : `${opt.states.slice(0, 4).join(", ")} +${opt.states.length - 4} more`;
-      return <span className="text-muted-foreground">{label}</span>;
+      return (
+        <span className="text-muted-foreground">
+          {countryLabel ? `${countryLabel} — ${statesLabel}` : statesLabel}
+        </span>
+      );
     },
   },
   {

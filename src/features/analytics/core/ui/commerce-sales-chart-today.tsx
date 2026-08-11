@@ -85,7 +85,7 @@ export function CommerceSalesChartToday({
   // ✅ parent can pass bucket (preferred)
   bucket?: Bucket;
 }) {
-  const { money } = useFormatMoney();
+  const { fromMinor } = useFormatMoney();
 
   // ✅ infer bucket from range length (only used if parent didn’t pass bucket)
   const inferredBucket = React.useMemo<Bucket>(() => {
@@ -156,9 +156,11 @@ export function CommerceSalesChartToday({
               tickFormatter={(v) => {
                 const n = Number(v);
                 if (!Number.isFinite(n)) return "";
+                // v is a raw salesMinor (kobo) value from the chart data —
+                // divide by 100 before formatting, same as the tooltip.
                 return new Intl.NumberFormat(undefined, {
                   notation: "compact",
-                }).format(n);
+                }).format(n / 100);
               }}
             />
 
@@ -173,7 +175,7 @@ export function CommerceSalesChartToday({
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
                       return [
-                        money(Number(value)),
+                        fromMinor(Number(value)),
                         "Revenue",
                       ];
                     }

@@ -94,6 +94,15 @@ function compactMajor(value: unknown, currency: string): string {
   return formatMoney(n, currency);
 }
 
+function compactFromMinor(minor: unknown, currency: string): string {
+  if (minor == null) return "—";
+
+  const n = Number(minor);
+  if (Number.isNaN(n)) return "—";
+
+  return compactMajor(n / 100, currency);
+}
+
 /**
  * Single source of truth for currency display across the admin app.
  * Falls back to the active store's currency (via StoreScopeProvider) when a
@@ -110,6 +119,8 @@ export function useFormatMoney() {
       formatFromMinor(minor, currency || activeStoreCurrency),
     compact: (value: unknown, currency?: string | null) =>
       compactMajor(value, currency || activeStoreCurrency),
+    compactFromMinor: (minor: unknown, currency?: string | null) =>
+      compactFromMinor(minor, currency || activeStoreCurrency),
     symbol: (currency?: string | null) =>
       getCurrencySymbol(currency || activeStoreCurrency),
   };
