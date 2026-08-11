@@ -1,6 +1,7 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import { Country } from "country-state-city";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
@@ -23,10 +24,20 @@ export function ShippingOptionMobileRow({
   };
 
   const coverageLabel = () => {
-    if (opt.states.length === 0) return "All states";
-    if (opt.area) return `${opt.states[0]} · ${opt.area}`;
-    if (opt.states.length <= 3) return opt.states.join(", ");
-    return `${opt.states.slice(0, 3).join(", ")} +${opt.states.length - 3} more`;
+    const country = opt.countryCode
+      ? Country.getCountryByCode(opt.countryCode)
+      : null;
+    const countryLabel = country ? `${country.flag} ${country.name}` : null;
+
+    if (opt.states.length === 0) {
+      return countryLabel ? `All of ${countryLabel}` : "Any country";
+    }
+    const statesLabel = opt.area
+      ? `${opt.states[0]} · ${opt.area}`
+      : opt.states.length <= 3
+        ? opt.states.join(", ")
+        : `${opt.states.slice(0, 3).join(", ")} +${opt.states.length - 3} more`;
+    return countryLabel ? `${countryLabel} — ${statesLabel}` : statesLabel;
   };
 
   return (

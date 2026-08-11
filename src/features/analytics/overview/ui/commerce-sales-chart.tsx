@@ -131,7 +131,7 @@ export function CommerceSalesChart({
     "analytics:chart-preset",
     "30d",
   );
-  const { money } = useFormatMoney();
+  const { fromMinor } = useFormatMoney();
 
   const ts = useCommerceSalesTimeseries(
     { preset, storeId: activeStoreId },
@@ -238,9 +238,11 @@ export function CommerceSalesChart({
               tickFormatter={(v) => {
                 const n = Number(v);
                 if (!Number.isFinite(n)) return "";
+                // v is a raw salesMinor (kobo) value from the chart data —
+                // divide by 100 before formatting, same as the tooltip.
                 return new Intl.NumberFormat(undefined, {
                   notation: "compact",
-                }).format(n);
+                }).format(n / 100);
               }}
             />
 
@@ -255,7 +257,7 @@ export function CommerceSalesChart({
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
                       return [
-                        money(Number(value)),
+                        fromMinor(Number(value)),
                         "Revenue",
                       ];
                     }
