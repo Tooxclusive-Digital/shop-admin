@@ -27,6 +27,8 @@ import { SellThroughTable } from "@/features/analytics/extended/ui/sell-through-
 import { NewVsReturningChart } from "@/features/analytics/extended/ui/new-vs-returning-chart";
 import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
 import { ExtendedSalesCards } from "@/features/analytics/extended/ui/extended-sales-cards";
+import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/commerce-order-by-channel";
+import { AnalyticsOverviewFeature } from "@/features/analytics/core/ui/anaytics-overview-feature";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
 import { VatSummaryCards } from "./vat-summary-cards";
@@ -37,10 +39,11 @@ import {
 } from "@/features/analytics/overview/hooks/use-commerce-overview";
 
 type AnalyticsSection =
-  "sales" | "products" | "customers" | "fulfillment" | "finance";
+  "sales" | "website" | "products" | "customers" | "fulfillment" | "finance";
 
 const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "sales", label: "Sales" },
+  { value: "website", label: "Website" },
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
@@ -168,9 +171,26 @@ export function AnalyticsClient() {
               <SalesAnalyticsClient
                 range={commerceRange}
                 showSummary={false}
-                recentOrdersLimit={5}
+                showChartAndBreakdowns
+                channelPie={
+                  <CommerceOrdersByChannelPie
+                    session={session}
+                    activeStoreId={activeStoreId}
+                    range={commerceRange}
+                  />
+                }
+                recentOrdersLimit={9}
               />
             </div>
+          </Section>
+        )}
+
+        {activeSection === "website" && (
+          <Section
+            title="Website"
+            description={`Storefront traffic, conversion, and top pages for ${rangeLabel}`}
+          >
+            <AnalyticsOverviewFeature range={commerceRange} />
           </Section>
         )}
 

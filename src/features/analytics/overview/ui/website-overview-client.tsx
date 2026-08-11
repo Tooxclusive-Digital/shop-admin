@@ -8,27 +8,30 @@ import {
   OverviewPresetDropdown,
 } from "@/shared/ui/overview-date-range-picker";
 import PageHeader from "@/shared/ui/page-header";
-import { AnalyticsOverviewFeature } from "@/features/analytics/core/ui/anaytics-overview-feature";
-import SalesAnalyticsClient from "@/features/analytics/core/ui/sales-analytics-client";
-import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/commerce-order-by-channel";
+import { OverviewSummaryCards } from "./overview-summary-cards";
+import { OverviewQuickLinks } from "./overview-quick-links";
+import { TipsCarousel } from "./tips-carousel";
+import { useHomeSummary } from "../hooks/use-home-summary";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   Preset,
   usePresetRange,
 } from "@/features/analytics/core/hooks/use-preset-range";
 
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning!";
+  if (hour < 18) return "Good afternoon!";
+  return "Good evening!";
+}
+
 // Dashboard homepage overview — everyone lands here regardless of role, so
-// it can't be nav-gated. Website/traffic analytics (visits, conversion,
-// top pages, traffic sources) has no financial figures and is shown to
-// everyone. The Sales section (cards, chart, channel breakdown, recent
-// orders/payments/products) carries revenue, so it's rendered only for
-// roles with analytics.read (owner/manager/accountant) — other roles just
-// don't see that section, rather than the whole page being blocked.
+// it can't be nav-gated. Deeper website/traffic breakdowns (top pages,
+// funnel, traffic sources) live on the Analytics tab's Website section now,
+// not here.
 export function WebsiteOverviewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
-  const userPermissions = (session?.permissions ?? []) as string[];
-  const canViewSales = userPermissions.includes("analytics.read");
 
   const [preset, setPreset] = React.useState<Preset>("30d");
   const [customRange, setCustomRange] = React.useState<DateRange | undefined>();
@@ -39,22 +42,22 @@ export function WebsiteOverviewClient() {
     to: customRange?.to,
   });
 
-  const commerceRange = { from: range.from, to: range.to };
   const resolvedRange: DateRange = {
     from: range.displayFrom ? new Date(range.displayFrom) : undefined,
     to: range.displayTo ? new Date(range.displayTo) : undefined,
   };
 
+  const { data: summary, isLoading: summaryLoading } = useHomeSummary(
+    { from: range.from, to: range.to, storeId: activeStoreId },
+    session,
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
-          title="Overview"
-          description={
-            canViewSales
-              ? "Sales performance and storefront traffic at a glance"
-              : "Visits, conversion, and traffic sources for your store"
-          }
+          title={greeting()}
+          description="Let's continue growing your business."
         />
         <div className="flex items-center gap-2">
           <OverviewPresetDropdown
@@ -74,23 +77,37 @@ export function WebsiteOverviewClient() {
         </div>
       </div>
 
-      {canViewSales && (
-        <div className="space-y-6">
-          <SalesAnalyticsClient
-            range={commerceRange}
-            channelPie={
-              <CommerceOrdersByChannelPie
-                session={session}
-                activeStoreId={activeStoreId}
-                range={commerceRange}
-              />
-            }
-            showLatestPayments={false}
-          />
-        </div>
-      )}
+      <div className="space-y-6">
+        {/* Thin Shopify-style summary — one merged stat row (Gross sales
+            + Orders fulfilled from commerce, Page views + Visits from
+            website traffic) instead of two separate 4-tile grids. Total
+            Orders/chart/invoices status/channel pie/top products/latest
+            payments/recent-orders list all moved to the Analytics tab
+            (Sales section) rather than being duplicated here. */}
+        <OverviewSummaryCards
+          grossSalesMinor={summary?.grossSalesMinor}
+          grossSalesDeltaPct={summary?.grossSalesDeltaPct}
+          fulfilledOrders={summary?.fulfilledOrders}
+          fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
+          pageViews={summary?.pageViews}
+          pageViewsDeltaPct={summary?.pageViewsDeltaPct}
+          visits={summary?.visits}
+          visitsDeltaPct={summary?.visitsDeltaPct}
+          aovMinor={summary?.aovMinor}
+          aovDeltaPct={summary?.aovDeltaPct}
+          currency={summary?.currency}
+          isLoading={summaryLoading}
+        />
 
-      <AnalyticsOverviewFeature range={commerceRange} />
+        <OverviewQuickLinks
+          recentOrdersCount={summary?.recentOrdersCount ?? 0}
+          dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
+          ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
+          newQuotesCount={summary?.newQuotesCount ?? 0}
+        />
+      </div>
+
+      <TipsCarousel />
     </div>
   );
 }

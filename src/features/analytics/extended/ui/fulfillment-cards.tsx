@@ -1,16 +1,8 @@
 "use client";
 
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { Clock, CheckCircle2, Package } from "lucide-react";
 import type { Delta, FulfillmentStats } from "../types/extended-analytics.type";
-
-function fmtPct(p: number | null) {
-  if (p === null) return "—";
-  const pct = p * 100;
-  const sign = pct > 0 ? "+" : "";
-  if (Math.abs(pct) >= 100) return `${sign}99%+`;
-  return `${sign}${pct.toFixed(1)}%`;
-}
+import { TrendBadge } from "@/shared/ui/trend-badge";
 
 function DeltaBadge({
   delta,
@@ -19,29 +11,7 @@ function DeltaBadge({
   delta: Delta;
   invertGood?: boolean;
 }) {
-  const pct = delta.changePct;
-  if (pct === null) return null;
-  const good = invertGood ? pct < 0 : pct > 0;
-  const isZero = pct === 0;
-  const cls = isZero
-    ? "text-muted-foreground"
-    : good
-      ? "text-emerald-600"
-      : "text-red-600";
-
-  return (
-    <div
-      className={`flex items-center gap-0.5 text-[10px] font-semibold ${cls}`}
-    >
-      {!isZero &&
-        (good ? (
-          <ArrowUpRight className="h-3 w-3" />
-        ) : (
-          <ArrowDownRight className="h-3 w-3" />
-        ))}
-      {fmtPct(pct)}
-    </div>
-  );
+  return <TrendBadge pct={delta.changePct} invertGood={invertGood} size="sm" />;
 }
 
 function StatCard({
