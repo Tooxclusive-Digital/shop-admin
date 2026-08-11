@@ -142,6 +142,8 @@ export function useCommerceRecentOrders(
     includeUnpaid?: boolean;
     orderBy?: "paidAt" | "createdAt";
     itemsPerOrder?: number;
+    status?: string;
+    channel?: string;
   },
   session?: { backendTokens?: { accessToken?: string } } | null,
 ) {
@@ -156,6 +158,8 @@ export function useCommerceRecentOrders(
     includeUnpaid: params.includeUnpaid ?? true,
     orderBy: params.orderBy ?? "createdAt",
     itemsPerOrder: params.itemsPerOrder ?? 3,
+    status: params.status ?? undefined,
+    channel: params.channel ?? undefined,
   };
 
   return useQuery<RecentOrderRow[]>({

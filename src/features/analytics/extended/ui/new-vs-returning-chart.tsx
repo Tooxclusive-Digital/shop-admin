@@ -25,7 +25,7 @@ export function NewVsReturningChart({
   data?: NewVsReturningRow[];
   isLoading: boolean;
 }) {
-  const { money } = useFormatMoney();
+  const { fromMinor } = useFormatMoney();
 
   if (isLoading) {
     return (
@@ -71,13 +71,13 @@ export function NewVsReturningChart({
     },
     {
       label: "New revenue",
-      value: money(totalRevNew),
+      value: fromMinor(totalRevNew),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-cyan-500",
     },
     {
       label: "Returning revenue",
-      value: money(totalRevReturning),
+      value: fromMinor(totalRevReturning),
       icon: <Banknote className="h-4 w-4" />,
       iconColor: "text-indigo-500",
     },
