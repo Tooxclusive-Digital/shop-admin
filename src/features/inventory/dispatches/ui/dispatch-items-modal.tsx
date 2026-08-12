@@ -97,6 +97,11 @@ export function DispatchItemsModal({
                   <div className="min-w-0">
                     <div className="text-xs font-medium truncate">
                       {item.name}
+                      {item.isCustom && (
+                        <span className="ml-1.5 align-middle text-[9px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                          Custom
+                        </span>
+                      )}
                     </div>
                     {item.sku && (
                       <div className="text-[10px] text-muted-foreground font-mono">
