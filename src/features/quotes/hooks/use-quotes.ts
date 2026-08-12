@@ -57,6 +57,14 @@ type AddQuoteItemsInput = {
   }[];
 };
 
+type AddQuoteCustomItemInput = {
+  quoteId: string;
+  name: string;
+  unitPrice: number;
+  quantity?: number;
+  note?: string | null;
+};
+
 type UpdateQuoteItemsInput = {
   quoteId: string;
   items: {
@@ -190,6 +198,35 @@ export function useAddQuoteItems(
       const res = await axios.post(`/api/quotes/${payload.quoteId}/items`, {
         items: payload.items,
       });
+      return res.data.data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+    onError: (err) => {
+      throw new Error(getApiErrorMessage(err));
+    },
+  });
+}
+
+export function useAddQuoteCustomItem(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: AddQuoteCustomItemInput): Promise<Quote> => {
+      const res = await axios.post(
+        `/api/quotes/${payload.quoteId}/custom-items`,
+        {
+          name: payload.name,
+          unitPrice: payload.unitPrice,
+          quantity: payload.quantity,
+          note: payload.note,
+        },
+      );
       return res.data.data;
     },
     onSuccess: (_data, vars) => {
