@@ -13,8 +13,10 @@ import { Gift } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   useGetCustomerBalance,
+  useGetLoyaltySettings,
   useRedeemLoyaltyPoints,
 } from "@/features/loyalty/hooks/use-loyalty";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 
 type Props = {
   orderId: string;
@@ -25,9 +27,18 @@ type Props = {
 export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { hasAccess: hasLoyaltyPlan } = usePlanFeature("loyaltyProgram");
+  const { data: loyaltySettings, isLoading: settingsLoading } =
+    useGetLoyaltySettings(session, axios);
+  // Settings row may not exist yet for a company that's never opened the
+  // loyalty page — treat "no row" as not-active rather than defaulting to
+  // the schema's `enabled: true` default, so an unconfigured program
+  // doesn't silently start offering redemptions on order screens.
+  const isProgramActive = !!loyaltySettings?.enabled;
+  const hasLoyalty = hasLoyaltyPlan && isProgramActive;
 
   const { data: balance, isLoading } = useGetCustomerBalance(
-    customerId,
+    hasLoyalty ? customerId : null,
     session,
     axios,
   );
@@ -69,6 +80,8 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
     );
   };
 
+  if (settingsLoading) return null;
+  if (!hasLoyalty) return null;
   if (isLoading) return null;
   if (!balance || balance.points === 0) return null;
 
