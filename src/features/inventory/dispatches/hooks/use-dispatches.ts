@@ -37,6 +37,7 @@ export type DispatchItem = {
   lineTotal: string | null;
   variantId: string | null;
   productId: string | null;
+  isCustom: boolean;
 };
 
 export type DispatchDetail = DispatchListItem & {
