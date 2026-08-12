@@ -24,6 +24,7 @@ import {
   useUpdateQuotePricing,
 } from "../hooks/use-quotes";
 import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
+import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
 
 // Local editable-cell debounce: commit on blur/Enter rather than on every
 // keystroke, same convention as PaymentTermsEditor in quote-details.tsx —
@@ -126,6 +127,7 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const { money } = useFormatMoney();
   const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [customItemOpen, setCustomItemOpen] = React.useState(false);
 
   const { data: taxes = [] } = useGetTaxes(
     { active: true, storeId: activeStoreId },
@@ -181,10 +183,20 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
       <div className="flex items-center justify-between border-b pb-3">
         <h3 className="text-sm font-semibold">Item Table</h3>
         {canEdit && (
-          <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
-            <Plus className="mr-1 h-4 w-4" />
-            Add Row
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setCustomItemOpen(true)}
+            >
+              <Plus className="mr-1 h-4 w-4" />
+              Add custom item
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" />
+              Add Row
+            </Button>
+          </div>
         )}
       </div>
 
@@ -210,13 +222,21 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
               items.map((item) => {
                 const hasPrice =
                   item.unitPriceMinor !== null && item.unitPriceMinor !== undefined;
+                const isCustom = !item.productId && !item.variantId;
 
                 return (
                   <tr key={item.id} className="group align-middle">
                     <td className="px-4 py-2">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-medium">{item.nameSnapshot}</div>
+                          <div className="font-medium">
+                            {item.nameSnapshot}
+                            {isCustom && (
+                              <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                                Custom
+                              </span>
+                            )}
+                          </div>
                           {item.variantSnapshot && (
                             <div className="text-xs text-muted-foreground">
                               {item.variantSnapshot}
@@ -450,6 +470,13 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
         submitLabel="Add"
         error={addItemsError}
         onSubmit={handleAddItems}
+      />
+
+      <AddQuoteCustomItemSheet
+        open={customItemOpen}
+        onClose={() => setCustomItemOpen(false)}
+        quoteId={quote.id}
+        currency={currency}
       />
     </section>
   );
