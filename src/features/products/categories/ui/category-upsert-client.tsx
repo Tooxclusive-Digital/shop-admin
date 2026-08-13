@@ -47,6 +47,8 @@ import {
 } from "@/features/content/files/ui/media-library";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
+import { useGenerateCategoryContent } from "../hooks/use-generate-category-content";
+import { GenerateProductContentButton as GenerateCategoryContentButton } from "@/features/products/core/ui/generate-product-content-button";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { BackButton } from "@/shared/ui/back-button";
@@ -88,6 +90,8 @@ export function CategoryUpsertClient({
   );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axiosForServer);
+  const { generate: generateCategoryContent, isGenerating: isGeneratingContent } =
+    useGenerateCategoryContent(axiosForServer);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -384,6 +388,40 @@ export function CategoryUpsertClient({
     } as any;
   };
 
+  const handleGenerateContent = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    const description = form.getValues("description");
+    const parentId = form.getValues("parentId");
+
+    if (!name?.trim()) {
+      toast.error("Add a collection name first");
+      return;
+    }
+
+    const parentName = parentId
+      ? categories?.find((c) => c.id === parentId)?.name
+      : undefined;
+
+    const result = await generateCategoryContent({
+      storeId: activeStoreId,
+      name,
+      description: description ?? undefined,
+      parentName,
+    });
+
+    if (result) {
+      form.setValue("description", result.description, {
+        shouldDirty: true,
+      });
+      form.setValue("afterContentHtml", result.afterContentHtml, {
+        shouldDirty: true,
+      });
+    } else {
+      toast.error("Failed to generate collection content");
+    }
+  };
+
   const handleGenerateSeo = async () => {
     if (!activeStoreId) return;
     const name = form.getValues("name");
@@ -503,7 +541,13 @@ export function CategoryUpsertClient({
             {/* LEFT */}
             <div className="lg:col-span-8 space-y-6">
               <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>Basic information</SectionHeading>
+                <div className="flex items-center justify-between">
+                  <SectionHeading>Basic information</SectionHeading>
+                  <GenerateCategoryContentButton
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGeneratingContent}
+                  />
+                </div>
 
                 <FormField
                   control={form.control}
