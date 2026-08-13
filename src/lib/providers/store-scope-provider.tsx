@@ -68,16 +68,18 @@ export function StoreScopeProvider({
       lastUserKeyRef.current = userKey;
     }
 
+    // Stores haven't loaded yet (useAccessibleStores still resolving) —
+    // do nothing rather than treating an empty list as "stored value is
+    // invalid" and clobbering it with a fallback. This effect reruns once
+    // `stores` actually populates.
+    if (stores.length === 0) return;
+
     const storageKey = buildStorageKey(userKey);
     const stored = window.localStorage.getItem(storageKey);
     const storeIds = new Set(stores.map((s) => s.id));
     const storedIsValid = stored && storeIds.has(stored);
 
-    const nextId = storedIsValid
-      ? stored!
-      : stores.length > 0
-        ? stores[0].id
-        : null;
+    const nextId = storedIsValid ? stored! : stores[0].id;
 
     setActiveStoreIdRaw((prev) => (prev === nextId ? prev : nextId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
