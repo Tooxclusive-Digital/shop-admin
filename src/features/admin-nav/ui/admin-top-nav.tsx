@@ -57,7 +57,7 @@ export function AdminTopNav() {
 
         {/* Store switcher — desktop next to logo, mobile also here */}
         <div className="min-w-0 ml-3">
-          {!isLoading && (
+          {!isLoading && activeStoreId && (
             <StoreSwitcher
               stores={stores}
               value={activeStoreId}
