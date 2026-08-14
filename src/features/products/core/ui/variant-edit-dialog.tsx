@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -23,15 +23,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { ProductVariant } from "../api/product-variants.api";
-import { useDropzone } from "react-dropzone";
-import {
-  MediaLibrary,
-  type MediaItem,
-} from "@/features/content/files/ui/media-library";
-import { useSession } from "next-auth/react";
-import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Image from "next/image";
-import { UploadCloud, User as UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VariantFormValues, VariantSchema } from "../schema/variant.schema";
 import {
@@ -40,68 +32,19 @@ import {
   toStrOrZero,
 } from "@/shared/utils/number-to-string";
 import { useProductVariants } from "../hooks/use-product-variants";
+import { useProductImages } from "../hooks/use-product-images";
+import { Check } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import { Barcode, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
-type PresignReq = { files: { fileName: string; mimeType: string }[] };
-type PresignedUpload = { key: string; uploadUrl: string; url: string };
-
 function pricePrefixProps() {
   return {
     inputMode: "decimal" as const,
     placeholder: "0",
   };
-}
-
-function sanitizeFileName(name: string) {
-  return (name || "upload")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-zA-Z0-9._-]/g, "")
-    .slice(0, 120);
-}
-
-async function presignVariantImage(file: File) {
-  const body: PresignReq = {
-    files: [
-      {
-        fileName: sanitizeFileName(file.name || `upload-${Date.now()}.jpg`),
-        mimeType: file.type || "image/jpeg",
-      },
-    ],
-  };
-
-  const res = await fetch("/api/uploads/presign", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const msg = await res.text().catch(() => "");
-    throw new Error(msg || "Failed to presign upload");
-  }
-
-  const data = (await res.json()) as { uploads: PresignedUpload[] };
-  const first = data.uploads?.[0];
-  if (!first) throw new Error("No presigned upload returned");
-  return first;
-}
-
-async function putToS3(uploadUrl: string, file: File) {
-  const res = await fetch(uploadUrl, {
-    method: "PUT",
-    body: file,
-    headers: { "Content-Type": file.type || "application/octet-stream" },
-  });
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`S3 upload failed (${res.status}) ${text}`);
-  }
 }
 
 export function VariantEditDialog({
@@ -119,43 +62,32 @@ export function VariantEditDialog({
   const { symbol } = useFormatMoney();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [localPreview, setLocalPreview] = useState<string | null>(null);
-  const [imageVersion, setImageVersion] = useState<number>(() => Date.now());
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const { updateVariant } = useProductVariants(productId);
+  const { images: galleryImages, isLoading: galleryLoading } =
+    useProductImages(productId);
+  const generateBarcode = useGenerateBarcodeForVariant();
+  const [assigningImageId, setAssigningImageId] = useState<string | null>(
+    null,
+  );
 
-  const [imageKey, setImageKey] = useState<string>("");
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const { data: mediaSession } = useSession();
-  const axiosMedia = useAxiosAuth();
+  const currentImageId = (variant as any)?.image?.id ?? null;
 
-  const pickFromLibrary = async (items: MediaItem[]) => {
-    const item = items[0];
-    if (!item) return;
+  const pickFromGallery = async (imageId: string) => {
+    if (!variant) return;
     setSubmitError(null);
+    setAssigningImageId(imageId);
     try {
-      // Copy into a product-owned key so library deletions can't break it.
-      const res = await axiosMedia.post("/api/media/copy-to-product", {
-        id: item.id,
-        source: item.source ?? "media",
+      await updateVariant.mutateAsync({
+        variantId: variant.id,
+        payload: { existingImageId: imageId },
       });
-      const copied = res.data?.data ?? res.data;
-      setLocalPreview(item.url);
-      setPendingFile(null);
-      setImageKey(copied.key);
-      setImageUrl(copied.url);
-      setImageFileName(copied.fileName ?? item.fileName);
-      setImageMimeType(copied.mimeType ?? item.mimeType);
-    } catch {
-      setSubmitError("Could not use that library image — please try again.");
+      toast.success("Photo assigned");
+    } catch (e: any) {
+      setSubmitError(e?.message ?? "Could not assign that photo");
+    } finally {
+      setAssigningImageId(null);
     }
   };
-  const [imageUrl, setImageUrl] = useState<string>("");
-
-  const [imageFileName, setImageFileName] = useState<string>("");
-  const [imageMimeType, setImageMimeType] = useState<string>("image/jpeg");
-
-  const { updateVariant } = useProductVariants(productId);
-  const generateBarcode = useGenerateBarcodeForVariant();
 
   const form = useForm<VariantFormValues>({
     resolver: zodResolver(VariantSchema),
@@ -174,44 +106,6 @@ export function VariantEditDialog({
       lowStockThreshold: "",
     },
     mode: "onChange",
-  });
-
-  const withVersion = (url?: string) => {
-    if (!url) return "";
-    const sep = url.includes("?") ? "&" : "?";
-    return `${url}${sep}v=${imageVersion}`;
-  };
-
-  const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0];
-      if (!file) return;
-
-      setSubmitError(null);
-
-      setImageMimeType(file.type || "image/jpeg");
-      setImageFileName(file.name || `upload-${Date.now()}.jpg`);
-
-      const objectUrl = URL.createObjectURL(file);
-      setLocalPreview(objectUrl);
-
-      setPendingFile(file);
-
-      setImageKey("");
-      setImageUrl("");
-
-      form.setValue("base64Image", "", {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    },
-    [form],
-  );
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: { "image/*": [] },
-    multiple: false,
   });
 
   useEffect(() => {
@@ -235,26 +129,7 @@ export function VariantEditDialog({
     });
 
     setSubmitError(null);
-    setPendingFile(null);
-
-    setLocalPreview((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-
-    setImageKey("");
-    setImageUrl("");
-    setImageFileName("");
-    setImageMimeType("image/jpeg");
   }, [variant, open]);
-
-  const savedImageUrl = (variant as any)?.image?.url;
-
-  const imageSrc = useMemo(() => {
-    if (localPreview) return localPreview;
-    if (savedImageUrl) return withVersion(savedImageUrl);
-    return "";
-  }, [localPreview, savedImageUrl, imageVersion]);
 
   const submit = async (values: VariantFormValues) => {
     if (!variant) return;
@@ -262,21 +137,7 @@ export function VariantEditDialog({
 
     const removeSalePrice = !values.salePrice?.trim();
 
-    let nextKey = imageKey;
-    let nextUrl = imageUrl;
-
     try {
-      if (pendingFile) {
-        const presigned = await presignVariantImage(pendingFile);
-        await putToS3(presigned.uploadUrl, pendingFile);
-
-        nextKey = presigned.key;
-        nextUrl = presigned.url;
-
-        setImageKey(nextKey);
-        setImageUrl(nextUrl);
-      }
-
       const payload: any = {
         storeId: activeStoreId,
         title: values.title ?? null,
@@ -294,16 +155,6 @@ export function VariantEditDialog({
         stockQuantity: values.stockQuantity?.trim() || null,
         safetyStock: values.lowStockThreshold?.trim() || null,
         removeSalePrice: removeSalePrice,
-
-        ...(pendingFile || nextKey
-          ? {
-              imageKey: nextKey,
-              imageUrl: nextUrl,
-              imageAltText: values.title || null,
-              imageFileName: imageFileName?.trim() || null,
-              imageMimeType: imageMimeType || "image/jpeg",
-            }
-          : {}),
       };
 
       await updateVariant.mutateAsync({
@@ -311,14 +162,6 @@ export function VariantEditDialog({
         payload,
       });
 
-      setImageVersion(() => Date.now());
-
-      setLocalPreview((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-        return null;
-      });
-
-      setPendingFile(null);
       onClose();
     } catch (e: any) {
       setSubmitError(e?.message ?? "Failed to update variant");
@@ -348,77 +191,61 @@ export function VariantEditDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(submit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* LEFT: Image uploader (compact on mobile) */}
+              {/* LEFT: gallery picker only — variants pick a photo from the
+                  product's gallery, they never upload their own. */}
               <div className="md:col-span-1 space-y-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => setLibraryOpen(true)}
-                >
-                  Choose from media library
-                </Button>
-                <div
-                  {...getRootProps()}
-                  className={cn(
-                    "border rounded-lg w-full flex flex-col items-center justify-center",
-                    "border-dashed cursor-pointer hover:border-primary",
-                    // compact spacing
-                    "p-3 md:p-4",
-                  )}
-                >
-                  <input {...getInputProps()} />
+                <p className="text-xs font-medium text-muted-foreground">
+                  Choose from this product&apos;s photos
+                </p>
 
-                  {imageSrc ? (
-                    <Image
-                      src={imageSrc}
-                      alt="Variant image"
-                      className="rounded-md object-cover"
-                      width={120} // 👈 reduced
-                      height={120} // 👈 reduced
-                    />
-                  ) : (
-                    <div className="flex h-28 w-full items-center justify-center rounded-md bg-muted/30 md:h-40">
-                      <UserIcon className="h-8 w-8 text-muted-foreground md:h-10 md:w-10" />
-                    </div>
-                  )}
-
-                  <div className="mt-2 text-center text-xs text-muted-foreground md:mt-4 md:text-sm">
-                    {isDragActive ? (
-                      <p className="text-primary">Drop the file here…</p>
-                    ) : (
-                      <div className="flex flex-col items-center gap-1 md:gap-2">
-                        <UploadCloud className="h-4 w-4 md:h-5 md:w-5" />
-                        <p>Tap or drag to upload</p>
-                      </div>
-                    )}
+                {galleryImages.length > 0 ? (
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {galleryImages.map((img) => {
+                      const isSelected = currentImageId === img.id;
+                      const isAssigning = assigningImageId === img.id;
+                      return (
+                        <button
+                          key={img.id}
+                          type="button"
+                          disabled={updateVariant.isPending}
+                          onClick={() => pickFromGallery(img.id)}
+                          className={cn(
+                            "relative aspect-square overflow-hidden rounded-md border-2",
+                            isSelected
+                              ? "border-primary"
+                              : "border-transparent hover:border-muted-foreground/40",
+                          )}
+                        >
+                          <Image
+                            src={img.url}
+                            alt={img.altText ?? "Product photo"}
+                            fill
+                            className="object-cover"
+                          />
+                          {isSelected ? (
+                            <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                              <Check className="h-2.5 w-2.5" />
+                            </span>
+                          ) : null}
+                          {isAssigning ? (
+                            <span className="absolute inset-0 flex items-center justify-center bg-background/70">
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
-
-                {/* keep field for schema compatibility */}
-                <FormField
-                  control={form.control}
-                  name="base64Image"
-                  render={() => (
-                    <FormItem className="mt-1">
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {pendingFile ? (
-                  <div className="mt-1 text-[11px] text-muted-foreground space-y-0.5">
-                    <div>
-                      <span className="font-medium">File:</span>{" "}
-                      {imageFileName || "—"}
-                    </div>
-                    <div>
-                      <span className="font-medium">Type:</span>{" "}
-                      {imageMimeType || "—"}
-                    </div>
-                  </div>
-                ) : null}
+                ) : galleryLoading ? (
+                  <p className="text-xs text-muted-foreground">
+                    Loading product photos…
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No photos on this product yet — add one from the Photos
+                    section above, then come back to assign it here.
+                  </p>
+                )}
               </div>
 
               {/* RIGHT: form */}
@@ -692,15 +519,6 @@ export function VariantEditDialog({
             </DialogFooter>
           </form>
         </Form>
-
-        <MediaLibrary
-          open={libraryOpen}
-          onClose={() => setLibraryOpen(false)}
-          onSelect={pickFromLibrary}
-          companyId={mediaSession?.user?.companyId ?? ""}
-          accept="images"
-          session={mediaSession}
-        />
       </DialogContent>
     </Dialog>
   );
