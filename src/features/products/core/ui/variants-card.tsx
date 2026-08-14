@@ -5,14 +5,16 @@ import { useMemo, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { ProductVariant } from "../api/product-variants.api";
 import { useProductVariants } from "../hooks/use-product-variants";
+import { useProductOptions } from "../hooks/use-product-options";
 import { VariantEditDialog } from "./variant-edit-dialog";
+import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
 import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
 import {
   useGenerateBarcodeForVariant,
   useBulkGenerateForProduct,
   useGenerateLabelsPdf,
 } from "../../barcodes/hooks/use-barcodes";
-import { Barcode, Printer, Loader2 } from "lucide-react";
+import { Barcode, Printer, Loader2, ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 
@@ -22,22 +24,51 @@ function variantLabel(v: ProductVariant) {
   return v.title ?? "Default variant";
 }
 
-function getSizeOption(v: ProductVariant) {
-  return v.option2 ?? "";
-}
+const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 
 export function VariantsCard({ productId }: { productId: string }) {
   const { variants, isLoading } = useProductVariants(productId);
+  const { options } = useProductOptions(productId);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
+  const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
 
   const generateOne = useGenerateBarcodeForVariant();
   const generateAll = useBulkGenerateForProduct();
   const generatePdf = useGenerateLabelsPdf();
 
+  // Group by whichever option is actually in the *last* slot the
+  // variants vary by (position 2 for a 2-option product, 3 for a
+  // 3-option product) — using the option's real name as the header,
+  // not a hardcoded "Size:" label. option1/2/3 are positional, not
+  // semantic: a product with Size as option1 and Colour as option2
+  // would otherwise show Colour values under a "Size:" header.
+  const sortedOptions = useMemo(
+    () => [...options].sort((a, b) => a.position - b.position),
+    [options],
+  );
+
+  const groupOptionIndex = Math.min(sortedOptions.length, 3) - 1;
+  const groupOptionName = sortedOptions[groupOptionIndex]?.name ?? "Group";
+
+  // Bulk-assign works on whichever option is actually named Color/Colour
+  // (independent of which position it's in) — that's the axis a shared
+  // photo makes sense for, unlike Size/Material/etc.
+  const colorOption = useMemo(
+    () => sortedOptions.find((o) => norm(o.name).includes("colo")),
+    [sortedOptions],
+  );
+
+  const getGroupValue = (v: ProductVariant) => {
+    if (groupOptionIndex === 0) return v.option1 ?? "";
+    if (groupOptionIndex === 1) return v.option2 ?? "";
+    if (groupOptionIndex === 2) return v.option3 ?? "";
+    return "";
+  };
+
   const groupedBySize = useMemo(() => {
     const map = new Map<string, ProductVariant[]>();
     for (const v of variants) {
-      const size = (getSizeOption(v) || "").trim();
+      const size = (getGroupValue(v) || "").trim();
       const list = map.get(size) ?? [];
       list.push(v);
       map.set(size, list);
@@ -50,7 +81,22 @@ export function VariantsCard({ productId }: { productId: string }) {
           (x.option1 ?? "").localeCompare(y.option1 ?? ""),
         ),
       }));
-  }, [variants]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variants, groupOptionIndex]);
+
+  // Distinct color values across all variants, for the "assign a photo
+  // to every [Color]" action — independent of the grouping above.
+  const colorValues = useMemo(() => {
+    if (!colorOption) return [];
+    const idx = sortedOptions.findIndex((o) => o.id === colorOption.id);
+    const seen = new Set<string>();
+    for (const v of variants) {
+      const value =
+        idx === 0 ? v.option1 : idx === 1 ? v.option2 : v.option3;
+      if (value?.trim()) seen.add(value.trim());
+    }
+    return Array.from(seen).sort((a, b) => a.localeCompare(b));
+  }, [colorOption, sortedOptions, variants]);
 
   const handleGenerateAll = async () => {
     try {
@@ -123,6 +169,18 @@ export function VariantsCard({ productId }: { productId: string }) {
               )}
               Generate All Barcodes
             </Button>
+
+            {colorValues.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBulkAssignFor(colorValues[0])}
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                Assign Photo to Colour
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -139,7 +197,7 @@ export function VariantsCard({ productId }: { productId: string }) {
           {groupedBySize.map((group) => (
             <div key={group.size} className="overflow-auto rounded-md border">
               <div className="px-3 py-2 text-sm font-medium bg-muted/40">
-                Size: {group.size}
+                {groupOptionName}: {group.size}
               </div>
 
               <table className="w-full text-sm">
@@ -242,6 +300,14 @@ export function VariantsCard({ productId }: { productId: string }) {
         variant={editing}
         productId={productId}
         onClose={() => setEditing(null)}
+      />
+
+      <BulkAssignImageDialog
+        open={!!bulkAssignFor}
+        productId={productId}
+        colorValues={colorValues}
+        initialColorValue={bulkAssignFor}
+        onClose={() => setBulkAssignFor(null)}
       />
     </div>
   );

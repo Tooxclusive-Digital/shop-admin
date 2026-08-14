@@ -41,8 +41,20 @@ export async function fetchVariants(
 export async function updateVariantApi(
   axios: AxiosInstance,
   variantId: string,
-  payload: Partial<ProductVariant>
+  payload: Partial<ProductVariant> & { existingImageId?: string }
 ) {
   const res = await axios.patch(`/api/catalog/variants/${variantId}`, payload);
   return res.data.data as ProductVariant;
+}
+
+export async function bulkAssignImageApi(
+  axios: AxiosInstance,
+  productId: string,
+  payload: { imageId: string; optionValue: string }
+) {
+  const res = await axios.post(
+    `/api/catalog/products/${productId}/variants/bulk-assign-image`,
+    payload
+  );
+  return res.data.data as { updatedCount: number };
 }
