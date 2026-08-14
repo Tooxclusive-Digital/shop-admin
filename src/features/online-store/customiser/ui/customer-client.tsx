@@ -4,15 +4,14 @@
 
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useStorefrontResolvedConfig } from "../../core/hooks/use-storefront-config";
-import { useStoreThemeStatusWithId } from "../../core/hooks/use-store-theme-status";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSession } from "next-auth/react";
 import {
   CustomiserSidebar,
   CustomiserSidebarMobile,
   StorefrontSectionId,
-  ANDREA_THEME_ID,
 } from "./customiser-sidebar";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { CustomiserTopBar } from "./customiser-topbar";
 import { useEffect, useRef, useState } from "react";
 import { SectionPreview } from "./section-preview";
@@ -40,11 +39,7 @@ export function CustomiserClient() {
     storeId,
   );
 
-  const { data: themeStatus } = useStoreThemeStatusWithId(
-    session,
-    axios,
-    storeId,
-  );
+  const { bookingsEnabled } = useBookingsEnabled();
 
   const resolved = data as ResolvedStorefrontConfig | undefined;
   const [draft, setDraft] = useState<DraftState | null>(null);
@@ -74,12 +69,10 @@ export function CustomiserClient() {
     const contactVisible =
       !!menu?.contact && Array.isArray(resolved.pages?.contact?.sections);
 
-    const servicesVisible = themeStatus?.themeId === ANDREA_THEME_ID;
-
     if (active === "about" && !aboutVisible) setActive("appearance");
     if (active === "contact" && !contactVisible) setActive("appearance");
-    if (active === "services" && !servicesVisible) setActive("appearance");
-  }, [active, draft, resolved, themeStatus]);
+    if (active === "services" && !bookingsEnabled) setActive("appearance");
+  }, [active, draft, resolved, bookingsEnabled]);
 
   // NEW: section select handler for mobile -> open editor
   const handleSelectMobile = (id: StorefrontSectionId) => {
@@ -111,7 +104,7 @@ export function CustomiserClient() {
             onSelect={handleSelectMobile} // <-- open editor on select
             resolved={resolved}
             headerMenu={draft.headerMenu}
-            themeId={themeStatus?.themeId}
+            bookingsEnabled={bookingsEnabled}
           />
         </div>
 
@@ -122,7 +115,7 @@ export function CustomiserClient() {
             onSelect={setActive}
             resolved={resolved}
             headerMenu={draft.headerMenu}
-            themeId={themeStatus?.themeId}
+            bookingsEnabled={bookingsEnabled}
           />
 
           {/* Preview */}
