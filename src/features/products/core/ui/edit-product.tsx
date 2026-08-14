@@ -81,7 +81,11 @@ type LocalImage = {
 };
 
 const MAX_SIMPLE_IMAGES = 9;
-const MAX_VARIABLE_IMAGES = 3;
+// Variable products need enough gallery headroom for one photo per
+// color/variant combination — variants pick from this gallery rather
+// than uploading their own photo, so 3 was too small for anything with
+// more than 3 colors.
+const MAX_VARIABLE_IMAGES = 25;
 
 export function EditProduct({ productId }: Props) {
   const axios = useAxiosAuth();
@@ -573,7 +577,7 @@ export function EditProduct({ productId }: Props) {
         return [];
       });
       form.setValue("images", [], { shouldDirty: false });
-      if (maxImages === 3)
+      if (watchedProductType === "variable")
         form.setValue("defaultImageIndex", 0, { shouldDirty: false });
     } catch (e: any) {
       setSubmitError(e?.message ?? "Failed to update product");

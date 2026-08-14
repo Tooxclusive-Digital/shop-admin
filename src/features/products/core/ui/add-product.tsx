@@ -76,7 +76,11 @@ type LocalImage = {
 };
 
 const MAX_SIMPLE_IMAGES = 9;
-const MAX_VARIABLE_IMAGES = 3;
+// Variable products need enough gallery headroom for one photo per
+// color/variant combination — variants pick from this gallery rather
+// than uploading their own photo, so 3 was too small for anything with
+// more than 3 colors.
+const MAX_VARIABLE_IMAGES = 25;
 
 export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const { activeStoreId } = useStoreScope();
@@ -159,13 +163,13 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         shouldValidate: true,
       });
     }
-    if (maxImages === 3) {
+    if (productType === "variable") {
       form.setValue("defaultImageIndex", 0, {
         shouldDirty: true,
         shouldValidate: true,
       });
     }
-  }, [maxImages, localImages, form]);
+  }, [maxImages, localImages, form, productType]);
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -226,12 +230,16 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const setDefaultImageIndex = useCallback(
     (index: number) => {
-      form.setValue("defaultImageIndex", maxImages === 3 ? 0 : index, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+      form.setValue(
+        "defaultImageIndex",
+        productType === "variable" ? 0 : index,
+        {
+          shouldDirty: true,
+          shouldValidate: true,
+        },
+      );
     },
-    [form, maxImages],
+    [form, productType],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
