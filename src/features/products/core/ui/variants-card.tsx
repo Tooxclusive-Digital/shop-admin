@@ -36,19 +36,30 @@ export function VariantsCard({ productId }: { productId: string }) {
   const generateAll = useBulkGenerateForProduct();
   const generatePdf = useGenerateLabelsPdf();
 
-  // Group by whichever option is actually in the *last* slot the
-  // variants vary by (position 2 for a 2-option product, 3 for a
-  // 3-option product) — using the option's real name as the header,
-  // not a hardcoded "Size:" label. option1/2/3 are positional, not
-  // semantic: a product with Size as option1 and Colour as option2
-  // would otherwise show Colour values under a "Size:" header.
+  // Group by whichever option is literally named "Size" (independent of
+  // its position) — Size always takes precedence as the grouping axis,
+  // e.g. "Bath" / "Face" / "Hand" as headers, each listing every colour
+  // underneath. Falls back to whichever option is in the last slot the
+  // variants vary by, for products with no option named Size.
   const sortedOptions = useMemo(
     () => [...options].sort((a, b) => a.position - b.position),
     [options],
   );
 
-  const groupOptionIndex = Math.min(sortedOptions.length, 3) - 1;
-  const groupOptionName = sortedOptions[groupOptionIndex]?.name ?? "Group";
+  const sizeOption = useMemo(
+    () => sortedOptions.find((o) => norm(o.name).includes("size")),
+    [sortedOptions],
+  );
+
+  const fallbackGroupIndex = Math.min(sortedOptions.length, 3) - 1;
+
+  const groupOptionIndex = sizeOption
+    ? sortedOptions.findIndex((o) => o.id === sizeOption.id)
+    : fallbackGroupIndex;
+
+  const groupOptionName = sizeOption
+    ? sizeOption.name
+    : (sortedOptions[fallbackGroupIndex]?.name ?? "Group");
 
   // Bulk-assign works on whichever option is actually named Color/Colour
   // (independent of which position it's in) — that's the axis a shared
@@ -65,6 +76,12 @@ export function VariantsCard({ productId }: { productId: string }) {
     return "";
   };
 
+  const getRowSortValue = (v: ProductVariant) => {
+    const parts = [v.option1, v.option2, v.option3];
+    parts.splice(groupOptionIndex, 1);
+    return parts.filter(Boolean).join(" - ");
+  };
+
   const groupedBySize = useMemo(() => {
     const map = new Map<string, ProductVariant[]>();
     for (const v of variants) {
@@ -78,7 +95,7 @@ export function VariantsCard({ productId }: { productId: string }) {
       .map(([size, list]) => ({
         size,
         variants: list.sort((x, y) =>
-          (x.option1 ?? "").localeCompare(y.option1 ?? ""),
+          getRowSortValue(x).localeCompare(getRowSortValue(y)),
         ),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
