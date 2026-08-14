@@ -23,8 +23,6 @@ import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-co
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useServices } from "@/features/booking/services/hooks/use-services";
-import { useStoreThemeStatusWithId } from "@/features/online-store/core/hooks/use-store-theme-status";
-import { ANDREA_THEME_ID } from "@/features/online-store/customiser/ui/customiser-sidebar";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import {
@@ -135,36 +133,29 @@ export default function AdminSidebar() {
   );
   const hasServices = bookingServices.length > 0;
 
-  // Booking UI is shared/theme-agnostic feature code, but it's only been
-  // verified to look right on Andrea's storefront layout (and the
-  // customiser's Services-hero editor is Andrea-only too) — hide the nav
-  // entry point on other themes rather than send merchants into an
-  // unpolished flow. This is a hide, not a plan-style "locked" state,
-  // since switching themes isn't a purchase a merchant can make from here.
-  const { data: themeStatus } = useStoreThemeStatusWithId(
-    session,
-    axios,
-    activeStoreId ?? "",
-  );
-  const isAndreaTheme = themeStatus?.themeId === ANDREA_THEME_ID;
+  // Bookings is a per-company entitlement on top of the plan tier, not tied
+  // to the storefront theme — hide the nav entry point until it's turned on
+  // for this company. This is a hide, not a plan-style "locked" state, since
+  // it isn't a purchase a merchant can make from here.
+  const bookingsEnabled = subscription?.bookingsEnabled === true;
 
-  const menuForTheme = useMemo(
+  const menuForCompany = useMemo(
     () =>
-      isAndreaTheme
+      bookingsEnabled
         ? main
         : main.filter((item) => isDivider(item) || item.title !== "Bookings"),
-    [isAndreaTheme],
+    [bookingsEnabled],
   );
 
   const filteredMenu = useMemo(
     () =>
       promoteBookingsIfInUse(
         flattenSingleSubMenus(
-          filterMenu(menuForTheme, userPermissions, planName, subscription),
+          filterMenu(menuForCompany, userPermissions, planName, subscription),
         ),
         hasServices,
       ),
-    [menuForTheme, userPermissions, planName, subscription, hasServices],
+    [menuForCompany, userPermissions, planName, subscription, hasServices],
   );
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
