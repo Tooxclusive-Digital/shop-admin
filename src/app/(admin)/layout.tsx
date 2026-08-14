@@ -21,7 +21,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
         <AdminSidebar />
 
         <div className="w-full md:ml-[210px] md:w-[calc(100%-210px)]">
-          <main>
+          <main className="min-h-[calc(100vh-4.5rem)]">
             <ScrollToTop />
 
             <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
