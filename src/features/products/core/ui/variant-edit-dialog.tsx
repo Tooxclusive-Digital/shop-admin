@@ -254,7 +254,7 @@ export function VariantEditDialog({
                   control={form.control}
                   name="title"
                   render={({ field }) => (
-                    <FormItem className="col-span-2 md:col-span-2">
+                    <FormItem className="col-span-2 md:col-span-1">
                       <FormLabel>Title</FormLabel>
                       <FormControl>
                         <Input
@@ -288,7 +288,7 @@ export function VariantEditDialog({
                   control={form.control}
                   name="barcode"
                   render={({ field }) => (
-                    <FormItem className="col-span-1">
+                    <FormItem className="col-span-2">
                       <FormLabel>Barcode</FormLabel>
                       <FormControl>
                         <div className="flex gap-2">
