@@ -7,36 +7,25 @@ import type { ProductListRow } from "../types/product.type";
 import { Badge } from "@/shared/ui/badge";
 import { RowActions } from "@/shared/ui/row-actions";
 import { useRouter } from "next/navigation";
-import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { moneyFormatter } from "@/shared/utils/format-money";
 
-function formatPriceHtml(priceHtml: string, currency: string) {
-  const formatter = moneyFormatter(currency);
-  return priceHtml.replace(/\d+/g, (match) => formatter.format(Number(match)));
-}
-
-function renderPrice(priceHtml: string | null | undefined, currency: string) {
+// price_html is already a fully-formatted currency string/range from the
+// backend (e.g. "₦8,500.00 – ₦35,000.00", or with <del>/<ins> sale markup)
+// — render it directly instead of re-parsing it as raw numbers, which
+// produced ₦NaN once the backend started returning currency-formatted
+// text here.
+function renderPrice(priceHtml: string | null | undefined) {
   if (!priceHtml) return <span className="text-muted-foreground">—</span>;
 
-  const formatter = moneyFormatter(currency);
-
   if (priceHtml.includes("<")) {
-    const formatted = formatPriceHtml(priceHtml, currency);
     return (
       <span
         className="tabular-nums [&_del]:text-muted-foreground [&_del]:mr-2 [&_del]:line-through [&_ins]:font-semibold [&_ins]:text-green-600"
-        dangerouslySetInnerHTML={{ __html: formatted }}
+        dangerouslySetInnerHTML={{ __html: priceHtml }}
       />
     );
   }
 
-  const parts = priceHtml.split("-").map((p) => p.trim());
-  const formatted =
-    parts.length === 2
-      ? `${formatter.format(+parts[0])} - ${formatter.format(+parts[1])}`
-      : formatter.format(+parts[0]);
-
-  return <span className="tabular-nums">{formatted}</span>;
+  return <span className="tabular-nums">{priceHtml}</span>;
 }
 
 export function ProductsMobileRow({
@@ -44,8 +33,6 @@ export function ProductsMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<ProductListRow>) {
   const router = useRouter();
-  const { activeStoreCurrency } = useStoreScope();
-  const currency = activeStoreCurrency ?? "USD";
   const p = row.original;
 
   const editHref = `/products/${p.id}?tab=products`;
@@ -102,7 +89,7 @@ export function ProductsMobileRow({
             </span>
           </div>
 
-          <div className="mt-2 text-xs">{renderPrice(p.price_html, currency)}</div>
+          <div className="mt-2 text-xs">{renderPrice(p.price_html)}</div>
         </div>
 
         {/* Actions — prevent row navigation */}
