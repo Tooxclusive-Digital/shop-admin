@@ -267,13 +267,7 @@ export function EditProduct({ productId }: Props) {
         shouldValidate: true,
       });
     }
-    if (watchedProductType === "variable") {
-      form.setValue("defaultImageIndex", 0, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [maxImages, localImages, form, watchedProductType]);
+  }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -312,13 +306,12 @@ export function EditProduct({ productId }: Props) {
 
   const setDefaultImageIndex = useCallback(
     (index: number) => {
-      form.setValue(
-        "defaultImageIndex",
-        watchedProductType === "variable" ? 0 : index,
-        { shouldDirty: true, shouldValidate: true },
-      );
+      form.setValue("defaultImageIndex", index, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     },
-    [form, watchedProductType],
+    [form],
   );
 
   const deleteSavedImage = useCallback(

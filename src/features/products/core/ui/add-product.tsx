@@ -163,13 +163,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         shouldValidate: true,
       });
     }
-    if (productType === "variable") {
-      form.setValue("defaultImageIndex", 0, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [maxImages, localImages, form, productType]);
+  }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -230,16 +224,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const setDefaultImageIndex = useCallback(
     (index: number) => {
-      form.setValue(
-        "defaultImageIndex",
-        productType === "variable" ? 0 : index,
-        {
-          shouldDirty: true,
-          shouldValidate: true,
-        },
-      );
+      form.setValue("defaultImageIndex", index, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     },
-    [form, productType],
+    [form],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
