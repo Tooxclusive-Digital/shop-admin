@@ -1,9 +1,16 @@
 import { AxiosInstance } from "axios";
 
+export type ProductOptionValueImage = {
+  id: string;
+  url: string;
+  altText: string | null;
+};
+
 export type ProductOptionValue = {
   id: string;
   value: string;
   position: number;
+  image?: ProductOptionValueImage | null;
 };
 
 export type ProductOption = {
@@ -55,4 +62,27 @@ export async function generateVariantsApi(
     `/api/catalog/products/${productId}/variants/generate`
   );
   return res.data.data; // inserted variants array
+}
+
+export async function attachOptionValueImageApi(
+  axios: AxiosInstance,
+  productId: string,
+  payload: {
+    optionValueId: string;
+    imageKey: string;
+    imageUrl: string;
+    altText?: string | null;
+    fileName?: string | null;
+    mimeType?: string | null;
+  }
+) {
+  const res = await axios.post(`/api/product-images/products/${productId}`, {
+    optionValueId: payload.optionValueId,
+    imageKey: payload.imageKey,
+    imageUrl: payload.imageUrl,
+    altText: payload.altText ?? undefined,
+    fileName: payload.fileName ?? undefined,
+    mimeType: payload.mimeType ?? undefined,
+  });
+  return res.data.data;
 }

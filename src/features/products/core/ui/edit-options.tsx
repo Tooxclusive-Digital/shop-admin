@@ -1,23 +1,146 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { FaPlus } from "react-icons/fa6";
+import { ImagePlus, Loader2 } from "lucide-react";
 import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
 import { GiHamburgerMenu } from "react-icons/gi";
+import { toast } from "sonner";
+
+type PresignedUpload = { key: string; uploadUrl: string; url: string };
+
+function sanitizeFileName(name: string) {
+  return (name || "upload")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-zA-Z0-9._-]/g, "")
+    .slice(0, 120);
+}
+
+async function presignOptionValueImage(file: File): Promise<PresignedUpload> {
+  const res = await fetch("/api/uploads/presign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      files: [
+        {
+          fileName: sanitizeFileName(file.name || `upload-${Date.now()}.jpg`),
+          mimeType: file.type || "image/jpeg",
+        },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const msg = await res.text().catch(() => "");
+    throw new Error(msg || "Failed to presign upload");
+  }
+
+  const data = (await res.json()) as { uploads: PresignedUpload[] };
+  const first = data.uploads?.[0];
+  if (!first) throw new Error("No presigned upload returned");
+  return first;
+}
+
+async function putToS3(uploadUrl: string, file: File) {
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+  });
+  if (!res.ok) throw new Error("Failed to upload image");
+}
+
+/** One value's shared photo — click to attach/replace. Shows a spinner
+ * while uploading, falls back to a plain "add photo" icon. Every variant
+ * that includes this value inherits the attached photo, unless that
+ * specific variant has its own direct image (which wins). */
+function OptionValueImageUpload({
+  value,
+  onAttach,
+  disabled,
+}: {
+  value: { id: string; value: string; image?: { url: string } | null };
+  onAttach: (args: {
+    optionValueId: string;
+    imageKey: string;
+    imageUrl: string;
+    fileName?: string;
+    mimeType?: string;
+  }) => Promise<unknown>;
+  disabled?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const presigned = await presignOptionValueImage(file);
+      await putToS3(presigned.uploadUrl, file);
+      await onAttach({
+        optionValueId: value.id,
+        imageKey: presigned.key,
+        imageUrl: presigned.url,
+        fileName: file.name,
+        mimeType: file.type,
+      });
+      toast.success(`Photo saved for "${value.value}"`);
+    } catch (err: any) {
+      toast.error(err?.message ?? "Could not attach photo");
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        inputRef.current?.click();
+      }}
+      disabled={disabled || uploading}
+      title={value.image ? "Replace photo" : "Add photo"}
+      className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted"
+    >
+      {uploading ? (
+        <Loader2 className="h-3 w-3 animate-spin" />
+      ) : value.image?.url ? (
+        <Image src={value.image.url} alt={value.value} fill className="object-cover" />
+      ) : (
+        <ImagePlus className="h-3 w-3 text-muted-foreground" />
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => handleFile(e.target.files?.[0])}
+      />
+    </button>
+  );
+}
 
 export const EditableOption = ({
   options,
   createOptionValue,
+  attachOptionValueImage,
   deleteOptionDisabled,
   deleteValueDisabled,
 }: {
   options: any[];
   createOptionValue: any;
+  attachOptionValueImage: any;
   // optional: pass disabled flags from parent if you want
   deleteOptionDisabled?: boolean;
   deleteValueDisabled?: boolean;
@@ -117,8 +240,15 @@ export const EditableOption = ({
                           <Badge
                             key={v.id}
                             variant="outline"
-                            className="gap-2 px-4"
+                            className="gap-2 px-3"
                           >
+                            <OptionValueImageUpload
+                              value={v}
+                              onAttach={(args) =>
+                                attachOptionValueImage.mutateAsync(args)
+                              }
+                              disabled={isBusy}
+                            />
                             <span>{v.value}</span>
                             <DeleteIconDialog
                               endpoint={`/api/catalog/option-values/${v.id}`}

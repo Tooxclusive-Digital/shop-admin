@@ -55,6 +55,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
     createOption,
     createOptionValue,
     generateVariants,
+    attachOptionValueImage,
   } = useProductOptions(productId);
 
   const [generateError, setGenerateError] = useState<string | null>(null);
@@ -118,6 +119,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
           <EditableOption
             options={options}
             createOptionValue={createOptionValue}
+            attachOptionValueImage={attachOptionValueImage}
             productId={productId}
             deleteOptionDisabled={
               createOption.isPending || createOptionValue.isPending

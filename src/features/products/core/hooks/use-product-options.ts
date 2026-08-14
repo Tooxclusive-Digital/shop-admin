@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
+  attachOptionValueImageApi,
   createOptionApi,
   createOptionValueApi,
   fetchProductOptions,
@@ -54,6 +55,23 @@ export function useProductOptions(productId: string) {
     },
   });
 
+  const attachOptionValueImage = useMutation({
+    mutationFn: (payload: {
+      optionValueId: string;
+      imageKey: string;
+      imageUrl: string;
+      altText?: string | null;
+      fileName?: string | null;
+      mimeType?: string | null;
+    }) => attachOptionValueImageApi(axios, productId, payload),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey });
+      // A shared option-value image can change what every variant
+      // sharing it displays — refresh the variant list too.
+      await qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+    },
+  });
+
   return {
     options: optionsQuery.data ?? [],
     isLoading: optionsQuery.isLoading,
@@ -62,5 +80,6 @@ export function useProductOptions(productId: string) {
     createOption,
     createOptionValue,
     generateVariants,
+    attachOptionValueImage,
   };
 }
