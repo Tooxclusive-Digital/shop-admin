@@ -397,11 +397,9 @@ export function EditProduct({ productId }: Props) {
       // defaultImageIndex is a COMBINED index (saved images first, then new
       // ones) — matching exactly the order the images array is submitted in.
       defaultImageIndex:
-        (values.productType ?? "variable") === "variable"
-          ? 0
-          : typeof values.defaultImageIndex === "number"
-            ? values.defaultImageIndex
-            : 0,
+        typeof values.defaultImageIndex === "number"
+          ? values.defaultImageIndex
+          : 0,
 
       ...(isSimple
         ? {
