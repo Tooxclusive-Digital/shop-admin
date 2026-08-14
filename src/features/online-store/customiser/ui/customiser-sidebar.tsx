@@ -125,18 +125,12 @@ const ACCENT_CLASSES: Record<
 
 export type StorefrontSectionId = (typeof SECTIONS)[number]["id"];
 
-// Andrea is currently the only theme with a Services & Pricing hero worth
-// editing here — other themes either don't have the page or render it
-// differently. Gate the tab on theme rather than shipping an editor that's
-// a no-op (or worse, wrong) for everyone else.
-export const ANDREA_THEME_ID = "d104f618-9e54-4606-8be1-022d16479586";
-
 function getVisibleSections(args: {
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
-  themeId?: string | null;
+  bookingsEnabled?: boolean;
 }) {
-  const { resolved, headerMenu, themeId } = args;
+  const { resolved, headerMenu, bookingsEnabled } = args;
   return SECTIONS.filter((s) => {
     if (s.id === "about") {
       return (
@@ -150,7 +144,7 @@ function getVisibleSections(args: {
       );
     }
     if (s.id === "services") {
-      return themeId === ANDREA_THEME_ID;
+      return !!bookingsEnabled;
     }
     return true;
   });
@@ -237,15 +231,15 @@ export function CustomiserSidebar({
   onSelect,
   resolved,
   headerMenu,
-  themeId,
+  bookingsEnabled,
 }: {
   active: StorefrontSectionId;
   onSelect: (id: StorefrontSectionId) => void;
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
-  themeId?: string | null;
+  bookingsEnabled?: boolean;
 }) {
-  const visibleSections = getVisibleSections({ resolved, headerMenu, themeId });
+  const visibleSections = getVisibleSections({ resolved, headerMenu, bookingsEnabled });
 
   return (
     <aside className="hidden md:flex w-80 shrink-0 border-r bg-white flex-col">
@@ -273,16 +267,16 @@ export function CustomiserSidebarMobile({
   onSelect,
   resolved,
   headerMenu,
-  themeId,
+  bookingsEnabled,
 }: {
   active: StorefrontSectionId;
   onSelect: (id: StorefrontSectionId) => void;
   resolved: ResolvedStorefrontConfig;
   headerMenu?: { about: boolean; contact: boolean; blog: boolean };
-  themeId?: string | null;
+  bookingsEnabled?: boolean;
 }) {
   const router = useRouter();
-  const visibleSections = getVisibleSections({ resolved, headerMenu, themeId });
+  const visibleSections = getVisibleSections({ resolved, headerMenu, bookingsEnabled });
 
   const activeLabel =
     (SECTIONS.find((s) => s.id === active)?.label as string) ?? "Sections";
