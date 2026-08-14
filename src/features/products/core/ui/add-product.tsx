@@ -76,7 +76,11 @@ type LocalImage = {
 };
 
 const MAX_SIMPLE_IMAGES = 9;
-const MAX_VARIABLE_IMAGES = 3;
+// Variable products need enough gallery headroom for one photo per
+// color/variant combination — variants pick from this gallery rather
+// than uploading their own photo, so 3 was too small for anything with
+// more than 3 colors.
+const MAX_VARIABLE_IMAGES = 25;
 
 export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const { activeStoreId } = useStoreScope();
@@ -159,12 +163,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         shouldValidate: true,
       });
     }
-    if (maxImages === 3) {
-      form.setValue("defaultImageIndex", 0, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
   }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
@@ -226,12 +224,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const setDefaultImageIndex = useCallback(
     (index: number) => {
-      form.setValue("defaultImageIndex", maxImages === 3 ? 0 : index, {
+      form.setValue("defaultImageIndex", index, {
         shouldDirty: true,
         shouldValidate: true,
       });
     },
-    [form, maxImages],
+    [form],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -291,11 +289,9 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       metadata: md,
       images: imagesDto?.length ? imagesDto : undefined,
       defaultImageIndex:
-        (values.productType ?? "variable") === "variable"
-          ? 0
-          : typeof values.defaultImageIndex === "number"
-            ? values.defaultImageIndex
-            : 0,
+        typeof values.defaultImageIndex === "number"
+          ? values.defaultImageIndex
+          : 0,
 
       ...(isSimple
         ? {

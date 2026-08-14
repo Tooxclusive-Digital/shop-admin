@@ -81,7 +81,11 @@ type LocalImage = {
 };
 
 const MAX_SIMPLE_IMAGES = 9;
-const MAX_VARIABLE_IMAGES = 3;
+// Variable products need enough gallery headroom for one photo per
+// color/variant combination — variants pick from this gallery rather
+// than uploading their own photo, so 3 was too small for anything with
+// more than 3 colors.
+const MAX_VARIABLE_IMAGES = 25;
 
 export function EditProduct({ productId }: Props) {
   const axios = useAxiosAuth();
@@ -263,13 +267,7 @@ export function EditProduct({ productId }: Props) {
         shouldValidate: true,
       });
     }
-    if (watchedProductType === "variable") {
-      form.setValue("defaultImageIndex", 0, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [maxImages, localImages, form, watchedProductType]);
+  }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -308,13 +306,12 @@ export function EditProduct({ productId }: Props) {
 
   const setDefaultImageIndex = useCallback(
     (index: number) => {
-      form.setValue(
-        "defaultImageIndex",
-        watchedProductType === "variable" ? 0 : index,
-        { shouldDirty: true, shouldValidate: true },
-      );
+      form.setValue("defaultImageIndex", index, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     },
-    [form, watchedProductType],
+    [form],
   );
 
   const deleteSavedImage = useCallback(
@@ -400,11 +397,9 @@ export function EditProduct({ productId }: Props) {
       // defaultImageIndex is a COMBINED index (saved images first, then new
       // ones) — matching exactly the order the images array is submitted in.
       defaultImageIndex:
-        (values.productType ?? "variable") === "variable"
-          ? 0
-          : typeof values.defaultImageIndex === "number"
-            ? values.defaultImageIndex
-            : 0,
+        typeof values.defaultImageIndex === "number"
+          ? values.defaultImageIndex
+          : 0,
 
       ...(isSimple
         ? {
@@ -573,7 +568,7 @@ export function EditProduct({ productId }: Props) {
         return [];
       });
       form.setValue("images", [], { shouldDirty: false });
-      if (maxImages === 3)
+      if (watchedProductType === "variable")
         form.setValue("defaultImageIndex", 0, { shouldDirty: false });
     } catch (e: any) {
       setSubmitError(e?.message ?? "Failed to update product");
