@@ -249,12 +249,12 @@ export function VariantEditDialog({
 
             <div className="space-y-4">
               {/* Title + SKU + Barcode */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <FormField
                   control={form.control}
                   name="title"
                   render={({ field }) => (
-                    <FormItem className="col-span-2 md:col-span-1">
+                    <FormItem className="col-span-2">
                       <FormLabel>Title</FormLabel>
                       <FormControl>
                         <Input
