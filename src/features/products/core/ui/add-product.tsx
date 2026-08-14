@@ -289,11 +289,9 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       metadata: md,
       images: imagesDto?.length ? imagesDto : undefined,
       defaultImageIndex:
-        (values.productType ?? "variable") === "variable"
-          ? 0
-          : typeof values.defaultImageIndex === "number"
-            ? values.defaultImageIndex
-            : 0,
+        typeof values.defaultImageIndex === "number"
+          ? values.defaultImageIndex
+          : 0,
 
       ...(isSimple
         ? {

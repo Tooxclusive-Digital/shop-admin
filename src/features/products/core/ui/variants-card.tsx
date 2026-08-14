@@ -101,19 +101,26 @@ export function VariantsCard({ productId }: { productId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variants, groupOptionIndex]);
 
+  const colorOptionIndex = colorOption
+    ? sortedOptions.findIndex((o) => o.id === colorOption.id)
+    : -1;
+
   // Distinct color values across all variants, for the "assign a photo
   // to every [Color]" action — independent of the grouping above.
   const colorValues = useMemo(() => {
-    if (!colorOption) return [];
-    const idx = sortedOptions.findIndex((o) => o.id === colorOption.id);
+    if (colorOptionIndex === -1) return [];
     const seen = new Set<string>();
     for (const v of variants) {
       const value =
-        idx === 0 ? v.option1 : idx === 1 ? v.option2 : v.option3;
+        colorOptionIndex === 0
+          ? v.option1
+          : colorOptionIndex === 1
+            ? v.option2
+            : v.option3;
       if (value?.trim()) seen.add(value.trim());
     }
     return Array.from(seen).sort((a, b) => a.localeCompare(b));
-  }, [colorOption, sortedOptions, variants]);
+  }, [colorOptionIndex, variants]);
 
   const handleGenerateAll = async () => {
     try {
@@ -322,6 +329,8 @@ export function VariantsCard({ productId }: { productId: string }) {
       <BulkAssignImageDialog
         open={!!bulkAssignFor}
         productId={productId}
+        variants={variants}
+        colorOptionIndex={colorOptionIndex}
         colorValues={colorValues}
         initialColorValue={bulkAssignFor}
         onClose={() => setBulkAssignFor(null)}

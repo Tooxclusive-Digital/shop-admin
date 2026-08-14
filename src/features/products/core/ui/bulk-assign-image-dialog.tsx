@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import {
@@ -21,14 +21,54 @@ import {
 import { cn } from "@/lib/utils";
 import { useProductImages } from "../hooks/use-product-images";
 import { useProductVariants } from "../hooks/use-product-variants";
+import { ProductVariant } from "../api/product-variants.api";
 import { toast } from "sonner";
 
 interface BulkAssignImageDialogProps {
   open: boolean;
   productId: string;
+  variants: ProductVariant[];
+  colorOptionIndex: number;
   colorValues: string[];
   initialColorValue: string | null;
   onClose: () => void;
+}
+
+function getColorValue(v: ProductVariant, colorOptionIndex: number) {
+  if (colorOptionIndex === 0) return v.option1 ?? "";
+  if (colorOptionIndex === 1) return v.option2 ?? "";
+  if (colorOptionIndex === 2) return v.option3 ?? "";
+  return "";
+}
+
+/** Whichever image the variants of this colour already point at — the
+ * most common one wins if they somehow disagree — so the dialog opens
+ * showing what's currently assigned instead of a blind, unselected pick. */
+function currentImageIdForColor(
+  variants: ProductVariant[],
+  colorOptionIndex: number,
+  colorValue: string,
+) {
+  if (colorOptionIndex === -1 || !colorValue) return null;
+
+  const counts = new Map<string, number>();
+  for (const v of variants) {
+    if (getColorValue(v, colorOptionIndex).trim() !== colorValue) continue;
+    const imageId = (v as ProductVariant & { image?: { id: string } }).image
+      ?.id;
+    if (!imageId) continue;
+    counts.set(imageId, (counts.get(imageId) ?? 0) + 1);
+  }
+
+  let best: string | null = null;
+  let bestCount = 0;
+  for (const [imageId, count] of counts) {
+    if (count > bestCount) {
+      best = imageId;
+      bestCount = count;
+    }
+  }
+  return best;
 }
 
 /** "Assign this photo to every variant where Colour = X" — picks one
@@ -37,6 +77,8 @@ interface BulkAssignImageDialogProps {
 export function BulkAssignImageDialog({
   open,
   productId,
+  variants,
+  colorOptionIndex,
   colorValues,
   initialColorValue,
   onClose,
@@ -46,7 +88,23 @@ export function BulkAssignImageDialog({
   const [colorValue, setColorValue] = useState<string>(
     initialColorValue ?? colorValues[0] ?? "",
   );
-  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(
+    () =>
+      currentImageIdForColor(
+        variants,
+        colorOptionIndex,
+        initialColorValue ?? colorValues[0] ?? "",
+      ),
+  );
+
+  // Re-derive the current assignment whenever the merchant switches colour
+  // within the dialog, so it always reflects that colour's actual photo.
+  useEffect(() => {
+    setSelectedImageId(
+      currentImageIdForColor(variants, colorOptionIndex, colorValue),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colorValue]);
 
   const handleAssign = async () => {
     if (!colorValue || !selectedImageId) return;
