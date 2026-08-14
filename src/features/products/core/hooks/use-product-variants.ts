@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
+  bulkAssignImageApi,
   fetchVariants,
   ProductVariant,
   updateVariantApi,
@@ -25,8 +26,16 @@ export function useProductVariants(productId: string) {
   const updateVariant = useMutation({
     mutationFn: (args: {
       variantId: string;
-      payload: Partial<ProductVariant>;
+      payload: Partial<ProductVariant> & { existingImageId?: string };
     }) => updateVariantApi(axios, args.variantId, args.payload),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey });
+    },
+  });
+
+  const bulkAssignImage = useMutation({
+    mutationFn: (payload: { imageId: string; optionValue: string }) =>
+      bulkAssignImageApi(axios, productId, payload),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey });
     },
@@ -37,5 +46,6 @@ export function useProductVariants(productId: string) {
     isLoading: variantsQuery.isLoading,
     refetch: variantsQuery.refetch,
     updateVariant,
+    bulkAssignImage,
   };
 }
