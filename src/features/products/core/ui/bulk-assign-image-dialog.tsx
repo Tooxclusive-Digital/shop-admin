@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -129,7 +129,7 @@ export function BulkAssignImageDialog({
       open={open}
       onOpenChange={(v) => (!v ? onClose() : null)}
     >
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>Assign photo to a colour</DialogTitle>
         </DialogHeader>
@@ -162,7 +162,7 @@ export function BulkAssignImageDialog({
                 No photos on this product yet — upload one first.
               </p>
             ) : (
-              <div className="grid grid-cols-5 gap-2">
+              <div className="flex flex-wrap gap-2">
                 {images.map((img) => {
                   const isSelected = selectedImageId === img.id;
                   return (
@@ -171,7 +171,7 @@ export function BulkAssignImageDialog({
                       type="button"
                       onClick={() => setSelectedImageId(img.id)}
                       className={cn(
-                        "relative aspect-square overflow-hidden rounded-md border-2",
+                        "relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 sm:h-28 sm:w-28",
                         isSelected
                           ? "border-primary"
                           : "border-transparent hover:border-muted-foreground/40",
@@ -183,6 +183,11 @@ export function BulkAssignImageDialog({
                         fill
                         className="object-cover"
                       />
+                      {isSelected ? (
+                        <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          <Check className="h-3 w-3" />
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
