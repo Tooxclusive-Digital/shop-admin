@@ -9,8 +9,10 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { MdErrorOutline } from "react-icons/md";
 import { IntegrationRow } from "./analytics/types/analytics.types";
 import { ZohoRow } from "./zoho/types/types";
+import { GoogleCalendarRow } from "./google-calendar/types/types";
 import { AnalyticsIntegrationsPanel } from "./analytics/ui/analytics-integrations-panel";
 import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
+import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 
@@ -28,6 +30,10 @@ export function IntegrationsPageClient() {
   );
   const zohoQueryKey = React.useMemo(
     () => ["integrations", "zoho", "admin", activeStoreId] as const,
+    [activeStoreId],
+  );
+  const googleCalendarQueryKey = React.useMemo(
+    () => ["integrations", "google-calendar", "admin", activeStoreId] as const,
     [activeStoreId],
   );
 
@@ -51,6 +57,22 @@ export function IntegrationsPageClient() {
         params: { storeId: activeStoreId },
       });
       return (res.data?.data ?? null) as ZohoRow | null;
+    },
+    retry: (failureCount, err: any) => {
+      const code = err?.response?.status;
+      if (code === 404) return false; // "not connected yet"
+      return failureCount < 2;
+    },
+  });
+
+  const googleCalendarQuery = useQuery({
+    queryKey: googleCalendarQueryKey,
+    enabled,
+    queryFn: async () => {
+      const res = await axios.get(`/api/integrations/google-calendar/admin`, {
+        params: { storeId: activeStoreId },
+      });
+      return (res.data?.data ?? null) as GoogleCalendarRow | null;
     },
     retry: (failureCount, err: any) => {
       const code = err?.response?.status;
@@ -89,8 +111,11 @@ export function IntegrationsPageClient() {
   }
 
   const zohoIsNotConnected = (zohoQuery.error as any)?.response?.status === 404;
+  const googleCalendarIsNotConnected =
+    (googleCalendarQuery.error as any)?.response?.status === 404;
 
-  const isLoadingAny = analyticsQuery.isLoading || zohoQuery.isLoading;
+  const isLoadingAny =
+    analyticsQuery.isLoading || zohoQuery.isLoading || googleCalendarQuery.isLoading;
   if (isLoadingAny) {
     return <Loading />;
   }
@@ -100,8 +125,12 @@ export function IntegrationsPageClient() {
     : null;
   const zohoErr =
     zohoQuery.isError && !zohoIsNotConnected ? (zohoQuery.error as any) : null;
+  const googleCalendarErr =
+    googleCalendarQuery.isError && !googleCalendarIsNotConnected
+      ? (googleCalendarQuery.error as any)
+      : null;
 
-  if (analyticsErr || zohoErr) {
+  if (analyticsErr || zohoErr || googleCalendarErr) {
     const lines: string[] = [];
 
     if (analyticsErr) {
@@ -120,6 +149,16 @@ export function IntegrationsPageClient() {
           zohoErr?.response?.data?.message ??
             zohoErr?.message ??
             "Failed to load Zoho integration",
+        ),
+      );
+    }
+
+    if (googleCalendarErr) {
+      lines.push(
+        String(
+          googleCalendarErr?.response?.data?.message ??
+            googleCalendarErr?.message ??
+            "Failed to load Google Calendar integration",
         ),
       );
     }
@@ -150,6 +189,15 @@ export function IntegrationsPageClient() {
         activeStoreId={activeStoreId}
         accessToken={accessToken}
         queryKey={analyticsQueryKey as unknown as any[]}
+      />
+
+      <GoogleCalendarIntegrationPanel
+        row={
+          googleCalendarIsNotConnected ? null : (googleCalendarQuery.data ?? null)
+        }
+        activeStoreId={activeStoreId}
+        accessToken={accessToken}
+        queryKey={googleCalendarQueryKey as unknown as any[]}
       />
 
       <ZohoIntegrationPanel
