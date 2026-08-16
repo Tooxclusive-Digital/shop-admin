@@ -16,7 +16,7 @@ export function NewAppointmentButton() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>New appointment</Button>
+      <Button onClick={() => setOpen(true)}>New booking</Button>
       <CreateAppointmentSheet
         open={open}
         onClose={() => setOpen(false)}
