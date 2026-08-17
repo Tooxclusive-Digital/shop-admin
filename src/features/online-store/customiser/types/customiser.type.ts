@@ -92,6 +92,17 @@ export type DraftState = {
   contactHero0BgSrc: string;
   contactHero0BgAlt: string;
 
+  /**
+   * Booking Terms & Conditions body, as one HTML blob
+   * (pages.services.bookingTerms.html). Shown by the storefront's booking
+   * terms modal and its /pages/booking-tos page.
+   *
+   * Use the {{storeName}} token where the merchant's name should appear —
+   * the storefront substitutes store.name at render time, so the same terms
+   * work for any merchant on the theme.
+   */
+  bookingTermsHtml: string;
+
   // Services Hero section (index 0)
   servicesHero0Title: string;
   servicesHero0Description: string;
