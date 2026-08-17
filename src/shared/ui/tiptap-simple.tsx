@@ -23,6 +23,16 @@ type Props = {
   onChange: (html: string) => void;
   placeholder?: string;
   className?: string;
+  /**
+   * Adds an H2 toggle to the toolbar. Off by default so existing short-copy
+   * usages keep their original toolbar; long-form content (e.g. booking
+   * terms, which are structured as <h2> sections) needs it.
+   */
+  showHeading?: boolean;
+  /** Min height of the editable area. Defaults to the short-copy height. */
+  minHeightClassName?: string;
+  /** Fires when the editor loses focus — useful for flushing a debounced save. */
+  onBlur?: () => void;
 };
 
 export function TiptapSimple({
@@ -30,6 +40,9 @@ export function TiptapSimple({
   onChange,
   placeholder = "Write something…",
   className,
+  showHeading = false,
+  minHeightClassName = "min-h-[120px]",
+  onBlur,
 }: Props) {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -44,10 +57,11 @@ export function TiptapSimple({
     content: value || "",
     editorProps: {
       attributes: {
-        class: "focus:outline-none min-h-[120px] px-3 py-3 text-sm",
+        class: cn("focus:outline-none px-3 py-3 text-sm", minHeightClassName),
       },
     },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    onBlur: () => onBlur?.(),
   });
 
   React.useEffect(() => {
@@ -90,6 +104,25 @@ export function TiptapSimple({
         .tiptap-simple .ProseMirror a {
           text-decoration: underline;
         }
+        .tiptap-simple .ProseMirror h2 {
+          font-size: 1.05rem;
+          font-weight: 600;
+          margin: 1rem 0 0.35rem;
+        }
+        .tiptap-simple .ProseMirror h2:first-child {
+          margin-top: 0;
+        }
+        .tiptap-simple .ProseMirror p {
+          margin: 0.4rem 0;
+        }
+        /* Merchant-authored terms use <mark> for values still to be
+           confirmed; show them the same way the storefront does. */
+        .tiptap-simple .ProseMirror mark {
+          background: #fef3c7;
+          color: #78350f;
+          padding: 0 0.15rem;
+          border-radius: 2px;
+        }
         .tiptap-simple .ProseMirror p.is-editor-empty:first-child::before {
           color: #adb5bd;
           content: attr(data-placeholder);
@@ -101,6 +134,27 @@ export function TiptapSimple({
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1 border-b p-2">
+        {showHeading && (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="clean"
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 2 }).run()
+              }
+              className={cn(
+                "px-2 text-xs font-semibold",
+                active(editor.isActive("heading", { level: 2 })),
+              )}
+              title="Section heading"
+            >
+              H2
+            </Button>
+            <span className="mx-1 h-4 w-px bg-border" />
+          </>
+        )}
+
         <Button
           type="button"
           size="sm"

@@ -37,6 +37,7 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     ? services.sections
     : [];
   const ss0 = servicesSections?.[0] ?? {};
+  const bookingTermsHtml: string = services?.bookingTerms?.html ?? "";
 
   const aboutSections = Array.isArray(resolved?.pages?.about?.sections)
     ? ((resolved.pages.about.sections as any[]) ?? [])
@@ -144,6 +145,8 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     contactHero0BgAlt: cs0?.background?.image?.alt ?? "",
 
     // Services Hero section (index 0)
+    bookingTermsHtml,
+
     servicesHero0Title: ss0?.content?.title ?? "",
     servicesHero0Description: ss0?.content?.description ?? "",
     servicesHero0BgSrc: ss0?.background?.image?.src ?? "",

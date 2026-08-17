@@ -7,6 +7,7 @@ import type { ResolvedStorefrontConfig } from "../types/storefront-config.types"
 import { LabeledInput, Panel, useFieldFocus } from "../helpers/helpers";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { Button } from "@/shared/ui/button";
+import { TiptapSimple } from "@/shared/ui/tiptap-simple";
 import axios from "axios";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
@@ -74,6 +75,30 @@ export function ServicesEditor({
         },
       },
       { debounceMs: opts?.debounceMs ?? 800 }
+    );
+  }
+
+  /**
+   * Booking terms live alongside the page's sections at
+   * pages.services.bookingTerms, not inside the sections array — they're
+   * page-level content shown by the storefront's terms modal and its
+   * /pages/booking-tos page, not a rendered section of the services page.
+   */
+  function autosaveBookingTerms(html: string, opts?: { debounceMs?: number }) {
+    autosave(
+      {
+        pages: {
+          ...resolved.pages,
+          services: {
+            ...resolved.pages?.services,
+            bookingTerms: {
+              ...(resolved.pages?.services as any)?.bookingTerms,
+              html,
+            },
+          },
+        },
+      },
+      { debounceMs: opts?.debounceMs ?? 1200 }
     );
   }
 
@@ -239,6 +264,42 @@ export function ServicesEditor({
           }
         }}
       />
+
+      {/* ---------------------------------- */}
+      {/* Booking Terms & Conditions         */}
+      {/* ---------------------------------- */}
+      <Panel
+        title="Booking terms & conditions"
+        description="Shown when a customer books — they must tick to agree before confirming. Also published at /pages/booking-tos and linked from the confirmation email."
+      >
+        <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+          <p className="font-semibold">Write your real policy here.</p>
+          <p className="mt-1">
+            Cover your cancellation notice period, deposit terms, late arrival
+            and missed appointments. Until you replace the starter text, the
+            storefront shows a &ldquo;Draft&rdquo; banner on these terms.
+          </p>
+          <p className="mt-2">
+            Type <code className="rounded bg-amber-100 px-1">{"{{storeName}}"}</code>{" "}
+            anywhere your business name should appear — it&apos;s filled in
+            automatically.
+          </p>
+        </div>
+
+        <TiptapSimple
+          value={draft.bookingTermsHtml}
+          onChange={(html) => {
+            setDraft((d) => ({ ...d, bookingTermsHtml: html }));
+            autosaveBookingTerms(html);
+          }}
+          // Long debounce suits typing prose, but leaving the field should
+          // commit immediately rather than wait it out.
+          onBlur={() => flush({ toastOnSuccess: true })}
+          showHeading
+          minHeightClassName="min-h-[320px]"
+          placeholder="Add your booking terms — use H2 for each section heading."
+        />
+      </Panel>
     </div>
   );
 }
