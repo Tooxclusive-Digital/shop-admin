@@ -36,6 +36,7 @@ import {
   StatesSelector,
   RegionsInput,
   hasStatesData,
+  countryNameFromCode,
 } from "@/shared/ui/country-state-select";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
@@ -135,7 +136,9 @@ export function CustomerAddressesCard({ customer }: Props) {
       city: values.city?.trim() || undefined,
       state: values.state?.trim() || undefined,
       postalCode: values.postalCode?.trim() || undefined,
-      country: values.country?.trim() || undefined,
+      // values.country holds CountrySelect's ISO code (needed to drive
+      // the state list) — save the readable name, not the code.
+      country: countryNameFromCode(values.country?.trim()) ?? undefined,
       phone: values.phone?.trim() || undefined,
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
