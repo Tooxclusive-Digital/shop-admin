@@ -5,9 +5,14 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Country, State } from "country-state-city";
+import { State } from "country-state-city";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import {
+  CountrySelect,
+  StatesSelector,
+  RegionsInput,
+} from "@/shared/ui/country-state-select";
 
 import {
   useGetShippingOptions,
@@ -32,16 +37,6 @@ import {
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/shared/ui/command";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { DataTable } from "@/shared/ui/data-table";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import {
@@ -69,255 +64,6 @@ const OptionSchema = z.object({
 });
 
 type OptionValues = z.infer<typeof OptionSchema>;
-
-// ── Country select ───────────────────────────────────────────────────────────
-// Full ISO country list (country-state-city, bundled — no network call).
-// Leaving this unset means the shipping option applies to any country the
-// store sells to (matches the existing "empty states = catch-all" pattern).
-
-const ALL_COUNTRIES = Country.getAllCountries();
-
-function CountrySelect({
-  value,
-  onChange,
-}: {
-  value: string | undefined;
-  onChange: (isoCode: string | undefined) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = useMemo(
-    () => ALL_COUNTRIES.find((c) => c.isoCode === value),
-    [value],
-  );
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between font-normal"
-        >
-          <span className="truncate text-sm">
-            {selected ? `${selected.flag} ${selected.name}` : (
-              <span className="text-muted-foreground">Any country</span>
-            )}
-          </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="min-w-(--radix-popover-trigger-width) w-full p-0"
-        align="start"
-      >
-        <Command>
-          <CommandInput placeholder="Search countries…" />
-          <CommandEmpty>No country found.</CommandEmpty>
-          <CommandGroup className="max-h-72 overflow-auto">
-            <CommandItem
-              value="__any__"
-              onSelect={() => {
-                onChange(undefined);
-                setOpen(false);
-              }}
-            >
-              <Check
-                className={cn(
-                  "mr-2 h-4 w-4",
-                  !value ? "opacity-100" : "opacity-0",
-                )}
-              />
-              <span className="text-sm">Any country</span>
-            </CommandItem>
-            {ALL_COUNTRIES.map((c) => (
-              <CommandItem
-                key={c.isoCode}
-                value={c.name}
-                onSelect={() => {
-                  onChange(c.isoCode);
-                  setOpen(false);
-                }}
-              >
-                <Check
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    value === c.isoCode ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="text-sm">
-                  {c.flag} {c.name}
-                </span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-// ── States selector (from country-state-city data) ──────────────────────────
-
-function StatesSelector({
-  countryCode,
-  value,
-  onChange,
-  singleSelect = false,
-}: {
-  countryCode: string;
-  value: string[];
-  onChange: (v: string[]) => void;
-  singleSelect?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const states = useMemo(
-    () => State.getStatesOfCountry(countryCode),
-    [countryCode],
-  );
-
-  const label =
-    value.length === 0
-      ? null
-      : value.length <= 3
-        ? value.join(", ")
-        : `${value.slice(0, 3).join(", ")} +${value.length - 3} more`;
-
-  const toggle = (name: string) => {
-    if (singleSelect) {
-      onChange(value.includes(name) ? [] : [name]);
-      setOpen(false);
-      return;
-    }
-    onChange(
-      value.includes(name)
-        ? value.filter((s) => s !== name)
-        : [...value, name],
-    );
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="w-full justify-between font-normal"
-        >
-          <span className="truncate text-sm">
-            {label ?? (
-              <span className="text-muted-foreground">
-                {singleSelect ? "Select a state/region" : "All states/regions"}
-              </span>
-            )}
-          </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="min-w-(--radix-popover-trigger-width) w-full p-0"
-        align="start"
-      >
-        <Command>
-          <CommandInput placeholder="Search states/regions…" />
-          <CommandEmpty>No state/region found.</CommandEmpty>
-          <CommandGroup className="max-h-72 overflow-auto">
-            {states.map((s) => (
-              <CommandItem
-                key={s.isoCode}
-                value={s.name}
-                onSelect={() => toggle(s.name)}
-              >
-                <Check
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    value.includes(s.name) ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="text-sm">{s.name}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-// ── Regions input (free-text fallback) ───────────────────────────────────────
-// Used when no country is selected, or the selected country has no
-// state/region data available — type a name, press Enter/comma to add.
-
-function RegionsInput({
-  value,
-  onChange,
-  singleSelect = false,
-  placeholder = "e.g. Lagos, Accra, Nairobi",
-}: {
-  value: string[];
-  onChange: (v: string[]) => void;
-  singleSelect?: boolean;
-  placeholder?: string;
-}) {
-  const [draft, setDraft] = useState("");
-
-  const addRegion = (raw: string) => {
-    const region = raw.trim();
-    if (!region) return;
-    if (singleSelect) {
-      onChange([region]);
-    } else if (!value.includes(region)) {
-      onChange([...value, region]);
-    }
-    setDraft("");
-  };
-
-  const removeRegion = (region: string) => {
-    onChange(value.filter((r) => r !== region));
-  };
-
-  return (
-    <div className="space-y-2">
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {value.map((region) => (
-            <span
-              key={region}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-accent"
-            >
-              {region}
-              <button
-                type="button"
-                onClick={() => removeRegion(region)}
-                className="text-muted-foreground hover:text-foreground"
-                aria-label={`Remove ${region}`}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-      {(!singleSelect || value.length === 0) && (
-        <Input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
-              e.preventDefault();
-              addRegion(draft);
-            }
-          }}
-          onBlur={() => addRegion(draft)}
-          placeholder={placeholder}
-        />
-      )}
-    </div>
-  );
-}
 
 // ── Option form modal ─────────────────────────────────────────────────────────
 
@@ -440,6 +186,7 @@ function OptionFormModal({
                     // states/regions from a different country's list.
                     form.setValue("states", []);
                   }}
+                  allowAny
                 />
                 <FormMessage />
               </FormItem>
