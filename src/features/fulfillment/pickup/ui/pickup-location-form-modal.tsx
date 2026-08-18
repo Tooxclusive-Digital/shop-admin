@@ -31,7 +31,7 @@ import {
   type PickupLocationValues,
 } from "../schema/pickup-location.schema";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
-import { NG_REGION_CODES } from "@/shared/constants/ng-regions";
+import { RegionsInput } from "@/shared/ui/country-state-select";
 
 type Mode = "create" | "edit";
 
@@ -248,23 +248,17 @@ export function PickupLocationFormModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>State</FormLabel>
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All states" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {NG_REGION_CODES.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {s.replace(/_/g, " ")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {/* Pickup locations have no country field yet (backend
+                        column doesn't exist) — free-text input instead of
+                        a hardcoded Nigeria-only dropdown, until a country
+                        field lands and this can become a real
+                        StatesSelector like the other location forms. */}
+                    <RegionsInput
+                      value={field.value ? [field.value] : []}
+                      onChange={(v) => field.onChange(v[0] ?? "")}
+                      singleSelect
+                      placeholder="e.g. Lagos"
+                    />
                     <FormMessage />
                   </FormItem>
                 )}

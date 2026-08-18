@@ -21,6 +21,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import {
+  CountrySelect,
+  StatesSelector,
+  RegionsInput,
+  hasStatesData,
+} from "@/shared/ui/country-state-select";
 
 import { InventoryLocationFormModalProps } from "../types/inventory-location.type";
 import {
@@ -28,7 +34,6 @@ import {
   InventoryLocationFormValues,
 } from "../schema/inventory-locations.schema";
 import { codeify } from "@/shared/utils/codeify";
-import { NG_REGION_CODES } from "@/shared/constants/ng-regions";
 
 export function InventoryLocationFormModal({
   open,
@@ -226,6 +231,42 @@ export function InventoryLocationFormModal({
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
+              name="country"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Country</FormLabel>
+                  <CountrySelect
+                    value={field.value || undefined}
+                    onChange={(code) => {
+                      field.onChange(code ?? "");
+                      // Switching country invalidates any previously
+                      // picked state from a different country's list.
+                      form.setValue("region", "");
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="postalCode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Postal code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="100001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
               name="city"
               render={({ field }) => (
                 <FormItem>
@@ -241,59 +282,30 @@ export function InventoryLocationFormModal({
             <FormField
               control={form.control}
               name="region"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>State</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value || ""}
-                  >
-                    <FormControl>
-                      <SelectTrigger className="h-14 px-3 w-full">
-                        <SelectValue placeholder="Select state" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {NG_REGION_CODES.map((state) => (
-                        <SelectItem key={state} value={state}>
-                          {state.replace(/_/g, " ")}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="postalCode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Postal code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="100001" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="country"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Country</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Nigeria" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const countryCode = form.watch("country");
+                return (
+                  <FormItem>
+                    <FormLabel>State</FormLabel>
+                    {countryCode && hasStatesData(countryCode) ? (
+                      <StatesSelector
+                        countryCode={countryCode}
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                      />
+                    ) : (
+                      <RegionsInput
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                        placeholder="e.g. Lagos"
+                      />
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
           </div>
 
