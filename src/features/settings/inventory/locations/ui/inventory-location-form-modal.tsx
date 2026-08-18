@@ -26,6 +26,7 @@ import {
   StatesSelector,
   RegionsInput,
   hasStatesData,
+  countryNameFromCode,
 } from "@/shared/ui/country-state-select";
 
 import { InventoryLocationFormModalProps } from "../types/inventory-location.type";
@@ -113,7 +114,12 @@ export function InventoryLocationFormModal({
   }, [mode, location, form]);
 
   const handleSubmit = async (values: InventoryLocationFormValues) => {
-    await onSubmit(values);
+    await onSubmit({
+      ...values,
+      // values.country holds CountrySelect's ISO code (needed to drive
+      // the state list) — save the readable name, not the code.
+      country: countryNameFromCode(values.country) ?? values.country,
+    });
     form.reset();
   };
 

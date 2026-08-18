@@ -284,3 +284,17 @@ export function hasStatesData(countryCode: string | undefined): boolean {
   if (!countryCode) return false;
   return State.getStatesOfCountry(countryCode).length > 0;
 }
+
+/**
+ * Full country name for an ISO code — CountrySelect's value/onChange is
+ * ISO-code-based (StatesSelector needs the code to look up states), but
+ * forms that persist a plain "country" field (addresses, locations) want
+ * the readable name saved, not the code, so this is the conversion point
+ * at submit time.
+ */
+export function countryNameFromCode(
+  isoCode: string | undefined,
+): string | undefined {
+  if (!isoCode) return undefined;
+  return ALL_COUNTRIES.find((c) => c.isoCode === isoCode)?.name;
+}
