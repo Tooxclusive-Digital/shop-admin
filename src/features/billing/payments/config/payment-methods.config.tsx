@@ -227,6 +227,13 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
         type: "text",
       },
       {
+        key: "sortCode",
+        label: "Sort Code (optional)",
+        placeholder: "e.g. 04-00-04",
+        type: "text",
+        help: "UK/Ireland banks — leave blank if not applicable.",
+      },
+      {
         key: "instructions",
         label: "Instructions (optional)",
         placeholder: "e.g. Use your order number as narration",
@@ -237,6 +244,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
       bankName: row?.config?.bankDetails?.bankName ?? "",
       accountName: row?.config?.bankDetails?.accountName ?? "",
       accountNumber: row?.config?.bankDetails?.accountNumber ?? "",
+      sortCode: row?.config?.bankDetails?.sortCode ?? "",
       instructions: row?.config?.bankDetails?.instructions ?? "",
     }),
     toConfig: (values) => ({
@@ -244,6 +252,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
         bankName: String(values.bankName ?? "").trim(),
         accountName: String(values.accountName ?? "").trim(),
         accountNumber: String(values.accountNumber ?? "").trim(),
+        sortCode: String(values.sortCode ?? "").trim() || null,
         instructions: String(values.instructions ?? "").trim() || null,
       },
     }),

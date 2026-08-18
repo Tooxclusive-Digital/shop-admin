@@ -20,6 +20,9 @@ export type BankDetails = {
   accountName: string;
   accountNumber: string;
   bankName: string;
+  // Optional — UK/Ireland-style banks use this alongside the account
+  // number; Nigerian and most other banks don't need it.
+  sortCode?: string | null;
   instructions?: string | null;
 };
 
