@@ -38,6 +38,7 @@ export function HomepageEditor({
 
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [libraryOpen, setLibraryOpen] = React.useState(false);
+  const [mobileLibraryOpen, setMobileLibraryOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
 
 
@@ -54,7 +55,12 @@ export function HomepageEditor({
           description: string;
           cta: { label: string; href: string };
         };
-        image: { src: string; alt: string };
+        image: Partial<{
+          src: string;
+          alt: string;
+          mobileSrc: string;
+          mobileAlt: string;
+        }>;
         bottomStrip: { enabled: boolean; text: string };
       }>,
     ) => {
@@ -71,6 +77,8 @@ export function HomepageEditor({
         image: {
           src: draft.heroImageSrc,
           alt: draft.heroImageAlt,
+          mobileSrc: draft.heroImageMobileSrc ?? "",
+          mobileAlt: draft.heroImageMobileAlt ?? "",
         },
         bottomStrip: {
           enabled: draft.heroBottomStripEnabled,
@@ -108,6 +116,8 @@ export function HomepageEditor({
       draft.heroCtaHref,
       draft.heroImageSrc,
       draft.heroImageAlt,
+      draft.heroImageMobileSrc,
+      draft.heroImageMobileAlt,
       draft.heroBottomStripEnabled,
       draft.heroBottomStripText,
     ],
@@ -139,6 +149,35 @@ export function HomepageEditor({
     autosaveHero(
       { debounceMs: 0 },
       { image: { src: url, alt: "Homepage hero image" } },
+    );
+    flush({ toastOnSuccess: true });
+  };
+
+  const pickMobileHeroImageFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (!url) return;
+    setDraft((d) => ({
+      ...d,
+      heroImageMobileSrc: url,
+      heroImageMobileAlt: "Homepage hero image (mobile)",
+    }));
+    autosaveHero(
+      { debounceMs: 0 },
+      {
+        image: {
+          mobileSrc: url,
+          mobileAlt: "Homepage hero image (mobile)",
+        },
+      },
+    );
+    flush({ toastOnSuccess: true });
+  };
+
+  const clearMobileHeroImage = () => {
+    setDraft((d) => ({ ...d, heroImageMobileSrc: "", heroImageMobileAlt: "" }));
+    autosaveHero(
+      { debounceMs: 0 },
+      { image: { mobileSrc: "", mobileAlt: "" } },
     );
     flush({ toastOnSuccess: true });
   };
@@ -236,10 +275,62 @@ export function HomepageEditor({
         </div>
       </Panel>
 
+      {/* MOBILE IMAGE (optional) */}
+      <Panel
+        title="Mobile image"
+        description="Shown instead of the image above on phone screens. Leave unset to reuse the same image everywhere."
+      >
+        {draft.heroImageMobileSrc ? (
+          <div className="relative mb-3 h-40 w-32 overflow-hidden rounded-lg border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={draft.heroImageMobileSrc}
+              alt={draft.heroImageMobileAlt || "Mobile hero image"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mb-3 h-40 w-32 rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground text-center px-2">
+            Using desktop image
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!draft.heroEnabled || isUploading}
+            onClick={() => setMobileLibraryOpen(true)}
+          >
+            Choose from library
+          </Button>
+
+          {draft.heroImageMobileSrc && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={!draft.heroEnabled || isUploading}
+              onClick={clearMobileHeroImage}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+      </Panel>
+
       <MediaLibrary
         open={libraryOpen}
         onClose={() => setLibraryOpen(false)}
         onSelect={pickHeroImageFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
+      />
+
+      <MediaLibrary
+        open={mobileLibraryOpen}
+        onClose={() => setMobileLibraryOpen(false)}
+        onSelect={pickMobileHeroImageFromLibrary}
         companyId={session?.user?.companyId ?? ""}
         accept="images"
         session={session}
