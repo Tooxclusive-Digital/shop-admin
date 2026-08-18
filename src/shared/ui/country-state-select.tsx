@@ -298,3 +298,19 @@ export function countryNameFromCode(
   if (!isoCode) return undefined;
   return ALL_COUNTRIES.find((c) => c.isoCode === isoCode)?.name;
 }
+
+/**
+ * Reverse lookup for prefilling CountrySelect from a stored country
+ * name (e.g. loading an existing address for edit). Only matches an
+ * exact name from the ISO list — free-typed legacy values or names
+ * saved before this picker existed won't resolve, and the picker is
+ * left unset rather than guessing.
+ */
+export function countryCodeFromName(
+  name: string | undefined,
+): string | undefined {
+  if (!name) return undefined;
+  return ALL_COUNTRIES.find(
+    (c) => c.name.toLowerCase() === name.trim().toLowerCase(),
+  )?.isoCode;
+}
