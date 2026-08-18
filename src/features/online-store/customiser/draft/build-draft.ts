@@ -79,6 +79,8 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroSubtext: hero?.content?.description ?? "",
     heroImageSrc: hero?.image?.src ?? "",
     heroImageAlt: hero?.image?.alt ?? "",
+    heroImageMobileSrc: hero?.image?.mobileSrc ?? "",
+    heroImageMobileAlt: hero?.image?.mobileAlt ?? "",
     heroBottomStripEnabled: !!hero?.bottomStrip?.enabled,
     heroBottomStripText: hero?.bottomStrip?.text ?? "",
     heroCtaLabel: hero?.content?.cta?.label ?? "",

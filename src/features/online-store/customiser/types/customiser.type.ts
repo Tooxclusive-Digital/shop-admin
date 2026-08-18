@@ -14,6 +14,11 @@ export type DraftState = {
   heroSubtext: string;
   heroImageSrc: string;
   heroImageAlt: string;
+  // Optional — shown instead of heroImageSrc on small screens (a portrait
+  // crop usually reads better than a wide desktop banner on mobile).
+  // Falls back to heroImageSrc when unset, so this is purely additive.
+  heroImageMobileSrc?: string;
+  heroImageMobileAlt?: string;
 
   footerBlurb: string;
   footerNewsletterEnabled?: boolean;
