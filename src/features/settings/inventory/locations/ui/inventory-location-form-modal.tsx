@@ -26,6 +26,7 @@ import {
   StatesSelector,
   RegionsInput,
   hasStatesData,
+  countryCodeFromName,
   countryNameFromCode,
 } from "@/shared/ui/country-state-select";
 
@@ -56,6 +57,7 @@ export function InventoryLocationFormModal({
       region: "",
       postalCode: "",
       country: "",
+      countryCode: "",
       isActive: true,
     },
     mode: "onChange",
@@ -83,6 +85,7 @@ export function InventoryLocationFormModal({
   // Populate form on edit / reset on create
   useEffect(() => {
     if (mode === "edit" && location) {
+      const country = location.country ?? "";
       form.reset({
         name: location.name,
         code: location.code ?? "",
@@ -92,7 +95,10 @@ export function InventoryLocationFormModal({
         city: location.city ?? "",
         region: location.region ?? "",
         postalCode: location.postalCode ?? "",
-        country: location.country ?? "",
+        country,
+        // Best-effort: only resolves if the stored name matches a real
+        // country name exactly (true for anything saved after this fix).
+        countryCode: countryCodeFromName(country) ?? "",
         isActive: location.isActive,
       });
     }
@@ -108,17 +114,27 @@ export function InventoryLocationFormModal({
         region: "",
         postalCode: "",
         country: "",
+        countryCode: "",
         isActive: true,
       });
     }
   }, [mode, location, form]);
 
   const handleSubmit = async (values: InventoryLocationFormValues) => {
+    // countryCode only exists to drive CountrySelect/StatesSelector —
+    // country already holds the readable name, set directly by the
+    // picker's onChange below, so it's the only one submitted.
     await onSubmit({
-      ...values,
-      // values.country holds CountrySelect's ISO code (needed to drive
-      // the state list) — save the readable name, not the code.
-      country: countryNameFromCode(values.country) ?? values.country,
+      name: values.name,
+      code: values.code,
+      type: values.type,
+      addressLine1: values.addressLine1,
+      addressLine2: values.addressLine2,
+      city: values.city,
+      region: values.region,
+      postalCode: values.postalCode,
+      country: values.country,
+      isActive: values.isActive,
     });
     form.reset();
   };
@@ -237,7 +253,7 @@ export function InventoryLocationFormModal({
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="country"
+              name="countryCode"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Country</FormLabel>
@@ -245,6 +261,7 @@ export function InventoryLocationFormModal({
                     value={field.value || undefined}
                     onChange={(code) => {
                       field.onChange(code ?? "");
+                      form.setValue("country", countryNameFromCode(code) ?? "");
                       // Switching country invalidates any previously
                       // picked state from a different country's list.
                       form.setValue("region", "");
@@ -289,7 +306,7 @@ export function InventoryLocationFormModal({
               control={form.control}
               name="region"
               render={({ field }) => {
-                const countryCode = form.watch("country");
+                const countryCode = form.watch("countryCode");
                 return (
                   <FormItem>
                     <FormLabel>State</FormLabel>

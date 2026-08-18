@@ -20,6 +20,9 @@ export const customerAddressSchema = z.object({
   state: z.string().trim().optional().or(z.literal("")),
   postalCode: z.string().trim().optional().or(z.literal("")),
   country: z.string().trim().optional().or(z.literal("")),
+  // Internal only — drives CountrySelect/StatesSelector, stripped before
+  // submit. `country` above is the readable name that actually gets saved.
+  countryCode: z.string().trim().optional().or(z.literal("")),
   phone: z.string().trim().optional().or(z.literal("")),
   isDefaultBilling: z.boolean().optional(),
   isDefaultShipping: z.boolean().optional(),
