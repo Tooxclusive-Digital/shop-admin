@@ -10,6 +10,9 @@ export const InventoryLocationSchema = z.object({
   region: z.string().optional(),
   postalCode: z.string().optional(),
   country: z.string().optional(),
+  // Internal only — drives CountrySelect/StatesSelector, stripped before
+  // submit. `country` above is the readable name that actually gets saved.
+  countryCode: z.string().optional(),
   isActive: z.boolean(),
 });
 

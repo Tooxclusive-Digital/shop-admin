@@ -37,6 +37,7 @@ import {
   RegionsInput,
   hasStatesData,
   countryNameFromCode,
+  countryCodeFromName,
 } from "@/shared/ui/country-state-select";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
@@ -67,7 +68,7 @@ export function CustomerAddressesCard({ customer }: Props) {
       label: "", addressee: "", companyName: "",
       firstName: "", lastName: "",
       line1: "", line2: "",
-      city: "", state: "", postalCode: "", country: "",
+      city: "", state: "", postalCode: "", country: "", countryCode: "",
       phone: "", isDefaultBilling: false, isDefaultShipping: false,
     },
   });
@@ -80,7 +81,7 @@ export function CustomerAddressesCard({ customer }: Props) {
       label: "", firstName: "", lastName: "",
       addressee: "", companyName: "",
       line1: "", line2: "",
-      city: "", state: "", postalCode: "", country: "",
+      city: "", state: "", postalCode: "", country: "", countryCode: "",
       phone: "", isDefaultBilling: false, isDefaultShipping: false,
     });
     setSheetOpen(true);
@@ -90,6 +91,7 @@ export function CustomerAddressesCard({ customer }: Props) {
     setMode("edit");
     setEditingId(addr.id);
     setServerError("");
+    const country = asText(addr.country);
     form.reset({
       label: asText(addr.label),
       firstName: asText(addr.firstName),
@@ -101,7 +103,12 @@ export function CustomerAddressesCard({ customer }: Props) {
       city: asText(addr.city),
       state: asText(addr.state),
       postalCode: asText(addr.postalCode),
-      country: asText(addr.country),
+      country,
+      // Best-effort: only resolves if the stored name matches a real
+      // country name exactly (true for anything saved after this fix).
+      // Older/free-typed values just leave the picker unset — merchant
+      // re-selects once, same as any other legacy-data mismatch here.
+      countryCode: countryCodeFromName(country) ?? "",
       phone: asText(addr.phone),
       isDefaultBilling: !!addr.isDefaultBilling,
       isDefaultShipping: !!addr.isDefaultShipping,
@@ -136,9 +143,7 @@ export function CustomerAddressesCard({ customer }: Props) {
       city: values.city?.trim() || undefined,
       state: values.state?.trim() || undefined,
       postalCode: values.postalCode?.trim() || undefined,
-      // values.country holds CountrySelect's ISO code (needed to drive
-      // the state list) — save the readable name, not the code.
-      country: countryNameFromCode(values.country?.trim()) ?? undefined,
+      country: values.country?.trim() || undefined,
       phone: values.phone?.trim() || undefined,
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
@@ -324,13 +329,14 @@ export function CustomerAddressesCard({ customer }: Props) {
             )} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <FormField control={form.control} name="country" render={({ field }) => (
+              <FormField control={form.control} name="countryCode" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Country</FormLabel>
                   <CountrySelect
                     value={field.value || undefined}
                     onChange={(code) => {
                       field.onChange(code ?? "");
+                      form.setValue("country", countryNameFromCode(code) ?? "");
                       // Switching country invalidates any previously
                       // picked state from a different country's list.
                       form.setValue("state", "");
@@ -357,7 +363,7 @@ export function CustomerAddressesCard({ customer }: Props) {
                 </FormItem>
               )} />
               <FormField control={form.control} name="state" render={({ field }) => {
-                const countryCode = form.watch("country");
+                const countryCode = form.watch("countryCode");
                 return (
                   <FormItem>
                     <FormLabel>State</FormLabel>
