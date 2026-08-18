@@ -31,14 +31,12 @@ import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { H4 } from "@/shared/ui/typography";
 import { FaEdit } from "react-icons/fa";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
-import { NG_REGION_CODES } from "@/shared/constants/ng-regions";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+  CountrySelect,
+  StatesSelector,
+  RegionsInput,
+  hasStatesData,
+} from "@/shared/ui/country-state-select";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 
@@ -323,36 +321,21 @@ export function CustomerAddressesCard({ customer }: Props) {
             )} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <FormField control={form.control} name="city" render={({ field }) => (
+              <FormField control={form.control} name="country" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>City</FormLabel>
-                  <FormControl><Input {...field} /></FormControl>
+                  <FormLabel>Country</FormLabel>
+                  <CountrySelect
+                    value={field.value || undefined}
+                    onChange={(code) => {
+                      field.onChange(code ?? "");
+                      // Switching country invalidates any previously
+                      // picked state from a different country's list.
+                      form.setValue("state", "");
+                    }}
+                  />
                   <FormMessage />
                 </FormItem>
               )} />
-              <FormField control={form.control} name="state" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>State</FormLabel>
-                  <Select value={field.value || ""} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select state" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {NG_REGION_CODES.map((state) => (
-                        <SelectItem key={state} value={state}>
-                          {state.replace(/_/g, " ")}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )} />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <FormField control={form.control} name="postalCode" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Postal code</FormLabel>
@@ -360,13 +343,40 @@ export function CustomerAddressesCard({ customer }: Props) {
                   <FormMessage />
                 </FormItem>
               )} />
-              <FormField control={form.control} name="country" render={({ field }) => (
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <FormField control={form.control} name="city" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Country</FormLabel>
+                  <FormLabel>City</FormLabel>
                   <FormControl><Input {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
+              <FormField control={form.control} name="state" render={({ field }) => {
+                const countryCode = form.watch("country");
+                return (
+                  <FormItem>
+                    <FormLabel>State</FormLabel>
+                    {countryCode && hasStatesData(countryCode) ? (
+                      <StatesSelector
+                        countryCode={countryCode}
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                      />
+                    ) : (
+                      <RegionsInput
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                        placeholder="e.g. Lagos"
+                      />
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }} />
             </div>
 
             <div className="flex items-center gap-6 pt-2">
