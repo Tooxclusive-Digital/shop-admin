@@ -271,7 +271,7 @@ export type BlogPage = {
 export type HomeHero = {
   enabled: boolean;
   variant: "V1" | "V2" | string;
-  image: { src: string; alt: string };
+  image: { src: string; alt: string; mobileSrc?: string; mobileAlt?: string };
   layout: { align: "left" | "center" | "right" | string };
   overlay?: { className?: string };
   bottomStrip?: { enabled: boolean; text: string; className?: string };
