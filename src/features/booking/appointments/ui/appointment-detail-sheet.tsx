@@ -139,20 +139,34 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             )}
 
             {appointment.depositMinor && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Deposit</span>
-                <span className="flex items-center gap-2">
-                  {symbol}
-                  {(appointment.depositMinor / 100).toLocaleString()} (
-                  {appointment.depositPercent}%)
-                  <Badge variant={getPaymentStatusVariant(appointment.paymentStatus)}>
-                    {appointment.paymentStatus === "succeeded"
-                      ? "Received"
-                      : appointment.paymentStatus === "reversed"
-                        ? "Reversed"
-                        : "Pending"}
-                  </Badge>
-                </span>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Deposit</span>
+                  <span className="flex items-center gap-2">
+                    {symbol}
+                    {(appointment.depositMinor / 100).toLocaleString()} (
+                    {appointment.depositPercent}%)
+                    <Badge variant={getPaymentStatusVariant(appointment.paymentStatus)}>
+                      {appointment.paymentStatus === "succeeded"
+                        ? "Received"
+                        : appointment.paymentStatus === "reversed"
+                          ? "Reversed"
+                          : "Pending"}
+                    </Badge>
+                  </span>
+                </div>
+                {canConfirmDeposit && (
+                  <div className="flex justify-end mt-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={confirmDeposit}
+                      disabled={isConfirmingDeposit}
+                    >
+                      Mark deposit received
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -208,56 +222,38 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           </div>
         </ScrollArea>
 
-        <SheetFooter className="flex-col gap-2 px-4 py-4 border-t shrink-0">
-          {(canConfirm || canComplete || canNoShow) && (
-            <div className="flex flex-row flex-wrap justify-end gap-2">
-              {canConfirm && (
-                <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
-                  Confirm
-                </Button>
-              )}
-              {canComplete && (
-                <Button
-                  variant="outline"
-                  onClick={() => act("completed")}
-                  disabled={isSubmitting}
-                >
-                  Mark completed
-                </Button>
-              )}
-              {canNoShow && (
-                <Button
-                  variant="outline"
-                  onClick={() => act("no_show")}
-                  disabled={isSubmitting}
-                >
-                  Mark no-show
-                </Button>
-              )}
-            </div>
+        <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
+          {canConfirm && (
+            <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
+              Confirm
+            </Button>
           )}
-
-          {(canConfirmDeposit || canCancel) && (
-            <div className="flex flex-row flex-wrap justify-end gap-2">
-              {canConfirmDeposit && (
-                <Button
-                  variant="outline"
-                  onClick={confirmDeposit}
-                  disabled={isConfirmingDeposit}
-                >
-                  Mark deposit received
-                </Button>
-              )}
-              {canCancel && (
-                <Button
-                  variant="destructive"
-                  onClick={() => setCancelDialogOpen(true)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
+          {canComplete && (
+            <Button
+              variant="outline"
+              onClick={() => act("completed")}
+              disabled={isSubmitting}
+            >
+              Mark completed
+            </Button>
+          )}
+          {canNoShow && (
+            <Button
+              variant="outline"
+              onClick={() => act("no_show")}
+              disabled={isSubmitting}
+            >
+              Mark no-show
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="destructive"
+              onClick={() => setCancelDialogOpen(true)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </Button>
           )}
         </SheetFooter>
       </SheetContent>
