@@ -6,6 +6,8 @@ export type ServiceAddon = {
   currency: string;
   sortOrder: number;
   isActive: boolean;
+  requiresText: boolean;
+  textLabel: string | null;
 };
 
 export type CreateServiceAddonPayload = {
@@ -15,6 +17,8 @@ export type CreateServiceAddonPayload = {
   priceMinor: number;
   sortOrder?: number;
   isActive?: boolean;
+  requiresText?: boolean;
+  textLabel?: string;
 };
 
 export type UpdateServiceAddonPayload = Partial<
