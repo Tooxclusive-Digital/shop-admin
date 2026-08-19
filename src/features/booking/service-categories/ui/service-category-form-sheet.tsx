@@ -51,7 +51,6 @@ export function ServiceCategoryFormSheet({
       name: category?.name ?? "",
       slug: category?.slug ?? "",
       description: category?.description ?? "",
-      sortOrder: category?.sortOrder ?? 0,
       isActive: category?.isActive ?? true,
     },
   });
