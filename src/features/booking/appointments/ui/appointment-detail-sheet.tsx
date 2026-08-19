@@ -200,18 +200,25 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
               <div>
                 <p className="text-muted-foreground mb-1">Add-ons requested</p>
                 <div className="space-y-1 rounded-lg border p-3">
-                  {appointment.metadata.addons.map((addon) => (
-                    <div
-                      key={addon.id}
-                      className="flex items-center justify-between"
-                    >
-                      <span>{addon.name}</span>
-                      <span>
-                        {currencySymbol(addon.currency)}
-                        {(addon.priceMinor / 100).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                  {appointment.metadata.addons.map((addon) => {
+                    const response = appointment.metadata?.addonResponses?.[addon.id];
+                    return (
+                      <div key={addon.id}>
+                        <div className="flex items-center justify-between">
+                          <span>{addon.name}</span>
+                          <span>
+                            {currencySymbol(addon.currency)}
+                            {(addon.priceMinor / 100).toLocaleString()}
+                          </span>
+                        </div>
+                        {response && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {response}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

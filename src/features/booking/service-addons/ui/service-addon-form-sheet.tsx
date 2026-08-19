@@ -53,10 +53,13 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
       price: addon ? addon.priceMinor / 100 : 0,
       sortOrder: addon?.sortOrder ?? 0,
       isActive: addon?.isActive ?? true,
+      requiresText: addon?.requiresText ?? false,
+      textLabel: addon?.textLabel ?? "",
     },
   });
 
   const isSubmitting = form.formState.isSubmitting;
+  const requiresText = form.watch("requiresText");
 
   const submit = form.handleSubmit(async (values) => {
     const { price, ...rest } = values;
@@ -148,6 +151,45 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
               </FormItem>
             )}
           />
+
+          <FormField
+            control={form.control}
+            name="requiresText"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <FormLabel>Ask guest for extra info when selected</FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    e.g. an address for a travel or home-service fee.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {requiresText && (
+            <FormField
+              control={form.control}
+              name="textLabel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Prompt shown to the guest</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="What's your address?"
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           <FormField
             control={form.control}
