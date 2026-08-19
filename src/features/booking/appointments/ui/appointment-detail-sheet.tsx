@@ -56,7 +56,16 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmingDeposit, setIsConfirmingDeposit] = useState(false);
-  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  // Single shared confirmation dialog — every action below sets this
+  // instead of acting immediately, rather than each button owning its
+  // own AlertDialog + open-state pair.
+  const [pendingAction, setPendingAction] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+  } | null>(null);
 
   if (!appointment) {
     return (
@@ -93,6 +102,14 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
       onClose();
     }
   };
+
+  const askConfirm = (opts: {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+  }) => setPendingAction(opts);
 
   const symbol = currencySymbol(appointment.currency);
 
@@ -160,7 +177,16 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={confirmDeposit}
+                      onClick={() =>
+                        askConfirm({
+                          title: "Mark deposit as received?",
+                          description: `Confirm that ${symbol}${(
+                            (appointment.depositMinor as number) / 100
+                          ).toLocaleString()} has been received from ${appointment.guestName}.`,
+                          confirmLabel: "Yes, mark received",
+                          onConfirm: confirmDeposit,
+                        })
+                      }
                       disabled={isConfirmingDeposit}
                     >
                       Mark deposit received
@@ -224,14 +250,31 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 
         <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
           {canConfirm && (
-            <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
+            <Button
+              onClick={() =>
+                askConfirm({
+                  title: "Confirm this appointment?",
+                  description: `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be confirmed.`,
+                  confirmLabel: "Yes, confirm it",
+                  onConfirm: () => act("confirmed"),
+                })
+              }
+              disabled={isSubmitting}
+            >
               Confirm
             </Button>
           )}
           {canComplete && (
             <Button
               variant="outline"
-              onClick={() => act("completed")}
+              onClick={() =>
+                askConfirm({
+                  title: "Mark this appointment completed?",
+                  description: `${appointment.guestName}'s appointment will be marked as completed.`,
+                  confirmLabel: "Yes, mark completed",
+                  onConfirm: () => act("completed"),
+                })
+              }
               disabled={isSubmitting}
             >
               Mark completed
@@ -240,7 +283,14 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           {canNoShow && (
             <Button
               variant="outline"
-              onClick={() => act("no_show")}
+              onClick={() =>
+                askConfirm({
+                  title: "Mark this appointment as no-show?",
+                  description: `${appointment.guestName} will be marked as a no-show for this appointment.`,
+                  confirmLabel: "Yes, mark no-show",
+                  onConfirm: () => act("no_show"),
+                })
+              }
               disabled={isSubmitting}
             >
               Mark no-show
@@ -249,7 +299,15 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           {canCancel && (
             <Button
               variant="destructive"
-              onClick={() => setCancelDialogOpen(true)}
+              onClick={() =>
+                askConfirm({
+                  title: "Cancel this appointment?",
+                  description: `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be cancelled and the slot released. This cannot be undone.`,
+                  confirmLabel: "Yes, cancel it",
+                  destructive: true,
+                  onConfirm: () => act("cancelled", cancelReason || undefined),
+                })
+              }
               disabled={isSubmitting}
             >
               Cancel
@@ -258,27 +316,31 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         </SheetFooter>
       </SheetContent>
 
-      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+      <AlertDialog
+        open={!!pendingAction}
+        onOpenChange={(next) => !next && setPendingAction(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
+            <AlertDialogTitle>{pendingAction?.title}</AlertDialogTitle>
             <AlertDialogDescription>
-              {appointment.guestName}&rsquo;s appointment on{" "}
-              {formatDateTime(appointment.startAt)} will be cancelled and the
-              slot released. This cannot be undone.
+              {pendingAction?.description}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep appointment</AlertDialogCancel>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={isSubmitting}
+              className={
+                pendingAction?.destructive
+                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  : undefined
+              }
               onClick={() => {
-                setCancelDialogOpen(false);
-                act("cancelled", cancelReason || undefined);
+                pendingAction?.onConfirm();
+                setPendingAction(null);
               }}
             >
-              Yes, cancel it
+              {pendingAction?.confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
