@@ -34,6 +34,7 @@ export type Appointment = {
   // backend booking-checkout.service.ts's `start()`.
   metadata: {
     addons?: { id: string; name: string; priceMinor: number; currency: string }[];
+    addonResponses?: Record<string, string>;
   } | null;
 };
 
