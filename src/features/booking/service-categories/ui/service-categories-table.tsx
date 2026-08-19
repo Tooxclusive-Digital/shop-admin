@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
-import { DataTable } from "@/shared/ui/data-table";
 import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
@@ -23,7 +22,7 @@ import {
   useDeleteServiceCategory,
 } from "../hooks/use-service-categories";
 import type { ServiceCategory } from "../types/service-category.type";
-import { serviceCategoryColumns } from "./service-category-columns";
+import { ServiceCategoriesReorderList } from "./service-categories-reorder-list";
 import { ServiceCategoryFormSheet } from "./service-category-form-sheet";
 
 export function ServiceCategoriesTable() {
@@ -37,18 +36,6 @@ export function ServiceCategoriesTable() {
   const [deleting, setDeleting] = useState<ServiceCategory | null>(null);
 
   const deleteCategory = useDeleteServiceCategory(deleting?.id ?? "");
-
-  const cols = useMemo(
-    () =>
-      serviceCategoryColumns({
-        onEdit: (c) => {
-          setEditing(c);
-          setFormOpen(true);
-        },
-        onDelete: (c) => setDeleting(c),
-      }),
-    [],
-  );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -78,11 +65,8 @@ export function ServiceCategoriesTable() {
           }}
         />
       ) : (
-        <DataTable
-          columns={cols}
-          data={categories}
-          showSearch={false}
-          toolbarRight={
+        <div className="space-y-4">
+          <div className="flex justify-end">
             <Button
               onClick={() => {
                 setEditing(null);
@@ -91,12 +75,16 @@ export function ServiceCategoriesTable() {
             >
               New category
             </Button>
-          }
-          emptyState={{
-            title: "No categories match this filter",
-            description: "Try a different search term.",
-          }}
-        />
+          </div>
+          <ServiceCategoriesReorderList
+            categories={categories}
+            onEdit={(c) => {
+              setEditing(c);
+              setFormOpen(true);
+            }}
+            onDelete={(c) => setDeleting(c)}
+          />
+        </div>
       )}
 
       <ServiceCategoryFormSheet
@@ -119,8 +107,8 @@ export function ServiceCategoriesTable() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this category?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleting?.name} will be removed. Services in this category won&apos;t
-              be deleted — they&apos;ll just become uncategorized.
+              {deleting?.name} will be removed. This can only be done once no
+              services are assigned to it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

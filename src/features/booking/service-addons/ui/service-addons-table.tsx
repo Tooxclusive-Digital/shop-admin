@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
-import { DataTable } from "@/shared/ui/data-table";
 import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
@@ -20,7 +19,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useServiceAddons, useDeleteServiceAddon } from "../hooks/use-service-addons";
 import type { ServiceAddon } from "../types/service-addon.type";
-import { serviceAddonColumns } from "./service-addon-columns";
+import { ServiceAddonsReorderList } from "./service-addons-reorder-list";
 import { ServiceAddonFormSheet } from "./service-addon-form-sheet";
 
 export function ServiceAddonsTable() {
@@ -34,18 +33,6 @@ export function ServiceAddonsTable() {
   const [deleting, setDeleting] = useState<ServiceAddon | null>(null);
 
   const deleteAddon = useDeleteServiceAddon(deleting?.id ?? "");
-
-  const cols = useMemo(
-    () =>
-      serviceAddonColumns({
-        onEdit: (a) => {
-          setEditing(a);
-          setFormOpen(true);
-        },
-        onDelete: (a) => setDeleting(a),
-      }),
-    [],
-  );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -75,11 +62,8 @@ export function ServiceAddonsTable() {
           }}
         />
       ) : (
-        <DataTable
-          columns={cols}
-          data={addons}
-          showSearch={false}
-          toolbarRight={
+        <div className="space-y-4">
+          <div className="flex justify-end">
             <Button
               onClick={() => {
                 setEditing(null);
@@ -88,12 +72,16 @@ export function ServiceAddonsTable() {
             >
               New add-on
             </Button>
-          }
-          emptyState={{
-            title: "No add-ons match this filter",
-            description: "Try a different search term.",
-          }}
-        />
+          </div>
+          <ServiceAddonsReorderList
+            addons={addons}
+            onEdit={(a) => {
+              setEditing(a);
+              setFormOpen(true);
+            }}
+            onDelete={(a) => setDeleting(a)}
+          />
+        </div>
       )}
 
       <ServiceAddonFormSheet
@@ -104,6 +92,7 @@ export function ServiceAddonsTable() {
         }}
         addon={editing}
         storeId={activeStoreId}
+        otherAddons={addons.filter((a) => a.id !== editing?.id)}
       />
 
       <AlertDialog

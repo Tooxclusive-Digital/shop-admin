@@ -8,6 +8,7 @@ export type ServiceAddon = {
   isActive: boolean;
   requiresText: boolean;
   textLabel: string | null;
+  requiresAddonId: string | null;
 };
 
 export type CreateServiceAddonPayload = {
@@ -19,6 +20,7 @@ export type CreateServiceAddonPayload = {
   isActive?: boolean;
   requiresText?: boolean;
   textLabel?: string;
+  requiresAddonId?: string;
 };
 
 export type UpdateServiceAddonPayload = Partial<
