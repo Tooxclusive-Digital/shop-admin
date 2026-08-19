@@ -9,13 +9,27 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@/shared/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
-import { useUpdateAppointmentStatus } from "../hooks/use-appointments";
+import {
+  useUpdateAppointmentStatus,
+  useUpdateAppointmentPaymentStatus,
+} from "../hooks/use-appointments";
 import type { Appointment } from "../types/appointment.type";
 import { currencySymbol } from "@/features/booking/services/config/currency-options";
+import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
 
 type Props = {
   open: boolean;
@@ -37,7 +51,12 @@ function formatDateTime(iso: string) {
 export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const [cancelReason, setCancelReason] = useState("");
   const updateStatus = useUpdateAppointmentStatus(appointment?.id ?? "");
+  const updatePaymentStatus = useUpdateAppointmentPaymentStatus(
+    appointment?.id ?? "",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConfirmingDeposit, setIsConfirmingDeposit] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
   if (!appointment) {
     return (
@@ -51,6 +70,14 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const canCancel = appointment.status === "pending" || appointment.status === "confirmed";
   const canComplete = appointment.status === "confirmed";
   const canNoShow = appointment.status === "confirmed";
+  const canConfirmDeposit =
+    !!appointment.depositMinor && appointment.paymentStatus === "pending";
+
+  const confirmDeposit = async () => {
+    setIsConfirmingDeposit(true);
+    await updatePaymentStatus({ paymentStatus: "succeeded" });
+    setIsConfirmingDeposit(false);
+  };
 
   const act = async (
     status: "confirmed" | "cancelled" | "completed" | "no_show",
@@ -112,10 +139,17 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             {appointment.depositMinor && (
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Deposit</span>
-                <span>
+                <span className="flex items-center gap-2">
                   {symbol}
                   {(appointment.depositMinor / 100).toLocaleString()} (
-                  {appointment.depositPercent}%) — {appointment.paymentStatus}
+                  {appointment.depositPercent}%)
+                  <Badge variant={getPaymentStatusVariant(appointment.paymentStatus)}>
+                    {appointment.paymentStatus === "succeeded"
+                      ? "Received"
+                      : appointment.paymentStatus === "reversed"
+                        ? "Reversed"
+                        : "Pending"}
+                  </Badge>
                 </span>
               </div>
             )}
@@ -173,6 +207,15 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         </ScrollArea>
 
         <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
+          {canConfirmDeposit && (
+            <Button
+              variant="outline"
+              onClick={confirmDeposit}
+              disabled={isConfirmingDeposit}
+            >
+              Mark deposit received
+            </Button>
+          )}
           {canConfirm && (
             <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
               Confirm
@@ -199,7 +242,7 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           {canCancel && (
             <Button
               variant="destructive"
-              onClick={() => act("cancelled", cancelReason || undefined)}
+              onClick={() => setCancelDialogOpen(true)}
               disabled={isSubmitting}
             >
               Cancel
@@ -207,6 +250,32 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           )}
         </SheetFooter>
       </SheetContent>
+
+      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {appointment.guestName}&rsquo;s appointment on{" "}
+              {formatDateTime(appointment.startAt)} will be cancelled and the
+              slot released. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep appointment</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isSubmitting}
+              onClick={() => {
+                setCancelDialogOpen(false);
+                act("cancelled", cancelReason || undefined);
+              }}
+            >
+              Yes, cancel it
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
