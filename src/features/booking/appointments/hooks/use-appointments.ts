@@ -10,6 +10,7 @@ import type {
   AvailableSlot,
   CreateAppointmentPayload,
   UpdateAppointmentStatusPayload,
+  UpdateAppointmentPaymentStatusPayload,
 } from "../types/appointment.type";
 
 export function useAppointments(
@@ -109,6 +110,16 @@ export function useUpdateAppointmentStatus(appointmentId: string) {
   return useUpdateMutation<UpdateAppointmentStatusPayload>({
     endpoint: `/api/booking/appointments/${appointmentId}/status`,
     successMessage: "Appointment updated",
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["booking-appointments"] }),
+  });
+}
+
+export function useUpdateAppointmentPaymentStatus(appointmentId: string) {
+  const qc = useQueryClient();
+  return useUpdateMutation<UpdateAppointmentPaymentStatusPayload>({
+    endpoint: `/api/booking/appointments/${appointmentId}/payment-status`,
+    successMessage: "Deposit status updated",
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-appointments"] }),
   });

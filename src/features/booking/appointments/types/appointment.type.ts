@@ -61,3 +61,7 @@ export type UpdateAppointmentStatusPayload = {
   cancellationReason?: string;
   internalNote?: string;
 };
+
+export type UpdateAppointmentPaymentStatusPayload = {
+  paymentStatus: "succeeded" | "reversed";
+};
