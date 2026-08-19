@@ -4,6 +4,13 @@ import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -30,14 +37,24 @@ import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 type ServiceAddonFormInput = z.input<typeof ServiceAddonFormSchema>;
 type ServiceAddonFormOutput = z.output<typeof ServiceAddonFormSchema>;
 
+const NONE = "__none__";
+
 type Props = {
   open: boolean;
   onClose: () => void;
   addon: ServiceAddon | null; // null = create mode
   storeId: string;
+  /** Other addons in this store, for the "requires another add-on" picker. */
+  otherAddons: ServiceAddon[];
 };
 
-export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) {
+export function ServiceAddonFormSheet({
+  open,
+  onClose,
+  addon,
+  storeId,
+  otherAddons,
+}: Props) {
   const mode = addon ? "edit" : "create";
   const createAddon = useCreateServiceAddon();
   const updateAddon = useUpdateServiceAddon(addon?.id ?? "");
@@ -55,6 +72,7 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
       isActive: addon?.isActive ?? true,
       requiresText: addon?.requiresText ?? false,
       textLabel: addon?.textLabel ?? "",
+      requiresAddonId: addon?.requiresAddonId ?? NONE,
     },
   });
 
@@ -62,8 +80,12 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
   const requiresText = form.watch("requiresText");
 
   const submit = form.handleSubmit(async (values) => {
-    const { price, ...rest } = values;
-    const payload = { ...rest, priceMinor: Math.round(price * 100) };
+    const { price, requiresAddonId, ...rest } = values;
+    const payload = {
+      ...rest,
+      priceMinor: Math.round(price * 100),
+      requiresAddonId: requiresAddonId === NONE ? undefined : requiresAddonId,
+    };
 
     if (mode === "create") {
       await createAddon({ storeId, ...payload });
@@ -91,49 +113,51 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
     >
       <Form {...form}>
         <div className="space-y-4">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Name</FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    placeholder="Home service charge"
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <div className="grid grid-cols-3 gap-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem className="col-span-2">
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder="Home service charge"
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <FormField
-            control={form.control}
-            name="price"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  Price ({addon?.currency ?? storeDefaultCurrency})
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    name={field.name}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    ref={field.ref}
-                    value={(field.value as number | undefined) ?? ""}
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    disabled={isSubmitting}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="price"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Price ({addon?.currency ?? storeDefaultCurrency})
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      name={field.name}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      value={(field.value as number | undefined) ?? ""}
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
           <FormField
             control={form.control}
@@ -185,6 +209,41 @@ export function ServiceAddonFormSheet({ open, onClose, addon, storeId }: Props) 
                       disabled={isSubmitting}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+
+          {otherAddons.length > 0 && (
+            <FormField
+              control={form.control}
+              name="requiresAddonId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Requires another add-on (optional)</FormLabel>
+                  <Select
+                    value={field.value ?? NONE}
+                    onValueChange={field.onChange}
+                    disabled={isSubmitting}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value={NONE}>None</SelectItem>
+                      {otherAddons.map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Guests can only select this add-on if the one above is also selected.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

@@ -11,6 +11,7 @@ export const ServiceAddonFormSchema = z
     isActive: z.boolean(),
     requiresText: z.boolean(),
     textLabel: z.string().optional(),
+    requiresAddonId: z.string().optional(),
   })
   .refine(
     (values) => !values.requiresText || !!values.textLabel?.trim(),
