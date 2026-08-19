@@ -71,7 +71,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const canComplete = appointment.status === "confirmed";
   const canNoShow = appointment.status === "confirmed";
   const canConfirmDeposit =
-    !!appointment.depositMinor && appointment.paymentStatus === "pending";
+    !!appointment.depositMinor &&
+    appointment.paymentStatus === "pending" &&
+    appointment.status !== "cancelled";
 
   const confirmDeposit = async () => {
     setIsConfirmingDeposit(true);
@@ -206,47 +208,56 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           </div>
         </ScrollArea>
 
-        <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
-          {canConfirmDeposit && (
-            <Button
-              variant="outline"
-              onClick={confirmDeposit}
-              disabled={isConfirmingDeposit}
-            >
-              Mark deposit received
-            </Button>
+        <SheetFooter className="flex-col gap-2 px-4 py-4 border-t shrink-0">
+          {(canConfirm || canComplete || canNoShow) && (
+            <div className="flex flex-row flex-wrap justify-end gap-2">
+              {canConfirm && (
+                <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
+                  Confirm
+                </Button>
+              )}
+              {canComplete && (
+                <Button
+                  variant="outline"
+                  onClick={() => act("completed")}
+                  disabled={isSubmitting}
+                >
+                  Mark completed
+                </Button>
+              )}
+              {canNoShow && (
+                <Button
+                  variant="outline"
+                  onClick={() => act("no_show")}
+                  disabled={isSubmitting}
+                >
+                  Mark no-show
+                </Button>
+              )}
+            </div>
           )}
-          {canConfirm && (
-            <Button onClick={() => act("confirmed")} disabled={isSubmitting}>
-              Confirm
-            </Button>
-          )}
-          {canComplete && (
-            <Button
-              variant="outline"
-              onClick={() => act("completed")}
-              disabled={isSubmitting}
-            >
-              Mark completed
-            </Button>
-          )}
-          {canNoShow && (
-            <Button
-              variant="outline"
-              onClick={() => act("no_show")}
-              disabled={isSubmitting}
-            >
-              Mark no-show
-            </Button>
-          )}
-          {canCancel && (
-            <Button
-              variant="destructive"
-              onClick={() => setCancelDialogOpen(true)}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
+
+          {(canConfirmDeposit || canCancel) && (
+            <div className="flex flex-row flex-wrap justify-end gap-2">
+              {canConfirmDeposit && (
+                <Button
+                  variant="outline"
+                  onClick={confirmDeposit}
+                  disabled={isConfirmingDeposit}
+                >
+                  Mark deposit received
+                </Button>
+              )}
+              {canCancel && (
+                <Button
+                  variant="destructive"
+                  onClick={() => setCancelDialogOpen(true)}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
           )}
         </SheetFooter>
       </SheetContent>
