@@ -1,11 +1,13 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useDeleteMutation } from "@/shared/hooks/use-delete-mutation";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import type {
   ServiceCategory,
   CreateServiceCategoryPayload,
@@ -74,4 +76,30 @@ export function useDeleteServiceCategory(categoryId: string) {
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-service-categories"] }),
   });
+}
+
+export function useReorderServiceCategories() {
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  const { activeStoreId } = useStoreScope();
+
+  const storeKey = activeStoreId ?? "no-store";
+  const canMutate = !!session?.backendTokens?.accessToken && !!activeStoreId;
+
+  const mutation = useMutation({
+    mutationFn: async (items: { categoryId: string; sortOrder: number }[]) => {
+      if (!canMutate) throw new Error("Not authenticated or store not selected");
+      const res = await axios.patch(
+        "/api/booking/service-categories/reorder",
+        { items },
+        { params: { storeId: activeStoreId } },
+      );
+      return res.data;
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["booking-service-categories", storeKey] }),
+  });
+
+  return { ...mutation, canReorder: canMutate && !mutation.isPending };
 }
