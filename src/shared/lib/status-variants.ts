@@ -114,6 +114,7 @@ export const PAYMENT_STATUS_VARIANT = buildMap({
   pending: "warning",
   failed: "danger",
   cancelled: "danger",
+  reversed: "danger",
 });
 
 export function getPaymentStatusVariant(status: string): BadgeVariant {
