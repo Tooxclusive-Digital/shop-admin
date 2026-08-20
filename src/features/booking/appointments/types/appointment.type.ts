@@ -29,6 +29,9 @@ export type Appointment = {
   cancellationReason: string | null;
   createdAt: string;
   updatedAt: string;
+  // Set the first time a merchant records the deposit — see
+  // AppointmentOrdersService.ensureOrderForAppointment. Null until then.
+  orderId: string | null;
   // Free-form extension point — currently used to snapshot selected
   // service_addons (name + price at booking time). See
   // backend booking-checkout.service.ts's `start()`.
@@ -65,4 +68,7 @@ export type UpdateAppointmentStatusPayload = {
 
 export type UpdateAppointmentPaymentStatusPayload = {
   paymentStatus: "succeeded" | "reversed";
+  method?: "bank_transfer" | "cash" | "card_manual" | "other";
+  reference?: string;
+  note?: string;
 };

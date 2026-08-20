@@ -23,6 +23,24 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import Link from "next/link";
 import {
   useUpdateAppointmentStatus,
   useUpdateAppointmentPaymentStatus,
@@ -30,6 +48,13 @@ import {
 import type { Appointment } from "../types/appointment.type";
 import { currencySymbol } from "@/features/booking/services/config/currency-options";
 import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
+
+const DEPOSIT_METHODS = [
+  { value: "bank_transfer", label: "Bank Transfer" },
+  { value: "cash", label: "Cash" },
+  { value: "card_manual", label: "Card" },
+  { value: "other", label: "Other" },
+] as const;
 
 type Props = {
   open: boolean;
@@ -56,6 +81,12 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmingDeposit, setIsConfirmingDeposit] = useState(false);
+  // Separate from pendingAction below — recording a deposit needs its own
+  // small form (method + reference), not just a yes/no confirmation.
+  const [depositDialogOpen, setDepositDialogOpen] = useState(false);
+  const [depositMethod, setDepositMethod] =
+    useState<(typeof DEPOSIT_METHODS)[number]["value"]>("bank_transfer");
+  const [depositReference, setDepositReference] = useState("");
   // Single shared confirmation dialog — every action below sets this
   // instead of acting immediately, rather than each button owning its
   // own AlertDialog + open-state pair.
@@ -86,8 +117,15 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 
   const confirmDeposit = async () => {
     setIsConfirmingDeposit(true);
-    await updatePaymentStatus({ paymentStatus: "succeeded" });
+    await updatePaymentStatus({
+      paymentStatus: "succeeded",
+      method: depositMethod,
+      reference: depositReference.trim() || undefined,
+    });
     setIsConfirmingDeposit(false);
+    setDepositDialogOpen(false);
+    setDepositReference("");
+    setDepositMethod("bank_transfer");
   };
 
   const act = async (
@@ -177,20 +215,21 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() =>
-                        askConfirm({
-                          title: "Mark deposit as received?",
-                          description: `Confirm that ${symbol}${(
-                            (appointment.depositMinor as number) / 100
-                          ).toLocaleString()} has been received from ${appointment.guestName}.`,
-                          confirmLabel: "Yes, mark received",
-                          onConfirm: confirmDeposit,
-                        })
-                      }
+                      onClick={() => setDepositDialogOpen(true)}
                       disabled={isConfirmingDeposit}
                     >
                       Mark deposit received
                     </Button>
+                  </div>
+                )}
+                {appointment.orderId && (
+                  <div className="flex justify-end mt-1.5">
+                    <Link
+                      href={`/sales/orders/${appointment.orderId}`}
+                      className="text-xs text-primary underline underline-offset-2"
+                    >
+                      View order
+                    </Link>
                   </div>
                 )}
               </div>
@@ -352,6 +391,69 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={depositDialogOpen}
+        onOpenChange={(next) => !next && setDepositDialogOpen(false)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark deposit as received</DialogTitle>
+            <DialogDescription>
+              Confirm that {symbol}
+              {((appointment.depositMinor as number) / 100).toLocaleString()}{" "}
+              has been received from {appointment.guestName}. This creates an
+              order for the booking and records the payment against it.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Payment method</Label>
+              <Select
+                value={depositMethod}
+                onValueChange={(v) =>
+                  setDepositMethod(v as typeof depositMethod)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {DEPOSIT_METHODS.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Reference (optional)</Label>
+              <Input
+                value={depositReference}
+                onChange={(e) => setDepositReference(e.target.value)}
+                placeholder="e.g. transfer reference"
+                disabled={isConfirmingDeposit}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDepositDialogOpen(false)}
+              disabled={isConfirmingDeposit}
+            >
+              Cancel
+            </Button>
+            <Button onClick={confirmDeposit} disabled={isConfirmingDeposit}>
+              {isConfirmingDeposit ? "Recording…" : "Yes, mark received"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Sheet>
   );
 }
