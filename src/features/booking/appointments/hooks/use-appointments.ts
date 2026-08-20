@@ -120,7 +120,12 @@ export function useUpdateAppointmentPaymentStatus(appointmentId: string) {
   return useUpdateMutation<UpdateAppointmentPaymentStatusPayload>({
     endpoint: `/api/booking/appointments/${appointmentId}/payment-status`,
     successMessage: "Deposit status updated",
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["booking-appointments"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-appointments"] });
+      // Marking a deposit received now creates/updates a real order and
+      // payment behind the scenes — keep those lists in sync too.
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["billing", "payments", "list"] });
+    },
   });
 }
