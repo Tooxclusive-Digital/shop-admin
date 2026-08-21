@@ -216,6 +216,12 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
         <div className="mt-4">
           <ReportTable
             data={reportData.data}
+            // So a customer link can return here rather than to the
+            // customer list, which is where its own back button points.
+            backTo={{
+              href: `/reports/${reportSlug(reportKey)}`,
+              label: report.title,
+            }}
             // isPending only, per DataTable's contract: passing
             // isFetching would flash a skeleton over good data on
             // every re-run.

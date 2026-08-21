@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import Link from "next/link";
+import { withBackTarget } from "@/shared/lib/back-target";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/shared/ui/data-table";
 import { SortableHeader } from "@/shared/ui/sortable-header";
@@ -24,9 +26,16 @@ const PAGE_SIZE = 25;
 export function ReportTable({
   data,
   isLoading,
+  backTo,
 }: {
   data?: ReportData;
   isLoading?: boolean;
+  /**
+   * Where a linked record should send the reader back to. Passed down so
+   * following a customer link and pressing back returns to this report
+   * rather than the customer list.
+   */
+  backTo?: { href: string; label: string };
 }) {
   const { money } = useFormatMoney();
 
@@ -50,17 +59,43 @@ export function ReportTable({
       ),
       cell: ({ row }) => {
         const value = row.original[c.field];
+        const display =
+          value == null || value === ""
+            ? "—"
+            : c.money
+              ? money(value)
+              : String(value);
+
+        // Links to the underlying record when the row carries its id.
+        // Not every row has one — an invoice whose customer was deleted
+        // keeps the name from its snapshot but has nothing to link to —
+        // so those stay plain text rather than becoming a dead link.
+        const linkId = c.linkTo ? row.original[c.linkTo.idField] : null;
+
         return (
           <div
             className={`whitespace-nowrap ${
               c.align === "right" ? "text-right tabular-nums" : "text-left"
             }`}
           >
-            {value == null || value === ""
-              ? "—"
-              : c.money
-                ? money(value)
-                : String(value)}
+            {c.linkTo && linkId ? (
+              <Link
+                href={
+                  backTo
+                    ? withBackTarget(
+                        `${c.linkTo.hrefBase}/${linkId}`,
+                        backTo.href,
+                        backTo.label,
+                      )
+                    : `${c.linkTo.hrefBase}/${linkId}`
+                }
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {display}
+              </Link>
+            ) : (
+              display
+            )}
           </div>
         );
       },
@@ -68,7 +103,7 @@ export function ReportTable({
       // would order 1,000 before 900.
       sortingFn: c.money || c.align === "right" ? "basic" : "auto",
     }));
-  }, [data, money]);
+  }, [data, money, backTo]);
 
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const rowCount = rows.length;
