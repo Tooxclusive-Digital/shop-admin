@@ -22,6 +22,7 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { FaUserCircle } from "react-icons/fa";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useEffect, useEffectEvent, useState } from "react";
 
 type UserMenuProps = {
@@ -31,7 +32,14 @@ type UserMenuProps = {
   role?: string | null;
 };
 
-export function UserMenu({ name, email, avatar, role }: UserMenuProps) {
+export function UserMenu({ name, email, avatar }: UserMenuProps) {
+  // Gated on the permission rather than role === "owner": the backend
+  // authorises these endpoints on subscription.read, so a hardcoded role
+  // check hides billing from anyone else granted it — accountant, for
+  // one — and drifts from the permission model every time a role changes.
+  const { permissions } = useAuthPermissions();
+  const canReadBilling = permissions.includes("subscription.read");
+
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -66,8 +74,6 @@ export function UserMenu({ name, email, avatar, role }: UserMenuProps) {
   };
 
   if (!mounted) return null;
-
-  const isOwner = role === "owner";
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -126,7 +132,7 @@ export function UserMenu({ name, email, avatar, role }: UserMenuProps) {
         </DropdownMenuItem>
 
         {/* ── Billing — owner only ── */}
-        {isOwner && (
+        {canReadBilling && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
