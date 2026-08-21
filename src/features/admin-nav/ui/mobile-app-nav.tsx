@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils"; // adjust if your cn path differs
 import { Badge } from "@/shared/ui/badge";
 import { useSession } from "next-auth/react";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
@@ -34,13 +35,7 @@ export function MobileAppNav() {
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
 
-  const permissions = React.useMemo(
-    () =>
-      (session as any)?.user?.permissions ??
-      (session as any)?.permissions ??
-      [],
-    [session],
-  );
+  const { permissions } = useAuthPermissions();
 
   const filteredMenu = React.useMemo(
     () => filterMenu(main, permissions),
