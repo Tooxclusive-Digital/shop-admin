@@ -16,6 +16,12 @@ export type ReportColumn = {
   align?: ReportColumnAlign;
   /** Formatted as currency in the active store's denomination. */
   money?: boolean;
+  /**
+   * Renders the cell as a link to an admin record. `idField` names the
+   * column on the row holding the id, so the cell can show a name while
+   * linking by id. Rows with no id render as plain text.
+   */
+  linkTo?: { hrefBase: string; idField: string };
 };
 
 export type ReportRow = Record<string, string | number | null>;
