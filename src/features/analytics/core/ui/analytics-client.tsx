@@ -31,15 +31,9 @@ import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/com
 import { AnalyticsOverviewFeature } from "@/features/analytics/core/ui/anaytics-overview-feature";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
-import { VatSummaryCards } from "./vat-summary-cards";
-import { AccountsReceivableTable } from "./accounts-receivable-table";
-import {
-  useVatSummary,
-  useAccountsReceivable,
-} from "@/features/analytics/overview/hooks/use-commerce-overview";
 
 type AnalyticsSection =
-  "sales" | "website" | "products" | "customers" | "fulfillment" | "finance";
+  "sales" | "website" | "products" | "customers" | "fulfillment";
 
 const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "sales", label: "Sales" },
@@ -47,7 +41,6 @@ const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
-  { value: "finance", label: "Finance" },
 ];
 
 function Section({
@@ -88,7 +81,9 @@ export function AnalyticsClient() {
   });
 
   const extRange: DateRange = {
-    from: extRangeIso.displayFrom ? new Date(extRangeIso.displayFrom) : undefined,
+    from: extRangeIso.displayFrom
+      ? new Date(extRangeIso.displayFrom)
+      : undefined,
     to: extRangeIso.displayTo ? new Date(extRangeIso.displayTo) : undefined,
   };
 
@@ -114,12 +109,6 @@ export function AnalyticsClient() {
   const sellThrough = useSellThrough(baseParams, session);
   const newVsRet = useNewVsReturning({ ...baseParams, bucket: "day" }, session);
   const fulfillment = useFulfillmentStats(baseParams, session);
-  const vat = useVatSummary(
-    { from: extFrom, to: extTo, storeId: activeStoreId },
-    session,
-  );
-  // Current-state snapshot: not scoped to the selected range.
-  const ar = useAccountsReceivable({ storeId: activeStoreId }, session);
 
   const rangeLabel = overviewRangeLabel(extRange);
 
@@ -247,27 +236,6 @@ export function AnalyticsClient() {
               isLoading={fulfillment.isLoading}
             />
           </Section>
-        )}
-
-        {activeSection === "finance" && (
-          <div className="space-y-20">
-            <Section
-              title="VAT"
-              description={`VAT on invoices issued in ${rangeLabel}. Based on issue date — the tax point — so it will not match Gross Sales, which counts fulfilled orders.`}
-            >
-              <VatSummaryCards data={vat.data} isLoading={vat.isLoading} />
-            </Section>
-
-            <Section
-              title="Accounts Receivable"
-              description="Outstanding customer balances as of now. Not affected by the selected date range."
-            >
-              <AccountsReceivableTable
-                data={ar.data}
-                isLoading={ar.isLoading}
-              />
-            </Section>
-          </div>
         )}
       </div>
     </div>
