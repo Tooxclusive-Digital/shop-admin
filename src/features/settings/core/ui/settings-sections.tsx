@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useSession } from "next-auth/react";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { Lock } from "lucide-react";
 import { settingsItems } from "../config/settings-items";
 import { P } from "@/shared/ui/typography";
@@ -98,13 +99,7 @@ export default function SettingsSection() {
       ? "Pro"
       : (subscription?.plan.name ?? "Free");
 
-  const userPermissions = useMemo(
-    () =>
-      (session as any)?.user?.permissions ??
-      (session as any)?.permissions ??
-      [],
-    [session],
-  );
+  const { permissions: userPermissions } = useAuthPermissions();
 
   const visibleSettingsItems = useMemo(() => {
     const subscriptionUsable = isSubscriptionUsable(subscription);

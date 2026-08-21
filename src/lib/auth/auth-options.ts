@@ -33,7 +33,7 @@ export const authOptions: NextAuthOptions = {
       name: "Credentials",
       credentials: {},
       async authorize(credentials: unknown) {
-        const { user, backendTokens, permissions } = credentials as {
+        const { user, backendTokens } = credentials as {
           user: string;
           backendTokens: string;
           permissions: string;
@@ -41,16 +41,11 @@ export const authOptions: NextAuthOptions = {
 
         const parsedUser = JSON.parse(user);
         const parsedBackendTokens = JSON.parse(backendTokens);
-        const parsedPermissions: string[] = permissions
-          ? JSON.parse(permissions)
-          : [];
-
         if (!parsedUser || !parsedBackendTokens) return null;
 
         return {
           ...parsedUser,
           backendTokens: parsedBackendTokens,
-          permissions: parsedPermissions,
         };
       },
     }),
@@ -74,7 +69,10 @@ export const authOptions: NextAuthOptions = {
         };
 
         token.backendTokens = u.backendTokens;
-        token.permissions = u.permissions ?? [];
+        // Deliberately not persisted: an owner's 716 permissions are
+        // ~22KB once signed, which next-auth chunks across six cookies
+        // sent on every request and overflows the 8KB header limit.
+        // The client fetches them from /api/permissions/me instead.
         token.accessTokenExpires =
           Date.now() + u.backendTokens.expiresIn * 1000;
 
@@ -104,7 +102,6 @@ export const authOptions: NextAuthOptions = {
     async session({ token, session }) {
       session.user = token.user as typeof session.user;
       session.backendTokens = token.backendTokens as BackendTokens;
-      session.permissions = (token.permissions as string[]) ?? [];
 
       session.expires = token.accessTokenExpires
         ? new Date(token.accessTokenExpires as number).toISOString()
