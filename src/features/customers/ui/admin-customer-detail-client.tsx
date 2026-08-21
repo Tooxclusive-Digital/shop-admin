@@ -8,6 +8,7 @@ import { useAdminCustomerDetail } from "../hooks/use-admin-customers";
 import { CustomerDetailsCard } from "./customer-details-card";
 import { CustomerAddressesCard } from "./customer-addresses-card";
 import { BackButton } from "@/shared/ui/back-button";
+import { useBackTarget } from "@/shared/lib/back-target";
 
 type Props = {
   customerId: string;
@@ -16,6 +17,12 @@ type Props = {
 export default function AdminCustomerDetailClient({ customerId }: Props) {
   const axios = useAxiosAuth();
   const { data: session, status } = useSession();
+  // Honours a `from` param when one page linked here from another —
+  // a report, say — and falls back to the customer list otherwise.
+  const back = useBackTarget({
+    href: "/customers",
+    label: "Back to Customers",
+  });
 
   const { data, isLoading, isError, error } = useAdminCustomerDetail(
     customerId,
@@ -39,7 +46,7 @@ export default function AdminCustomerDetailClient({ customerId }: Props) {
 
   return (
     <section className="space-y-4">
-      <BackButton href="/customers" label="Back to Customers" />
+      <BackButton href={back.href} label={back.label} />
       <PageHeader
         title="Customer"
         description="View and manage this customer."
