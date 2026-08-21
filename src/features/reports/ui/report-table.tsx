@@ -1,0 +1,138 @@
+"use client";
+
+import { useMemo, type ReactNode } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable } from "@/shared/ui/data-table";
+import { SortableHeader } from "@/shared/ui/sortable-header";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import type { ReportData, ReportRow } from "../types/report-data.type";
+
+/** Shared so the footer knows whether the table is actually paging. */
+const PAGE_SIZE = 25;
+
+/**
+ * Renders any report's rows, driven entirely by the columns the backend
+ * sends. Nothing here knows which report it is showing.
+ *
+ * Built on the shared DataTable so reports get the same sorting, paging
+ * and empty states as every other table in the admin — a report is not a
+ * special kind of table, and having its own would drift from the rest.
+ *
+ * A report is meant to be read on screen; the file is a copy of it, not
+ * the point of it. That is the difference between a report and an export.
+ */
+export function ReportTable({
+  data,
+  isLoading,
+}: {
+  data?: ReportData;
+  isLoading?: boolean;
+}) {
+  const { money } = useFormatMoney();
+
+  const columns = useMemo<ColumnDef<ReportRow>[]>(() => {
+    if (!data) return [];
+
+    return data.columns.map((c) => ({
+      accessorKey: c.field,
+      // Every column sorts. A report is read by scanning for the largest
+      // balance or the oldest date, so sorting is the primary way it gets
+      // interrogated once it is on screen.
+      header: ({ column }) => (
+        // The button is inline-flex, so the wrapper's text-align does
+        // not move it — right-aligned columns need the flex row pushed
+        // to the end instead, so the header sits over its own figures.
+        <div
+          className={`flex ${c.align === "right" ? "justify-end" : "justify-start"}`}
+        >
+          <SortableHeader column={column} title={c.title} />
+        </div>
+      ),
+      cell: ({ row }) => {
+        const value = row.original[c.field];
+        return (
+          <div
+            className={`whitespace-nowrap ${
+              c.align === "right" ? "text-right tabular-nums" : "text-left"
+            }`}
+          >
+            {value == null || value === ""
+              ? "—"
+              : c.money
+                ? money(value)
+                : String(value)}
+          </div>
+        );
+      },
+      // Numeric columns must sort numerically; the default string sort
+      // would order 1,000 before 900.
+      sortingFn: c.money || c.align === "right" ? "basic" : "auto",
+    }));
+  }, [data, money]);
+
+  const rows = useMemo(() => data?.rows ?? [], [data]);
+  const rowCount = rows.length;
+
+  // Keyed by column id so each total lands under its own column. Built
+  // here rather than in DataTable because only this table knows which
+  // columns are money and how to format them.
+  const footerRow = useMemo(() => {
+    if (!data?.totals) return undefined;
+    const out: Record<string, ReactNode> = {};
+
+    data.columns.forEach((c, i) => {
+      const value = data.totals?.[c.field];
+      if (value == null || value === "") return;
+
+      const text = c.money ? money(value) : String(value);
+
+      out[c.field] = (
+        <div
+          className={
+            c.align === "right" ? "text-right tabular-nums" : "text-left"
+          }
+        >
+          {text}
+          {/* The row count rides with the label cell, but only once the
+              table actually pages. A bare "Total" under 25 of 539 rows
+              reads as a subtotal for that page; under a single page of 1
+              it just adds noise. */}
+          {i === 0 && rowCount > PAGE_SIZE ? (
+            <span className="ml-1.5 font-normal text-muted-foreground">
+              ({rowCount.toLocaleString()} {rowCount === 1 ? "row" : "rows"})
+            </span>
+          ) : null}
+        </div>
+      );
+    });
+
+    return out;
+  }, [data, money, rowCount]);
+
+  if (!data) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm text-muted-foreground">
+          Choose your filters and run the report.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <DataTable
+        columns={columns}
+        data={rows}
+        isLoading={isLoading}
+        showSearch={false}
+        defaultPageSize={PAGE_SIZE}
+        emptyState={{
+          title: "No data for this period",
+          description: data.emptyMessage ?? "Try a wider date range.",
+        }}
+        footerRow={footerRow}
+      />
+    </div>
+  );
+}

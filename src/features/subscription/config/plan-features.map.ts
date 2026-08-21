@@ -80,7 +80,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   multiLocation: "Growth",
   pos: "Growth",
   productReviews: "Growth",
-  revenueReports: "Growth",
+  revenueReports: "Pro",
   shippingIntegrations: "Growth",
   sms: "Growth",
   staffActivityLogs: "Growth",
