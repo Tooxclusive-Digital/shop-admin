@@ -8,7 +8,6 @@ import InventoryTransferClient from "./transfer/ui/invertory-transfer-client";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import { DispatchesClient } from "./dispatches/ui/dispatches-client";
 import { PlanGate } from "../subscription/ui/plan-gate";
-import { InventoryExportModal } from "./ui/inventory-export-modal";
 
 type InventoryTabKey = "overview" | "movements" | "transfers" | "dispatches";
 
@@ -28,9 +27,7 @@ export default function InventoryClient() {
         title="Inventory"
         description="Track stock levels, movements, and locations."
         tooltip="Inventory shows where your stock is, how it moves, and how much is available."
-      >
-        <InventoryExportModal />
-      </PageHeader>
+      />
 
       <FilterChips<InventoryTabKey>
         value={tab}

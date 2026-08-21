@@ -15,6 +15,7 @@ import {
   PiArrowsClockwise,
   PiTruck,
   PiChartBar,
+  PiFileArrowDown,
   PiTicket,
   PiGift,
   PiEnvelopeSimple,
@@ -452,6 +453,16 @@ export const main: readonly MenuItem[] = [
     link: "/analytics",
     permissions: ["analytics.read"],
     planFeature: "analyticsDeep",
+  },
+  // Sits beside Analytics deliberately: the two answer different
+  // questions from the same place. Analytics is for reading on screen,
+  // Reports is for producing a file to send on or file away.
+  {
+    title: "Reports",
+    icon: <PiFileArrowDown size={18} />,
+    link: "/reports",
+    permissions: ["reports.read"],
+    planFeature: "revenueReports",
   },
 
   // ── Sales Channels ────────────────────────────────────────

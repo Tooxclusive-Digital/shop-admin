@@ -25,6 +25,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from "@/shared/ui/table";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -79,6 +80,21 @@ interface DataTableProps<TData, TValue> {
   };
 
   /**
+   * A pinned footer row, keyed by column id — for totals.
+   *
+   * Rendered in a <tfoot> so each value sits under its own column, which
+   * a separate summary strip below the table cannot do. It is pinned
+   * rather than appended as data: it stays visible while paging and never
+   * gets sorted into the middle of the rows.
+   *
+   * Values are the already-formatted node for that column. Columns with
+   * no entry render empty.
+   */
+  footerRow?: Record<string, React.ReactNode>;
+  /** Label for the footer's first cell, e.g. "Total". */
+  footerLabel?: string;
+
+  /**
    * Server-driven pagination (opt in). When set, the table stops slicing
    * `data` client-side: `data` is exactly one page, `rowCount` is the
    * server total, and page changes call `onPaginationChange` so the
@@ -124,6 +140,8 @@ export function DataTable<TData, TValue>({
   hideTableOnMobile = false,
   tableMeta,
   emptyState,
+  footerRow,
+  footerLabel,
   serverPagination,
   serverSearch,
 }: DataTableProps<TData, TValue>) {
@@ -370,6 +388,25 @@ export function DataTable<TData, TValue>({
                 </TableRow>
               )}
             </TableBody>
+
+            {/* Totals stay pinned under their own columns. Rendered only
+                when there are rows: a total under an empty table would
+                read as a real figure of zero. */}
+            {footerRow && table.getRowModel().rows?.length ? (
+              <TableFooter>
+                <TableRow className="hover:bg-transparent">
+                  {table.getVisibleLeafColumns().map((col, i) => (
+                    <TableCell
+                      key={col.id}
+                      className="whitespace-nowrap font-semibold"
+                    >
+                      {footerRow[col.id] ??
+                        (i === 0 ? (footerLabel ?? "Total") : null)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableFooter>
+            ) : null}
           </Table>
         </div>
       </div>
