@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Mail } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePathname } from "next/navigation";
 import { FaCog } from "react-icons/fa";
 import { UserMenu } from "./user-menu";
@@ -26,7 +27,7 @@ export function AdminTopNav() {
   const { data: stores = [], isLoading } = useAccessibleStores();
   const [zuriOpen, setZuriOpen] = useState(false);
 
-  const permissions = session?.permissions ?? [];
+  const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
 
   const role = session?.user?.role ?? null;
@@ -123,7 +124,6 @@ export function AdminTopNav() {
           name={session?.user?.firstName}
           email={session?.user?.email}
           avatar={session?.user?.avatar || ""}
-          role={session?.user?.role || ""}
         />
       </div>
 

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
@@ -58,7 +59,8 @@ const subItemVariants: Variants = {
 };
 
 function lockTooltipText(item: NavItem) {
-  if (item.lockReason === "suspended") return "Renew your subscription to unlock";
+  if (item.lockReason === "suspended")
+    return "Renew your subscription to unlock";
   return `Requires the ${describeRequiredPlan(item.requiredPlan as PlanName)}`;
 }
 
@@ -94,7 +96,7 @@ export default function AdminSidebar() {
   const axios = useAxiosAuth();
   const pathname = usePathname();
 
-  const userPermissions = useMemo(() => session?.permissions ?? [], [session]);
+  const { permissions: userPermissions } = useAuthPermissions();
   const canReadOrders = userPermissions.includes("orders.read");
   const canReadQuotes = userPermissions.includes("quotes.read");
   const canReadInventory = userPermissions.includes("inventory.read");
