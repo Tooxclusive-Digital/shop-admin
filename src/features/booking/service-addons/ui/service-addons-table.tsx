@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
-import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,12 +16,24 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useServiceAddons, useDeleteServiceAddon } from "../hooks/use-service-addons";
+import {
+  useServiceAddons,
+  useDeleteServiceAddon,
+} from "../hooks/use-service-addons";
 import type { ServiceAddon } from "../types/service-addon.type";
 import { ServiceAddonsReorderList } from "./service-addons-reorder-list";
 import { ServiceAddonFormSheet } from "./service-addon-form-sheet";
 
-export function ServiceAddonsTable() {
+export function ServiceAddonsTable({
+  onRegisterCreate,
+}: {
+  /**
+   * Hands the create action up to the page header, so the button can sit
+   * there for every tab instead of each table floating its own above the
+   * list — two buttons doing the same thing, in different places.
+   */
+  onRegisterCreate?: (fn: () => void) => void;
+} = {}) {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
@@ -31,6 +42,14 @@ export function ServiceAddonsTable() {
   const [editing, setEditing] = useState<ServiceAddon | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<ServiceAddon | null>(null);
+  const openCreate = useCallback(() => {
+    setEditing(null);
+    setFormOpen(true);
+  }, []);
+
+  useEffect(() => {
+    onRegisterCreate?.(openCreate);
+  }, [onRegisterCreate, openCreate]);
 
   const deleteAddon = useDeleteServiceAddon(deleting?.id ?? "");
 
@@ -47,7 +66,7 @@ export function ServiceAddonsTable() {
   }
 
   return (
-    <section className="space-y-4 mt-10">
+    <section className="space-y-4">
       {addons.length === 0 ? (
         <EmptyState
           illustration={{ src: "/illustrations/plant.svg", alt: "" }}
@@ -63,16 +82,6 @@ export function ServiceAddonsTable() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setFormOpen(true);
-              }}
-            >
-              New add-on
-            </Button>
-          </div>
           <ServiceAddonsReorderList
             addons={addons}
             onEdit={(a) => {
@@ -105,8 +114,8 @@ export function ServiceAddonsTable() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this add-on?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleting?.name} will be removed and will no longer be
-              selectable on the storefront booking form.
+              {deleting?.name} will be removed and will no longer be selectable
+              on the storefront booking form.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

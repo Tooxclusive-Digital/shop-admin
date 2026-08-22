@@ -31,7 +31,9 @@ export function AvailabilitySheet({ open, onClose, resource }: Props) {
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>Availability</SheetTitle>
           <SheetDescription>
-            {resource?.name ? `Working hours for ${resource.name}.` : "Working hours."}
+            {resource?.name
+              ? `Working hours for ${resource.name}.`
+              : "Working hours."}
           </SheetDescription>
         </SheetHeader>
 

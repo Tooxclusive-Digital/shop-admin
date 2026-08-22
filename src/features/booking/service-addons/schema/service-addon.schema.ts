@@ -11,6 +11,7 @@ export const ServiceAddonFormSchema = z
     isActive: z.boolean(),
     requiresText: z.boolean(),
     textLabel: z.string().optional(),
+    responseType: z.enum(["text", "address", "notes"]),
     requiresAddonId: z.string().optional(),
   })
   .refine(
