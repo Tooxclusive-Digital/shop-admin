@@ -18,7 +18,9 @@ export function resourceColumns(opts: {
         <div className="space-y-1">
           <div className="font-medium">{row.original.name}</div>
           {row.original.role && (
-            <div className="text-xs text-muted-foreground">{row.original.role}</div>
+            <div className="text-xs text-muted-foreground">
+              {row.original.role}
+            </div>
           )}
         </div>
       ),
@@ -42,7 +44,11 @@ export function resourceColumns(opts: {
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => (
         <div className="flex justify-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => opts.onEdit(row.original)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => opts.onEdit(row.original)}
+          >
             Edit
           </Button>
           <Button

@@ -8,6 +8,7 @@ export type ServiceAddon = {
   isActive: boolean;
   requiresText: boolean;
   textLabel: string | null;
+  responseType: "text" | "address" | "notes";
   requiresAddonId: string | null;
 };
 
@@ -19,6 +20,7 @@ export type CreateServiceAddonPayload = {
   sortOrder?: number;
   isActive?: boolean;
   requiresText?: boolean;
+  responseType?: "text" | "address" | "notes";
   textLabel?: string;
   requiresAddonId?: string;
 };

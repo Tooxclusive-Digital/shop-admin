@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
@@ -105,7 +112,9 @@ function ReorderRow({
         </div>
       </TableCell>
 
-      <TableCell className="py-2 font-medium text-[14px]">{item.name}</TableCell>
+      <TableCell className="py-2 font-medium text-[14px]">
+        {item.name}
+      </TableCell>
 
       <TableCell className="py-2 tabular-nums">{item.serviceCount}</TableCell>
 
@@ -142,10 +151,18 @@ type Props = {
   onDelete: (category: ServiceCategory) => void;
 };
 
-export function ServiceCategoriesReorderList({ categories, onEdit, onDelete }: Props) {
+export function ServiceCategoriesReorderList({
+  categories,
+  onEdit,
+  onDelete,
+}: Props) {
   const [localItems, setLocalItems] = useState<ServiceCategory[]>(categories);
 
-  const { mutateAsync: reorderAsync, isPending, canReorder } = useReorderServiceCategories();
+  const {
+    mutateAsync: reorderAsync,
+    isPending,
+    canReorder,
+  } = useReorderServiceCategories();
 
   const lastGoodRef = useRef<ServiceCategory[] | null>(null);
 
@@ -163,7 +180,10 @@ export function ServiceCategoriesReorderList({ categories, onEdit, onDelete }: P
   }, []);
 
   const lastSavedSigRef = useRef<string>("");
-  const signature = useMemo(() => localItems.map((x) => x.id).join("|"), [localItems]);
+  const signature = useMemo(
+    () => localItems.map((x) => x.id).join("|"),
+    [localItems],
+  );
 
   useEffect(() => {
     if (!lastSavedSigRef.current && signature) {
@@ -209,7 +229,11 @@ export function ServiceCategoriesReorderList({ categories, onEdit, onDelete }: P
             <TableHead>Services</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">
-              {!canReorder ? "Reorder disabled" : isPending ? "Saving…" : "Drag to reorder"}
+              {!canReorder
+                ? "Reorder disabled"
+                : isPending
+                  ? "Saving…"
+                  : "Drag to reorder"}
             </TableHead>
           </TableRow>
         </TableHeader>

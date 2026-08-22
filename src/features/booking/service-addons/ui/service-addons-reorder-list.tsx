@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
@@ -147,7 +154,11 @@ type Props = {
 export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
   const [localItems, setLocalItems] = useState<ServiceAddon[]>(addons);
 
-  const { mutateAsync: reorderAsync, isPending, canReorder } = useReorderServiceAddons();
+  const {
+    mutateAsync: reorderAsync,
+    isPending,
+    canReorder,
+  } = useReorderServiceAddons();
 
   const lastGoodRef = useRef<ServiceAddon[] | null>(null);
 
@@ -165,7 +176,10 @@ export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
   }, []);
 
   const lastSavedSigRef = useRef<string>("");
-  const signature = useMemo(() => localItems.map((x) => x.id).join("|"), [localItems]);
+  const signature = useMemo(
+    () => localItems.map((x) => x.id).join("|"),
+    [localItems],
+  );
 
   useEffect(() => {
     if (!lastSavedSigRef.current && signature) {
@@ -211,7 +225,11 @@ export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
             <TableHead>Price</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">
-              {!canReorder ? "Reorder disabled" : isPending ? "Saving…" : "Drag to reorder"}
+              {!canReorder
+                ? "Reorder disabled"
+                : isPending
+                  ? "Saving…"
+                  : "Drag to reorder"}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -228,7 +246,8 @@ export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
               onDelete={onDelete}
               requiresAddonName={
                 a.requiresAddonId
-                  ? (localItems.find((x) => x.id === a.requiresAddonId)?.name ?? null)
+                  ? (localItems.find((x) => x.id === a.requiresAddonId)?.name ??
+                    null)
                   : null
               }
             />

@@ -56,7 +56,9 @@ export function serviceColumns(opts: {
       accessorKey: "isBookableOnline",
       header: "Bookable",
       cell: ({ row }) => (
-        <Badge variant={row.original.isBookableOnline ? "default" : "secondary"}>
+        <Badge
+          variant={row.original.isBookableOnline ? "default" : "secondary"}
+        >
           {row.original.isBookableOnline ? "Online" : "Enquire only"}
         </Badge>
       ),

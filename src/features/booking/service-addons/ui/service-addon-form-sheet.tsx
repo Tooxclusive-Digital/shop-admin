@@ -71,6 +71,7 @@ export function ServiceAddonFormSheet({
       sortOrder: addon?.sortOrder ?? 0,
       isActive: addon?.isActive ?? true,
       requiresText: addon?.requiresText ?? false,
+      responseType: addon?.responseType ?? "text",
       textLabel: addon?.textLabel ?? "",
       requiresAddonId: addon?.requiresAddonId ?? NONE,
     },
@@ -188,12 +189,51 @@ export function ServiceAddonFormSheet({
                   </p>
                 </div>
                 <FormControl>
-                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+
+          {requiresText && (
+            <FormField
+              control={form.control}
+              name="responseType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>What are you asking for?</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isSubmitting}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="address">
+                        The client&apos;s address
+                      </SelectItem>
+                      <SelectItem value="notes">Notes or requests</SelectItem>
+                      <SelectItem value="text">Something else</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Choosing an address marks the booking as taking place at the
+                    client&apos;s place, and puts it on their calendar invite
+                    instead of yours.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           {requiresText && (
             <FormField
@@ -242,7 +282,8 @@ export function ServiceAddonFormSheet({
                     </SelectContent>
                   </Select>
                   <FormDescription>
-                    Guests can only select this add-on if the one above is also selected.
+                    Guests can only select this add-on if the one above is also
+                    selected.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -262,7 +303,10 @@ export function ServiceAddonFormSheet({
                   </p>
                 </div>
                 <FormControl>
-                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
-import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,15 +24,35 @@ import type { ServiceCategory } from "../types/service-category.type";
 import { ServiceCategoriesReorderList } from "./service-categories-reorder-list";
 import { ServiceCategoryFormSheet } from "./service-category-form-sheet";
 
-export function ServiceCategoriesTable() {
+export function ServiceCategoriesTable({
+  onRegisterCreate,
+}: {
+  /**
+   * Hands the create action up to the page header, so the button can sit
+   * there for every tab instead of each table floating its own above the
+   * list — two buttons doing the same thing, in different places.
+   */
+  onRegisterCreate?: (fn: () => void) => void;
+} = {}) {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
-  const { categories, isLoading } = useServiceCategories(session, activeStoreId);
+  const { categories, isLoading } = useServiceCategories(
+    session,
+    activeStoreId,
+  );
 
   const [editing, setEditing] = useState<ServiceCategory | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<ServiceCategory | null>(null);
+  const openCreate = useCallback(() => {
+    setEditing(null);
+    setFormOpen(true);
+  }, []);
+
+  useEffect(() => {
+    onRegisterCreate?.(openCreate);
+  }, [onRegisterCreate, openCreate]);
 
   const deleteCategory = useDeleteServiceCategory(deleting?.id ?? "");
 
@@ -50,7 +69,7 @@ export function ServiceCategoriesTable() {
   }
 
   return (
-    <section className="space-y-4 mt-10">
+    <section className="space-y-4">
       {categories.length === 0 ? (
         <EmptyState
           illustration={{ src: "/illustrations/plant.svg", alt: "" }}
@@ -66,16 +85,6 @@ export function ServiceCategoriesTable() {
         />
       ) : (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setFormOpen(true);
-              }}
-            >
-              New category
-            </Button>
-          </div>
           <ServiceCategoriesReorderList
             categories={categories}
             onEdit={(c) => {
