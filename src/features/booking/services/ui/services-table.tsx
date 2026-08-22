@@ -54,7 +54,7 @@ export function ServicesTable() {
   }
 
   return (
-    <section className="space-y-4 mt-10">
+    <section className="space-y-4">
       {services.length === 0 ? (
         <EmptyState
           illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}

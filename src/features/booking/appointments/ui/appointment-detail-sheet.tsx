@@ -22,6 +22,8 @@ import {
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { RescheduleAppointmentSheet } from "./reschedule-appointment-sheet";
 import { Textarea } from "@/shared/ui/textarea";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -75,6 +77,8 @@ function formatDateTime(iso: string) {
 
 export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const [cancelReason, setCancelReason] = useState("");
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const { activeStoreId } = useStoreScope();
   const updateStatus = useUpdateAppointmentStatus(appointment?.id ?? "");
   const updatePaymentStatus = useUpdateAppointmentPaymentStatus(
     appointment?.id ?? "",
@@ -107,7 +111,12 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   }
 
   const canConfirm = appointment.status === "pending";
-  const canCancel = appointment.status === "pending" || appointment.status === "confirmed";
+  // Same rule the backend enforces: a finished or cancelled appointment
+  // has no time left to move.
+  const canReschedule =
+    appointment.status !== "cancelled" && appointment.status !== "completed";
+  const canCancel =
+    appointment.status === "pending" || appointment.status === "confirmed";
   const canComplete = appointment.status === "confirmed";
   const canNoShow = appointment.status === "confirmed";
   const canConfirmDeposit =
@@ -136,7 +145,11 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     await updateStatus({ status, cancellationReason: reason });
     setIsSubmitting(false);
     setCancelReason("");
-    if (status === "cancelled" || status === "completed" || status === "no_show") {
+    if (
+      status === "cancelled" ||
+      status === "completed" ||
+      status === "no_show"
+    ) {
       onClose();
     }
   };
@@ -156,7 +169,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
       <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[500px] bg-white">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>{appointment.guestName}</SheetTitle>
-          <SheetDescription>{formatDateTime(appointment.startAt)}</SheetDescription>
+          <SheetDescription>
+            {formatDateTime(appointment.startAt)}
+          </SheetDescription>
         </SheetHeader>
 
         <ScrollArea className="flex-1 min-h-0 px-4 py-4">
@@ -201,7 +216,11 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
                     {symbol}
                     {(appointment.depositMinor / 100).toLocaleString()} (
                     {appointment.depositPercent}%)
-                    <Badge variant={getPaymentStatusVariant(appointment.paymentStatus)}>
+                    <Badge
+                      variant={getPaymentStatusVariant(
+                        appointment.paymentStatus,
+                      )}
+                    >
                       {appointment.paymentStatus === "succeeded"
                         ? "Received"
                         : appointment.paymentStatus === "reversed"
@@ -240,7 +259,8 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
                 <p className="text-muted-foreground mb-1">Add-ons requested</p>
                 <div className="space-y-1 rounded-lg border p-3">
                   {appointment.metadata.addons.map((addon) => {
-                    const response = appointment.metadata?.addonResponses?.[addon.id];
+                    const response =
+                      appointment.metadata?.addonResponses?.[addon.id];
                     return (
                       <div key={addon.id}>
                         <div className="flex items-center justify-between">
@@ -265,18 +285,23 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             {appointment.customerNote && (
               <div>
                 <p className="text-muted-foreground mb-1">Customer note</p>
-                <p className="rounded-lg border p-3">{appointment.customerNote}</p>
-              </div>
-            )}
-
-            {appointment.status === "cancelled" && appointment.cancellationReason && (
-              <div>
-                <p className="text-muted-foreground mb-1">Cancellation reason</p>
                 <p className="rounded-lg border p-3">
-                  {appointment.cancellationReason}
+                  {appointment.customerNote}
                 </p>
               </div>
             )}
+
+            {appointment.status === "cancelled" &&
+              appointment.cancellationReason && (
+                <div>
+                  <p className="text-muted-foreground mb-1">
+                    Cancellation reason
+                  </p>
+                  <p className="rounded-lg border p-3">
+                    {appointment.cancellationReason}
+                  </p>
+                </div>
+              )}
 
             {canCancel && (
               <div>
@@ -295,6 +320,15 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         </ScrollArea>
 
         <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
+          {canReschedule && (
+            <Button
+              variant="outline"
+              onClick={() => setRescheduleOpen(true)}
+              disabled={isSubmitting}
+            >
+              Reschedule
+            </Button>
+          )}
           {canConfirm && (
             <Button
               onClick={() =>
@@ -401,7 +435,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             <DialogTitle>Mark deposit as received</DialogTitle>
             <DialogDescription>
               Confirm that {symbol}
-              {((appointment.depositMinor as number) / 100).toLocaleString()}{" "}
+              {(
+                (appointment.depositMinor as number) / 100
+              ).toLocaleString()}{" "}
               has been received from {appointment.guestName}. This creates an
               order for the booking and records the payment against it.
             </DialogDescription>
@@ -454,6 +490,14 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {rescheduleOpen && (
+        <RescheduleAppointmentSheet
+          open={rescheduleOpen}
+          onClose={() => setRescheduleOpen(false)}
+          appointment={appointment}
+          storeId={activeStoreId ?? ""}
+        />
+      )}
     </Sheet>
   );
 }

@@ -34,7 +34,8 @@ type Props = {
 };
 
 function statusVariant(status: string) {
-  if (status === "cancelled" || status === "no_show") return "destructive" as const;
+  if (status === "cancelled" || status === "no_show")
+    return "destructive" as const;
   if (status === "confirmed") return "default" as const;
   return "secondary" as const;
 }
@@ -138,7 +139,9 @@ export function DayDetailDialog({
                     <button
                       key={e.id}
                       type="button"
-                      onClick={() => e.appointmentId && onViewEvent(e.appointmentId)}
+                      onClick={() =>
+                        e.appointmentId && onViewEvent(e.appointmentId)
+                      }
                       className="flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm hover:bg-muted/50"
                     >
                       <div>
@@ -148,7 +151,9 @@ export function DayDetailDialog({
                           {format(new Date(e.endAt), "HH:mm")}
                         </div>
                       </div>
-                      <Badge variant={statusVariant(e.status)}>{e.status}</Badge>
+                      <Badge variant={statusVariant(e.status)}>
+                        {e.status}
+                      </Badge>
                     </button>
                   ))}
                 </div>
@@ -211,7 +216,9 @@ export function DayDetailDialog({
                   {customHoursOpen && (
                     <div className="flex items-end gap-2 pt-2">
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">From</label>
+                        <label className="text-xs text-muted-foreground">
+                          From
+                        </label>
                         <Input
                           type="time"
                           value={startTime}
@@ -220,7 +227,9 @@ export function DayDetailDialog({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs text-muted-foreground">Until</label>
+                        <label className="text-xs text-muted-foreground">
+                          Until
+                        </label>
                         <Input
                           type="time"
                           value={endTime}
@@ -228,7 +237,11 @@ export function DayDetailDialog({
                           disabled={isSubmitting}
                         />
                       </div>
-                      <Button size="sm" onClick={saveCustomHours} disabled={isSubmitting}>
+                      <Button
+                        size="sm"
+                        onClick={saveCustomHours}
+                        disabled={isSubmitting}
+                      >
                         Save
                       </Button>
                     </div>

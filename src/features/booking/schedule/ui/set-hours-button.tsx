@@ -27,7 +27,11 @@ export function SetHoursButton({ resourceId }: { resourceId: string | null }) {
         <Settings2 className="size-4 mr-1" />
         Set hours
       </Button>
-      <AvailabilitySheet open={open} onClose={() => setOpen(false)} resource={resource} />
+      <AvailabilitySheet
+        open={open}
+        onClose={() => setOpen(false)}
+        resource={resource}
+      />
     </>
   );
 }

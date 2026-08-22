@@ -81,11 +81,14 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
   const serviceId = form.watch("serviceId");
   const date = form.watch("date");
 
-  const { slots, isLoading: slotsLoading } = useAppointmentAvailability(session, {
-    storeId,
-    serviceId: serviceId || null,
-    date: date || null,
-  });
+  const { slots, isLoading: slotsLoading } = useAppointmentAvailability(
+    session,
+    {
+      storeId,
+      serviceId: serviceId || null,
+      date: date || null,
+    },
+  );
 
   const submit = form.handleSubmit(async (values) => {
     await createAppointment({
@@ -164,8 +167,14 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Date</FormLabel>
-                  <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
-                    <PopoverTrigger asChild disabled={isSubmitting || !serviceId}>
+                  <Popover
+                    open={datePopoverOpen}
+                    onOpenChange={setDatePopoverOpen}
+                  >
+                    <PopoverTrigger
+                      asChild
+                      disabled={isSubmitting || !serviceId}
+                    >
                       <FormControl>
                         <Button
                           type="button"
@@ -173,9 +182,16 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                           className="w-full justify-between font-normal"
                           disabled={isSubmitting || !serviceId}
                         >
-                          <span className={field.value ? "" : "text-muted-foreground"}>
+                          <span
+                            className={
+                              field.value ? "" : "text-muted-foreground"
+                            }
+                          >
                             {field.value
-                              ? format(new Date(`${field.value}T00:00:00`), "dd MMM yyyy")
+                              ? format(
+                                  new Date(`${field.value}T00:00:00`),
+                                  "dd MMM yyyy",
+                                )
                               : "Select a date"}
                           </span>
                           <CalendarIcon className="size-4 opacity-60" />
@@ -185,7 +201,11 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                     <PopoverContent className="p-0" align="start">
                       <Calendar
                         mode="single"
-                        selected={field.value ? new Date(`${field.value}T00:00:00`) : undefined}
+                        selected={
+                          field.value
+                            ? new Date(`${field.value}T00:00:00`)
+                            : undefined
+                        }
                         onSelect={(d) => {
                           field.onChange(d ? format(d, "yyyy-MM-dd") : "");
                           form.setValue("startAt", "");
@@ -212,14 +232,20 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                       Choose a service and date first.
                     </p>
                   ) : slotsLoading ? (
-                    <p className="text-xs text-muted-foreground">Loading slots…</p>
+                    <p className="text-xs text-muted-foreground">
+                      Loading slots…
+                    </p>
                   ) : slots.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       No open slots for this date.
                     </p>
                   ) : (
                     <Select
-                      value={field.value ? `${field.value}|${form.watch("resourceId")}` : ""}
+                      value={
+                        field.value
+                          ? `${field.value}|${form.watch("resourceId")}`
+                          : ""
+                      }
                       onValueChange={(v) => {
                         const [startAt, resourceId] = v.split("|");
                         field.onChange(startAt);
@@ -292,8 +318,8 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                   />
                 </FormControl>
                 <p className="text-xs text-muted-foreground">
-                  Link this appointment to an existing customer, or leave
-                  blank and just fill in their details below.
+                  Link this appointment to an existing customer, or leave blank
+                  and just fill in their details below.
                 </p>
                 <FormMessage />
               </FormItem>
@@ -308,7 +334,11 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                 <FormItem>
                   <FormLabel>Customer name</FormLabel>
                   <FormControl>
-                    <Input {...field} value={field.value ?? ""} disabled={isSubmitting} />
+                    <Input
+                      {...field}
+                      value={field.value ?? ""}
+                      disabled={isSubmitting}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -341,7 +371,11 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
                 <FormItem>
                   <FormLabel>Customer phone (optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} value={field.value ?? ""} disabled={isSubmitting} />
+                    <Input
+                      {...field}
+                      value={field.value ?? ""}
+                      disabled={isSubmitting}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

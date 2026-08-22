@@ -48,7 +48,10 @@ type Props = {
   onSubmittingChange?: (isSubmitting: boolean) => void;
 };
 
-const PRICING_TYPES: { value: ServiceFormInput["pricingType"]; label: string }[] = [
+const PRICING_TYPES: {
+  value: ServiceFormInput["pricingType"];
+  label: string;
+}[] = [
   { value: "flat", label: "Flat price" },
   { value: "perPerson", label: "Per person" },
   { value: "fromPrice", label: "From (starting price)" },
@@ -147,7 +150,11 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                   <FormItem>
                     <FormLabel>Name</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="Bridal Trial" disabled={isSubmitting} />
+                      <Input
+                        {...field}
+                        placeholder="Bridal Trial"
+                        disabled={isSubmitting}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -162,7 +169,9 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                     <FormLabel>Category (optional)</FormLabel>
                     <Select
                       value={field.value ?? "none"}
-                      onValueChange={(v) => field.onChange(v === "none" ? undefined : v)}
+                      onValueChange={(v) =>
+                        field.onChange(v === "none" ? undefined : v)
+                      }
                     >
                       <FormControl>
                         <SelectTrigger disabled={isSubmitting}>
@@ -205,8 +214,8 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                 <FormItem className="rounded-lg border p-4">
                   <FormLabel>Features</FormLabel>
                   <p className="text-xs text-muted-foreground pb-1">
-                    Shown on this service&apos;s storefront card — e.g. a
-                    bullet list of what&apos;s included.
+                    Shown on this service&apos;s storefront card — e.g. a bullet
+                    list of what&apos;s included.
                   </p>
                   <FormControl>
                     <TiptapEditor
@@ -244,7 +253,10 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Pricing type</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger disabled={isSubmitting}>
                             <SelectValue />
@@ -269,7 +281,10 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Price {pricingType === "custom" ? "(unused)" : `(${currencySymbol(currency)})`}
+                        Price{" "}
+                        {pricingType === "custom"
+                          ? "(unused)"
+                          : `(${currencySymbol(currency)})`}
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -307,7 +322,11 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                     <FormItem>
                       <FormLabel>Price suffix (optional)</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="/Onwards" disabled={isSubmitting} />
+                        <Input
+                          {...field}
+                          placeholder="/Onwards"
+                          disabled={isSubmitting}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -349,8 +368,7 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                   customers when they book. Buffers are extra time blocked on
                   your calendar before and/or after — for setup, cleanup, or
                   travel — that customers don&apos;t see or pay for. They just
-                  stop back-to-back bookings from being scheduled too
-                  tightly.
+                  stop back-to-back bookings from being scheduled too tightly.
                 </FormDescription>
               </div>
 
@@ -510,11 +528,15 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                     <div>
                       <FormLabel>Bookable online</FormLabel>
                       <p className="text-xs text-muted-foreground">
-                        Off = shows as &quot;Enquire Now&quot; only, no live calendar.
+                        Off = shows as &quot;Enquire Now&quot; only, no live
+                        calendar.
                       </p>
                     </div>
                     <FormControl>
-                      <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                      <Switch
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -533,7 +555,10 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
                       </p>
                     </div>
                     <FormControl>
-                      <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                      <Switch
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

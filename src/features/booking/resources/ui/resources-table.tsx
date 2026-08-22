@@ -17,7 +17,11 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useResources, useDeleteResource, useResource } from "../hooks/use-resources";
+import {
+  useResources,
+  useDeleteResource,
+  useResource,
+} from "../hooks/use-resources";
 import type { BookingResource } from "../types/resource.type";
 import { resourceColumns } from "./resource-columns";
 import { ResourceFormSheet } from "./resource-form-sheet";
@@ -106,8 +110,8 @@ export function ResourcesTable() {
           <AlertDialogHeader>
             <AlertDialogTitle>Remove this staff member?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleting?.name} will no longer be bookable. Existing appointments are
-              not affected.
+              {deleting?.name} will no longer be bookable. Existing appointments
+              are not affected.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

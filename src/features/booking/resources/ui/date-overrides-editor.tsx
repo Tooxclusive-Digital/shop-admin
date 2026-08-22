@@ -49,7 +49,13 @@ export function DateOverridesEditor({ resourceId }: { resourceId: string }) {
 
   const submit = form.handleSubmit(async (values) => {
     await createOverride(values);
-    form.reset({ date: "", isClosed: true, startTime: "", endTime: "", reason: "" });
+    form.reset({
+      date: "",
+      isClosed: true,
+      startTime: "",
+      endTime: "",
+      reason: "",
+    });
   });
 
   return (

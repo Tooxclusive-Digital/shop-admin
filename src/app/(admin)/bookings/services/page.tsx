@@ -1,20 +1,13 @@
-import Link from "next/link";
-import PageHeader from "@/shared/ui/page-header";
-import { Button } from "@/shared/ui/button";
-import { ServicesTable } from "@/features/booking/services/ui/services-table";
+import { Suspense } from "react";
+import { ServicesClient } from "@/features/booking/core/ui/services-client";
 
+// The client reads its active tab from a search param, and useSearchParams
+// needs a Suspense boundary above it or the whole route opts out of static
+// rendering.
 const page = () => (
-  <>
-    <PageHeader
-      title="Services"
-      description="The services customers can book from your storefront, with pricing, duration, and deposit rules."
-    >
-      <Button asChild>
-        <Link href="/bookings/services/new">New service</Link>
-      </Button>
-    </PageHeader>
-    <ServicesTable />
-  </>
+  <Suspense>
+    <ServicesClient />
+  </Suspense>
 );
 
 export default page;
