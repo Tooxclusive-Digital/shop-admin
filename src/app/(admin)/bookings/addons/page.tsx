@@ -1,14 +1,7 @@
-import PageHeader from "@/shared/ui/page-header";
-import { ServiceAddonsTable } from "@/features/booking/service-addons/ui/service-addons-table";
+import { redirect } from "next/navigation";
 
-const page = () => (
-  <>
-    <PageHeader
-      title="Add-ons"
-      description="Optional charges guests can select on any booking, e.g. home service fee, transportation."
-    />
-    <ServiceAddonsTable />
-  </>
-);
+// Folded into the services page as a tab. Kept as a redirect so existing
+// links and bookmarks still land in the right place.
+const page = () => redirect("/bookings/services?tab=addons");
 
 export default page;

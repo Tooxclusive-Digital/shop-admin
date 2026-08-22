@@ -109,14 +109,6 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "multiLocation",
   },
   {
-    category: "Fulfillment",
-    title: "Booking Staff",
-    description: "Manage who performs your bookable services.",
-    link: "/settings/staff",
-    icon: <FaUserTie size={20} />,
-    permissions: ["bookings.resources.read"],
-  },
-  {
     category: "Billing",
     title: "Payment Methods",
     description: "Configure how customers can pay you.",

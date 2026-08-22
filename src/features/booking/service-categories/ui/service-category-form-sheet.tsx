@@ -45,7 +45,11 @@ export function ServiceCategoryFormSheet({
   const createCategory = useCreateServiceCategory();
   const updateCategory = useUpdateServiceCategory(category?.id ?? "");
 
-  const form = useForm<ServiceCategoryFormInput, unknown, ServiceCategoryFormOutput>({
+  const form = useForm<
+    ServiceCategoryFormInput,
+    unknown,
+    ServiceCategoryFormOutput
+  >({
     resolver: zodResolver(ServiceCategoryFormSchema),
     values: {
       name: category?.name ?? "",
@@ -91,7 +95,11 @@ export function ServiceCategoryFormSheet({
               <FormItem>
                 <FormLabel>Name</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Bridal" disabled={isSubmitting} />
+                  <Input
+                    {...field}
+                    placeholder="Bridal"
+                    disabled={isSubmitting}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -120,11 +128,15 @@ export function ServiceCategoryFormSheet({
                 <div>
                   <FormLabel>Active</FormLabel>
                   <p className="text-xs text-muted-foreground">
-                    Off hides this category (and its services) from the storefront.
+                    Off hides this category (and its services) from the
+                    storefront.
                   </p>
                 </div>
                 <FormControl>
-                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

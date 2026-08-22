@@ -106,7 +106,11 @@ export function appointmentColumns(opts: {
       header: () => <div className="text-center">Action</div>,
       cell: ({ row }) => (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => opts.onView(row.original)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => opts.onView(row.original)}
+          >
             View
           </Button>
         </div>

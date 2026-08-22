@@ -1,17 +1,8 @@
-import PageHeader from "@/shared/ui/page-header";
-import { ResourcesTable } from "@/features/booking/resources/ui/resources-table";
-import { NewStaffMemberButton } from "@/features/booking/resources/ui/new-staff-member-button";
+import { redirect } from "next/navigation";
 
-const page = () => (
-  <>
-    <PageHeader
-      title="Staff"
-      description="Who performs your bookable services. Manage their working hours from Schedule."
-    >
-      <NewStaffMemberButton />
-    </PageHeader>
-    <ResourcesTable />
-  </>
-);
+// Moved into Bookings as a tab. It sat under Settings › Fulfillment,
+// which is two wrong turns from the services these people perform.
+// Kept as a redirect so existing links still land in the right place.
+const page = () => redirect("/bookings/services?tab=staff");
 
 export default page;

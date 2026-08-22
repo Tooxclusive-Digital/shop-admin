@@ -25,7 +25,10 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 
-import { ResourceFormSchema, type ResourceFormValues } from "../schema/resource.schema";
+import {
+  ResourceFormSchema,
+  type ResourceFormValues,
+} from "../schema/resource.schema";
 import { useCreateResource, useUpdateResource } from "../hooks/use-resources";
 import type { BookingResourceWithServices } from "../types/resource.type";
 import { useServices } from "@/features/booking/services/hooks/use-services";
@@ -37,12 +40,7 @@ type Props = {
   storeId: string;
 };
 
-const TIMEZONES = [
-  "Africa/Lagos",
-  "Europe/London",
-  "America/New_York",
-  "UTC",
-];
+const TIMEZONES = ["Africa/Lagos", "Europe/London", "America/New_York", "UTC"];
 
 export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
   const { data: session } = useSession();
@@ -98,7 +96,11 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
               <FormItem>
                 <FormLabel>Name</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="Emilia Duncan" disabled={isSubmitting} />
+                  <Input
+                    {...field}
+                    placeholder="Emilia Duncan"
+                    disabled={isSubmitting}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -144,7 +146,8 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Working hours and available slots are computed in this timezone.
+                  Working hours and available slots are computed in this
+                  timezone.
                 </p>
                 <FormMessage />
               </FormItem>
@@ -158,8 +161,8 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
               <FormItem>
                 <FormLabel>Services performed</FormLabel>
                 <p className="text-xs text-muted-foreground mb-2">
-                  Leave all unchecked to allow this staff member to perform every
-                  service — check specific ones to limit them.
+                  Leave all unchecked to allow this staff member to perform
+                  every service — check specific ones to limit them.
                 </p>
                 <div className="space-y-2 rounded-lg border p-3 max-h-56 overflow-y-auto">
                   {services.length === 0 ? (
@@ -209,7 +212,10 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
                   </p>
                 </div>
                 <FormControl>
-                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                  <Switch
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

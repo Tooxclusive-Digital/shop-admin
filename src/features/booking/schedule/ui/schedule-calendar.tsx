@@ -52,10 +52,12 @@ const EVENT_CHIP_CLASSES: Record<string, string> = {
   pending: "bg-amber-50 text-amber-800 border border-amber-200",
   confirmed: "bg-emerald-50 text-emerald-800 border border-emerald-200",
   completed: "bg-sky-50 text-sky-800 border border-sky-200",
-  cancelled: "bg-rose-50 text-rose-800 border border-rose-200 line-through opacity-70",
+  cancelled:
+    "bg-rose-50 text-rose-800 border border-rose-200 line-through opacity-70",
   no_show: "bg-rose-50 text-rose-800 border border-rose-200",
 };
-const DEFAULT_CHIP_CLASS = "bg-primary/10 text-primary border border-primary/20";
+const DEFAULT_CHIP_CLASS =
+  "bg-primary/10 text-primary border border-primary/20";
 
 export function ScheduleCalendar() {
   const { data: session, status: authStatus } = useSession();
@@ -63,10 +65,14 @@ export function ScheduleCalendar() {
 
   const [viewMode, setViewMode] = useState<ViewMode>("calendar");
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(
+    null,
+  );
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [dayDetailOpen, setDayDetailOpen] = useState(false);
-  const [viewingAppointmentId, setViewingAppointmentId] = useState<string | null>(null);
+  const [viewingAppointmentId, setViewingAppointmentId] = useState<
+    string | null
+  >(null);
 
   const { resources, isLoading: resourcesLoading } = useResources(
     session,

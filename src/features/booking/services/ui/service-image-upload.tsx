@@ -136,7 +136,11 @@ export function ServiceImageUpload({ imageUrl, onChange }: Props) {
             disabled={isUploading}
             className="flex-1"
           >
-            {isUploading ? "Uploading..." : imageUrl ? "Replace image" : "Upload image"}
+            {isUploading
+              ? "Uploading..."
+              : imageUrl
+                ? "Replace image"
+                : "Upload image"}
           </Button>
           <Button
             type="button"

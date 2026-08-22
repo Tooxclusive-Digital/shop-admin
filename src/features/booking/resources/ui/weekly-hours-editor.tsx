@@ -67,7 +67,9 @@ export function WeeklyHoursEditor({
 
   const toggleBulkDay = (day: number) =>
     setBulkDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort(),
+      prev.includes(day)
+        ? prev.filter((d) => d !== day)
+        : [...prev, day].sort(),
     );
 
   const applyBulkHours = () => {
@@ -84,15 +86,18 @@ export function WeeklyHoursEditor({
     replace([...kept, ...added].sort((a, b) => a.dayOfWeek - b.dayOfWeek));
   };
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (isLoading)
+    return <p className="text-sm text-muted-foreground">Loading…</p>;
 
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="space-y-3 rounded-md border bg-muted/30 p-3">
-        <p className="text-xs font-medium">Quick set (like Google Business hours)</p>
+        <p className="text-xs font-medium">
+          Quick set (like Google Business hours)
+        </p>
         <p className="text-xs text-muted-foreground">
-          Pick the days, set one time range, and apply — replaces those days&apos;
-          hours below. Keeps applying every week until you change it.
+          Pick the days, set one time range, and apply — replaces those
+          days&apos; hours below. Keeps applying every week until you change it.
         </p>
         <div className="flex flex-wrap gap-1">
           {DAY_SHORT.map((label, day) => (
@@ -142,7 +147,10 @@ export function WeeklyHoursEditor({
               className="h-9 rounded-md border px-2 text-sm w-32"
               value={form.watch(`slots.${index}.dayOfWeek`)}
               onChange={(e) =>
-                form.setValue(`slots.${index}.dayOfWeek`, Number(e.target.value))
+                form.setValue(
+                  `slots.${index}.dayOfWeek`,
+                  Number(e.target.value),
+                )
               }
               disabled={isSubmitting}
             >
@@ -169,7 +177,9 @@ export function WeeklyHoursEditor({
 
             <Switch
               checked={form.watch(`slots.${index}.isActive`)}
-              onCheckedChange={(v) => form.setValue(`slots.${index}.isActive`, v)}
+              onCheckedChange={(v) =>
+                form.setValue(`slots.${index}.isActive`, v)
+              }
               disabled={isSubmitting}
             />
 
@@ -197,7 +207,12 @@ export function WeeklyHoursEditor({
         variant="outline"
         size="sm"
         onClick={() =>
-          append({ dayOfWeek: 1, startTime: "09:00", endTime: "18:00", isActive: true })
+          append({
+            dayOfWeek: 1,
+            startTime: "09:00",
+            endTime: "18:00",
+            isActive: true,
+          })
         }
         disabled={isSubmitting}
       >

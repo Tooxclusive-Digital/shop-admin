@@ -24,7 +24,6 @@ import {
   PiNewspaper,
   PiGlobe,
   PiCalendarCheck,
-  PiPlusCircle,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -278,16 +277,6 @@ export const main: readonly MenuItem[] = [
         icon: <PiTag size={18} />,
         permissions: ["categories.catalog.read"],
       },
-    ],
-  },
-  {
-    // Bundles, Reviews, and Barcodes are each a different job (pricing/
-    // merchandising, social proof, warehouse ops) that happened to live
-    // under Products just because they all touch a product record — split
-    // out so Products stays pure catalog.
-    title: "Catalog Extras",
-    icon: <PiStack size={18} />,
-    subItems: [
       {
         title: "Bundles",
         link: "/products/bundles",
@@ -366,18 +355,6 @@ export const main: readonly MenuItem[] = [
         title: "Services",
         link: "/bookings/services",
         icon: <PiTag size={18} />,
-        permissions: ["bookings.services.read"],
-      },
-      {
-        title: "Categories",
-        link: "/bookings/categories",
-        icon: <PiFolderSimple size={18} />,
-        permissions: ["bookings.services.read"],
-      },
-      {
-        title: "Add-ons",
-        link: "/bookings/addons",
-        icon: <PiPlusCircle size={18} />,
         permissions: ["bookings.services.read"],
       },
       {
