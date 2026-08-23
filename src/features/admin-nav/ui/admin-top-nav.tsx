@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail } from "lucide-react";
+import { Mail, Sparkles } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePathname } from "next/navigation";
@@ -97,13 +97,7 @@ export function AdminTopNav() {
           className="relative flex items-center justify-center cursor-pointer"
           aria-label="Open Zuri"
         >
-          <Image
-            src="/zuri/Zuri.svg"
-            alt=""
-            width={26}
-            height={26}
-            className="object-contain"
-          />
+          <Sparkles size={20} className="text-primary" />
           {nudges.length > 0 && (
             <span className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
               {nudges.length > 99 ? "99+" : nudges.length}

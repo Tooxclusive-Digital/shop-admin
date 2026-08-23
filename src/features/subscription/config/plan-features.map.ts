@@ -52,47 +52,56 @@ const PLAN_RANK: Record<PlanName, number> = {
   [ENTERPRISE_PLAN_NAME]: 99,
 };
 
+// Self-serve tiers (Starter/Growth/Pro) are differentiated by quota, not
+// features — nearly everything ships to every self-serve tier. Only the
+// handful of genuinely negotiated/infrastructure items below are reserved
+// for Enterprise.
 export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
-  // ── Free ──────────────────────────────────────────────────
-  analyticsBasic: "Free",
-  orders: "Free",
-  // ── Starter ───────────────────────────────────────────────
+  analyticsBasic: "Starter",
+  orders: "Starter",
   bookings: "Starter",
   customOrders: "Starter",
-
   emailCampaigns: "Starter",
-  invoicing: "Pro",
+  invoicing: "Starter",
   shippingZones: "Starter",
   subscriberManagement: "Starter",
   taxSettings: "Starter",
-  // ── Growth ────────────────────────────────────────────────
-  loyaltyProgram: "Growth",
-  paymentLinks: "Growth",
-  discountCodes: "Growth",
-  seoGeneration: "Growth",
-  analyticsDeep: "Growth",
-  barcodes: "Growth",
-  bundles: "Growth",
-  bulkActions: "Growth",
-  customerGroups: "Growth",
-  facebookPixel: "Growth",
-  googleAnalytics: "Growth",
-  multiLocation: "Growth",
-  pos: "Growth",
-  productReviews: "Growth",
-  revenueReports: "Pro",
-  shippingIntegrations: "Growth",
-  sms: "Growth",
-  staffActivityLogs: "Growth",
-  // ── Pro ───────────────────────────────────────────────────
-  abandonedCarts: "Pro",
-  advancedShipping: "Pro",
-  apiAccess: "Pro",
-  blogPosts: "Pro",
-  customDomain: "Pro",
-  webhooks: "Pro",
-  zohoIntegration: "Pro",
-  dispatch: "Pro",
+  loyaltyProgram: "Starter",
+  paymentLinks: "Starter",
+  discountCodes: "Starter",
+  seoGeneration: "Starter",
+  analyticsDeep: "Starter",
+  barcodes: "Starter",
+  bundles: "Starter",
+  bulkActions: "Starter",
+  customerGroups: "Starter",
+  facebookPixel: "Starter",
+  googleAnalytics: "Starter",
+  pos: "Starter",
+  productReviews: "Starter",
+  revenueReports: "Starter",
+  shippingIntegrations: "Starter",
+  sms: "Starter",
+  abandonedCarts: "Starter",
+  advancedShipping: "Starter",
+  blogPosts: "Starter",
+  // multiLocation is multiple warehouses within ONE store (see
+  // inventory_locations.storeId on the backend — a location always
+  // belongs to exactly one store), not multiple storefronts. Doesn't
+  // assume a dedicated staff role the way dispatch does, so it stays
+  // Starter+ like most features rather than sitting with the genuine
+  // Enterprise-only group.
+  multiLocation: "Starter",
+  // ── Enterprise-only ─────────────────────────────────────────
+  // These assume staff/scale a self-serve merchant doesn't have: dispatch
+  // splits order-taking from a warehouse-handler role, staffActivityLogs
+  // is an audit trail for staff you don't have yet on a solo/small team.
+  dispatch: ENTERPRISE_PLAN_NAME,
+  staffActivityLogs: ENTERPRISE_PLAN_NAME,
+  apiAccess: ENTERPRISE_PLAN_NAME,
+  customDomain: ENTERPRISE_PLAN_NAME,
+  webhooks: ENTERPRISE_PLAN_NAME,
+  zohoIntegration: ENTERPRISE_PLAN_NAME,
 };
 
 export function planHasFeature(
@@ -121,6 +130,11 @@ export function isSubscriptionUsable(
   subscription?: {
     status: string;
     currentPeriodEnd: string | null;
+    // Only ever set while trialing — the backend clears it to null on
+    // real activation. Distinguishes "lapsed paid subscription" (gets a
+    // grace window before lockout) from "trial ran out and was never
+    // converted" (no payment to catch up on — lock out immediately).
+    trialEndsAt?: string | null;
   } | null,
 ): boolean {
   if (!subscription) return false;
@@ -128,6 +142,8 @@ export function isSubscriptionUsable(
   if (["active", "trialing"].includes(subscription.status)) return true;
 
   if (!subscription.currentPeriodEnd) return false;
+
+  if (subscription.trialEndsAt) return false;
 
   return (
     Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
