@@ -131,25 +131,6 @@ export const PLAN_COMPARISON = {
       ],
     },
     {
-      label: "Shipping",
-      features: [
-        {
-          key: "shippingZones",
-          label: "Shipping zones",
-          Starter: true,
-          Growth: true,
-          Pro: true,
-        },
-        {
-          key: "shippingIntegrations",
-          label: "Fez & Shipbubble",
-          Starter: true,
-          Growth: true,
-          Pro: true,
-        },
-      ],
-    },
-    {
       label: "Marketing & Campaigns",
       features: [
         {

@@ -9,7 +9,6 @@ export type PlanName =
 
 export type PlanFeatureKey =
   | "abandonedCarts"
-  | "advancedShipping"
   | "analyticsBasic"
   | "analyticsDeep"
   | "apiAccess"
@@ -32,8 +31,6 @@ export type PlanFeatureKey =
   | "pos"
   | "productReviews"
   | "revenueReports"
-  | "shippingIntegrations"
-  | "shippingZones"
   | "sms"
   | "staffActivityLogs"
   | "subscriberManagement"
@@ -63,7 +60,6 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   customOrders: "Starter",
   emailCampaigns: "Starter",
   invoicing: "Starter",
-  shippingZones: "Starter",
   subscriberManagement: "Starter",
   taxSettings: "Starter",
   loyaltyProgram: "Starter",
@@ -80,10 +76,8 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   pos: "Starter",
   productReviews: "Starter",
   revenueReports: "Starter",
-  shippingIntegrations: "Starter",
   sms: "Starter",
   abandonedCarts: "Starter",
-  advancedShipping: "Starter",
   blogPosts: "Starter",
   // multiLocation is multiple warehouses within ONE store (see
   // inventory_locations.storeId on the backend — a location always
