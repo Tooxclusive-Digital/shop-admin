@@ -8,30 +8,25 @@ function QuickActionPill({
   label,
   count,
   icon,
-  iconColor,
-  iconBg,
 }: {
   href: string;
   label: string;
   count: number;
   icon: React.ReactNode;
-  iconColor: string;
-  iconBg: string;
 }) {
   const isEmpty = !count;
 
   return (
     <Link
       href={href}
-      className={`inline-flex items-center gap-2 rounded-full border bg-card py-1.5 pl-2 pr-4 text-sm transition-colors hover:border-foreground/30 hover:shadow-sm ${
+      className={`inline-flex items-center gap-2 rounded-full border bg-card py-1.5 pl-2 pr-4 text-sm transition-colors hover:border-foreground/30 ${
         isEmpty ? "text-muted-foreground" : "text-foreground"
       }`}
     >
-      <span
-        className={`flex h-6 w-6 items-center justify-center rounded-full ${
-          isEmpty ? "bg-muted text-muted-foreground" : `${iconBg} ${iconColor}`
-        }`}
-      >
+      {/* One neutral icon treatment everywhere on this page — a pill with
+          a live count reads as "has your attention" through weight/text
+          color and the count badge itself, not a colored icon backdrop. */}
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
         {icon}
       </span>
       {label}
@@ -52,11 +47,15 @@ function QuickActionPill({
 export function OverviewQuickLinks({
   recentOrdersCount,
   dispatchRequestsCount,
+  showDispatchRequests,
   ordersOnHoldCount,
   newQuotesCount,
 }: {
   recentOrdersCount: number;
   dispatchRequestsCount: number;
+  /** Dispatches is an Enterprise-only feature — the pill would otherwise
+   * link a self-serve merchant straight to a locked page. */
+  showDispatchRequests: boolean;
   ordersOnHoldCount: number;
   newQuotesCount: number;
 }) {
@@ -71,32 +70,26 @@ export function OverviewQuickLinks({
           label="Recent orders"
           count={recentOrdersCount}
           icon={<ShoppingBag className="h-3.5 w-3.5" />}
-          iconColor="text-indigo-600 dark:text-indigo-400"
-          iconBg="bg-indigo-50 dark:bg-indigo-950"
         />
         <QuickActionPill
           href="/sales/orders"
           label="Orders on hold"
           count={ordersOnHoldCount}
           icon={<PauseCircle className="h-3.5 w-3.5" />}
-          iconColor="text-amber-600 dark:text-amber-400"
-          iconBg="bg-amber-50 dark:bg-amber-950"
         />
-        <QuickActionPill
-          href="/inventory/dispatches"
-          label="Dispatch requests"
-          count={dispatchRequestsCount}
-          icon={<Truck className="h-3.5 w-3.5" />}
-          iconColor="text-rose-600 dark:text-rose-400"
-          iconBg="bg-rose-50 dark:bg-rose-950"
-        />
+        {showDispatchRequests && (
+          <QuickActionPill
+            href="/inventory/dispatches"
+            label="Dispatch requests"
+            count={dispatchRequestsCount}
+            icon={<Truck className="h-3.5 w-3.5" />}
+          />
+        )}
         <QuickActionPill
           href="/sales/rfqs"
           label="New quotes"
           count={newQuotesCount}
           icon={<FileText className="h-3.5 w-3.5" />}
-          iconColor="text-teal-600 dark:text-teal-400"
-          iconBg="bg-teal-50 dark:bg-teal-950"
         />
       </div>
     </div>

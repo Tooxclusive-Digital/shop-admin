@@ -3,6 +3,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -10,6 +12,7 @@ const PUBLIC_ROUTES = [
   "/signup",
   "/2fa",
   "/no-store-access",
+  "/trial-ended",
   "/billing",
   "/billing/plans",
   "/setup",
@@ -47,6 +50,52 @@ export default async function proxy(request: NextRequest) {
   }
 
   const accessToken = (token as any)?.backendTokens?.accessToken;
+
+  // ── Subscription check — every dashboard route ────────────
+  // Runs for anything not already exempted via PUBLIC_ROUTES above
+  // (which already excludes /billing and /billing/plans themselves).
+  // Previously only enforced client-side deep inside the dashboard shell
+  // (sidebar/topnav still rendered, briefly, before a redirect fired) —
+  // this stops it before any dashboard chrome is ever sent.
+  try {
+    const res = await fetch(`${process.env.API_URL}/api/subscriptions/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+
+    if (res.status === 401) {
+      const redirectRes = NextResponse.redirect(
+        new URL("/?reason=session_expired", request.url),
+      );
+      redirectRes.cookies.delete("next-auth.session-token");
+      redirectRes.cookies.delete("__Secure-next-auth.session-token");
+      return redirectRes;
+    }
+
+    if (res.ok) {
+      const data = await res.json();
+      const subscription = data?.data ?? null;
+
+      if (!isSubscriptionUsable(subscription)) {
+        const isCustom = isEnterprisePlan(subscription?.plan?.name);
+        const neverConverted = !!subscription?.trialEndsAt;
+        // Enterprise/lapsed-paid → /billing (renew/bank details for an
+        // existing plan). Never converted from trial → its own dedicated
+        // page, not /billing/plans, since that page is for a subscriber
+        // voluntarily browsing/changing plans, not someone forced here.
+        const destination = isCustom
+          ? "/billing"
+          : neverConverted
+            ? "/trial-ended"
+            : "/billing";
+        return NextResponse.redirect(new URL(destination, request.url));
+      }
+    }
+  } catch {
+    // Fail open here — an unreachable subscription check shouldn't lock
+    // every merchant out of the dashboard; the store check below and
+    // client-side gates elsewhere still apply.
+  }
 
   // ── Store check — only on dashboard ──────────────────────
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {

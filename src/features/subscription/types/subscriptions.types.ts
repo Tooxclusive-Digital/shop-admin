@@ -6,7 +6,7 @@ export type SubscriptionStatus =
   | "cancelled"
   | "expired";
 
-export type BillingCycle = "monthly" | "annual";
+export type BillingCycle = "monthly" | "quarterly" | "semiannual" | "annual";
 
 export type TopupStatus = "pending" | "paid" | "failed" | "refunded";
 
@@ -26,6 +26,8 @@ export type SubscriptionPlan = {
   name: string;
   description: string | null;
   monthlyPriceNGN: number;
+  quarterlyPriceNGN: number;
+  semiannualPriceNGN: number;
   annualPriceNGN: number;
   monthlyCredits: number;
   features: PlanFeatures;

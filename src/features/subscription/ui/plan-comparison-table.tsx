@@ -5,34 +5,20 @@ import { useState } from "react";
 import { Check, Minus, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
-import {
-  PLAN_COMPARISON,
-  PLAN_NAMES,
-  type PlanName,
-} from "../config/plan-features";
+import { PLAN_COMPARISON, PLAN_NAMES, type PlanName } from "../config/plan-features";
+import type { SubscriptionPlan } from "../types/subscriptions.types";
 
 type Props = {
+  plans: SubscriptionPlan[];
   currentPlanName?: string;
   onUpgrade?: (planName: PlanName) => void;
 };
 
-const PLAN_PRICES: Record<PlanName, string> = {
-  Free: "₦0",
-  Starter: "₦8,000",
-  Growth: "₦18,000",
-  Pro: "₦35,000",
-  Enterprise: "Custom",
-};
-
-const PLAN_DESCRIPTIONS: Record<PlanName, string> = {
-  Free: "Try SalesCenta free",
-  Starter: "Small businesses",
-  Growth: "Growing teams",
-  Pro: "Scale without limits",
-  Enterprise: "Custom solutions for large organizations",
-};
-
-export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
+export function PlanComparisonTable({ plans, currentPlanName, onUpgrade }: Props) {
+  const byName = Object.fromEntries(plans.map((p) => [p.name, p]));
+  const currentRank = currentPlanName
+    ? PLAN_NAMES.indexOf(currentPlanName as PlanName)
+    : -1;
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
     new Set(PLAN_COMPARISON.categories.map((c) => c.label)),
   );
@@ -52,10 +38,14 @@ export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
   return (
     <div className="space-y-3">
       {/* ── Plan headers ── */}
-      <div className="grid grid-cols-5 gap-2 sticky top-0 bg-background pt-2 pb-3 border-b z-10">
+      <div className="grid grid-cols-4 gap-2 pt-2 pb-3 border-b">
         <div /> {/* feature label column */}
         {PLAN_NAMES.map((plan) => {
           const isCurrent = currentPlanName === plan;
+          const planData = byName[plan];
+          const rank = PLAN_NAMES.indexOf(plan);
+          const isDowngrade = currentRank >= 0 && rank < currentRank;
+
           return (
             <div
               key={plan}
@@ -73,7 +63,7 @@ export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
                   isCurrent && "text-primary-foreground",
                 )}
               >
-                {PLAN_PRICES[plan]}
+                {planData ? `₦${planData.monthlyPriceNGN.toLocaleString()}` : "—"}
               </p>
               <p
                 className={cn(
@@ -83,23 +73,21 @@ export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
                     : "text-muted-foreground",
                 )}
               >
-                {PLAN_DESCRIPTIONS[plan]}
+                {planData?.description}
               </p>
               {isCurrent ? (
                 <div className="text-xs font-medium mt-1 opacity-80">
                   Current plan
                 </div>
               ) : (
-                plan !== "Free" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full h-7 text-xs mt-1"
-                    onClick={() => onUpgrade?.(plan)}
-                  >
-                    Upgrade
-                  </Button>
-                )
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full h-7 text-xs mt-1"
+                  onClick={() => onUpgrade?.(plan)}
+                >
+                  {isDowngrade ? "Downgrade" : "Upgrade"}
+                </Button>
               )}
             </div>
           );
@@ -137,7 +125,7 @@ export function PlanComparisonTable({ currentPlanName, onUpgrade }: Props) {
                   <div
                     key={feature.key}
                     className={cn(
-                      "grid grid-cols-5 gap-2 px-4 py-2.5 items-center",
+                      "grid grid-cols-4 gap-2 px-4 py-2.5 items-center",
                       idx % 2 === 0 ? "bg-background" : "bg-muted/10",
                     )}
                   >

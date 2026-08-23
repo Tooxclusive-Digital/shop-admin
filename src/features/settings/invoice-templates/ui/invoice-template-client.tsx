@@ -7,6 +7,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { Separator } from "@/shared/ui/separator";
 import { TemplatePicker } from "./template-picker";
@@ -20,13 +21,33 @@ import {
   useUpsertInvoiceBranding,
   useInvoiceTemplatePreviewPdf,
 } from "../hooks/use-invoice-templates";
+import {
+  useGetInvoicingEnabled,
+  useSetInvoicingEnabled,
+} from "../hooks/use-invoicing-enabled";
 import PageHeader from "@/shared/ui/page-header";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import InvoiceTemplateLogoUploader from "./invoice-template-logo-uploader";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 
 export function InvoiceTemplateClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope(); // ✅ your store scope
+
+  // Enterprise always has real invoicing — no flag needed, so the toggle
+  // only makes sense (and only renders) for self-serve tiers.
+  const { data: subscription, isLoading: subscriptionLoading } =
+    useGetMySubscription(session, axios);
+  const isEnterprise = isEnterprisePlan(subscription?.plan.name);
+
+  const { data: invoicingEnabled = false, isLoading: invoicingLoading } =
+    useGetInvoicingEnabled(session, axios);
+  const setInvoicingEnabled = useSetInvoicingEnabled(session, axios);
+
+  // Enterprise is always effectively "on"; self-serve reads the real flag.
+  const invoicingActive = isEnterprise || invoicingEnabled;
 
   // Selected template override (optional). If null => backend resolves using branding/default.
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
@@ -69,8 +90,43 @@ export function InvoiceTemplateClient() {
       <PageHeader
         title="Invoice Template"
         description="Customize your invoice template"
-      />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      >
+        {!subscriptionLoading && !isEnterprise && (
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Enable invoicing</span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="relative">
+                  <Switch
+                    checked={invoicingEnabled}
+                    disabled={
+                      invoicingLoading || setInvoicingEnabled.isPending
+                    }
+                    onCheckedChange={(checked) =>
+                      setInvoicingEnabled.mutate(checked)
+                    }
+                  />
+                  {!invoicingEnabled && (
+                    <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+                  )}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="w-72" side="bottom">
+                Orders currently use simple &quot;Record payment&quot; with
+                no invoice created. Turn this on to generate a real invoice
+                for every order — useful if you want to share proper
+                invoices with clients.
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+      </PageHeader>
+
+      <div
+        className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${
+          invoicingActive ? "" : "pointer-events-none opacity-50"
+        }`}
+      >
         {/* LEFT: settings */}
         <div className="space-y-4">
           <Card className="p-4">

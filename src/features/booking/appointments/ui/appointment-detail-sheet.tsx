@@ -110,6 +110,8 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     );
   }
 
+  const isApprovalRequest =
+    appointment.status === "pending" && appointment.requiresApproval;
   const canConfirm = appointment.status === "pending";
   // Same rule the backend enforces: a finished or cancelled appointment
   // has no time left to move.
@@ -178,7 +180,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           <div className="space-y-4 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Status</span>
-              <Badge>{appointment.status}</Badge>
+              <Badge>
+                {isApprovalRequest ? "Awaiting approval" : appointment.status}
+              </Badge>
             </div>
 
             <div className="flex items-center justify-between">
@@ -306,7 +310,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             {canCancel && (
               <div>
                 <p className="text-muted-foreground mb-1">
-                  Cancellation reason (optional, if cancelling)
+                  {isApprovalRequest
+                    ? "Decline reason (optional)"
+                    : "Cancellation reason (optional, if cancelling)"}
                 </p>
                 <Textarea
                   value={cancelReason}
@@ -333,15 +339,21 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             <Button
               onClick={() =>
                 askConfirm({
-                  title: "Confirm this appointment?",
-                  description: `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be confirmed.`,
-                  confirmLabel: "Yes, confirm it",
+                  title: isApprovalRequest
+                    ? "Accept this booking request?"
+                    : "Confirm this appointment?",
+                  description: isApprovalRequest
+                    ? `${appointment.guestName}'s request for ${formatDateTime(appointment.startAt)} will be confirmed and they'll be notified.`
+                    : `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be confirmed.`,
+                  confirmLabel: isApprovalRequest
+                    ? "Yes, accept it"
+                    : "Yes, confirm it",
                   onConfirm: () => act("confirmed"),
                 })
               }
               disabled={isSubmitting}
             >
-              Confirm
+              {isApprovalRequest ? "Accept" : "Confirm"}
             </Button>
           )}
           {canComplete && (
@@ -381,16 +393,22 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
               variant="destructive"
               onClick={() =>
                 askConfirm({
-                  title: "Cancel this appointment?",
-                  description: `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be cancelled and the slot released. This cannot be undone.`,
-                  confirmLabel: "Yes, cancel it",
+                  title: isApprovalRequest
+                    ? "Decline this booking request?"
+                    : "Cancel this appointment?",
+                  description: isApprovalRequest
+                    ? `${appointment.guestName}'s request for ${formatDateTime(appointment.startAt)} will be declined, the slot released, and they'll be notified.`
+                    : `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be cancelled and the slot released. This cannot be undone.`,
+                  confirmLabel: isApprovalRequest
+                    ? "Yes, decline it"
+                    : "Yes, cancel it",
                   destructive: true,
                   onConfirm: () => act("cancelled", cancelReason || undefined),
                 })
               }
               disabled={isSubmitting}
             >
-              Cancel
+              {isApprovalRequest ? "Decline" : "Cancel"}
             </Button>
           )}
         </SheetFooter>

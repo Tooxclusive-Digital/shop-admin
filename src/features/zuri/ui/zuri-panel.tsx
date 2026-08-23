@@ -1,9 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { Send, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Send, ThumbsUp, ThumbsDown, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import {
   Sheet,
@@ -67,13 +66,7 @@ export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
       >
         <SheetHeader className="p-4 border-b shrink-0">
           <SheetTitle className="flex items-center gap-2 text-base">
-            <Image
-              src="/zuri/Zuri-hello.svg"
-              alt=""
-              width={36}
-              height={36}
-              className="object-contain"
-            />
+            <Sparkles className="h-5 w-5 text-primary" />
             Zuri
           </SheetTitle>
           <p className="text-xs text-muted-foreground">Your store assistant</p>
