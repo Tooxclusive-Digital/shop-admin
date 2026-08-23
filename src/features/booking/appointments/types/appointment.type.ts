@@ -27,6 +27,11 @@ export type Appointment = {
   internalNote: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
+  // True when this 'pending' row is a merchant-approval request (the
+  // store has booking.require_merchant_approval enabled) rather than a
+  // payment-pending hold — determines whether the detail sheet shows
+  // Accept/Decline or the ordinary Confirm/Cancel actions.
+  requiresApproval: boolean;
   createdAt: string;
   updatedAt: string;
   // Set the first time a merchant records the deposit — see

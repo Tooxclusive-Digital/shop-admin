@@ -4,6 +4,7 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type {
+  BillingCycle,
   CompanySubscription,
   CreditBundle,
   CreditTopupRequest,
@@ -90,7 +91,7 @@ export function useInitiateSubscription(
   return useMutation({
     mutationFn: async (payload: {
       planId: string;
-      billingCycle: "monthly" | "annual";
+      billingCycle: BillingCycle;
     }): Promise<{
       reference: string;
       authorizationUrl: string;

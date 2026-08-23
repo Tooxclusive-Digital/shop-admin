@@ -3,7 +3,7 @@
 
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { Button } from "@/shared/ui/button";
-import { Check } from "lucide-react";
+import { Users, Store, Zap, Headset } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
 import { isEnterprisePlan } from "../config/plan-tier";
@@ -17,6 +17,7 @@ export function PlansGrid({ plans, currentPlanId }: Props) {
   const filtered = plans.filter(
     (p) => !isEnterprisePlan(p.name) && p.name !== "Free",
   );
+  const currentPlan = plans.find((p) => p.id === currentPlanId);
 
   return (
     <div className="space-y-4">
@@ -27,6 +28,11 @@ export function PlansGrid({ plans, currentPlanId }: Props) {
             key={plan.id}
             plan={plan}
             isCurrent={currentPlanId === plan.id}
+            isDowngrade={
+              !!currentPlan &&
+              currentPlanId !== plan.id &&
+              plan.monthlyPriceNGN < currentPlan.monthlyPriceNGN
+            }
           />
         ))}
       </div>
@@ -37,9 +43,11 @@ export function PlansGrid({ plans, currentPlanId }: Props) {
 function PlanCard({
   plan,
   isCurrent,
+  isDowngrade,
 }: {
   plan: SubscriptionPlan;
   isCurrent: boolean;
+  isDowngrade: boolean;
 }) {
   const f = plan.features;
 
@@ -80,19 +88,21 @@ function PlanCard({
       </div>
 
       <ul className="space-y-1.5 text-xs text-muted-foreground">
-        <FeatureItem
-          label={`${f.maxStores === 999 ? "Unlimited" : f.maxStores} store${f.maxStores === 1 ? "" : "s"}`}
+        <QuotaItem
+          icon={Users}
+          label={`${f.maxTeamMembers.toLocaleString()} team members`}
         />
-        <FeatureItem
-          label={`${f.maxTeamMembers === 999 ? "Unlimited" : f.maxTeamMembers} team members`}
+        <QuotaItem
+          icon={Store}
+          label={`${f.maxStores.toLocaleString()} store${f.maxStores === 1 ? "" : "s"}`}
         />
-        <FeatureItem
+        <QuotaItem
+          icon={Zap}
           label={`${plan.monthlyCredits.toLocaleString()} credits/month`}
         />
-        <FeatureItem label="Email campaigns" enabled={f.emailCampaigns} />
-        <FeatureItem label="SMS campaigns" enabled={f.sms} />
-        <FeatureItem label="Analytics" enabled={f.analytics} />
-        <FeatureItem label="Priority support" enabled={f.prioritySupport} />
+        {f.prioritySupport && (
+          <QuotaItem icon={Headset} label="Priority support" />
+        )}
       </ul>
 
       <Button
@@ -101,22 +111,22 @@ function PlanCard({
         disabled={isCurrent}
         size="sm"
       >
-        {isCurrent ? "Current plan" : "Upgrade"}
+        {isCurrent ? "Current plan" : isDowngrade ? "Downgrade" : "Upgrade"}
       </Button>
     </div>
   );
 }
 
-function FeatureItem({
+function QuotaItem({
+  icon: Icon,
   label,
-  enabled = true,
 }: {
+  icon: typeof Users;
   label: string;
-  enabled?: boolean;
 }) {
   return (
-    <li className={cn("flex items-center gap-1.5", !enabled && "opacity-40")}>
-      <Check className="h-3 w-3 shrink-0 text-primary" />
+    <li className="flex items-center gap-1.5">
+      <Icon className="h-3 w-3 shrink-0 text-primary" />
       {label}
     </li>
   );

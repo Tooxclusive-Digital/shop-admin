@@ -13,8 +13,6 @@ function Stat({
   label,
   value,
   icon,
-  iconColor,
-  iconBg,
   deltaPct,
   isLoading,
   isEmpty,
@@ -22,8 +20,6 @@ function Stat({
   label: string;
   value: string;
   icon: React.ReactNode;
-  iconColor: string;
-  iconBg: string;
   deltaPct: number | null;
   isLoading?: boolean;
   /** No data for this metric in range — shows a quiet dash instead of a
@@ -31,14 +27,14 @@ function Stat({
   isEmpty?: boolean;
 }) {
   return (
-    <div className="flex h-[110px] flex-col justify-between rounded-xl border bg-card p-4 transition-shadow hover:shadow-sm">
+    <div className="flex h-[110px] flex-col justify-between rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        <span
-          className={`flex h-6 w-6 items-center justify-center rounded-full ${iconBg} ${iconColor}`}
-        >
+        {/* One neutral icon treatment across every stat — the number and
+            its trend badge carry the meaning, not five competing hues. */}
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
           {icon}
         </span>
       </div>
@@ -103,8 +99,6 @@ export function OverviewSummaryCards({
         label="Gross sales"
         value={compactFromMinor(grossSalesMinor ?? 0, currency ?? undefined)}
         icon={<Banknote className="h-3.5 w-3.5" />}
-        iconColor="text-violet-600 dark:text-violet-400"
-        iconBg="bg-violet-50 dark:bg-violet-950"
         deltaPct={grossSalesDeltaPct ?? null}
         isLoading={isLoading}
         isEmpty={!grossSalesMinor}
@@ -113,8 +107,6 @@ export function OverviewSummaryCards({
         label="Page views"
         value={fmtInt(pageViews ?? 0)}
         icon={<Eye className="h-3.5 w-3.5" />}
-        iconColor="text-blue-600 dark:text-blue-400"
-        iconBg="bg-blue-50 dark:bg-blue-950"
         deltaPct={pageViewsDeltaPct ?? null}
         isLoading={isLoading}
         isEmpty={!pageViews}
@@ -123,8 +115,6 @@ export function OverviewSummaryCards({
         label="Visits"
         value={fmtInt(visits ?? 0)}
         icon={<Users className="h-3.5 w-3.5" />}
-        iconColor="text-cyan-600 dark:text-cyan-400"
-        iconBg="bg-cyan-50 dark:bg-cyan-950"
         deltaPct={visitsDeltaPct ?? null}
         isLoading={isLoading}
         isEmpty={!visits}
@@ -133,8 +123,6 @@ export function OverviewSummaryCards({
         label="Avg. order value"
         value={compactFromMinor(aovMinor ?? 0, currency ?? undefined)}
         icon={<Receipt className="h-3.5 w-3.5" />}
-        iconColor="text-amber-600 dark:text-amber-400"
-        iconBg="bg-amber-50 dark:bg-amber-950"
         deltaPct={aovDeltaPct ?? null}
         isLoading={isLoading}
         isEmpty={!aovMinor}
@@ -143,8 +131,6 @@ export function OverviewSummaryCards({
         label="Orders fulfilled"
         value={fmtInt(fulfilledOrders ?? 0)}
         icon={<PackageCheck className="h-3.5 w-3.5" />}
-        iconColor="text-emerald-600 dark:text-emerald-400"
-        iconBg="bg-emerald-50 dark:bg-emerald-950"
         deltaPct={fulfilledOrdersDeltaPct ?? null}
         isLoading={isLoading}
         isEmpty={!fulfilledOrders}

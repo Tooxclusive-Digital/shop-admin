@@ -88,7 +88,9 @@ export function appointmentColumns(opts: {
       header: "Status",
       cell: ({ row }) => (
         <Badge variant={STATUS_VARIANT[row.original.status]}>
-          {STATUS_LABEL[row.original.status]}
+          {row.original.status === "pending" && row.original.requiresApproval
+            ? "Awaiting approval"
+            : STATUS_LABEL[row.original.status]}
         </Badge>
       ),
     },

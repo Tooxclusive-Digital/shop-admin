@@ -17,6 +17,9 @@ import {
   Preset,
   usePresetRange,
 } from "@/features/analytics/core/hooks/use-preset-range";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -32,6 +35,13 @@ function greeting() {
 export function WebsiteOverviewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
+  const axios = useAxiosAuth();
+
+  const { data: subscription } = useGetMySubscription(session, axios);
+  const canUseDispatch = planHasFeature(
+    subscription?.plan.name ?? "Free",
+    "dispatch",
+  );
 
   const [preset, setPreset] = React.useState<Preset>("30d");
   const [customRange, setCustomRange] = React.useState<DateRange | undefined>();
@@ -102,6 +112,7 @@ export function WebsiteOverviewClient() {
         <OverviewQuickLinks
           recentOrdersCount={summary?.recentOrdersCount ?? 0}
           dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
+          showDispatchRequests={canUseDispatch}
           ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
           newQuotesCount={summary?.newQuotesCount ?? 0}
         />
