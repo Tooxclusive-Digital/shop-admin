@@ -15,6 +15,8 @@ import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
 import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
+import { PlanGate } from "@/features/subscription/ui/plan-gate";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 
 export function IntegrationsPageClient() {
   const axios = useAxiosAuth();
@@ -23,6 +25,13 @@ export function IntegrationsPageClient() {
 
   const accessToken = session?.backendTokens.accessToken as string | undefined;
   const enabled = Boolean(activeStoreId && accessToken);
+
+  // zohoIntegration is Enterprise-only and now actually enforced
+  // server-side — fetching it on a self-serve plan would just 403 on
+  // every load and take the whole page down with a hard error (see
+  // zohoErr below), so the query itself is gated, not just the panel.
+  const { hasAccess: hasZohoAccess, isLoading: zohoAccessLoading } =
+    usePlanFeature("zohoIntegration");
 
   const analyticsQueryKey = React.useMemo(
     () => ["integrations", "analytics", "admin", activeStoreId] as const,
@@ -51,7 +60,7 @@ export function IntegrationsPageClient() {
 
   const zohoQuery = useQuery({
     queryKey: zohoQueryKey,
-    enabled,
+    enabled: enabled && hasZohoAccess,
     queryFn: async () => {
       const res = await axios.get(`/api/integrations/zoho/admin`, {
         params: { storeId: activeStoreId },
@@ -115,7 +124,10 @@ export function IntegrationsPageClient() {
     (googleCalendarQuery.error as any)?.response?.status === 404;
 
   const isLoadingAny =
-    analyticsQuery.isLoading || zohoQuery.isLoading || googleCalendarQuery.isLoading;
+    analyticsQuery.isLoading ||
+    zohoAccessLoading ||
+    (hasZohoAccess && zohoQuery.isLoading) ||
+    googleCalendarQuery.isLoading;
   if (isLoadingAny) {
     return <Loading />;
   }
@@ -124,7 +136,9 @@ export function IntegrationsPageClient() {
     ? (analyticsQuery.error as any)
     : null;
   const zohoErr =
-    zohoQuery.isError && !zohoIsNotConnected ? (zohoQuery.error as any) : null;
+    hasZohoAccess && zohoQuery.isError && !zohoIsNotConnected
+      ? (zohoQuery.error as any)
+      : null;
   const googleCalendarErr =
     googleCalendarQuery.isError && !googleCalendarIsNotConnected
       ? (googleCalendarQuery.error as any)
@@ -200,12 +214,19 @@ export function IntegrationsPageClient() {
         queryKey={googleCalendarQueryKey as unknown as any[]}
       />
 
-      <ZohoIntegrationPanel
-        row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
-        activeStoreId={activeStoreId}
-        accessToken={accessToken}
-        queryKey={zohoQueryKey as unknown as any[]}
-      />
+      {/* zohoIntegration is Enterprise-only — the backend now 403s every
+          Zoho route for a self-serve plan. Hidden outright rather than
+          shown as a locked upgrade card: Zoho is a negotiated Enterprise
+          integration, not something a self-serve merchant would ever be
+          expected to want or upgrade for, unlike apiAccess/webhooks. */}
+      <PlanGate feature="zohoIntegration" mode="hide">
+        <ZohoIntegrationPanel
+          row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
+          activeStoreId={activeStoreId}
+          accessToken={accessToken}
+          queryKey={zohoQueryKey as unknown as any[]}
+        />
+      </PlanGate>
     </div>
   );
 }
