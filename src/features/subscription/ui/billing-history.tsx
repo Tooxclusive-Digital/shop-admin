@@ -37,22 +37,12 @@ type BillingRow = {
   date: string;
 };
 
-const typeLabel: Record<string, string> = {
-  subscription: "Subscription",
-  credit_topup: "Credits",
-};
-
 const columns: ColumnDef<BillingRow>[] = [
   {
     id: "description",
     header: "Description",
     cell: ({ row }) => (
-      <div className="space-y-0.5">
-        <p className="text-sm font-medium">{row.original.description}</p>
-        <Badge variant="default" className="text-xs py-0">
-          {typeLabel[row.original.type]}
-        </Badge>
-      </div>
+      <p className="text-sm font-medium">{row.original.description}</p>
     ),
   },
   {

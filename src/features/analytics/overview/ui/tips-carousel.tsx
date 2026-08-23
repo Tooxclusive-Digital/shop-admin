@@ -33,27 +33,24 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// One neutral badge treatment for every category, matching the rest of
+// the homepage — the label text (not an icon color) is what tells them
+// apart.
 const CATEGORY_META: Record<
   ContentTipCategory,
-  { label: string; icon: React.ReactNode; color: string; bg: string }
+  { label: string; icon: React.ReactNode }
 > = {
   how_to: {
     label: "How-to",
     icon: <BookOpen className="h-3.5 w-3.5" />,
-    color: "text-blue-600 dark:text-blue-400",
-    bg: "bg-blue-50 dark:bg-blue-950",
   },
   feature_update: {
     label: "What's new",
     icon: <Zap className="h-3.5 w-3.5" />,
-    color: "text-amber-600 dark:text-amber-400",
-    bg: "bg-amber-50 dark:bg-amber-950",
   },
   testimonial: {
     label: "Success story",
     icon: <Star className="h-3.5 w-3.5" />,
-    color: "text-emerald-600 dark:text-emerald-400",
-    bg: "bg-emerald-50 dark:bg-emerald-950",
   },
 };
 
@@ -71,7 +68,7 @@ export function TipsCarousel() {
     enabled: hasToken,
     queryFn: async (): Promise<ContentTip[]> => {
       const res = await axios.get("/api/content/platform-posts", {
-        params: { limit: 10 },
+        params: { limit: 6 },
       });
       const posts = (res.data.data ?? res.data)?.items as PlatformPost[];
 
@@ -117,14 +114,10 @@ export function TipsCarousel() {
               )}
               <div className="space-y-2 p-3.5">
                 <div className="flex items-center gap-1.5">
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full ${meta.bg} ${meta.color}`}
-                  >
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     {meta.icon}
                   </span>
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wide ${meta.color}`}
-                  >
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
                     {meta.label}
                   </span>
                 </div>

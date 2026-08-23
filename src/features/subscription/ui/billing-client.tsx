@@ -10,7 +10,15 @@ import { SectionHeading } from "@/shared/ui/section-heading";
 import { Button } from "@/shared/ui/button";
 import { format, parseISO, isValid, differenceInDays } from "date-fns";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CreditCard, Zap, ArrowUpRight, RefreshCw, Clock } from "lucide-react";
+import {
+  CreditCard,
+  Zap,
+  Users,
+  Store,
+  ArrowUpRight,
+  RefreshCw,
+  Clock,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   useGetBillingSummary,
@@ -22,6 +30,7 @@ import type { CompanySubscription } from "../types/subscriptions.types";
 import { BillingHistory } from "./billing-history";
 import { isEnterprisePlan } from "../config/plan-tier";
 import { EnterpriseBankDetails } from "./enterprise-bank-details";
+import { BILLING_CYCLES, priceForCycle } from "../config/billing-cycle";
 
 export default function BillingClient() {
   const { data: session, status: authStatus } = useSession();
@@ -176,30 +185,23 @@ function CurrentPlanSection({
             {plan.monthlyPriceNGN > 0 && (
               <div className="text-right shrink-0">
                 <p className="text-3xl font-bold">
-                  ₦{plan.monthlyPriceNGN.toLocaleString()}
+                  ₦{priceForCycle(plan, billingCycle).toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  per {billingCycle === "annual" ? "year" : "month"}
+                  {billingCycle === "monthly"
+                    ? "per month"
+                    : `per ${BILLING_CYCLES[billingCycle].label.toLowerCase()}`}
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="px-6 py-4 border-t grid grid-cols-2 sm:grid-cols-3 gap-4">
           <DetailItem
             icon={<CreditCard className="h-4 w-4" />}
             label="Billing cycle"
-            value={billingCycle === "annual" ? "Annual" : "Monthly"}
-          />
-          <DetailItem
-            icon={<Zap className="h-4 w-4" />}
-            label="Monthly credits"
-            value={
-              plan.monthlyCredits === 999999
-                ? "Unlimited"
-                : plan.monthlyCredits.toLocaleString()
-            }
+            value={BILLING_CYCLES[billingCycle].label}
           />
           <DetailItem
             icon={<Clock className="h-4 w-4" />}
@@ -214,6 +216,21 @@ function CurrentPlanSection({
                 ? "Past due"
                 : status.charAt(0).toUpperCase() + status.slice(1)
             }
+          />
+          <DetailItem
+            icon={<Users className="h-4 w-4" />}
+            label="Team members"
+            value={plan.features.maxTeamMembers.toLocaleString()}
+          />
+          <DetailItem
+            icon={<Store className="h-4 w-4" />}
+            label="Stores"
+            value={plan.features.maxStores.toLocaleString()}
+          />
+          <DetailItem
+            icon={<Zap className="h-4 w-4" />}
+            label="Credits per month"
+            value={plan.monthlyCredits.toLocaleString()}
           />
         </div>
 

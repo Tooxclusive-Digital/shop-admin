@@ -14,7 +14,6 @@ import {
   FaUserTie,
 } from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
-import { MdEmail } from "react-icons/md";
 import type { ReactNode } from "react";
 import type { PlanFeatureKey } from "@/features/subscription/config/plan-features.map";
 
@@ -75,24 +74,16 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["audit.logs.read"],
   },
 
-  // ── Marketing ────────────────────────────────────────────
+  // ── Store Setup ──────────────────────────────────────────
+  // Grouped by what the merchant is doing (configuring the store, once,
+  // rather than a recurring task) rather than by backend domain — mirrors
+  // the mobile app's "Store Setup" cluster, which folds the same kind of
+  // items (Shipping/Tax/Payment Methods/Locations) together instead of
+  // splitting them across domain-shaped categories like "Fulfillment" vs
+  // "Billing". Invoice/Quote branding included too: still one-time
+  // storefront-facing configuration, not a recurring billing task.
   {
-    category: "Marketing",
-    title: "Email Configuration",
-    description:
-      "Configure your sender email, display name, logo, brand colour, and footer details for campaigns.",
-    link: "/settings/email-configuration",
-    icon: <MdEmail size={20} />,
-  },
-
-  // ── Fulfillment / Billing / Developer ────────────────────
-  // Moved here from the sidebar's "Operations" group — these are
-  // configure-once-and-forget settings, not day-to-day tools, so they
-  // don't need permanent top-level nav real estate. Split into three
-  // smaller categories (was one "Store Operations" group of 8) so the
-  // page doesn't read as one undifferentiated wall of cards.
-  {
-    category: "Fulfillment",
+    category: "Store Setup",
     title: "Shipping",
     description: "Set up shipping zones, rates, and delivery options.",
     link: "/settings/shipping",
@@ -100,7 +91,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["shipping.zones.read"],
   },
   {
-    category: "Fulfillment",
+    category: "Store Setup",
     title: "Locations",
     description: "Manage warehouses and store locations for inventory.",
     link: "/settings/inventory/locations",
@@ -109,7 +100,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "multiLocation",
   },
   {
-    category: "Billing",
+    category: "Store Setup",
     title: "Payment Methods",
     description: "Configure how customers can pay you.",
     link: "/settings/payment-methods",
@@ -117,7 +108,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["payments.read"],
   },
   {
-    category: "Billing",
+    category: "Store Setup",
     title: "Tax Settings",
     description: "Configure tax rates and rules for your orders.",
     link: "/settings/tax-settings",
@@ -126,7 +117,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "taxSettings",
   },
   {
-    category: "Billing",
+    category: "Store Setup",
     title: "Invoice Template",
     description: "Customize the look and branding of your invoices.",
     link: "/settings/invoice-template",
@@ -137,7 +128,7 @@ export const settingsItems: readonly SettingsItem[] = [
     ],
   },
   {
-    category: "Billing",
+    category: "Store Setup",
     title: "Quote Branding",
     description: "Customize the look and branding of your quotes.",
     link: "/settings/quote-branding",
@@ -160,5 +151,9 @@ export const settingsItems: readonly SettingsItem[] = [
     link: "/settings/developers",
     icon: <FaCode size={20} />,
     permissions: ["apikeys.read"],
+    // Was previously ungated — a self-serve merchant could reach this
+    // page and try to create a key that the backend would 403 on
+    // (apiAccess/webhooks are Enterprise-only). Gate matches enforcement.
+    planFeature: "apiAccess",
   },
 ];

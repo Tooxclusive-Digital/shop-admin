@@ -9,6 +9,7 @@ import { passwordResetSchema } from "../schema/password-reset.schema";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { isAxiosError } from "axios";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 
 type PasswordResetValues = z.infer<typeof passwordResetSchema>;
 
@@ -55,8 +56,15 @@ export function useVerifyInvitation(token: string) {
           password: "",
           password_confirmation: "",
         });
-      } catch {
-        setError("Invalid or expired invitation.");
+      } catch (err) {
+        // Previously every failure collapsed into a generic "invalid
+        // link" message — including a real, actionable reason like the
+        // company being at its team-member limit, which the invitee has
+        // no way to fix themselves but should at least understand and be
+        // able to relay to whoever invited them.
+        setError(
+          getApiErrorMessage(err, "Invalid or expired invitation."),
+        );
       } finally {
         setLoading(false);
       }

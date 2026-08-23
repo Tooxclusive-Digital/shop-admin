@@ -18,7 +18,10 @@ type CreateMutationParams<T> = {
   successMessage?: string;
   refetchKey?: RefetchKey;
   onSuccess?: (created: unknown) => void;
-  onError?: (errorMsg: string) => void;
+  // Return true to mean "I've handled this error myself" (e.g. opened an
+  // upgrade dialog for a QUOTA_LIMIT) — suppresses the default toast and
+  // inline error text, so the same failure doesn't get shown twice.
+  onError?: (errorMsg: string, rawError?: unknown) => boolean | void;
 };
 
 /**
@@ -87,13 +90,14 @@ export function useCreateMutation<T>({
       }
     } catch (error) {
       const errorMessage = extractErrorMessage(error);
+      const handled = onError?.(errorMessage, error);
 
-      // Display error in UI
-      setError?.(errorMessage);
-
-      // Show error toast
-      toast.error(errorMessage ?? "An error occurred");
-      onError?.(errorMessage);
+      if (!handled) {
+        // Display error in UI
+        setError?.(errorMessage);
+        // Show error toast
+        toast.error(errorMessage ?? "An error occurred");
+      }
     }
   };
 

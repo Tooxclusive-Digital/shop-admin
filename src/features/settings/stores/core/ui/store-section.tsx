@@ -25,6 +25,8 @@ import { currencyMap } from "@/shared/config/currency.config";
 import { Globe } from "lucide-react";
 import PageHeader from "@/shared/ui/page-header";
 import Link from "next/link";
+import { useUpgradePrompt } from "@/features/subscription/hooks/use-upgrade-prompt";
+import { UpgradePromptDialog } from "@/features/subscription/ui/upgrade-prompt-dialog";
 
 export default function StoreSection() {
   const { stores, isLoading, fetchError } = useStores();
@@ -33,12 +35,24 @@ export default function StoreSection() {
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const upgradePrompt = useUpgradePrompt();
 
   // Create store mutation (POST /api/stores)
   const createStore = useCreateMutation<CreateStorePayload>({
     endpoint: "/api/stores",
     successMessage: "Store created successfully",
     refetchKey: "stores accessible-stores",
+    // Hitting maxStores opens the upgrade dialog instead of just the
+    // generic error toast/inline message — an account owner can act on
+    // this immediately, unlike the team-invite case (see
+    // use-verify-invitation.ts), where the person hitting the limit
+    // can't upgrade themselves. Closes the create-store modal first —
+    // otherwise the dialog stacks on top of it instead of replacing it.
+    onError: (_msg, rawError) => {
+      const isLimitError = upgradePrompt.handleError(rawError);
+      if (isLimitError) closeModal();
+      return isLimitError;
+    },
   });
 
   // Update store mutation (PATCH /api/stores/:id)
@@ -270,6 +284,11 @@ export default function StoreSection() {
       {submitError && (
         <p className="text-sm text-destructive mt-2">{submitError}</p>
       )}
+
+      <UpgradePromptDialog
+        details={upgradePrompt.details}
+        onOpenChange={upgradePrompt.onOpenChange}
+      />
     </section>
   );
 }

@@ -24,6 +24,7 @@ import {
   PiNewspaper,
   PiGlobe,
   PiCalendarCheck,
+  PiGearSix,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -51,6 +52,10 @@ export type NavItem = {
   requiredPlan?: string;
   lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
+  /** A module group synthesized under "More" (Follow-ups, Payments, etc.)
+   * rather than a real top-level nav section — rendered as a plain static
+   * header + chevron, not a full interactive nav row. */
+  isMoreGroup?: boolean;
 };
 
 type DividerItem = {
@@ -180,6 +185,12 @@ export function filterMenu(
 export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
   return menu.map((item) => {
     if (isDivider(item)) return item;
+    // A "More" module group (Follow-ups, Payments, Catalog, ...) always
+    // renders as its own header even with one item — collapsing it would
+    // both look inconsistent with the other More groups and silently
+    // strip its isMoreGroup styling, since the flattened result inherits
+    // the child's fields, not the parent's.
+    if (item.isMoreGroup) return item;
     const subs = item.subItems;
     if (subs && subs.length === 1 && !isDivider(subs[0])) {
       const onlyChild = subs[0] as NavItem;
@@ -323,6 +334,11 @@ export const main: readonly MenuItem[] = [
         icon: <PiArrowsClockwise size={18} />,
         permissions: ["inventory.adjustments.read"],
       },
+      // Enterprise-only (multiLocation/dispatch) — live here in their
+      // natural home so an Enterprise merchant, who actually has access,
+      // sees them as normal inventory tools. Pulled out into the
+      // "Enterprise tools" group only for viewers they're actually locked
+      // for — see demoteLockedEnterpriseTools in admin-sidebar.tsx.
       {
         title: "Transfers",
         link: "/inventory/transfers",
@@ -404,6 +420,16 @@ export const main: readonly MenuItem[] = [
         permissions: ["credits.read"],
         planFeature: "emailCampaigns",
       },
+      // Was a standalone Settings page item — moved here since it's
+      // campaign-branding config a merchant reaches for alongside
+      // Campaigns, not account-level configuration. Demotable into
+      // "More → Marketing tools" like its siblings until configured —
+      // see DEMOTABLE_TITLES in admin-sidebar.tsx.
+      {
+        title: "Email Configuration",
+        link: "/settings/email-configuration",
+        icon: <PiGearSix size={18} />,
+      },
     ],
   },
   {
@@ -417,7 +443,7 @@ export const main: readonly MenuItem[] = [
         icon: <PiFolderSimple size={18} />,
       },
       {
-        title: "Blogpost",
+        title: "Blog posts",
         link: "/content/blog",
         icon: <PiNewspaper size={18} />,
         planFeature: "blogPosts",

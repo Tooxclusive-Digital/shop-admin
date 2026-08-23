@@ -13,13 +13,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
-  describeRequiredPlan,
   planHasFeature,
   isSubscriptionUsable,
   FEATURE_MIN_PLAN,
   type PlanFeatureKey,
   type PlanName,
 } from "@/features/subscription/config/plan-features.map";
+
+const ENTERPRISE_CONTACT_EMAIL = "billing@salescenta.com";
 
 interface SettingItem {
   category: string;
@@ -65,21 +66,22 @@ function Sections({ title, items }: { title: string; items: SettingItem[] }) {
             </div>
           );
 
-          const href = item.locked
-            ? `/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`
-            : item.link;
-
+          // Every remaining lock in this map is Enterprise-only (see
+          // plan-features.map.ts) — Enterprise is deliberately excluded
+          // from /billing/plans, so a locked settings item can't send a
+          // merchant there; it's not a self-serve upgrade. Point at the
+          // same billing contact used for the sidebar's locked items.
           return item.locked ? (
             <Tooltip key={item.link}>
               <TooltipTrigger asChild>
-                <Link href={href}>{card}</Link>
+                <a href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}>{card}</a>
               </TooltipTrigger>
               <TooltipContent side="top">
-                {`Requires the ${describeRequiredPlan(item.requiredPlan as PlanName)}`}
+                {`Enterprise plan — contact ${ENTERPRISE_CONTACT_EMAIL} to enable`}
               </TooltipContent>
             </Tooltip>
           ) : (
-            <Link key={item.link} href={href}>
+            <Link key={item.link} href={item.link}>
               {card}
             </Link>
           );
