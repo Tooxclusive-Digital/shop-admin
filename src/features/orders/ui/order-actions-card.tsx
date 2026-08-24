@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -89,6 +89,24 @@ function RecordPaymentModal({
       note: "",
     },
   });
+
+  // defaultValues above is only evaluated once, at first mount — if this
+  // component mounts before orderPayments' first fetch resolves,
+  // `remaining` is briefly the full orderTotal, and react-hook-form
+  // freezes that as the default forever (form.reset() with no args
+  // resets back to the same stale closure, not a fresh value). Re-sync
+  // the amount to the real remaining balance every time the modal opens.
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        amount: remaining > 0 ? remaining.toFixed(2) : "",
+        method: "bank_transfer",
+        reference: "",
+        note: "",
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, remaining]);
 
   return (
     <FormModal
