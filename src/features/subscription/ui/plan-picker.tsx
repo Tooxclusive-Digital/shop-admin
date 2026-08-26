@@ -12,6 +12,16 @@ import { Users, Store, Zap, Headset, TrendingUp } from "lucide-react";
 import { isEnterprisePlan } from "../config/plan-tier";
 import { cn } from "@/lib/utils";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
+import {
   useGetPlans,
   useGetMySubscription,
   useInitiateSubscription,
@@ -48,6 +58,10 @@ export function PlanPicker() {
 
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [upgradingPlanId, setUpgradingPlanId] = useState<string | null>(null);
+  const [downgradeTarget, setDowngradeTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const { data: plans = [], isLoading: plansLoading } = useGetPlans(
     session,
@@ -64,7 +78,11 @@ export function PlanPicker() {
     (plan) => plan.name !== "Free" && !isEnterprisePlan(plan.name),
   );
 
-  const handleUpgrade = async (planId: string, planName: string) => {
+  const currentPlanIndex = visiblePlans.findIndex(
+    (p) => p.name === subscription?.plan.name,
+  );
+
+  const runUpgrade = async (planId: string, planName: string) => {
     setUpgradingPlanId(planId);
 
     try {
@@ -95,6 +113,26 @@ export function PlanPicker() {
       );
       setUpgradingPlanId(null);
     }
+  };
+
+  // Paystack's own hosted checkout has no "are you sure" step of its own,
+  // and unlike a genuine accidental tap on Apple's side (see the mobile
+  // app's downgrade confirm in plans-screen.tsx), a Paystack downgrade
+  // still only *initiates* a checkout rather than charging immediately —
+  // but the confirmation is added here too so the two platforms present
+  // identical UI/copy for the same decision, rather than one warning and
+  // the other not.
+  const handleUpgrade = (planId: string, planName: string) => {
+    const targetIndex = visiblePlans.findIndex((p) => p.id === planId);
+    const isDowngrade =
+      currentPlanIndex >= 0 && targetIndex >= 0 && targetIndex < currentPlanIndex;
+
+    if (isDowngrade) {
+      setDowngradeTarget({ id: planId, name: planName });
+      return;
+    }
+
+    runUpgrade(planId, planName);
   };
 
   return (
@@ -140,6 +178,37 @@ export function PlanPicker() {
           }}
         />
       </div>
+
+      <AlertDialog
+        open={downgradeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDowngradeTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Switch to a lower plan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You&apos;re currently on {subscription?.plan.name}. Switching to{" "}
+              {downgradeTarget?.name} may remove features and lower quotas
+              you&apos;re using today.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (downgradeTarget) {
+                  runUpgrade(downgradeTarget.id, downgradeTarget.name);
+                }
+                setDowngradeTarget(null);
+              }}
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
