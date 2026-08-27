@@ -1,20 +1,17 @@
 "use client";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils"; // adjust if your cn path differs
 import { Badge } from "@/shared/ui/badge";
 import { useSession } from "next-auth/react";
-import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
-import { filterMenu, main } from "../config/admin-nav.config";
 import { FaFileAlt, FaHome } from "react-icons/fa";
 import { FaShoppingBag } from "react-icons/fa";
-import { FaFileInvoice, FaUsers } from "react-icons/fa6";
+import { FaBoxOpen, FaUsers } from "react-icons/fa6";
 import { MobileMoreNav } from "./mobile-more-nav";
 
 type BottomTab = {
@@ -34,13 +31,6 @@ export function MobileAppNav() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
-
-  const { permissions } = useAuthPermissions();
-
-  const filteredMenu = React.useMemo(
-    () => filterMenu(main, permissions),
-    [permissions],
-  );
 
   // badges
   const { data: ordersCount = 0 } = useOrdersTotalCount(
@@ -71,11 +61,11 @@ export function MobileAppNav() {
       isActive: (p) => isLinkOrDescendant(p, "/sales/orders"),
     },
     {
-      key: "invoices",
-      label: "Invoices",
-      href: "/sales/invoices",
-      icon: <FaFileInvoice className="h-5 w-5" />,
-      isActive: (p) => isLinkOrDescendant(p, "/sales/invoices"),
+      key: "products",
+      label: "Products",
+      href: "/products",
+      icon: <FaBoxOpen className="h-5 w-5" />,
+      isActive: (p) => isLinkOrDescendant(p, "/products"),
     },
     {
       key: "quotes",
@@ -126,8 +116,9 @@ export function MobileAppNav() {
             );
           })}
 
-          {/* More */}
-          <MobileMoreNav filteredMenu={filteredMenu} />
+          {/* More — computes its own menu via useAdminNavMenu, the same
+              source of truth the desktop sidebar uses. */}
+          <MobileMoreNav />
         </div>
       </nav>
 

@@ -1,0 +1,331 @@
+"use client";
+
+import { AnimatePresence, motion, Variants } from "framer-motion";
+import Link from "next/link";
+import { ChevronDown, Lock } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Badge } from "@/shared/ui/badge";
+import { isDivider, type MenuItem, type NavItem } from "../config/admin-nav.config";
+import {
+  ENTERPRISE_CONTACT_EMAIL,
+  isEnterpriseLocked,
+  isLinkOrDescendant,
+  lockTooltipText,
+} from "../hooks/use-admin-nav-menu";
+
+const navItemVariants: Variants = {
+  hidden: { opacity: 0, x: -6 },
+  visible: (i: number) => ({
+    opacity: 1,
+    x: 0,
+    transition: { delay: i * 0.04, duration: 0.2, ease: "easeOut" as const },
+  }),
+};
+
+const subItemVariants: Variants = {
+  hidden: { opacity: 0, x: -4 },
+  visible: (i: number) => ({
+    opacity: 1,
+    x: 0,
+    transition: { delay: i * 0.03, duration: 0.15, ease: "easeOut" as const },
+  }),
+};
+
+/**
+ * The actual nav row rendering — extracted so AdminSidebar (desktop) and
+ * MobileMoreNav (mobile "More" sheet) render byte-for-byte the same
+ * badges, lock states, and expand/collapse behavior instead of two
+ * hand-maintained copies that can drift apart. Both consume
+ * useAdminNavMenu for the underlying data/state this needs.
+ */
+export function NavMenuList({
+  filteredMenu,
+  pathname,
+  getItemBadge,
+  openSection,
+  toggleSection,
+  sectionRefs,
+  onNavigate,
+}: {
+  filteredMenu: MenuItem[];
+  pathname: string;
+  getItemBadge: (item: NavItem) => number | null;
+  openSection: string | null;
+  toggleSection: (title: string) => void;
+  sectionRefs: React.MutableRefObject<Map<string, HTMLDivElement | null>>;
+  /** Fired when a real link is clicked — mobile uses this to close the
+   * sheet; desktop leaves it undefined since there's nothing to close. */
+  onNavigate?: () => void;
+}) {
+  return (
+    <>
+      {filteredMenu.map((item, index) => {
+        if (isDivider(item)) {
+          return (
+            <motion.div
+              key={item.name ?? item.title}
+              custom={index}
+              initial="hidden"
+              animate="visible"
+              variants={navItemVariants}
+              className="px-2 pt-4 pb-1 text-[10px] uppercase tracking-wide text-muted-foreground"
+            >
+              {item.name ?? item.title}
+            </motion.div>
+          );
+        }
+
+        const hasSub = Boolean(item.subItems?.length);
+        const isSectionOpen = hasSub && openSection === item.title;
+        const isActiveTopLevel =
+          !hasSub && isLinkOrDescendant(pathname, item.link, item.exact);
+        const isActiveParent =
+          hasSub &&
+          (item.subItems ?? []).some(
+            (s) =>
+              !isDivider(s) &&
+              isLinkOrDescendant(
+                pathname,
+                (s as NavItem).link,
+                (s as NavItem).exact,
+              ),
+          );
+
+        // Group parents no longer show a combined count — a single
+        // number on "Sales" merged orders and quotes into something
+        // that pointed at nothing in particular. The per-item badges
+        // inside the section already say which is which.
+        const topBadge = hasSub ? null : getItemBadge(item);
+
+        const isPermissionLocked = item.lockReason === "permission";
+        const isPlanLocked = item.locked && !isPermissionLocked;
+
+        // A module group synthesized under "More" (Sales tools, Payments,
+        // Catalog, ...) reads as a plain static section header — same
+        // text weight/color as a real nav item, no icon, no hover fill,
+        // a thin rule underneath — rather than a full interactive nav
+        // row, since it isn't really "a section" the way Sales or
+        // Products is; it's just where these items happen to live while
+        // unused/locked.
+        const topLevelClassName = item.isMoreGroup
+          ? "flex items-center justify-between px-2 py-2 cursor-pointer border-b"
+          : `flex items-center gap-2 px-2 py-[8px] rounded transition-colors ${
+              item.locked
+                ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
+                : `cursor-pointer ${
+                    isActiveTopLevel || isActiveParent
+                      ? "text-primary font-extrabold"
+                      : "hover:bg-muted font-semibold text-gray-500"
+                  }`
+            }`;
+
+        const TopLevelContent = item.isMoreGroup ? (
+          <div className={topLevelClassName}>
+            <span className="text-[14px] font-semibold text-gray-500">
+              {item.title}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`text-muted-foreground/50 transition-transform ${
+                isSectionOpen ? "rotate-180" : ""
+              }`}
+            />
+          </div>
+        ) : (
+          <div className={topLevelClassName}>
+            {item.icon}
+            <span className="flex items-center justify-between w-full text-[14px]">
+              <span className="flex items-center gap-2">
+                {item.title}
+                {topBadge && !item.locked ? (
+                  <Badge className="h-5 px-2 text-xs">{topBadge}</Badge>
+                ) : null}
+              </span>
+              {isPlanLocked ? (
+                <Lock size={12} className="text-muted-foreground/50" />
+              ) : hasSub ? (
+                <ChevronDown
+                  size={14}
+                  className={`text-muted-foreground/50 transition-transform ${
+                    isSectionOpen ? "rotate-180" : ""
+                  }`}
+                />
+              ) : null}
+            </span>
+          </div>
+        );
+
+        return (
+          <motion.div
+            key={`${item.title}-${index}`}
+            ref={
+              hasSub
+                ? (el: HTMLDivElement | null) => {
+                    sectionRefs.current.set(item.title, el);
+                  }
+                : undefined
+            }
+            custom={index}
+            initial="hidden"
+            animate="visible"
+            variants={navItemVariants}
+          >
+            {isPermissionLocked ? (
+              <div className="block">{TopLevelContent}</div>
+            ) : isPlanLocked && isEnterpriseLocked(item) ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <a
+                    href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
+                    className="block"
+                  >
+                    {TopLevelContent}
+                  </a>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {lockTooltipText(item)}
+                </TooltipContent>
+              </Tooltip>
+            ) : isPlanLocked ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href={`/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`}
+                    className="block"
+                  >
+                    {TopLevelContent}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {lockTooltipText(item)}
+                </TooltipContent>
+              </Tooltip>
+            ) : hasSub ? (
+              <button
+                type="button"
+                onClick={() => toggleSection(item.title)}
+                className="block w-full text-left"
+              >
+                {TopLevelContent}
+              </button>
+            ) : item.link ? (
+              <Link href={item.link} className="block" onClick={onNavigate}>
+                {TopLevelContent}
+              </Link>
+            ) : (
+              <div>{TopLevelContent}</div>
+            )}
+
+            <AnimatePresence initial={false}>
+              {hasSub && isSectionOpen && (
+                <motion.div
+                  key={`${item.title}-sub`}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.22, ease: "easeInOut" }}
+                  style={{ overflow: "hidden" }}
+                >
+                  <div className="relative ml-[18px] mt-1 mb-1">
+                    <div className="absolute left-0 w-px top-1 bottom-1 bg-border" />
+                    <ul className="space-y-0.5">
+                      {item.subItems!.map((sub, subIndex) => {
+                        if (isDivider(sub)) {
+                          return (
+                            <li
+                              key={sub.name ?? sub.title}
+                              className="pl-4 py-4 text-[10px] uppercase tracking-wide text-muted-foreground"
+                            >
+                              {sub.name ?? sub.title}
+                            </li>
+                          );
+                        }
+                        const isActiveSub = isLinkOrDescendant(
+                          pathname,
+                          sub.link,
+                          sub.exact,
+                        );
+                        const subBadge = getItemBadge(sub);
+                        return (
+                          <motion.li
+                            key={sub.link ?? sub.title}
+                            custom={subIndex}
+                            initial="hidden"
+                            animate="visible"
+                            variants={subItemVariants}
+                            className="pl-3"
+                          >
+                            {sub.lockReason === "permission" ? (
+                              <div className="flex items-center justify-between px-3 py-2 text-sm font-medium rounded cursor-not-allowed text-muted-foreground/60">
+                                <span>{sub.title}</span>
+                              </div>
+                            ) : sub.locked && isEnterpriseLocked(sub as NavItem) ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <a
+                                    href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
+                                    className="flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors rounded hover:bg-muted/50 text-muted-foreground/60"
+                                  >
+                                    <span>{sub.title}</span>
+                                    <Lock
+                                      size={11}
+                                      className="text-muted-foreground/40"
+                                    />
+                                  </a>
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  {lockTooltipText(sub as NavItem)}
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : sub.locked ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Link
+                                    href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
+                                    className="flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors rounded hover:bg-muted/50 text-muted-foreground/60"
+                                  >
+                                    <span>{sub.title}</span>
+                                    <Lock
+                                      size={11}
+                                      className="text-muted-foreground/40"
+                                    />
+                                  </Link>
+                                </TooltipTrigger>
+                                <TooltipContent side="right">
+                                  {lockTooltipText(sub as NavItem)}
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Link
+                                href={sub.link!}
+                                onClick={onNavigate}
+                                className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
+                                  isActiveSub
+                                    ? "text-primary font-bold bg-primary/5"
+                                    : "hover:bg-muted text-black/70 font-medium"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2">
+                                  {sub.title}
+                                  {subBadge ? (
+                                    <Badge className="h-5 px-2 text-xs">
+                                      {subBadge}
+                                    </Badge>
+                                  ) : null}
+                                </span>
+                              </Link>
+                            )}
+                          </motion.li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        );
+      })}
+    </>
+  );
+}

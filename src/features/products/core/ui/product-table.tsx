@@ -154,7 +154,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
         }}
         toolbarLeft={
           !data.length ? (
-            <>
+            <div data-tour="products-status-tabs">
               {/* ✅ Mobile chips */}
               <FilterChips<StatusTab>
                 value={statusTab}
@@ -162,7 +162,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
                 chips={chips}
                 wrap
               />
-            </>
+            </div>
           ) : null
         }
       />

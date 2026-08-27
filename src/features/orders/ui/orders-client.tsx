@@ -221,21 +221,23 @@ export default function OrdersClient() {
         description="View and manage customer orders."
         tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
       >
-        <Select
-          value={isMoreStatusTab ? tab : ""}
-          onValueChange={(v) => setTab(v as OrderTab)}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="More statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            {MORE_STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div data-tour="orders-more-statuses">
+          <Select
+            value={isMoreStatusTab ? tab : ""}
+            onValueChange={(v) => setTab(v as OrderTab)}
+          >
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="More statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              {MORE_STATUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <Select value={channel} onValueChange={setChannel}>
           <SelectTrigger className="w-35">
             <SelectValue placeholder="All channels" />
@@ -249,7 +251,11 @@ export default function OrdersClient() {
             ))}
           </SelectContent>
         </Select>
-        {canCreateManual && <CreateManualOrderButton />}
+        {canCreateManual && (
+          <div data-tour="orders-create-manual">
+            <CreateManualOrderButton />
+          </div>
+        )}
       </PageHeader>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as OrderTab)}>

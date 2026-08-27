@@ -10,6 +10,7 @@ import {
 import PageHeader from "@/shared/ui/page-header";
 import { OverviewSummaryCards } from "./overview-summary-cards";
 import { OverviewQuickLinks } from "./overview-quick-links";
+import { AskZuriInline } from "./ask-zuri-inline";
 import { TipsCarousel } from "./tips-carousel";
 import { useHomeSummary } from "../hooks/use-home-summary";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -64,26 +65,31 @@ export function WebsiteOverviewClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        data-tour="overview-header"
+      >
         <PageHeader
           title={greeting()}
           description="Let's continue growing your business."
         />
         <div className="flex items-center gap-2">
-          <OverviewPresetDropdown
-            preset={preset}
-            onPresetChange={setPreset}
-            onRequestCalendar={() => setCalendarOpen(true)}
-          />
-          <OverviewDateRangePicker
-            preset={preset}
-            onPresetChange={setPreset}
-            customRange={customRange}
-            onCustomRangeChange={setCustomRange}
-            resolvedRange={resolvedRange}
-            open={calendarOpen}
-            onOpenChange={setCalendarOpen}
-          />
+          <div className="flex items-center gap-2" data-tour="overview-date-range">
+            <OverviewPresetDropdown
+              preset={preset}
+              onPresetChange={setPreset}
+              onRequestCalendar={() => setCalendarOpen(true)}
+            />
+            <OverviewDateRangePicker
+              preset={preset}
+              onPresetChange={setPreset}
+              customRange={customRange}
+              onCustomRangeChange={setCustomRange}
+              resolvedRange={resolvedRange}
+              open={calendarOpen}
+              onOpenChange={setCalendarOpen}
+            />
+          </div>
         </div>
       </div>
 
@@ -94,31 +100,41 @@ export function WebsiteOverviewClient() {
             Orders/chart/invoices status/channel pie/top products/latest
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
-        <OverviewSummaryCards
-          grossSalesMinor={summary?.grossSalesMinor}
-          grossSalesDeltaPct={summary?.grossSalesDeltaPct}
-          fulfilledOrders={summary?.fulfilledOrders}
-          fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
-          pageViews={summary?.pageViews}
-          pageViewsDeltaPct={summary?.pageViewsDeltaPct}
-          visits={summary?.visits}
-          visitsDeltaPct={summary?.visitsDeltaPct}
-          aovMinor={summary?.aovMinor}
-          aovDeltaPct={summary?.aovDeltaPct}
-          currency={summary?.currency}
-          isLoading={summaryLoading}
-        />
+        <div data-tour="overview-summary">
+          <OverviewSummaryCards
+            grossSalesMinor={summary?.grossSalesMinor}
+            grossSalesDeltaPct={summary?.grossSalesDeltaPct}
+            fulfilledOrders={summary?.fulfilledOrders}
+            fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
+            pageViews={summary?.pageViews}
+            pageViewsDeltaPct={summary?.pageViewsDeltaPct}
+            visits={summary?.visits}
+            visitsDeltaPct={summary?.visitsDeltaPct}
+            aovMinor={summary?.aovMinor}
+            aovDeltaPct={summary?.aovDeltaPct}
+            currency={summary?.currency}
+            isLoading={summaryLoading}
+          />
+        </div>
 
-        <OverviewQuickLinks
-          recentOrdersCount={summary?.recentOrdersCount ?? 0}
-          dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
-          showDispatchRequests={canUseDispatch}
-          ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
-          newQuotesCount={summary?.newQuotesCount ?? 0}
-        />
+        <div className="pt-8">
+          <AskZuriInline />
+        </div>
+
+        <div data-tour="overview-quick-links">
+          <OverviewQuickLinks
+            recentOrdersCount={summary?.recentOrdersCount ?? 0}
+            dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
+            showDispatchRequests={canUseDispatch}
+            ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
+            newQuotesCount={summary?.newQuotesCount ?? 0}
+          />
+        </div>
       </div>
 
-      <TipsCarousel />
+      <div data-tour="overview-tips">
+        <TipsCarousel />
+      </div>
     </div>
   );
 }

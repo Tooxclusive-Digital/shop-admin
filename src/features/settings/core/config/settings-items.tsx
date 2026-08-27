@@ -3,7 +3,6 @@ import {
   FaClipboardCheck,
   FaBuilding,
   FaStore,
-  FaUser,
   FaMapMarkedAlt,
   FaCreditCard,
   FaPercentage,
@@ -12,6 +11,7 @@ import {
   FaPlug,
   FaCode,
   FaUserTie,
+  FaGlobe,
 } from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
 import type { ReactNode } from "react";
@@ -28,16 +28,9 @@ export type SettingsItem = {
 };
 
 export const settingsItems: readonly SettingsItem[] = [
-  // ── Personal ─────────────────────────────────────────────
-  {
-    category: "Personal",
-    title: "Profile",
-    description: "Update your name, avatar, and personal preferences.",
-    link: "/settings/profile",
-    icon: <FaUser size={20} />,
-  },
-
   // ── Organization ─────────────────────────────────────────
+  // Profile lives at /profile (outside Settings) and is reached via the
+  // avatar menu — it isn't org-wide configuration, so it has no tile here.
   {
     category: "Organization",
     title: "Business Details",
@@ -50,7 +43,7 @@ export const settingsItems: readonly SettingsItem[] = [
   {
     category: "Organization",
     title: "Stores",
-    description: "Manage your stores, domains, and storefront settings.",
+    description: "Manage your stores and storefront settings.",
     link: "/settings/stores",
     icon: <FaStore size={20} />,
     permissions: ["stores.read"],
@@ -106,6 +99,14 @@ export const settingsItems: readonly SettingsItem[] = [
     link: "/settings/payment-methods",
     icon: <FaCreditCard size={20} />,
     permissions: ["payments.read"],
+  },
+  {
+    category: "Store Setup",
+    title: "Domains",
+    description: "Manage the website address customers use to reach your store.",
+    link: "/settings/domains",
+    icon: <FaGlobe size={20} />,
+    permissions: ["stores.read"],
   },
   {
     category: "Store Setup",

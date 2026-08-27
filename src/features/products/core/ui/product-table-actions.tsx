@@ -13,7 +13,7 @@ export function ProductTableActions() {
   return (
     <>
       {canCreate && (
-        <Link href="/products/new?tab=products">
+        <Link href="/products/new?tab=products" data-tour="products-add">
           <Button>
             <FaPlus /> Add Product
           </Button>
