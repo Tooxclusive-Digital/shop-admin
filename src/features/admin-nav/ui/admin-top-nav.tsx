@@ -1,10 +1,10 @@
 // features/admin-nav/ui/admin-top-nav.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Sparkles } from "lucide-react";
+import { Mail, Compass } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePathname } from "next/navigation";
@@ -16,8 +16,11 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
-import { useGetNudges } from "@/features/nudges/hooks/use-nudges";
+import { useProductTour } from "@/features/product-tour/hooks/use-product-tour";
+import {
+  OVERVIEW_TOUR_ID,
+  adminTourSteps,
+} from "@/features/product-tour/config/overview-tour.config";
 
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -25,7 +28,6 @@ export function AdminTopNav() {
   const { data: session } = useSession();
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
-  const [zuriOpen, setZuriOpen] = useState(false);
 
   const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -40,7 +42,30 @@ export function AdminTopNav() {
     canReadContactEmails,
   );
 
-  const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
+  // Starts true (button hidden) so SSR/first paint never shows it before
+  // localStorage — unavailable on the server — has actually been read;
+  // flips to the real value on mount. A user who's finished the tour
+  // once shouldn't keep seeing an invitation to retake it.
+  const [tourSeen, setTourSeen] = useState(true);
+
+  // One cross-page tour, always starting from the nav/sidebar steps —
+  // AdminTopNav is mounted on every admin route, so this hook instance
+  // (and its resume-on-navigate effect, see useProductTour) is alive
+  // throughout the whole tour, including the page navigations it
+  // triggers as later steps require a different route. onFinished hides
+  // the button the moment a manually-triggered tour completes, without
+  // needing a page reload to re-check localStorage.
+  const tour = useProductTour(OVERVIEW_TOUR_ID, adminTourSteps, {
+    onFinished: () => setTourSeen(true),
+  });
+
+  // No auto-play — the tour only ever starts from an explicit click on
+  // "Take a tour" below. This just resolves the button's real visibility
+  // once localStorage (unavailable during SSR) can actually be read.
+  useEffect(() => {
+    setTourSeen(tour.hasSeenTour());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-4 bg-white border-b h-14 sm:px-6">
@@ -57,7 +82,7 @@ export function AdminTopNav() {
         </Link>
 
         {/* Store switcher — desktop next to logo, mobile also here */}
-        <div className="min-w-0 ml-3">
+        <div className="min-w-0 ml-3" data-tour="admin-store-switcher">
           {!isLoading && activeStoreId && (
             <StoreSwitcher
               stores={stores}
@@ -76,6 +101,17 @@ export function AdminTopNav() {
 
       {/* Right actions */}
       <div className="flex items-center gap-3 ml-auto sm:gap-4">
+        {!tourSeen && (
+          <button
+            type="button"
+            onClick={() => tour.start()}
+            className="hidden items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-foreground/30 hover:text-foreground sm:flex"
+          >
+            <Compass size={16} />
+            Take a tour
+          </button>
+        )}
+
         {canReadContactEmails && (
           <Link
             href="/contact-emails"
@@ -91,21 +127,7 @@ export function AdminTopNav() {
           </Link>
         )}
 
-        <button
-          type="button"
-          onClick={() => setZuriOpen(true)}
-          className="relative flex items-center justify-center cursor-pointer"
-          aria-label="Open Zuri"
-        >
-          <Sparkles size={20} className="text-primary" />
-          {nudges.length > 0 && (
-            <span className="absolute -top-2 -right-3 min-w-6 h-6 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
-              {nudges.length > 99 ? "99+" : nudges.length}
-            </span>
-          )}
-        </button>
-
-        <Link href="/settings" aria-label="Settings">
+        <Link href="/settings" aria-label="Settings" data-tour="admin-settings-link">
           <FaCog
             size={21}
             className={`text-gray-600 hover:text-primary cursor-pointer ${
@@ -120,8 +142,6 @@ export function AdminTopNav() {
           avatar={session?.user?.avatar || ""}
         />
       </div>
-
-      <ZuriPanel open={zuriOpen} onOpenChange={setZuriOpen} />
     </div>
   );
 }

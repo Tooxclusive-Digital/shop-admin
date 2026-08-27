@@ -160,7 +160,7 @@ export default function StoreSection() {
             return (
               <Link
                 key={store.id}
-                href={`/settings/stores/${store.id}?tab=general`}
+                href={`/settings/stores/${store.id}`}
               >
                 <Card
                   key={store.id}
@@ -258,7 +258,7 @@ export default function StoreSection() {
                         size="sm"
                         onClick={() =>
                           router.push(
-                            `/settings/stores/${store.id}?tab=general`,
+                            `/settings/stores/${store.id}`,
                           )
                         }
                       >

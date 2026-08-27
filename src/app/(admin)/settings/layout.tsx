@@ -8,7 +8,7 @@ const LABELS: Record<string, string> = {
   stores: "Stores",
   "audit-logs": "Audit Logs",
   "payment-methods": "Payment Methods",
-  profile: "Profile",
+  domains: "Domains",
   "access-control": "Access Control",
   account: "Account",
   "invoice-template": "Invoice Template",

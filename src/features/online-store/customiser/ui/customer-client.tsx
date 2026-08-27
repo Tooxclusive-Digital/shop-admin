@@ -119,7 +119,7 @@ export function CustomiserClient() {
           />
 
           {/* Preview */}
-          <main className="flex-1 overflow-hidden">
+          <main className="flex-1 overflow-hidden" data-tour="customiser-preview">
             <SectionPreview
               section={active}
               resolved={resolved}
