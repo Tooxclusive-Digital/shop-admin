@@ -6,6 +6,9 @@ import ScrollToTop from "@/shared/ui/scroll-to-top";
 import { MobileAppNav } from "@/features/admin-nav/ui/mobile-app-nav";
 import { getServerAuthSession } from "@/lib/auth/auth-options";
 import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
+import { ZuriPanelProvider } from "@/features/zuri/context/zuri-panel-provider";
+import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
+import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
   const session = await getServerAuthSession();
@@ -15,27 +18,32 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <AdminTopNav />
+    <ZuriPanelProvider>
+      <div className="min-h-screen bg-white">
+        <AdminTopNav />
 
-      <div className="pt-18">
-        <AdminSidebar />
+        <div className="pt-18">
+          <AdminSidebar />
 
-        <div className="w-full md:ml-[255px] md:w-[calc(100%-255px)]">
-          <main className="min-h-[calc(100vh-4.5rem)]">
-            <ScrollToTop />
+          <div className="w-full md:ml-[255px] md:w-[calc(100%-255px)]">
+            <main className="min-h-[calc(100vh-4.5rem)]">
+              <ScrollToTop />
 
-            <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
-              <div>
-                <SubscriptionGate>{children}</SubscriptionGate>
+              <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
+                <div>
+                  <SubscriptionGate>{children}</SubscriptionGate>
+                </div>
               </div>
-            </div>
 
-            <MobileAppNav />
-          </main>
+              <MobileAppNav />
+            </main>
+          </div>
         </div>
+
+        <ZuriFab />
+        <ZuriPanel />
       </div>
-    </div>
+    </ZuriPanelProvider>
   );
 };
 

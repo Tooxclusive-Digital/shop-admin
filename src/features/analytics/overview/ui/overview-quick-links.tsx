@@ -61,9 +61,6 @@ export function OverviewQuickLinks({
 }) {
   return (
     <div className="mt-4 mb-4 space-y-2 text-center">
-      <h3 className="text-xs mb-4 font-semibold text-muted-foreground">
-        Quick actions
-      </h3>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <QuickActionPill
           href="/analytics/pages?tab=recent-orders"

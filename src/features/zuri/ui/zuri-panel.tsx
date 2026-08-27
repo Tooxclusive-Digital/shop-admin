@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Send, ThumbsUp, ThumbsDown, Sparkles } from "lucide-react";
@@ -20,6 +21,7 @@ import { useZuriChat } from "../hooks/use-zuri-chat";
 import { useZuriMarkdownComponents } from "../hooks/use-zuri-markdown-components";
 import { useDismissNudge, useGetNudges } from "@/features/nudges/hooks/use-nudges";
 import { NudgeCard } from "@/features/nudges/ui/nudge-card";
+import { useZuriPanel } from "../context/zuri-panel-provider";
 
 const SUGGESTED_PROMPTS = [
   "How many orders came in this week?",
@@ -27,12 +29,7 @@ const SUGGESTED_PROMPTS = [
   "What plan am I on?",
 ];
 
-interface ZuriPanelProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
+export function ZuriPanel() {
   const { activeStoreId } = useStoreScope();
   const router = useRouter();
   const { data: session } = useSession();
@@ -40,6 +37,8 @@ export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
 
   const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
   const dismissNudge = useDismissNudge(session, axios);
+  const { open, setOpen: onOpenChange, pendingMessage, clearPendingMessage } =
+    useZuriPanel();
 
   const {
     messages,
@@ -52,6 +51,24 @@ export function ZuriPanel({ open, onOpenChange }: ZuriPanelProps) {
     sendFeedback,
     handleKeyDown,
   } = useZuriChat(open, activeStoreId as string | undefined);
+
+  // A question typed into the Overview page's quick-ask input opens this
+  // panel with a message already queued — send it once history has
+  // finished restoring, so it doesn't land in the middle of (or get
+  // wiped by) that restore.
+  const sentPendingRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      sentPendingRef.current = false;
+      return;
+    }
+    if (!pendingMessage || isLoadingHistory || sentPendingRef.current) return;
+
+    sentPendingRef.current = true;
+    sendMessage(pendingMessage);
+    clearPendingMessage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, pendingMessage, isLoadingHistory]);
 
   const markdownComponents = useZuriMarkdownComponents((href) => {
     onOpenChange(false);

@@ -528,7 +528,10 @@ export function PaymentMethodsClient() {
           instead of tabs keeps both groups visible without hiding Online
           behind a click. */}
       <div className="md:max-w-4xl space-y-6">
-        <div className="grid gap-4 md:grid-cols-2 items-stretch">
+        <div
+          className="grid gap-4 md:grid-cols-2 items-stretch"
+          data-tour="payment-methods-manual"
+        >
           {manual.map((cfg: any) => (
             <PaymentMethodCard
               key={cfg.key}
