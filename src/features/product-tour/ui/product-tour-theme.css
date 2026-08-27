@@ -1,0 +1,179 @@
+/**
+ * Custom skin over driver.js's default look — matches this app's own
+ * design tokens (Plus Jakarta Sans, brand blue, card radius/shadow from
+ * globals.css) instead of shipping the library's generic default popover.
+ * Class names here are driver.js's own (see node_modules/driver.js/dist/
+ * driver.css) — this file loads after it and overrides via specificity,
+ * not a full re-implementation.
+ */
+
+.product-tour-popover.driver-popover {
+  all: unset;
+  /* `all: unset` clears position/z-index too — driver.js's own base rule
+     depends on both to float the popover above its overlay, so they have
+     to be restored explicitly here rather than assumed to survive. */
+  position: fixed;
+  z-index: 1000000000;
+  box-sizing: border-box;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 12px 32px -8px rgba(16, 24, 40, 0.18);
+  padding: 20px;
+  min-width: 300px;
+  max-width: 340px;
+}
+
+.product-tour-popover .driver-popover-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--foreground);
+  padding-right: 20px;
+}
+
+.product-tour-popover .driver-popover-description {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.product-tour-popover .driver-popover-close-btn {
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.product-tour-popover .driver-popover-close-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+/* Driver's own per-side classes already set the three non-pointing edges
+   to transparent and leave the pointing edge at its default #fff — we
+   only need to recolor that one pointing edge to match our popover
+   background, never touch the others (doing so previously re-opacified
+   an edge driver had deliberately made transparent, producing a second
+   visible triangle on the "back" of the arrow). */
+.product-tour-popover .driver-popover-arrow {
+  border-width: 8px;
+}
+.product-tour-popover .driver-popover-arrow-side-left {
+  border-left-color: var(--popover);
+}
+.product-tour-popover .driver-popover-arrow-side-right {
+  border-right-color: var(--popover);
+}
+.product-tour-popover .driver-popover-arrow-side-top {
+  border-top-color: var(--popover);
+}
+.product-tour-popover .driver-popover-arrow-side-bottom {
+  border-bottom-color: var(--popover);
+}
+
+/* Footer: dots (rendered via onPopoverRender, see use-product-tour.ts)
+   replace driver's plain "step 1 of 5" progress text. */
+.product-tour-popover .driver-popover-footer {
+  margin-top: 18px;
+  align-items: center;
+}
+
+.product-tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.product-tour-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.product-tour-dot[data-active="true"] {
+  background: var(--primary);
+  transform: scale(1.3);
+}
+
+.product-tour-popover .driver-popover-footer-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 14px;
+  border-radius: calc(var(--radius) - 2px);
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.product-tour-popover .driver-popover-prev-btn {
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.product-tour-popover .driver-popover-prev-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.product-tour-popover .driver-popover-next-btn,
+.product-tour-popover .driver-popover-next-btn.driver-popover-done-btn {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.product-tour-popover .driver-popover-next-btn:hover {
+  background: var(--primary-hover);
+}
+
+.product-tour-popover .driver-popover-btn-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Overlay + highlighted element. Driver's SVG overlay already cuts a
+   transparent hole where the active element sits — but the element's own
+   background (often transparent/muted in its normal page context) still
+   shows the dimmed page bleeding through that hole. Forcing an opaque
+   white surface here is what actually makes it "lift" off the dimmed
+   backdrop, on top of the glow ring, rather than just look like a gray
+   box with an outline. stagePadding (set on the driver instance) already
+   gives the cutout breathing room around the element, so no extra
+   padding/margin is added on the element itself. */
+.driver-active-element {
+  background: var(--background) !important;
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent),
+    0 8px 24px -8px rgba(16, 24, 40, 0.35);
+}
+
+.driver-overlay {
+  background: rgba(15, 23, 42, 0.55) !important;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .driver-fade .driver-overlay,
+  .driver-fade .driver-popover {
+    animation: none !important;
+  }
+}

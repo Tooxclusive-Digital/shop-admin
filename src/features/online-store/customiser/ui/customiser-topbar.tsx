@@ -138,13 +138,15 @@ export function CustomiserTopBar({
           </Button>
         )}
 
-        <PublishConfirmDialog
-          storeId={storeId}
-          open={publishOpen}
-          onOpenChange={setPublishOpen}
-        >
-          <Button size="sm">Publish</Button>
-        </PublishConfirmDialog>
+        <div data-tour="customiser-publish">
+          <PublishConfirmDialog
+            storeId={storeId}
+            open={publishOpen}
+            onOpenChange={setPublishOpen}
+          >
+            <Button size="sm">Publish</Button>
+          </PublishConfirmDialog>
+        </div>
       </div>
     </div>
   );

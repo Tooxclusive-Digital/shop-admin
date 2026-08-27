@@ -15,6 +15,8 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Label } from "@/shared/ui/label";
 import { P } from "@/shared/ui/typography";
 import { cn } from "@/lib/utils";
 
@@ -34,19 +36,47 @@ export type StoreDomainsModalProps = {
   onClose: () => void;
 };
 
-const DomainSchema = z.object({
-  // ✅ store only the subdomain label in the form
-  primarySubdomain: z
-    .string()
-    .trim()
-    .min(1, "Subdomain is required")
-    .max(63, "Subdomain is too long")
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/i,
-      "Use letters, numbers, and hyphens only",
-    ),
-  extraDomains: z.string().optional(),
-});
+const DomainSchema = z
+  .object({
+    primaryType: z.enum(["subdomain", "custom"]),
+    // subdomain mode: just the label, "." + BASE_DOMAIN is appended
+    primarySubdomain: z.string().trim().optional(),
+    // custom mode: a full host the merchant already owns
+    primaryCustomDomain: z.string().trim().optional(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.primaryType === "subdomain") {
+      const sub = values.primarySubdomain ?? "";
+      if (!sub) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["primarySubdomain"],
+          message: "Subdomain is required",
+        });
+      } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(sub)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["primarySubdomain"],
+          message: "Use letters, numbers, and hyphens only",
+        });
+      }
+    } else {
+      const custom = values.primaryCustomDomain ?? "";
+      if (!custom) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["primaryCustomDomain"],
+          message: "Domain is required",
+        });
+      } else if (!HOST_REGEX.test(normalizeDomain(custom))) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["primaryCustomDomain"],
+          message: "Enter a valid domain, e.g. yourbrand.com",
+        });
+      }
+    }
+  });
 
 type DomainFormValues = z.infer<typeof DomainSchema>;
 
@@ -71,16 +101,6 @@ function normalizeSubdomainLabel(input: string) {
     .replace(/-+$/, "");
 }
 
-function uniqueNonEmpty(arr: string[]) {
-  const set = new Set<string>();
-  for (const a of arr) {
-    const v = normalizeDomain(a);
-    if (!v) continue;
-    set.add(v);
-  }
-  return Array.from(set);
-}
-
 function domainsSignature(domains: any[]) {
   return (domains ?? [])
     .filter((d) => !d?.deletedAt)
@@ -96,10 +116,15 @@ function extractSubdomainFromPrimary(primary: string) {
   if (!full) return "";
   if (full === BASE_DOMAIN) return ""; // no subdomain
   if (full.endsWith(suffix)) {
-    return full.slice(0, -suffix.length); // "example" from "example.centa.africa"
+    return full.slice(0, -suffix.length); // "example" from "example.salescenta.com"
   }
-  // fallback: if they have some other primary, show the full as a best-effort label
-  return full;
+  return "";
+}
+
+// Does the current primary look like a custom (non-platform) domain?
+function isCustomPrimary(primary: string) {
+  const full = normalizeDomain(primary);
+  return Boolean(full) && full !== BASE_DOMAIN && !full.endsWith(`.${BASE_DOMAIN}`);
 }
 
 export function StoreDomainsModal({
@@ -114,7 +139,11 @@ export function StoreDomainsModal({
 
   const form = useForm<DomainFormValues>({
     resolver: zodResolver(DomainSchema),
-    defaultValues: { primarySubdomain: "", extraDomains: "" },
+    defaultValues: {
+      primaryType: "subdomain",
+      primarySubdomain: "",
+      primaryCustomDomain: "",
+    },
     mode: "onChange",
   });
 
@@ -127,16 +156,6 @@ export function StoreDomainsModal({
     return first ?? "";
   }, [domains]);
 
-  const currentExtras = useMemo(() => {
-    const extras = domains
-      .filter((d) => !d.deletedAt)
-      .filter(
-        (d) => normalizeDomain(d.domain) !== normalizeDomain(currentPrimary),
-      )
-      .map((d) => d.domain);
-    return extras;
-  }, [domains, currentPrimary]);
-
   const lastResetSigRef = useRef<string>("");
 
   useEffect(() => {
@@ -147,62 +166,61 @@ export function StoreDomainsModal({
     if (lastResetSigRef.current === sig) return;
     lastResetSigRef.current = sig;
 
-    const sub = currentPrimary
+    const custom = isCustomPrimary(currentPrimary);
+    const sub = !custom && currentPrimary
       ? extractSubdomainFromPrimary(currentPrimary)
       : "";
 
     form.reset({
+      primaryType: custom ? "custom" : "subdomain",
       primarySubdomain: normalizeSubdomainLabel(sub),
-      extraDomains: currentExtras.map(normalizeDomain).join("\n"),
+      primaryCustomDomain: custom ? normalizeDomain(currentPrimary) : "",
     });
-  }, [open, storeId, domains, currentPrimary, currentExtras, form]);
+  }, [open, storeId, domains, currentPrimary, form]);
 
   useEffect(() => {
     if (open) return;
     lastResetSigRef.current = "";
   }, [open]);
 
+  const primaryType = useWatch({ control: form.control, name: "primaryType" });
   const primarySubdomain = useWatch({
     control: form.control,
     name: "primarySubdomain",
   });
+  const primaryCustomDomain = useWatch({
+    control: form.control,
+    name: "primaryCustomDomain",
+  });
 
-  const primaryFullHost = useMemo(() => {
+  const primaryPreview = useMemo(() => {
+    if (primaryType === "custom") {
+      return primaryCustomDomain ? normalizeDomain(primaryCustomDomain) : "";
+    }
     const sub = normalizeSubdomainLabel(primarySubdomain || "");
     return sub ? `${sub}.${BASE_DOMAIN}` : "";
-  }, [primarySubdomain]);
+  }, [primaryType, primarySubdomain, primaryCustomDomain]);
 
   const onSubmit = async (values: DomainFormValues) => {
     setSubmitError(null);
     if (!storeId) return;
 
-    const sub = normalizeSubdomainLabel(values.primarySubdomain);
-    const primary = sub ? `${sub}.${BASE_DOMAIN}` : "";
-
-    // extra domains: host-only list, normalized + deduped
-    const extras = uniqueNonEmpty((values.extraDomains ?? "").split("\n"));
-
-    // ensure primary not duplicated in extras
-    const filteredExtras = extras.filter(
-      (d) => normalizeDomain(d) !== normalizeDomain(primary),
-    );
+    const primary =
+      values.primaryType === "custom"
+        ? normalizeDomain(values.primaryCustomDomain ?? "")
+        : (() => {
+            const sub = normalizeSubdomainLabel(values.primarySubdomain ?? "");
+            return sub ? `${sub}.${BASE_DOMAIN}` : "";
+          })();
 
     // final safety: primary must be a valid host per HOST_REGEX
     if (!primary || !HOST_REGEX.test(primary)) {
-      setSubmitError(
-        `Primary domain must be a valid host like "example.${BASE_DOMAIN}".`,
-      );
+      setSubmitError("Enter a valid primary domain.");
       return;
     }
 
     const payload = {
-      domains: [
-        { domain: primary, isPrimary: true },
-        ...filteredExtras.map((d) => ({
-          domain: normalizeDomain(d),
-          isPrimary: false,
-        })),
-      ],
+      domains: [{ domain: primary, isPrimary: true }],
     };
 
     try {
@@ -232,7 +250,7 @@ export function StoreDomainsModal({
       submitLabel={isSaving ? "Saving..." : "Save domains"}
     >
       <Form {...form}>
-        <div className="space-y-4">
+        <div className="space-y-5">
           {isLoading ? (
             <P className="text-sm text-muted-foreground">Loading domains…</P>
           ) : fetchError ? (
@@ -241,68 +259,104 @@ export function StoreDomainsModal({
             </P>
           ) : null}
 
-          {/* Primary domain as subdomain input */}
+          {/* Primary domain — choose free subdomain or a domain you own */}
           <FormField
             control={form.control}
-            name="primarySubdomain"
+            name="primaryType"
             render={({ field }) => (
               <FormItem>
                 <FormLabel required>Primary domain</FormLabel>
-
                 <FormControl>
-                  <div className="flex items-stretch rounded-lg border bg-muted/20 overflow-hidden">
+                  <RadioGroup
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+                  >
+                    <Label
+                      htmlFor="primary-type-subdomain"
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-normal",
+                        field.value === "subdomain" &&
+                          "border-primary ring-1 ring-primary/30",
+                      )}
+                    >
+                      <RadioGroupItem
+                        value="subdomain"
+                        id="primary-type-subdomain"
+                      />
+                      Free subdomain
+                    </Label>
+                    <Label
+                      htmlFor="primary-type-custom"
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-normal",
+                        field.value === "custom" &&
+                          "border-primary ring-1 ring-primary/30",
+                      )}
+                    >
+                      <RadioGroupItem value="custom" id="primary-type-custom" />
+                      Custom domain
+                    </Label>
+                  </RadioGroup>
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
+          {primaryType === "subdomain" ? (
+            <FormField
+              control={form.control}
+              name="primarySubdomain"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <div className="flex items-stretch rounded-lg border bg-muted/20 overflow-hidden">
+                      <Input
+                        placeholder="e.g. mybrand"
+                        value={field.value ?? ""}
+                        className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
+                        onChange={(e) =>
+                          field.onChange(normalizeSubdomainLabel(e.target.value))
+                        }
+                        onBlur={() => field.onBlur()}
+                      />
+                      <div className="flex items-center px-3 text-sm text-muted-foreground border-l bg-background">
+                        .{BASE_DOMAIN}
+                      </div>
+                    </div>
+                  </FormControl>
+                  <P className="text-sm text-muted-foreground mt-1">
+                    Your storefront will resolve at{" "}
+                    <span className="font-medium">subdomain.{BASE_DOMAIN}</span>.
+                  </P>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : (
+            <FormField
+              control={form.control}
+              name="primaryCustomDomain"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
                     <Input
-                      placeholder="e.g. mybrand"
+                      placeholder="e.g. yourbrand.com"
                       value={field.value ?? ""}
-                      className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0"
-                      onChange={(e) =>
-                        field.onChange(normalizeSubdomainLabel(e.target.value))
-                      }
+                      onChange={(e) => field.onChange(e.target.value)}
                       onBlur={() => field.onBlur()}
                     />
-                    <div className="flex items-center px-3 text-sm text-muted-foreground border-l bg-background">
-                      .{BASE_DOMAIN}
-                    </div>
-                  </div>
-                </FormControl>
-
-                <P className="text-sm text-muted-foreground mt-1">
-                  Your storefront will resolve at{" "}
-                  <span className="font-medium">subdomain.{BASE_DOMAIN}</span>.
-                </P>
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Extra domains */}
-          <FormField
-            control={form.control}
-            name="extraDomains"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Additional domains (optional)</FormLabel>
-                <FormControl>
-                  <textarea
-                    className={cn(
-                      "min-h-[110px] w-full rounded-md border bg-background px-3 py-2 text-sm",
-                      "focus:outline-none focus:ring-2 focus:ring-ring",
-                    )}
-                    placeholder={"mystore.com\nshop.mystore.com"}
-                    {...field}
-                    value={field.value ?? ""}
-                    onChange={(e) => field.onChange(e.target.value)}
-                  />
-                </FormControl>
-                <P className="text-sm text-muted-foreground mt-1">
-                  One per line. We’ll normalize (remove https://, www, paths)
-                  and dedupe automatically.
-                </P>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                  </FormControl>
+                  <P className="text-sm text-muted-foreground mt-1">
+                    Use a domain you already own — it doesn&apos;t need to go
+                    through {BASE_DOMAIN}. Our team will follow up with the
+                    DNS records to point it at your storefront.
+                  </P>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           {/* Live preview */}
           <div className="rounded-lg border bg-muted/30 p-3 text-xs">
@@ -310,7 +364,7 @@ export function StoreDomainsModal({
             <div>
               <span className="text-muted-foreground">Primary:</span>{" "}
               <span className="font-medium">
-                {primaryFullHost || `— (subdomain.${BASE_DOMAIN})`}
+                {primaryPreview || "—"}
               </span>
             </div>
           </div>
