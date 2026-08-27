@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { ZuriMessage, ZuriStreamEvent } from "../types/types";
+import { resolvePageContext } from "../lib/page-context";
 
 const INITIAL_MESSAGES: ZuriMessage[] = [
   {
@@ -15,6 +17,10 @@ const INITIAL_MESSAGES: ZuriMessage[] = [
 export function useZuriChat(open: boolean, activeStoreId: string | undefined) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
+  // Read live rather than captured at mount: the panel stays open while the
+  // merchant navigates, so the page they are asking about is whichever one
+  // they are on when they hit send, not the one they opened Zuri from.
+  const pathname = usePathname();
 
   const [messages, setMessages] = useState<ZuriMessage[]>(INITIAL_MESSAGES);
   const [draft, setDraft] = useState("");
@@ -134,7 +140,11 @@ export function useZuriChat(open: boolean, activeStoreId: string | undefined) {
             Authorization: `Bearer ${session?.backendTokens?.accessToken}`,
           },
           credentials: "include",
-          body: JSON.stringify({ storeId: activeStoreId, message: text }),
+          body: JSON.stringify({
+            storeId: activeStoreId,
+            message: text,
+            pageContext: resolvePageContext(pathname),
+          }),
         },
       );
 
