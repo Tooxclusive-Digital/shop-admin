@@ -196,13 +196,19 @@ export function ServiceImageUpload({ imageUrl, onChange }: Props) {
             Choose from library
           </Button>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          Use a landscape (rectangular) photo for best results — the
+          storefront crops to a wide frame, so a tall portrait shot may lose
+          the top or bottom.
+        </p>
       </div>
 
       <UploadImageModal
         open={open}
         onClose={() => setOpen(false)}
         title="Upload service image"
-        description="Upload an image for this service."
+        description="Upload a landscape (rectangular) image for this service — it displays best in a wide frame on the storefront."
         onUpload={handleUpload}
         isSubmitting={isUploading}
       />
