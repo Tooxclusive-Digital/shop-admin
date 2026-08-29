@@ -7,7 +7,7 @@ import { ImageIcon, X } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
 import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
-import { MediaLibrary } from "@/features/content/files/ui/media-library";
+import { MediaLibrary, type MediaItem } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
 
 type PresignResp = {
@@ -91,6 +91,49 @@ export function ServiceImageUpload({ imageUrl, onChange }: Props) {
     }
   };
 
+  // A library pick is either a real media row (id already usable directly)
+  // or a product image (source: "product-image") — those live in a
+  // separate table, so their id isn't a valid media.id. services.imageId
+  // is a real FK to media, so a product-image pick needs copying into its
+  // own media row first (mirrors category-upsert-client.tsx's pickFromLibrary).
+  const handlePickFromLibrary = async (items: MediaItem[]) => {
+    const item = items[0];
+    if (!item) return;
+
+    if (item.source !== "product-image") {
+      onChange({ id: item.id, url: item.url });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const copied = await axios.post("/api/uploads/copy-to-product", {
+        id: item.id,
+        source: "product-image",
+      });
+      const c = copied.data?.data ?? copied.data;
+
+      const finalized = await axios.post<FinalizeResp>(
+        "/api/uploads/finalize",
+        {
+          storeId: activeStoreId,
+          key: c.key,
+          url: c.url,
+          fileName: c.fileName ?? item.fileName,
+          mimeType: c.mimeType ?? item.mimeType,
+          folder: "services",
+          tag: "service-image",
+        },
+      );
+
+      onChange({ id: finalized.data.id, url: finalized.data.url });
+    } catch (err) {
+      console.error("Could not use that image", err);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <>
       <div className="space-y-2">
@@ -167,10 +210,7 @@ export function ServiceImageUpload({ imageUrl, onChange }: Props) {
       <MediaLibrary
         open={libraryOpen}
         onClose={() => setLibraryOpen(false)}
-        onSelect={(items) => {
-          const first = items[0];
-          if (first) onChange({ id: first.id, url: first.url });
-        }}
+        onSelect={handlePickFromLibrary}
         companyId={session?.user?.companyId ?? ""}
         accept="images"
         session={session}

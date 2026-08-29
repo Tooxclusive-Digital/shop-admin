@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -25,6 +26,26 @@ export function serviceColumns(opts: {
   onDelete: (service: Service) => void;
 }): ColumnDef<Service>[] {
   return [
+    {
+      accessorKey: "imageUrl",
+      header: () => <div className="w-10 text-center">#</div>,
+      cell: ({ row }) => {
+        const url = row.original.imageUrl;
+        return (
+          <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
+            {url ? (
+              <Image
+                src={url}
+                alt={row.original.name}
+                fill
+                className="object-cover"
+              />
+            ) : null}
+          </div>
+        );
+      },
+      enableSorting: false,
+    },
     {
       accessorKey: "name",
       header: ({ column }) => <SortableHeader column={column} title="Name" />,
