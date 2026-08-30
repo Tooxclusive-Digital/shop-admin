@@ -18,6 +18,8 @@ import { ProductsMobileRow } from "./products-mobile-row";
 import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useQueryClient } from "@tanstack/react-query";
+import { ProductImportModal } from "./product-import-modal";
 
 type StatusTab = "active" | "draft" | "archived";
 
@@ -27,7 +29,26 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   const router = useRouter();
 
   const { permissions, session, status: authStatus } = useAuthPermissions();
-  const { canDelete, canUpdate } = useProductPermissions(permissions);
+  const { canDelete, canUpdate, canCreate } =
+    useProductPermissions(permissions);
+
+  const queryClient = useQueryClient();
+  const [importOpen, setImportOpen] = useState(false);
+
+  // Products land straight in the list, so the cached page would otherwise
+  // still show the pre-import catalogue.
+  const handleImported = () => {
+    queryClient.invalidateQueries({ queryKey: ["products"] });
+  };
+
+  const importModal = activeStoreId ? (
+    <ProductImportModal
+      isOpen={importOpen}
+      onClose={() => setImportOpen(false)}
+      storeId={activeStoreId}
+      onSuccess={handleImported}
+    />
+  ) : null;
 
   // Memoize so columns don't recreate on every render
   const columns = useMemo(
@@ -94,12 +115,23 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   // No products at all yet — replace the table with guidance instead of an empty grid.
   if (totalProducts === 0) {
     return (
-      <EmptyState
-        illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
-        title="No products yet"
-        description="This is where your catalogue will live. Add a product with pricing, images, and inventory, and it'll show up here — ready to publish to your storefront."
-        primaryAction={{ label: "Add product", href: "/products/new" }}
-      />
+      <>
+        <EmptyState
+          illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
+          title="No products yet"
+          description="This is where your catalogue will live. Add a product with pricing, images, and inventory, and it'll show up here — ready to publish to your storefront."
+          primaryAction={{ label: "Add product", href: "/products/new" }}
+          secondaryAction={
+            canCreate && activeStoreId
+              ? {
+                  label: "Import from Shopify",
+                  onClick: () => setImportOpen(true),
+                }
+              : undefined
+          }
+        />
+        {importModal}
+      </>
     );
   }
 
@@ -110,7 +142,10 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   ];
 
   return (
-    <Tabs value={statusTab} onValueChange={(v) => handleTabChange(v as StatusTab)}>
+    <Tabs
+      value={statusTab}
+      onValueChange={(v) => handleTabChange(v as StatusTab)}
+    >
       <DataTable
         columns={columns}
         data={rows}
