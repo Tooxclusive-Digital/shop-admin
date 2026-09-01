@@ -465,15 +465,23 @@ export const main: readonly MenuItem[] = [
     planFeature: "revenueReports",
   },
 
-  // ── Sales Channels ────────────────────────────────────────
-  // Website is really a sales channel (the online storefront) rather than
-  // account/setup — split out with its own divider so it doesn't read as
-  // an afterthought tacked onto the end of the list.
-  { type: "divider", title: "Sales Channels" },
   {
     title: "Website",
     link: "/online-store",
     icon: <PiGlobe size={18} />,
     permissions: ["stores.read"],
+  },
+
+  // Was reachable only from the account popup at the bottom of the
+  // sidebar (SidebarUserMenu) — easy to miss entirely. Surfaced here too
+  // as the conventional last item; links to the existing /settings hub
+  // page, which already fans out into every category (payments, tax,
+  // domains, staff, ...) with its own permission/plan filtering, so this
+  // doesn't need to duplicate that structure in the nav tree.
+  { type: "divider", title: "Account" },
+  {
+    title: "Settings",
+    link: "/settings",
+    icon: <PiGearSix size={18} />,
   },
 ];
