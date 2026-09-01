@@ -99,6 +99,7 @@ function LoginForm() {
               <Link href="/forgot-password">
                 <Button
                   variant="link"
+                  size="default"
                   className="px-0 text-sm font-bold text-buttonPrimary"
                 >
                   Forgot password?
@@ -109,6 +110,7 @@ function LoginForm() {
             <div className="flex justify-end">
               <Button
                 type="submit"
+                size="default"
                 isLoading={form.formState.isSubmitting}
                 className="w-full"
               >
@@ -122,6 +124,7 @@ function LoginForm() {
               <Link href="/signup">
                 <Button
                   variant="link"
+                  size="default"
                   className="px-0 text-sm font-bold text-buttonPrimary"
                   type="button"
                 >

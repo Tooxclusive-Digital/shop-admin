@@ -464,7 +464,7 @@ export default function SetupClient() {
                             value={selectedCountry ?? "Nigeria"}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger size="default">
                                 <SelectValue placeholder="Select a country" />
                               </SelectTrigger>
                             </FormControl>
@@ -619,7 +619,7 @@ export default function SetupClient() {
                           onValueChange={(v) => field.onChange(v || undefined)}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger size="default">
                               <SelectValue placeholder="Select…" />
                             </SelectTrigger>
                           </FormControl>
@@ -674,7 +674,7 @@ export default function SetupClient() {
                           onValueChange={(v) => field.onChange(v || undefined)}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger size="default">
                               <SelectValue placeholder="Select…" />
                             </SelectTrigger>
                           </FormControl>
@@ -710,6 +710,7 @@ export default function SetupClient() {
                   <Button
                     type="button"
                     variant="ghost"
+                    size="default"
                     onClick={() => setStep((s) => s - 1)}
                   >
                     Back
@@ -721,6 +722,7 @@ export default function SetupClient() {
                 {step < TOTAL_STEPS ? (
                   <Button
                     type="button"
+                    size="default"
                     onClick={next}
                     disabled={
                       step === 1 &&
@@ -734,6 +736,7 @@ export default function SetupClient() {
                 ) : (
                   <Button
                     type="submit"
+                    size="default"
                     disabled={isSubmitting || sessionStatus === "loading"}
                   >
                     {isSubmitting

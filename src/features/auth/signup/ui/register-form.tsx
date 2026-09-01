@@ -205,7 +205,7 @@ function RegisterForm() {
                       <FormLabel required>Country</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger>
+                          <SelectTrigger size="default">
                             <SelectValue placeholder="Select country" />
                           </SelectTrigger>
                         </FormControl>
@@ -246,6 +246,7 @@ function RegisterForm() {
                             <Link href="/privacy">
                               <Button
                                 variant="link"
+                                size="default"
                                 className="px-0 font-bold text-buttonPrimary"
                               >
                                 Privacy Policy
@@ -293,6 +294,7 @@ function RegisterForm() {
               <div className="flex justify-end gap-3">
                 <Button
                   type="button"
+                  size="default"
                   onClick={handleNext}
                   isLoading={form.formState.isSubmitting}
                 >
@@ -352,10 +354,10 @@ function RegisterForm() {
               {error ? <FormError message={error} /> : null}
 
               <div className="flex justify-between">
-                <Button type="button" variant="secondary" onClick={handleBack}>
+                <Button type="button" variant="secondary" size="default" onClick={handleBack}>
                   Back
                 </Button>
-                <Button type="submit" isLoading={form.formState.isSubmitting}>
+                <Button type="submit" size="default" isLoading={form.formState.isSubmitting}>
                   Start your 14 days free trial
                 </Button>
               </div>
@@ -367,6 +369,7 @@ function RegisterForm() {
             <Link href="/login">
               <Button
                 variant="link"
+                size="default"
                 className="px-0 font-bold text-buttonPrimary"
               >
                 Login
