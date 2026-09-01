@@ -21,23 +21,20 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     <ZuriPanelProvider>
       <div className="min-h-screen bg-white">
         <AdminTopNav />
+        <AdminSidebar />
 
-        <div className="pt-18">
-          <AdminSidebar />
+        <div className="pt-20 w-full md:ml-[255px] md:w-[calc(100%-255px)]">
+          <main className="min-h-[calc(100vh-5rem)]">
+            <ScrollToTop />
 
-          <div className="w-full md:ml-[255px] md:w-[calc(100%-255px)]">
-            <main className="min-h-[calc(100vh-4.5rem)]">
-              <ScrollToTop />
-
-              <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
-                <div>
-                  <SubscriptionGate>{children}</SubscriptionGate>
-                </div>
+            <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
+              <div>
+                <SubscriptionGate>{children}</SubscriptionGate>
               </div>
+            </div>
 
-              <MobileAppNav />
-            </main>
-          </div>
+            <MobileAppNav />
+          </main>
         </div>
 
         <ZuriFab />
