@@ -127,11 +127,11 @@ function getBannerConfig(
         className:
           trialDaysLeft !== null && trialDaysLeft <= 3
             ? "bg-amber-500 text-white"
-            : "bg-primary text-primary-foreground",
+            : "bg-gray-800 text-white",
         buttonClassName:
           trialDaysLeft !== null && trialDaysLeft <= 3
             ? "border-white text-white hover:bg-amber-600"
-            : "border-white text-white hover:bg-primary/90",
+            : "border-white text-white hover:bg-gray-900",
       };
 
     case "past_due":
