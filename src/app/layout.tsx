@@ -16,8 +16,12 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Shop Admin",
-  description: "Admin panel for Shop application",
+  title: {
+    default: "SalesCenta — Business Management Tool",
+    template: "%s | SalesCenta",
+  },
+  description:
+    "SalesCenta is the all-in-one business tool for running your store — inventory, orders, bookings, invoicing, payments, and sales analytics, all in real time.",
 };
 
 export default function RootLayout({
