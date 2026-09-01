@@ -334,11 +334,10 @@ export const main: readonly MenuItem[] = [
         icon: <PiArrowsClockwise size={18} />,
         permissions: ["inventory.adjustments.read"],
       },
-      // Enterprise-only (multiLocation/dispatch) — live here in their
-      // natural home so an Enterprise merchant, who actually has access,
-      // sees them as normal inventory tools. Pulled out into the
-      // "Enterprise tools" group only for viewers they're actually locked
-      // for — see demoteLockedEnterpriseTools in admin-sidebar.tsx.
+      // Enterprise-only (multiLocation/dispatch) — stays in its natural
+      // home for every viewer; filterMenu still marks it locked (with a
+      // tooltip) for anyone without access, it just isn't pulled out into
+      // a separate group anymore.
       {
         title: "Transfers",
         link: "/inventory/transfers",
@@ -422,9 +421,7 @@ export const main: readonly MenuItem[] = [
       },
       // Was a standalone Settings page item — moved here since it's
       // campaign-branding config a merchant reaches for alongside
-      // Campaigns, not account-level configuration. Demotable into
-      // "More → Marketing tools" like its siblings until configured —
-      // see DEMOTABLE_TITLES in admin-sidebar.tsx.
+      // Campaigns, not account-level configuration.
       {
         title: "Email Configuration",
         link: "/settings/email-configuration",

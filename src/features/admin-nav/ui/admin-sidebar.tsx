@@ -1,12 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useSession } from "next-auth/react";
 import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
-
-const TOPBAR_HEIGHT = "3.5rem";
+import { SidebarUserMenu } from "./sidebar-user-menu";
 
 export default function AdminSidebar() {
+  const { data: session } = useSession();
   const { pathname, filteredMenu, getItemBadge, openSection, toggleSection, sectionRefs } =
     useAdminNavMenu();
 
@@ -29,14 +32,29 @@ export default function AdminSidebar() {
   return (
     <aside
       data-tour="admin-sidebar"
-      className="md:fixed hidden left-0 z-40 bg-white border-r p-2 md:flex flex-col overflow-hidden w-[255px]"
+      className="md:fixed hidden left-0 top-0 z-40 bg-white border-r p-2 md:flex flex-col overflow-hidden w-[255px] h-dvh"
       style={{
-        top: TOPBAR_HEIGHT,
-        height: `calc(100dvh - ${TOPBAR_HEIGHT})`,
         WebkitOverflowScrolling: "touch",
         overscrollBehavior: "contain",
       }}
     >
+      {/* Logo — sits at the very top of the sidebar now, rather than in a
+          separate full-width top bar. The store switcher itself lives in
+          the top nav (single switcher, not duplicated here). */}
+      <div className="shrink-0 pb-3">
+        <Link href="/dashboard" className="flex items-center gap-2 px-2 py-3">
+          <Image
+            src="/images/salescenta-logo.png"
+            alt="SalesCenta"
+            width={140}
+            height={28}
+            priority
+          />
+        </Link>
+
+        <div className="mt-3 h-px bg-border" />
+      </div>
+
       <nav
         ref={navRef}
         onScroll={updateScrollShadows}
@@ -66,6 +84,16 @@ export default function AdminSidebar() {
           sectionRefs={sectionRefs}
         />
       </nav>
+
+      {/* Fixed footer — outside the scrollable nav so it always stays put
+          at the bottom, regardless of menu length/scroll position. */}
+      <div className="shrink-0 border-t pt-2">
+        <SidebarUserMenu
+          name={session?.user?.firstName}
+          email={session?.user?.email}
+          avatar={session?.user?.avatar || ""}
+        />
+      </div>
     </aside>
   );
 }
