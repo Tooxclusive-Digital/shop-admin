@@ -23,7 +23,7 @@ function SelectValue(
 
 function SelectTrigger({
   className,
-  size = "default",
+  size = "sm",
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
@@ -43,7 +43,7 @@ function SelectTrigger({
         "flex w-full items-center justify-between gap-2 rounded-md border px-4 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
         "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "data-[size=default]:h-12 data-[size=sm]:h-10 data-[size=lg]:h-15",
+        "data-[size=default]:h-12 data-[size=sm]:h-[38px] data-[size=lg]:h-15",
         className,
       )}
       {...props}

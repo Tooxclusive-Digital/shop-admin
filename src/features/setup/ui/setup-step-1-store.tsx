@@ -171,7 +171,7 @@ export function SetupStep1Store({ onSuccess }: Props) {
                 value={field.value ?? "NGN"}
               >
                 <FormControl>
-                  <SelectTrigger>
+                  <SelectTrigger size="default">
                     <SelectValue placeholder="Select currency" />
                   </SelectTrigger>
                 </FormControl>
@@ -194,7 +194,7 @@ export function SetupStep1Store({ onSuccess }: Props) {
           </div>
         )}
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="default" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Setting up..." : "Get started"}
         </Button>
       </form>
