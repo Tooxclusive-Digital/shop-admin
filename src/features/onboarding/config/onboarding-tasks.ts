@@ -1,36 +1,49 @@
+import {
+  CreditCard,
+  Palette,
+  Truck,
+  Package,
+  Receipt,
+  type LucideIcon,
+} from "lucide-react";
 import { OnboardingTaskKey } from "../types/onboarding.types";
 
 export const onboardingTaskLabels: Record<
   OnboardingTaskKey,
-  { label: string; description: string; url: string }
+  { label: string; description: string; url: string; icon: LucideIcon }
 > = {
   payment_setup: {
     label: "Set up payments",
     description: "Enable payment methods so customers can pay at checkout.",
     url: "/settings/payment-methods",
+    icon: CreditCard,
   },
 
   online_store_customization: {
     label: "Customize your online store",
     description: "Add your logo, brand name, and storefront details.",
     url: "/online-store",
+    icon: Palette,
   },
 
   shipping_setup: {
     label: "Set up shipping",
     description: "Create shipping zones and rates to deliver orders.",
     url: "/settings/shipping",
+    icon: Truck,
   },
 
   products_added: {
     label: "Add your first products",
     description: "Create products with prices and images to start selling.",
     url: "/products?tab=products",
+    icon: Package,
   },
 
   tax_review: {
     label: "Review your tax settings",
     description: "Add tax rates so checkout totals are calculated correctly.",
     url: "/settings/tax-settings",
+    icon: Receipt,
   },
 };

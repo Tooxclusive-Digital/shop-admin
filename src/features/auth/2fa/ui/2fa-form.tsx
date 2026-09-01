@@ -60,7 +60,7 @@ export default function TwoFaForm() {
 
         {verifyError && <p className="text-red-500 text-sm">{verifyError}</p>}
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
+        <Button type="submit" size="default" disabled={isSubmitting} className="w-full">
           {isSubmitting ? "Verifying..." : "Verify Code"}
         </Button>
       </form>
@@ -71,6 +71,7 @@ export default function TwoFaForm() {
         {!resendVisible ? (
           <Button
             variant="link"
+            size="default"
             onClick={handleResendCode}
             className="text-blue-500 font-semibold text-sm"
             type="button"

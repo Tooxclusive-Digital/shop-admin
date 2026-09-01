@@ -269,6 +269,7 @@ export function SetupStep2Brand({
             <Button
               type="button"
               variant="outline"
+              size="default"
               onClick={() => {
                 setUploadedImage(null);
                 setImageFileName("");
@@ -281,6 +282,7 @@ export function SetupStep2Brand({
 
             <Button
               type="button"
+              size="default"
               onClick={handleUploadLogo}
               disabled={!hasLogo || isUploading}
             >
@@ -297,7 +299,7 @@ export function SetupStep2Brand({
 
         {/* Continue */}
         <div className="flex justify-end">
-          <Button type="button" onClick={handleContinue} disabled={isUploading}>
+          <Button type="button" size="default" onClick={handleContinue} disabled={isUploading}>
             {isUploading ? "Saving..." : "Continue"}
           </Button>
         </div>
