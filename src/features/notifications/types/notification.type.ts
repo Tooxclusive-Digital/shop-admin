@@ -1,0 +1,44 @@
+// Mirrors backend's create-notification.type.ts NotificationType exactly.
+export type NotificationType =
+  | "new_order"
+  | "dispatch_requested"
+  | "payment_received"
+  | "order_cancelled"
+  | "low_stock"
+  | "order_fulfilled"
+  | "new_quote"
+  | "new_booking_request"
+  | "new_booking"
+  | "booking_cancelled"
+  | "deposit_received";
+
+export type Notification = {
+  id: string;
+  createdAt: string;
+  readAt: string | null;
+  companyId: string;
+  storeId: string | null;
+  userId: string | null;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  data: Record<string, any> | null;
+  channel: string;
+};
+
+export type NotificationUnreadCount = {
+  count: number;
+};
+
+// The event shape RealtimeNotificationsService.emit() sends over Pusher
+// — a subset of Notification's fields (no companyId/storeId/userId/
+// channel/readAt, since the client already knows which channel it came
+// from and a freshly-arrived notification is always unread).
+export type RealtimeNotificationEvent = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string | null;
+  data: Record<string, any> | null;
+  createdAt: string;
+};

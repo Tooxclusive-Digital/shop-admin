@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { FaFileAlt } from "react-icons/fa";
 import PageHeader from "@/shared/ui/page-header";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
@@ -111,7 +113,16 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const { canUpdate } = useQuotePermissions(permissions);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <EmptyState
+        icon={<FaFileAlt />}
+        title="Quote not found"
+        description="This quote may have been deleted, or the link is no longer valid."
+        primaryAction={{ label: "Back to quotes", href: "/sales/rfqs" }}
+      />
+    );
+  }
 
   const quote = data;
   const convertedOrderId = quote?.convertedOrderId ?? null;

@@ -1,0 +1,54 @@
+import type { Notification, RealtimeNotificationEvent } from "../types/notification.type";
+
+/**
+ * Resolves the admin route a notification should navigate to when
+ * clicked, keyed off `type` + whichever entity id its `data` payload
+ * carries (see the various *.service.ts notifications.create() call
+ * sites in the backend for the exact field names each type sends).
+ * Mirrors the mobile app's routeFromNotificationData
+ * (app/shared/hooks/use-push-notifications.ts) — same type catalog,
+ * admin routes instead of app screens.
+ *
+ * Returns null when there's nowhere sensible to go (e.g. the payload is
+ * missing its id, or the type has no admin destination) — callers should
+ * treat null as "just mark as read, don't navigate."
+ */
+export function notificationRoute(
+  n: Pick<Notification, "type"> & {
+    data: RealtimeNotificationEvent["data"];
+  },
+): string | null {
+  const data = n.data ?? {};
+
+  switch (n.type) {
+    case "new_order":
+    case "payment_received":
+    case "order_cancelled":
+    case "order_fulfilled":
+    case "dispatch_requested": {
+      const orderId = data.orderId as string | undefined;
+      return orderId ? `/sales/orders/${orderId}` : null;
+    }
+
+    case "new_quote": {
+      const quoteId = data.quoteId as string | undefined;
+      return quoteId ? `/sales/rfqs/${quoteId}` : null;
+    }
+
+    case "new_booking_request":
+    case "new_booking":
+    case "booking_cancelled":
+    case "deposit_received":
+      // No standalone appointment detail route on admin web yet (it's
+      // opened as a dialog from the calendar, keyed off local state, not
+      // a URL) — land on the calendar itself rather than link to a page
+      // that doesn't exist.
+      return "/bookings/schedule";
+
+    case "low_stock":
+      return "/inventory";
+
+    default:
+      return null;
+  }
+}
