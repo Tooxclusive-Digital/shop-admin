@@ -2,6 +2,8 @@
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { FaBoxOpen } from "react-icons/fa";
 import PageHeader from "@/shared/ui/page-header";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
@@ -83,7 +85,16 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
   // Early returns after all hooks
   if (authStatus === "loading" || isLoading) return <Loading />;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <EmptyState
+        icon={<FaBoxOpen />}
+        title="Order not found"
+        description="This order may have been deleted, or the link is no longer valid."
+        primaryAction={{ label: "Back to orders", href: "/sales/orders" }}
+      />
+    );
+  }
 
   const order = data;
   const billingOrShipping = order.billingAddress ?? order.shippingAddress;
