@@ -9,7 +9,7 @@ import { format } from "date-fns";
 import type { Payment, PaymentStatus } from "../types/payment.type";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { IoMdPrint } from "react-icons/io";
-import { FaMailBulk } from "react-icons/fa";
+import { Mail } from "lucide-react";
 import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
@@ -41,10 +41,12 @@ export const paymentColumns = (
   opts?: {
     onReceipt?: (paymentId: string) => void;
     receiptLoadingId?: string | null;
+    onEmailReceipt?: (paymentId: string) => void;
+    emailLoadingId?: string | null;
     payments?: Payment[];
-    // Drops Method/Provider/Reference/Status — used by InvoicePaymentsAccordion,
-    // where those fields are redundant on an invoice already showing balance
-    // and status elsewhere on the page.
+    // Drops Method/Status — used by InvoicePaymentsAccordion, where those
+    // fields are redundant on an invoice already showing balance and
+    // status elsewhere on the page.
     compact?: boolean;
   },
 ): ColumnDef<Payment>[] => {
@@ -70,21 +72,22 @@ export const paymentColumns = (
             header: ({ column }) => (
               <SortableHeader column={column} title="Method" />
             ),
+            // Method and provider are both "how this was paid" — stacked
+            // into one cell instead of two columns, same consolidation
+            // used on the employee table (name+email, role+department).
             cell: ({ row }) => {
               const method = row.original.method;
-              return PAYMENT_METHOD_LABEL[method] ?? method ?? "—";
-            },
-          },
-          {
-            accessorKey: "provider",
-            header: ({ column }) => (
-              <SortableHeader column={column} title="Provider" />
-            ),
-            cell: ({ row }) => {
               const provider = row.original.provider;
-              return provider
-                ? provider.charAt(0).toUpperCase() + provider.slice(1)
-                : "—";
+              return (
+                <div className="min-w-0">
+                  <div>{PAYMENT_METHOD_LABEL[method] ?? method ?? "—"}</div>
+                  {provider && (
+                    <div className="text-xs text-muted-foreground truncate">
+                      {provider.charAt(0).toUpperCase() + provider.slice(1)}
+                    </div>
+                  )}
+                </div>
+              );
             },
           },
         ] satisfies ColumnDef<Payment>[])),
@@ -135,11 +138,6 @@ export const paymentColumns = (
       ? []
       : ([
           {
-            accessorKey: "reference",
-            header: () => "Reference",
-            cell: ({ row }) => row.original.reference ?? "—",
-          },
-          {
             accessorKey: "status",
             header: ({ column }) => (
               <SortableHeader column={column} title="Status" />
@@ -156,6 +154,7 @@ export const paymentColumns = (
       cell: ({ row }) => {
         const paymentId = row.original.id;
         const loading = opts?.receiptLoadingId === paymentId;
+        const emailLoading = opts?.emailLoadingId === paymentId;
 
         return (
           <div className="space-x-3">
@@ -171,8 +170,16 @@ export const paymentColumns = (
               <IoMdPrint />
               Print Receipt
             </Button>
-            <Button className="min-w-[120px] h-10">
-              <FaMailBulk /> Email
+            <Button
+              disabled={emailLoading}
+              onClick={(e) => {
+                e.stopPropagation();
+                opts?.onEmailReceipt?.(paymentId);
+              }}
+              isLoading={emailLoading}
+              className="min-w-[120px] h-10"
+            >
+              <Mail /> Email Receipt
             </Button>
           </div>
         );
