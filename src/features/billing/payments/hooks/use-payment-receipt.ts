@@ -40,3 +40,40 @@ export function useGeneratePaymentReceiptPdf(axios: AxiosInstance) {
     },
   });
 }
+
+type SendReceiptEmailResponse = { toEmail: string };
+
+export function useSendPaymentReceiptEmail(axios: AxiosInstance) {
+  return useMutation({
+    mutationFn: async (
+      paymentId: string,
+    ): Promise<SendReceiptEmailResponse> => {
+      const res = await axios.post(
+        `/api/payments/admin/${paymentId}/receipt/email`,
+      );
+
+      const payload = res.data as any;
+      const data: SendReceiptEmailResponse | undefined = payload?.toEmail
+        ? payload
+        : payload?.data;
+
+      if (!data?.toEmail) {
+        throw new Error("Receipt email response missing recipient");
+      }
+
+      return data;
+    },
+
+    onSuccess: ({ toEmail }) => {
+      toast.success(`Receipt emailed to ${toEmail}`);
+    },
+
+    onError: (error: any) => {
+      const message =
+        error?.response?.data?.message ??
+        error?.message ??
+        "Failed to email payment receipt";
+      toast.error(message);
+    },
+  });
+}
