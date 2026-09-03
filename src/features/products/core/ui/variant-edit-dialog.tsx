@@ -62,15 +62,21 @@ export function VariantEditDialog({
   const { symbol } = useFormatMoney();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const { updateVariant } = useProductVariants(productId);
+  const { variants, updateVariant } = useProductVariants(productId);
   const { images: galleryImages, isLoading: galleryLoading } =
     useProductImages(productId);
   const generateBarcode = useGenerateBarcodeForVariant();
-  const [assigningImageId, setAssigningImageId] = useState<string | null>(
-    null,
-  );
+  const [assigningImageId, setAssigningImageId] = useState<string | null>(null);
 
-  const currentImageId = (variant as any)?.image?.id ?? null;
+  // The `variant` prop is a snapshot taken when the row was clicked, so
+  // assigning a photo updated the server and the cache but left this
+  // dialog rendering the old value — the ring never moved to the image
+  // just picked. Read the live row from the variants query instead, and
+  // fall back to the prop while that query is still loading.
+  const liveVariant =
+    (variants ?? []).find((v) => v.id === variant?.id) ?? variant;
+
+  const currentImageId = (liveVariant as any)?.image?.id ?? null;
 
   const pickFromGallery = async (imageId: string) => {
     if (!variant) return;
@@ -316,10 +322,10 @@ export function VariantEditDialog({
                       </FormControl>
                       <FormMessage />
                       {/* Show barcode image if variant already has one */}
-                      {(variant as any)?.barcodeImageUrl && (
+                      {(liveVariant as any)?.barcodeImageUrl && (
                         <div className="mt-2 p-2 border rounded-md bg-white inline-block">
                           <Image
-                            src={(variant as any).barcodeImageUrl}
+                            src={(liveVariant as any).barcodeImageUrl}
                             alt={field.value ?? "barcode"}
                             width={140}
                             height={48}
