@@ -12,7 +12,7 @@ import {
   FaCode,
   FaUserTie,
   FaGlobe,
-} from "react-icons/fa";
+  FaPalette,} from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
 import type { ReactNode } from "react";
 import type { PlanFeatureKey } from "@/features/subscription/config/plan-features.map";
@@ -107,6 +107,15 @@ export const settingsItems: readonly SettingsItem[] = [
     link: "/settings/domains",
     icon: <FaGlobe size={20} />,
     permissions: ["stores.read"],
+  },
+  {
+    category: "Store Setup",
+    title: "Colours",
+    description:
+      "Define the colours you sell, so storefront swatches match exactly.",
+    link: "/settings/colours",
+    icon: <FaPalette size={20} />,
+    permissions: ["products.read"],
   },
   {
     category: "Store Setup",
