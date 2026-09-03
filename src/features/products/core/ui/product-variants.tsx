@@ -7,14 +7,27 @@ import { cn } from "@/lib/utils";
 import { IconType } from "react-icons";
 import { FiGrid, FiList } from "react-icons/fi";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
+import { usePathname } from "next/navigation";
 
 type Tab = "attributes" | "variations";
 
 export function ProductVariants({ productId }: { productId: string }) {
   const [tab, setTab] = useState<Tab>("attributes");
+  const pathname = usePathname();
+
+  // This renders in two places: the standalone /variants route (reached
+  // from Add Product step 2) and the "Attributes & Variations" tab on
+  // the product page. Only the standalone route needs a back link — the
+  // tab already sits under the product's own "Back to products".
+  const isStandalone = pathname?.endsWith("/variants");
 
   return (
     <div className="space-y-6">
+      {isStandalone && (
+        <BackButton href={`/products/${productId}`} label="Back to product" />
+      )}
+
       <PageHeader
         title="Product Variants"
         description="Add options, generate variants, then edit pricing, SKU and details."
@@ -73,14 +86,14 @@ function SidebarTab({
         "hover:bg-muted",
         active
           ? "bg-muted font-extrabold text-primary"
-          : "text-muted-foreground"
+          : "text-muted-foreground",
       )}
     >
       {Icon && (
         <Icon
           className={cn(
             "h-4 w-4",
-            active ? "text-primary" : "text-muted-foreground"
+            active ? "text-primary" : "text-muted-foreground",
           )}
         />
       )}

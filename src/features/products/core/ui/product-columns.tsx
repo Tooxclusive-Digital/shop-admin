@@ -6,7 +6,7 @@ import { SortableHeader } from "@/shared/ui/sortable-header";
 import { Badge } from "@/shared/ui/badge";
 import type { ProductListRow } from "../types/product.type";
 import Link from "next/link";
-import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
+import { ProductRowActions } from "./product-row-actions";
 import { getProductStatusVariant } from "@/shared/lib/status-variants";
 
 export function productColumns({
@@ -164,22 +164,20 @@ export function productColumns({
         </div>
       ),
     },
-    // Only include actions column if user has delete permission
-    ...(canDelete
-      ? [
-          {
-            accessorKey: "actions",
-            header: () => <div className="text-center">Action</div>,
-            cell: ({ row }: { row: Row<ProductListRow> }) => (
-              <DeleteIconDialog
-                endpoint={`/api/catalog/products/${row.original.id}`}
-                refetchKey="products"
-                useIconButton
-              />
-            ),
-            enableSorting: false,
-          } satisfies ColumnDef<ProductListRow>,
-        ]
-      : []),
+    // Printing labels needs no delete permission, so the column shows
+    // for anyone who can do *something* — not just deleters, as before.
+    {
+      accessorKey: "actions",
+      header: () => <div className="text-center">Action</div>,
+      cell: ({ row }: { row: Row<ProductListRow> }) => (
+        <ProductRowActions
+          productId={row.original.id}
+          productName={row.original.name}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+        />
+      ),
+      enableSorting: false,
+    } satisfies ColumnDef<ProductListRow>,
   ];
 }

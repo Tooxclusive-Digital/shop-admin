@@ -6,6 +6,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
   createOptionApi,
   createOptionValueApi,
+  updateOptionValueApi,
   fetchProductOptions,
   generateVariantsApi,
   ProductOption,
@@ -37,10 +38,38 @@ export function useProductOptions(productId: string) {
       optionId: string;
       value: string;
       position?: number;
+      /** Palette colour backing this value. Colour options only. */
+      productColorId?: string;
     }) =>
       createOptionValueApi(axios, args.optionId, {
         value: args.value,
         position: args.position,
+        productColorId: args.productColorId,
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey });
+    },
+  });
+
+  /**
+   * Mapping an existing value to a palette colour.
+   *
+   * Products created before the palette existed have
+   * productColorId = null, so their swatches still come from the
+   * storefront's name-guessing. This is how they get corrected without
+   * deleting and re-adding the value.
+   */
+  const updateOptionValue = useMutation({
+    mutationFn: (args: {
+      valueId: string;
+      value?: string;
+      position?: number;
+      productColorId?: string | null;
+    }) =>
+      updateOptionValueApi(axios, args.valueId, {
+        value: args.value,
+        position: args.position,
+        productColorId: args.productColorId,
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey });
@@ -61,6 +90,7 @@ export function useProductOptions(productId: string) {
 
     createOption,
     createOptionValue,
+    updateOptionValue,
     generateVariants,
   };
 }
