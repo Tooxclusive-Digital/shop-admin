@@ -38,10 +38,22 @@ export async function createOptionApi(
 export async function createOptionValueApi(
   axios: AxiosInstance,
   optionId: string,
-  payload: { value: string; position?: number }
+  payload: { value: string; position?: number; productColorId?: string }
 ) {
   const res = await axios.post(
     `/api/catalog/options/${optionId}/values`,
+    payload
+  );
+  return res.data.data;
+}
+
+export async function updateOptionValueApi(
+  axios: AxiosInstance,
+  valueId: string,
+  payload: { value?: string; position?: number; productColorId?: string | null }
+) {
+  const res = await axios.patch(
+    `/api/catalog/option-values/${valueId}`,
     payload
   );
   return res.data.data;

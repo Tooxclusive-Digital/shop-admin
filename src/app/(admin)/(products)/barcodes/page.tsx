@@ -1,17 +1,13 @@
-import PageHeader from "@/shared/ui/page-header";
-import { PlanGate } from "@/features/subscription/ui/plan-gate";
-import { BarcodesClient } from "@/features/products/barcodes/ui/barcodes-client";
+import { redirect } from "next/navigation";
 
-const page = () => (
-  <>
-    <PageHeader
-      title="Barcodes"
-      description="Generate and print barcodes for all product variants in this store."
-    />
-    <PlanGate feature="barcodes" featureName="Barcodes">
-      <BarcodesClient />
-    </PlanGate>
-  </>
-);
+/**
+ * Barcodes moved into a modal on the products page — its whole content
+ * was three store-wide actions, which did not warrant a nav entry.
+ * Kept as a redirect so existing bookmarks and links still land
+ * somewhere useful.
+ */
+const page = () => {
+  redirect("/products?tab=products");
+};
 
 export default page;
