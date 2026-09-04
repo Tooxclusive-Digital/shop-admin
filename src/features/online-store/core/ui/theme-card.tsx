@@ -8,6 +8,13 @@ type Props = {
   subtitle?: string;
   imageSrc: string;
   disabled?: boolean;
+  /**
+   * Why this card is locked, shown in place of the default "Coming soon"
+   * pill. A theme can be unpickable for more than one reason (premium,
+   * or needing a feature the company doesn't have turned on), and the
+   * pill is the only place the merchant finds out which.
+   */
+  lockedReason?: string;
   selected?: boolean; // active
   onClick?: () => void;
 };
@@ -17,6 +24,7 @@ export function ThemeCard({
   subtitle,
   imageSrc,
   disabled,
+  lockedReason,
   selected,
   onClick,
 }: Props) {
@@ -94,7 +102,11 @@ export function ThemeCard({
                       : "bg-white text-foreground",
                 )}
               >
-                {disabled ? "Coming soon" : selected ? "Active" : "Available"}
+                {disabled
+                  ? (lockedReason ?? "Coming soon")
+                  : selected
+                    ? "Active"
+                    : "Available"}
               </span>
             </div>
           </div>
