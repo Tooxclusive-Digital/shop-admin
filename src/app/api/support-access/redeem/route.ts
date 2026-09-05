@@ -53,17 +53,26 @@ export async function POST(req: NextRequest) {
     }
 
     // Shaped to match what the credentials provider expects from a normal
-    // login. No refresh token: an impersonation session is deliberately
-    // not renewable, so handing one over would be a lie the client acts on.
+    // login — including expiresIn, which despite its name is an absolute
+    // epoch millisecond value here, not a duration (see auth.service.ts:118).
+    // Passing 1800 as a duration would have the session think it expires
+    // in 1970, and every request after that behaves as though the token
+    // had already lapsed.
+    //
+    // No refresh token: an impersonation session is deliberately not
+    // renewable, so handing one over would be a lie the client acts on.
     return NextResponse.json(
       {
         user: data.user,
         backendTokens: {
           accessToken: data.accessToken,
           refreshToken: null,
-          expiresIn: 30 * 60,
+          expiresIn: Date.now() + 30 * 60 * 1000,
         },
-        permissions: [],
+        // The merchant's real permissions, derived server-side from their
+        // role and plan. An empty list authenticates fine and then hides
+        // most of admin, which reads as a broken session.
+        permissions: data.permissions ?? [],
       },
       { status: 200 },
     );
