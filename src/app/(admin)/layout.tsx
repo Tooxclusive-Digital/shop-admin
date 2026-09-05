@@ -34,7 +34,14 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                 button that ends it. */}
             <SupportAccessBanner />
 
-            <div className="px-3 py-3 pb-20 sm:px-5 sm:pb-10">
+            {/* Bottom padding clears the floating chrome rather than
+                letting it overlap the end of a page.
+                Mobile: the tab bar plus the FAB at bottom-20 (80px) and
+                h-14 (56px). Desktop: no tab bar, but the FAB still sits
+                at bottom-6 with the same height — sm:pb-10 (40px) was
+                half what it needs, so anything at the foot of a page sat
+                underneath it. */}
+            <div className="px-3 py-3 pb-40 sm:px-5 sm:pb-28">
               <div>
                 <SubscriptionGate>{children}</SubscriptionGate>
               </div>
