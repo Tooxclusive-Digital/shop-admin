@@ -17,8 +17,8 @@ function LayoutDiagram({
     | "grid"
     | "stacked"
     | "tabs"
-    | "galleryThumbs"
-    | "galleryArrows"
+    | "galleryThumbsLeft"
+    | "galleryThumbsRight"
     | "gallerySingle";
   active: boolean;
 }) {
@@ -51,10 +51,10 @@ function LayoutDiagram({
           ))}
         </div>
       );
-    // Product gallery layouts. Each shows the main image plus whatever
-    // navigation that variant gives the shopper, so the difference is
-    // visible rather than described.
-    case "galleryThumbs":
+    // Product gallery layouts. The three differ by where the thumbnail
+    // strip sits (or whether there is one at all), so the diagram shows
+    // the strip's position rather than naming it.
+    case "galleryThumbsLeft":
       return (
         <div className="flex items-center gap-1">
           <div className="space-y-1">
@@ -65,12 +65,15 @@ function LayoutDiagram({
           <div className={cn("h-9 w-9 rounded-sm", dot)} />
         </div>
       );
-    case "galleryArrows":
+    case "galleryThumbsRight":
       return (
         <div className="flex items-center gap-1">
-          <div className={cn("size-1.5 rounded-full", dot)} />
-          <div className={cn("h-9 w-11 rounded-sm", dot)} />
-          <div className={cn("size-1.5 rounded-full", dot)} />
+          <div className={cn("h-9 w-9 rounded-sm", dot)} />
+          <div className="space-y-1">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={cn("size-2 rounded-sm", dot)} />
+            ))}
+          </div>
         </div>
       );
     case "gallerySingle":

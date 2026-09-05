@@ -56,10 +56,14 @@ export function ProductPageEditor({
           options={[
             {
               value: "V1" as const,
-              label: "Thumbnails",
-              diagram: "galleryThumbs",
+              label: "Thumbnails left",
+              diagram: "galleryThumbsLeft",
             },
-            { value: "V2" as const, label: "Arrows", diagram: "galleryArrows" },
+            {
+              value: "V2" as const,
+              label: "Thumbnails right",
+              diagram: "galleryThumbsRight",
+            },
             {
               value: "V3" as const,
               label: "Single image",
