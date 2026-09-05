@@ -51,7 +51,10 @@ export function SupportAccessEnter({ code }: { code: string }) {
           return;
         }
 
-        router.replace("/");
+        // /dashboard, not "/": that is the login page (it is in
+        // PUBLIC_ROUTES), so landing there after a successful sign-in
+        // looks exactly like the sign-in having failed.
+        router.replace("/dashboard");
       } catch {
         setError("Couldn't start the session.");
       }
