@@ -44,7 +44,12 @@ export function useRevokeSupportAccess() {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["support-access"] });
+      // Everything, not just this feature's key. Support may have changed
+      // products, orders or settings during the session, and whatever is
+      // on screen was fetched while they were working — invalidating only
+      // the banner's own query would remove the banner and leave the
+      // merchant looking at stale data.
+      queryClient.invalidateQueries();
     },
     onError: (error) => {
       throw new Error(getApiErrorMessage(error));
