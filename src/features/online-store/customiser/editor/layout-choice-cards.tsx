@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,7 +12,14 @@ function LayoutDiagram({
   kind,
   active,
 }: {
-  kind: "rail" | "grid" | "stacked" | "tabs";
+  kind:
+    | "rail"
+    | "grid"
+    | "stacked"
+    | "tabs"
+    | "galleryThumbsLeft"
+    | "galleryThumbsRight"
+    | "gallerySingle";
   active: boolean;
 }) {
   const dot = cn(
@@ -43,6 +51,33 @@ function LayoutDiagram({
           ))}
         </div>
       );
+    // Product gallery layouts. The three differ by where the thumbnail
+    // strip sits (or whether there is one at all), so the diagram shows
+    // the strip's position rather than naming it.
+    case "galleryThumbsLeft":
+      return (
+        <div className="flex items-center gap-1">
+          <div className="space-y-1">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={cn("size-2 rounded-sm", dot)} />
+            ))}
+          </div>
+          <div className={cn("h-9 w-9 rounded-sm", dot)} />
+        </div>
+      );
+    case "galleryThumbsRight":
+      return (
+        <div className="flex items-center gap-1">
+          <div className={cn("h-9 w-9 rounded-sm", dot)} />
+          <div className="space-y-1">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={cn("size-2 rounded-sm", dot)} />
+            ))}
+          </div>
+        </div>
+      );
+    case "gallerySingle":
+      return <div className={cn("h-9 w-14 rounded-sm", dot)} />;
     case "tabs":
       return (
         <div className="w-14 space-y-1">
@@ -72,7 +107,11 @@ export function LayoutChoiceCards<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string; diagram: "rail" | "grid" | "stacked" | "tabs" }[];
+  options: {
+    value: T;
+    label: string;
+    diagram: React.ComponentProps<typeof LayoutDiagram>["kind"];
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {

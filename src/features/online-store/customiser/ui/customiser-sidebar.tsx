@@ -16,6 +16,7 @@ import {
   Menu,
   Rows3,
   Tag,
+  ShoppingBag,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -60,6 +61,13 @@ const SECTIONS = [
     // as though it governed those too.
     hint: "Content blocks on the homepage",
     accent: "amber",
+  },
+  {
+    id: "productPage",
+    label: "Product page",
+    icon: ShoppingBag,
+    hint: "Gallery, description, related products",
+    accent: "sky",
   },
   {
     id: "footer",

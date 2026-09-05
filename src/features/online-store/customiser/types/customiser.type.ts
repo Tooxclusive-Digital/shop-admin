@@ -2,6 +2,13 @@
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
 
 export type DraftState = {
+  // Product page (PDP). Undefined means "not touched in this session" —
+  // the editor falls back to the resolved config, so an untouched draft
+  // never overwrites what the theme already sets.
+  pdpGalleryVariant?: "V1" | "V2" | "V3";
+  pdpShowInfoSections?: boolean;
+  pdpRecommendationsVariant?: "STACKED" | "TABBED";
+
   // existing
   logoUrl: string;
   primaryColor: string;
