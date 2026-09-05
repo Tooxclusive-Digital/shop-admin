@@ -20,6 +20,12 @@ const PUBLIC_ROUTES = [
   "/reset-password",
   "/invite",
   "/mobile-checkout",
+  // The route that *establishes* a support session. Gating it behind a
+  // session is circular: the operator has none yet, so the proxy would
+  // redirect to "/" before the page could redeem its handoff code and
+  // sign in. Safe to expose — the code it carries is single-use, dies in
+  // 60 seconds, and is worthless without a live grant behind it.
+  "/support-access/enter",
 ];
 
 export default async function proxy(request: NextRequest) {
@@ -63,9 +69,16 @@ export default async function proxy(request: NextRequest) {
       cache: "no-store",
     });
 
-    if (res.status === 401) {
+    // 403 as well as 401: a support session whose grant was revoked or
+    // expired comes back 403, and it can never recover — no refresh will
+    // revive a grant the merchant ended. Treating it like any other
+    // forbidden response left the operator sitting in a dashboard where
+    // every request failed silently.
+    if (res.status === 401 || res.status === 403) {
+      const reason =
+        res.status === 403 ? "support_session_ended" : "session_expired";
       const redirectRes = NextResponse.redirect(
-        new URL("/?reason=session_expired", request.url),
+        new URL(`/?reason=${reason}`, request.url),
       );
       redirectRes.cookies.delete("next-auth.session-token");
       redirectRes.cookies.delete("__Secure-next-auth.session-token");
@@ -110,10 +123,12 @@ export default async function proxy(request: NextRequest) {
         },
       );
 
-      // ── Session expired ─────────────────────────────────
-      if (res.status === 401) {
+      // ── Session expired, or a support session that ended ──
+      if (res.status === 401 || res.status === 403) {
+        const reason =
+          res.status === 403 ? "support_session_ended" : "session_expired";
         const redirectRes = NextResponse.redirect(
-          new URL("/?reason=session_expired", request.url),
+          new URL(`/?reason=${reason}`, request.url),
         );
         redirectRes.cookies.delete("next-auth.session-token");
         redirectRes.cookies.delete("__Secure-next-auth.session-token");
