@@ -26,7 +26,7 @@ export function useActiveSupportAccess() {
     enabled: !!session?.backendTokens?.accessToken,
     refetchInterval: 60_000,
     queryFn: async (): Promise<ActiveSupportAccess | null> => {
-      const res = await axios.get("/support-access/active");
+      const res = await axios.get("/account/support-access/active");
       return res.data?.data ?? null;
     },
   });
@@ -38,7 +38,7 @@ export function useRevokeSupportAccess() {
 
   return useMutation({
     mutationFn: async (grantId: string) => {
-      const res = await axios.post(`/support-access/${grantId}/revoke`);
+      const res = await axios.post(`/account/support-access/${grantId}/revoke`);
       return res.data;
     },
     onSuccess: () => {
