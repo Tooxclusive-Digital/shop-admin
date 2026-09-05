@@ -215,7 +215,9 @@ export type UiPricing = {
 };
 
 export type UiProductRecommendations = {
-  variant: "TABBED" | "GRID" | string;
+  // The storefront renders STACKED or TABBED (see modave's
+  // product-recommendation.tsx); "GRID" was never a case there.
+  variant: "STACKED" | "TABBED" | string;
   defaultTab: "collection" | "related" | "recent" | string;
 };
 
@@ -226,7 +228,7 @@ export type UiProductDetails = {
 };
 
 export type UiProduct = {
-  galleryVariant: "V1" | "V2" | string;
+  galleryVariant: "V1" | "V2" | "V3" | string;
   productDetails: UiProductDetails;
   recommendations: UiProductRecommendations;
   productCardVariant: "HOVER_ACTIONS" | "DEFAULT" | string;

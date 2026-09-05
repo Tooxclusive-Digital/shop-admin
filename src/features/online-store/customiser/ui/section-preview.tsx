@@ -12,6 +12,7 @@ import type { DraftState, PreviewBreakpoint } from "../types/customiser.type";
 import { AboutPreview } from "../previews/about-preview";
 import { ContactPreview } from "../previews/contact-preview";
 import { ServicesPreview } from "../previews/services-preview";
+import { ProductPagePreview } from "../previews/product-page-preview";
 import { PreviewShell } from "../previews/preview-shell";
 import { GoogleSerpPreview } from "../previews/google-serp-preview";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
@@ -87,6 +88,12 @@ export function SectionPreview({
       <AboutPreview resolved={resolved} draft={draft} breakpoint={breakpoint} />
     ) : section === "contact" ? (
       <ContactPreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "productPage" ? (
+      <ProductPagePreview
         resolved={resolved}
         draft={draft}
         breakpoint={breakpoint}
