@@ -9,6 +9,7 @@ import { HomepageEditor } from "./homepage-editor";
 import { HomepageSectionsEditor } from "./homepage-sections-editor";
 import { FooterEditor } from "./footer-editor";
 import { SeoEditor } from "./seo-editor";
+import { ProductPageEditor } from "./product-page-editor";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { AboutEditor } from "./about-editor";
 import { ContactEditor } from "./contact-editor";
@@ -47,6 +48,13 @@ export function EditorPanel({
         )}
         {section === "homeSections" && (
           <HomepageSectionsEditor
+            resolved={resolved}
+            draft={draft}
+            setDraft={setDraft}
+          />
+        )}
+        {section === "productPage" && (
+          <ProductPageEditor
             resolved={resolved}
             draft={draft}
             setDraft={setDraft}

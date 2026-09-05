@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,7 +12,14 @@ function LayoutDiagram({
   kind,
   active,
 }: {
-  kind: "rail" | "grid" | "stacked" | "tabs";
+  kind:
+    | "rail"
+    | "grid"
+    | "stacked"
+    | "tabs"
+    | "galleryThumbs"
+    | "galleryArrows"
+    | "gallerySingle";
   active: boolean;
 }) {
   const dot = cn(
@@ -43,6 +51,30 @@ function LayoutDiagram({
           ))}
         </div>
       );
+    // Product gallery layouts. Each shows the main image plus whatever
+    // navigation that variant gives the shopper, so the difference is
+    // visible rather than described.
+    case "galleryThumbs":
+      return (
+        <div className="flex items-center gap-1">
+          <div className="space-y-1">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className={cn("size-2 rounded-sm", dot)} />
+            ))}
+          </div>
+          <div className={cn("h-9 w-9 rounded-sm", dot)} />
+        </div>
+      );
+    case "galleryArrows":
+      return (
+        <div className="flex items-center gap-1">
+          <div className={cn("size-1.5 rounded-full", dot)} />
+          <div className={cn("h-9 w-11 rounded-sm", dot)} />
+          <div className={cn("size-1.5 rounded-full", dot)} />
+        </div>
+      );
+    case "gallerySingle":
+      return <div className={cn("h-9 w-14 rounded-sm", dot)} />;
     case "tabs":
       return (
         <div className="w-14 space-y-1">
@@ -72,7 +104,11 @@ export function LayoutChoiceCards<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string; diagram: "rail" | "grid" | "stacked" | "tabs" }[];
+  options: {
+    value: T;
+    label: string;
+    diagram: React.ComponentProps<typeof LayoutDiagram>["kind"];
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {
