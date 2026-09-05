@@ -20,6 +20,12 @@ const PUBLIC_ROUTES = [
   "/reset-password",
   "/invite",
   "/mobile-checkout",
+  // The route that *establishes* a support session. Gating it behind a
+  // session is circular: the operator has none yet, so the proxy would
+  // redirect to "/" before the page could redeem its handoff code and
+  // sign in. Safe to expose — the code it carries is single-use, dies in
+  // 60 seconds, and is worthless without a live grant behind it.
+  "/support-access/enter",
 ];
 
 export default async function proxy(request: NextRequest) {

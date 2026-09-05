@@ -58,18 +58,19 @@ export function SupportAccessEnter({ code }: { code: string }) {
     })();
   }, [code, router]);
 
+  // No outer full-screen wrapper: AuthShell already centres this in its
+  // own layout, and a second min-h-screen container nests one inside the
+  // other.
   return (
-    <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
-      <div className="w-full rounded-xl border bg-white p-6 text-center shadow-sm">
-        {error ? (
-          <>
-            <h1 className="text-lg font-semibold">Can&apos;t start session</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Starting session…</p>
-        )}
-      </div>
+    <div className="text-center">
+      {error ? (
+        <>
+          <h1 className="text-lg font-semibold">Can&apos;t start session</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Starting session…</p>
+      )}
     </div>
   );
 }
