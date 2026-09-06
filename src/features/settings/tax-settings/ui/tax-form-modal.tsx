@@ -63,7 +63,7 @@ export function TaxFormModal({
           isDefault: !!initialValues.isDefault,
           isActive: initialValues.isActive ?? true,
         },
-        { keepErrors: false }
+        { keepErrors: false },
       );
     } else {
       form.reset(
@@ -75,7 +75,7 @@ export function TaxFormModal({
           isDefault: false,
           isActive: true,
         },
-        { keepErrors: false }
+        { keepErrors: false },
       );
     }
   }, [open, mode, initialValues, form]);
@@ -152,7 +152,7 @@ export function TaxFormModal({
                     value={Number.isFinite(field.value) ? field.value : 0}
                     onChange={(e) =>
                       field.onChange(
-                        e.target.value === "" ? 0 : Number(e.target.value)
+                        e.target.value === "" ? 0 : Number(e.target.value),
                       )
                     }
                   />

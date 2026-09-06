@@ -12,7 +12,8 @@ import {
   FaCode,
   FaUserTie,
   FaGlobe,
-  FaPalette,} from "react-icons/fa";
+  FaPalette,
+} from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
 import type { ReactNode } from "react";
 import type { PlanFeatureKey } from "@/features/subscription/config/plan-features.map";
@@ -67,16 +68,20 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["audit.logs.read"],
   },
 
-  // ── Store Setup ──────────────────────────────────────────
-  // Grouped by what the merchant is doing (configuring the store, once,
-  // rather than a recurring task) rather than by backend domain — mirrors
-  // the mobile app's "Store Setup" cluster, which folds the same kind of
-  // items (Shipping/Tax/Payment Methods/Locations) together instead of
-  // splitting them across domain-shaped categories like "Fulfillment" vs
-  // "Billing". Invoice/Quote branding included too: still one-time
-  // storefront-facing configuration, not a recurring billing task.
+  // ── Delivery & Payments ──────────────────────────────────
+  // These four were one "Store Setup" category holding eight items —
+  // more than half the page, and united only by not fitting elsewhere.
+  // A merchant looking for their invoice logo had to scan a bucket that
+  // also contained DNS records.
+  //
+  // The old grouping was justified as mirroring the mobile app's "Store
+  // Setup" cluster. Mobile has since split it: see more-sections.ts,
+  // where Delivery & Payments was "pulled up to its own top-level
+  // section to cut a layer of nesting" and Website became its own
+  // section too. Store Setup no longer exists there. This matches that
+  // split, and takes mobile's name for the same set of items.
   {
-    category: "Store Setup",
+    category: "Delivery & Payments",
     title: "Shipping",
     description: "Set up shipping zones, rates, and delivery options.",
     link: "/settings/shipping",
@@ -84,7 +89,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["shipping.zones.read"],
   },
   {
-    category: "Store Setup",
+    category: "Delivery & Payments",
     title: "Locations",
     description: "Manage warehouses and store locations for inventory.",
     link: "/settings/inventory/locations",
@@ -93,7 +98,7 @@ export const settingsItems: readonly SettingsItem[] = [
     planFeature: "multiLocation",
   },
   {
-    category: "Store Setup",
+    category: "Delivery & Payments",
     title: "Payment Methods",
     description: "Configure how customers can pay you.",
     link: "/settings/payment-methods",
@@ -101,24 +106,7 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["payments.read"],
   },
   {
-    category: "Store Setup",
-    title: "Domains",
-    description: "Manage the website address customers use to reach your store.",
-    link: "/settings/domains",
-    icon: <FaGlobe size={20} />,
-    permissions: ["stores.read"],
-  },
-  {
-    category: "Store Setup",
-    title: "Colours",
-    description:
-      "Define the colours you sell, so storefront swatches match exactly.",
-    link: "/settings/colours",
-    icon: <FaPalette size={20} />,
-    permissions: ["products.read"],
-  },
-  {
-    category: "Store Setup",
+    category: "Delivery & Payments",
     title: "Tax Settings",
     description: "Configure tax rates and rules for your orders.",
     link: "/settings/tax-settings",
@@ -126,8 +114,34 @@ export const settingsItems: readonly SettingsItem[] = [
     permissions: ["billing.taxes.read", "settings.manage_tax"],
     planFeature: "taxSettings",
   },
+
+  // ── Storefront ───────────────────────────────────────────
+  // What the customer sees. Mobile groups the same idea as "Website".
   {
-    category: "Store Setup",
+    category: "Storefront",
+    title: "Domains",
+    description:
+      "Manage the website address customers use to reach your store.",
+    link: "/settings/domains",
+    icon: <FaGlobe size={20} />,
+    permissions: ["stores.read"],
+  },
+  {
+    category: "Storefront",
+    title: "Colours",
+    description:
+      "Define the colours you sell, so storefront swatches match exactly.",
+    link: "/settings/colours",
+    icon: <FaPalette size={20} />,
+    permissions: ["products.read"],
+  },
+  // ── Documents ────────────────────────────────────────────
+  // Branding for the paperwork a customer receives. Arguably these
+  // belong beside Invoices and Quotes rather than in Settings at all —
+  // the same reasoning that moved Email Configuration into Marketing —
+  // but that is a route change, not a regrouping, so it stays for now.
+  {
+    category: "Documents",
     title: "Invoice Template",
     description: "Customize the look and branding of your invoices.",
     link: "/settings/invoice-template",
@@ -138,13 +152,14 @@ export const settingsItems: readonly SettingsItem[] = [
     ],
   },
   {
-    category: "Store Setup",
+    category: "Documents",
     title: "Quote Branding",
     description: "Customize the look and branding of your quotes.",
     link: "/settings/quote-branding",
     icon: <FaReceipt size={20} />,
     permissions: ["quotes.read"],
   },
+  // ── Developer ────────────────────────────────────────────
   {
     category: "Developer",
     title: "Integrations",
