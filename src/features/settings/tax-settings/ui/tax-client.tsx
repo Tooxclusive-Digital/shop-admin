@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
+import { ChargeTaxToggle } from "./charge-tax-toggle";
 
 type Tab = "active" | "inactive" | "all";
 
@@ -93,6 +94,20 @@ export function TaxClient() {
     axios,
   );
 
+  // Fetched unfiltered rather than read off `taxes` above: that list is
+  // narrowed by the active tab, so the toggle would appear to lose its
+  // default rate simply because the merchant switched to "Inactive".
+  // An inactive default is no use to checkout either, hence both checks.
+  const { data: allTaxes = [] } = useGetTaxes(
+    { storeId: activeStoreId },
+    session,
+    axios,
+  );
+  const hasDefaultTax = useMemo(
+    () => allTaxes.some((t: Tax) => t.isDefault && t.isActive !== false),
+    [allTaxes],
+  );
+
   const createTax = useCreateTax(session, axios);
   const updateTax = useUpdateTax(session, axios);
   const setDefault = useSetDefaultTax(session, axios);
@@ -150,7 +165,7 @@ export function TaxClient() {
         <PageHeader
           title="Tax Settings"
           description="Manage your tax settings"
-          tooltip="Configure tax rates that are automatically applied to invoices."
+          tooltip="Configure tax rates for invoices, quotes and the till. Storefront orders are taxed only when 'Charge tax online' is on."
         />
         <EmptyState
           illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
@@ -186,19 +201,25 @@ export function TaxClient() {
       <PageHeader
         title="Tax Settings"
         description="Manage your tax settings"
-        tooltip="Configure tax rates that are automatically applied to invoices."
+        tooltip="Configure tax rates for invoices, quotes and the till. Storefront orders are taxed only when 'Charge tax online' is on."
       >
-        {canCreateTax && (
-          <Button
-            onClick={() => {
-              setMode("create");
-              setSelected(null);
-              setOpen(true);
-            }}
-          >
-            Add tax
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          <ChargeTaxToggle
+            hasDefaultTax={hasDefaultTax}
+            canManage={canUpdateTax}
+          />
+          {canCreateTax && (
+            <Button
+              onClick={() => {
+                setMode("create");
+                setSelected(null);
+                setOpen(true);
+              }}
+            >
+              Add tax
+            </Button>
+          )}
+        </div>
       </PageHeader>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
