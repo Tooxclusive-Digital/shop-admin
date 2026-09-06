@@ -9,7 +9,7 @@ import type { Tax, CreateTaxInput, UpdateTaxInput } from "../types/tax.type";
 export function useGetTaxes(
   params: { active?: boolean; storeId?: string | null },
   session: Session | null,
-  axios: AxiosInstance
+  axios: AxiosInstance,
 ) {
   const storeKey = params.storeId ?? "company-default";
   const activeKey =
@@ -71,7 +71,7 @@ export function useUpdateTax(session: Session | null, axios: AxiosInstance) {
  * ------------------------------*/
 export function useDeactivateTax(
   session: Session | null,
-  axios: AxiosInstance
+  axios: AxiosInstance,
 ) {
   const qc = useQueryClient();
 
@@ -91,7 +91,7 @@ export function useDeactivateTax(
  * ------------------------------*/
 export function useSetDefaultTax(
   session: Session | null,
-  axios: AxiosInstance
+  axios: AxiosInstance,
 ) {
   const qc = useQueryClient();
 
