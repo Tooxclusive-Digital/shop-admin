@@ -124,22 +124,26 @@ export default function SettingsSection() {
       });
   }, [userPermissions, planName, subscription]);
 
-  const grouped = useMemo(
-    () =>
-      visibleSettingsItems.reduce<Record<string, SettingItem[]>>(
-        (acc, item) => {
-          if (!acc[item.category]) acc[item.category] = [];
-          acc[item.category].push(item);
-          return acc;
-        },
-        {},
-      ),
-    [visibleSettingsItems],
-  );
+  // A Map, not a plain object: category order is the order categories
+  // first appear in settings-items, and a Map states that it preserves
+  // insertion order rather than leaving it to object-key semantics.
+  // Permission filtering can empty a category entirely — a merchant
+  // without developer permissions simply has no Developer section —
+  // so categories are derived from what survived the filter, never
+  // from a hardcoded list that could render an empty heading.
+  const grouped = useMemo(() => {
+    const map = new Map<string, SettingItem[]>();
+    for (const item of visibleSettingsItems) {
+      const bucket = map.get(item.category);
+      if (bucket) bucket.push(item);
+      else map.set(item.category, [item]);
+    }
+    return [...map.entries()];
+  }, [visibleSettingsItems]);
 
   return (
     <div className="space-y-10">
-      {Object.entries(grouped).map(([category, items]) => (
+      {grouped.map(([category, items]) => (
         <Sections key={category} title={category} items={items} />
       ))}
     </div>
