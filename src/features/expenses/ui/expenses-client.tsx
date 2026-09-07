@@ -10,6 +10,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
@@ -38,10 +39,19 @@ export function ExpensesClient() {
 
   const router = useRouter();
   const { money } = useFormatMoney();
+  const { activeStoreId } = useStoreScope();
   const [range] = useState(thisMonth);
 
   const { expenses, total, totalAmount, isLoading, deleteExpense } =
-    useExpenses({ from: range.from, to: range.to, limit: 100 });
+    // Scoped to the active store, like every other list here: a merchant
+    // running two shops should not see one shop's rent while looking at
+    // the other's.
+    useExpenses({
+      from: range.from,
+      to: range.to,
+      storeId: activeStoreId ?? undefined,
+      limit: 100,
+    });
 
   const openNew = () => router.push("/sales/expenses/new");
 

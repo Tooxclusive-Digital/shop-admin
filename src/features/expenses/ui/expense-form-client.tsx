@@ -15,6 +15,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { hasPermission } from "@/lib/auth/has-permission";
 
 import { uploadReceipt } from "../api/expenses.api";
@@ -39,6 +40,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
   const axios = useAxiosAuth();
   const { symbol } = useFormatMoney();
   const { permissions } = useAuthPermissions();
+  const { activeStoreId } = useStoreScope();
   const isEdit = !!expenseId;
 
   const canSubmit = hasPermission(permissions, [
@@ -112,6 +114,10 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
       supplierId: supplierId ?? null,
       note: note.trim() ? note.trim() : null,
       receiptKey,
+      // Scoped to the store it was spent for, like every other record
+      // here — a merchant running two shops needs to know which one the
+      // rent belongs to. Null only when no store is selected.
+      storeId: activeStoreId,
     };
 
     try {
@@ -154,7 +160,10 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
         description="What you spent, and what it was for."
       />
 
-      <div className="max-w-2xl space-y-4">
+      {/* Receipt to the right of the fields rather than under them: it
+          is a drop target, and giving it its own column means it stays
+          visible while the rest is filled in. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -240,54 +249,56 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label>
-              Receipt
-              <span className="ml-1.5 font-normal text-muted-foreground">
-                optional
-              </span>
-            </Label>
-
-            {receiptKey ? (
-              <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                  <Paperclip className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate">{receiptName}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReceiptKey(null);
-                    setReceiptName(null);
-                  }}
-                  className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
-                  aria-label="Remove receipt"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/40">
-                {uploading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Paperclip className="size-4" />
-                )}
-                {uploading ? "Uploading…" : "Attach a photo or PDF"}
-                <input
-                  type="file"
-                  accept="image/*,application/pdf"
-                  className="hidden"
-                  disabled={uploading}
-                  onChange={(e) => handleFile(e.target.files?.[0])}
-                />
-              </label>
-            )}
-          </div>
-
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
 
+        <div className="space-y-1.5 lg:sticky lg:top-6 lg:self-start">
+          <Label>
+            Receipt
+            <span className="ml-1.5 font-normal text-muted-foreground">
+              optional
+            </span>
+          </Label>
+
+          {receiptKey ? (
+            <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+              <span className="flex min-w-0 items-center gap-2">
+                <Paperclip className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{receiptName}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setReceiptKey(null);
+                  setReceiptName(null);
+                }}
+                className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+                aria-label="Remove receipt"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted/40">
+              {uploading ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Paperclip className="size-4" />
+              )}
+              {uploading ? "Uploading…" : "Attach a photo or PDF"}
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => handleFile(e.target.files?.[0])}
+              />
+            </label>
+          )}
+        </div>
+      </div>
+
+      <div className="max-w-2xl">
         <div className="flex items-center gap-3 border-t pt-4">
           <Button
             type="button"

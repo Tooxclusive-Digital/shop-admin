@@ -12,6 +12,8 @@ export type ExpenseFilters = {
   to?: string;
   categoryId?: string;
   supplierId?: string;
+  /** The active store. Omitted shows every store's spending. */
+  storeId?: string;
   limit?: number;
   offset?: number;
 };
