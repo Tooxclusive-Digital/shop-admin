@@ -96,7 +96,7 @@ export function PricingFields({
           name="regularPrice"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Regular price</FormLabel>
+              <FormLabel>Regular Price</FormLabel>
               <FormControl>
                 <PriceInput
                   symbol={currencySymbol}
@@ -115,7 +115,7 @@ export function PricingFields({
           name="salePrice"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Sale price</FormLabel>
+              <FormLabel>Sales Price</FormLabel>
               <FormControl>
                 <PriceInput
                   symbol={currencySymbol}
@@ -134,12 +134,7 @@ export function PricingFields({
           name="costPrice"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>
-                Cost price
-                <span className="ml-1.5 font-normal text-muted-foreground">
-                  (private)
-                </span>
-              </FormLabel>
+              <FormLabel>Cost Price</FormLabel>
               <FormControl>
                 <PriceInput
                   symbol={currencySymbol}

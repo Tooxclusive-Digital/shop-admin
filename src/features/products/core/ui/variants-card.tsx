@@ -8,18 +8,44 @@ import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { VariantEditDialog } from "./variant-edit-dialog";
 import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
-import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
 import {
   useGenerateBarcodeForVariant,
   useBulkGenerateForProduct,
   useGenerateLabelsPdf,
 } from "../../barcodes/hooks/use-barcodes";
-import { Barcode, Printer, Loader2, ImagePlus } from "lucide-react";
-import Image from "next/image";
+import {
+  Barcode,
+  ImagePlus,
+  Loader2,
+  Info,
+  MoreVertical,
+  Pencil,
+  Printer,
+  Trash2,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { InlineEditCell } from "./inline-edit-cell";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 
 function variantLabel(v: ProductVariant) {
   const parts = [v.option1, v.option2, v.option3].filter(Boolean);
@@ -43,30 +69,85 @@ function MarginCell({
   const p = Number(String(price ?? "").trim());
   const c = Number(String(cost ?? "").trim());
 
+  // Nothing at all without a cost. This is a second line under the cost
+  // field, not a column of its own, so an empty cost simply has no
+  // margin to report — a dash would read as missing data.
   if (
     !Number.isFinite(p) ||
     !Number.isFinite(c) ||
     !p ||
     !String(cost ?? "").trim()
   ) {
-    return <span className="px-2 text-sm text-muted-foreground">—</span>;
+    return null;
   }
 
   const percent = ((p - c) / p) * 100;
   return (
-    <span
+    <div
       className={cn(
-        "px-2 text-sm font-medium tabular-nums",
-        percent < 0 && "text-destructive",
+        "px-2 text-xs tabular-nums",
+        percent < 0 ? "text-destructive" : "text-muted-foreground",
       )}
     >
+      {percent < 0 ? "Loss " : "Margin "}
       {percent.toFixed(1)}%
-    </span>
+    </div>
   );
 }
 
+/** A column heading with an info tooltip, for the ones whose meaning is
+ *  not obvious from the word alone. */
+function HeaderHint({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex cursor-help items-center gap-1">
+          {label}
+          <Info className="size-3.5 text-muted-foreground" aria-hidden />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-64">
+        {children}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Stock health at a glance, so a merchant scanning the table sees which
+ *  rows need attention without comparing two numbers per row. */
+function StatusCell({
+  stock,
+  lowAt,
+  isActive,
+}: {
+  stock: string | null | undefined;
+  lowAt: string | null | undefined;
+  isActive?: boolean;
+}) {
+  if (isActive === false) {
+    return <Badge variant="secondary">Inactive</Badge>;
+  }
+
+  const qty = Number(String(stock ?? "").trim());
+  const threshold = Number(String(lowAt ?? "").trim());
+
+  if (!Number.isFinite(qty)) return null;
+  if (qty <= 0) return <Badge variant="destructive">Out of stock</Badge>;
+  if (Number.isFinite(threshold) && threshold > 0 && qty <= threshold) {
+    return <Badge variant="outline">Low</Badge>;
+  }
+  return <Badge variant="secondary">In stock</Badge>;
+}
+
 export function VariantsCard({ productId }: { productId: string }) {
-  const { variants, isLoading, updateVariant } = useProductVariants(productId);
+  const { variants, isLoading, updateVariant, deleteVariant } =
+    useProductVariants(productId);
   const { symbol } = useFormatMoney();
 
   /** One field, saved in place. Errors toast and the cell puts the old
@@ -74,7 +155,12 @@ export function VariantsCard({ productId }: { productId: string }) {
    *  they typed actually landed. */
   const saveField = async (
     v: ProductVariant,
-    field: "regularPrice" | "costPrice" | "stockQuantity",
+    field:
+      | "regularPrice"
+      | "salePrice"
+      | "costPrice"
+      | "stockQuantity"
+      | "lowStockThreshold",
     next: string | null,
   ) => {
     try {
@@ -93,6 +179,9 @@ export function VariantsCard({ productId }: { productId: string }) {
   const { options } = useProductOptions(productId);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+  // Held outside the menu: opening a dialog from inside one races the
+  // menu's own unmount.
+  const [deleting, setDeleting] = useState<ProductVariant | null>(null);
 
   const generateOne = useGenerateBarcodeForVariant();
   const generateAll = useBulkGenerateForProduct();
@@ -293,17 +382,26 @@ export function VariantsCard({ productId }: { productId: string }) {
                 <thead className="bg-muted/20">
                   <tr className="text-left">
                     <th className="p-2 font-medium">Variant</th>
-                    <th className="p-2 font-medium">Price</th>
+                    <th className="p-2 font-medium">Regular Price</th>
+                    <th className="p-2 font-medium">Sales Price</th>
                     <th className="p-2 font-medium">
-                      Cost
-                      <span className="ml-1 font-normal text-muted-foreground">
-                        (private)
-                      </span>
+                      <HeaderHint label="Cost Price">
+                        What you pay for this variant. Never shown to customers
+                        — it is what makes margin and profit reportable.
+                      </HeaderHint>
                     </th>
-                    <th className="p-2 font-medium">Margin</th>
                     <th className="p-2 font-medium">Stock</th>
-                    <th className="p-2 font-medium">Barcode</th>
-                    <th className="p-2 pr-4 text-right font-medium">Actions</th>
+                    <th className="p-2 font-medium">
+                      <HeaderHint label="L.S.T">
+                        Low Stock Threshold — the level at which this variant
+                        starts showing as Low, so you know to reorder before it
+                        runs out.
+                      </HeaderHint>
+                    </th>
+                    <th className="p-2 font-medium">Status</th>
+                    <th className="p-2 pr-4 text-right font-medium sr-only">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -311,7 +409,6 @@ export function VariantsCard({ productId }: { productId: string }) {
                   {group.variants.map((v) => {
                     const anyV = v as any;
                     const hasBarcode = !!anyV.barcode?.trim();
-                    const barcodeImageUrl = anyV.barcodeImageUrl ?? null;
                     const isGenerating =
                       generateOne.isPending &&
                       generateOne.variables?.variantId === v.id;
@@ -330,11 +427,20 @@ export function VariantsCard({ productId }: { productId: string }) {
                         <td className="p-2">
                           <InlineEditCell
                             ariaLabel={`Price for ${variantLabel(v)}`}
-                            value={anyV.salePrice ?? anyV.regularPrice}
+                            value={anyV.regularPrice}
                             prefix={symbol()}
                             onSave={(next) =>
                               saveField(v, "regularPrice", next ?? "0")
                             }
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <InlineEditCell
+                            ariaLabel={`Sale price for ${variantLabel(v)}`}
+                            value={anyV.salePrice}
+                            prefix={symbol()}
+                            onSave={(next) => saveField(v, "salePrice", next)}
                           />
                         </td>
 
@@ -345,9 +451,10 @@ export function VariantsCard({ productId }: { productId: string }) {
                             prefix={symbol()}
                             onSave={(next) => saveField(v, "costPrice", next)}
                           />
-                        </td>
-
-                        <td className="p-2">
+                          {/* Margin sits under the cost that produces it,
+                              the way SKU sits under the variant name —
+                              it is a consequence of that cell, not a
+                              column a merchant scans on its own. */}
                           <MarginCell
                             price={anyV.salePrice ?? anyV.regularPrice}
                             cost={anyV.costPrice}
@@ -365,59 +472,72 @@ export function VariantsCard({ productId }: { productId: string }) {
                         </td>
 
                         <td className="p-2">
-                          {barcodeImageUrl ? (
-                            <div className="flex items-center gap-2">
-                              <Image
-                                src={barcodeImageUrl}
-                                alt={anyV.barcode ?? "barcode"}
-                                width={80}
-                                height={32}
-                                className="object-contain"
-                              />
-                              <span className="text-xs text-muted-foreground font-mono">
-                                {anyV.barcode}
-                              </span>
-                            </div>
-                          ) : hasBarcode ? (
-                            <span className="text-xs text-muted-foreground font-mono">
-                              {anyV.barcode}
-                            </span>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-xs text-muted-foreground"
-                              onClick={() => handleGenerateOne(v.id)}
-                              disabled={isGenerating}
-                            >
-                              {isGenerating ? (
-                                <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                              ) : (
-                                <Barcode className="h-3 w-3 mr-1" />
-                              )}
-                              Generate
-                            </Button>
-                          )}
+                          <InlineEditCell
+                            ariaLabel={`Low stock alert for ${variantLabel(v)}`}
+                            value={anyV.lowStockThreshold}
+                            onSave={(next) =>
+                              saveField(v, "lowStockThreshold", next)
+                            }
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <StatusCell
+                            stock={anyV.stockQuantity}
+                            lowAt={anyV.lowStockThreshold}
+                            isActive={v.isActive}
+                          />
                         </td>
 
                         <td className="p-2 pr-4">
-                          <div className="flex items-center justify-end gap-3">
-                            <Button
-                              variant="link"
-                              size="sm"
-                              onClick={() => setEditing(v)}
-                              className="px-2"
-                            >
-                              Edit
-                            </Button>
+                          {/* A menu, not two visible controls: price, cost
+                              and stock are edited in the row now, so what
+                              is left here is occasional and does not need
+                              to take column width from them. */}
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Actions for ${variantLabel(v)}`}
+                                  className="size-8 text-muted-foreground hover:text-foreground"
+                                >
+                                  <MoreVertical className="size-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
 
-                            <DeleteIconDialog
-                              endpoint={`/api/catalog/variants/${v.id}`}
-                              title="Delete variant"
-                              description="Are you sure you want to delete this variant? This action cannot be undone."
-                              refetchKey="product-variants"
-                            />
+                              <DropdownMenuContent align="end" className="w-52">
+                                <DropdownMenuItem
+                                  onSelect={() => setEditing(v)}
+                                >
+                                  <Pencil className="size-4" />
+                                  Edit details
+                                </DropdownMenuItem>
+
+                                {!hasBarcode ? (
+                                  <DropdownMenuItem
+                                    disabled={isGenerating}
+                                    onSelect={() => handleGenerateOne(v.id)}
+                                  >
+                                    <Barcode className="size-4" />
+                                    {isGenerating
+                                      ? "Generating…"
+                                      : "Generate barcode"}
+                                  </DropdownMenuItem>
+                                ) : null}
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => setDeleting(v)}
+                                >
+                                  <Trash2 className="size-4" />
+                                  Delete variant
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </td>
                       </tr>
@@ -429,6 +549,43 @@ export function VariantsCard({ productId }: { productId: string }) {
           ))}
         </div>
       )}
+
+      <AlertDialog
+        open={!!deleting}
+        onOpenChange={(open) => !open && setDeleting(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {deleting ? variantLabel(deleting) : "variant"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the variant and its inventory. It cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteVariant.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteVariant.isPending}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={async () => {
+                if (!deleting) return;
+                try {
+                  await deleteVariant.mutateAsync(deleting.id);
+                  toast.success("Variant deleted");
+                  setDeleting(null);
+                } catch {
+                  toast.error("Could not delete variant");
+                }
+              }}
+            >
+              {deleteVariant.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <VariantEditDialog
         open={!!editing}

@@ -18,7 +18,9 @@ import { cn } from "@/lib/utils";
 export function InlineEditCell({
   value,
   onSave,
-  placeholder = "—",
+  // "0", not a dash: these are numbers, and an unset price or stock is
+  // zero of that thing. A dash reads as missing data.
+  placeholder = "0",
   prefix,
   align = "left",
   ariaLabel,
@@ -88,6 +90,8 @@ export function InlineEditCell({
             !initial && "text-muted-foreground",
           )}
         >
+          {/* Symbol only alongside a real figure: a bare "0" is cleaner
+              than "₦0" for the many rows a merchant has not filled in. */}
           {initial ? `${prefix ?? ""}${initial}` : placeholder}
         </span>
       </button>

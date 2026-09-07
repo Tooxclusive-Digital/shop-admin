@@ -41,7 +41,17 @@ export function useProductVariants(productId: string) {
     },
   });
 
+  const deleteVariant = useMutation({
+    mutationFn: async (variantId: string) => {
+      await axios.delete(`/api/catalog/variants/${variantId}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey });
+    },
+  });
+
   return {
+    deleteVariant,
     variants: variantsQuery.data ?? [],
     isLoading: variantsQuery.isLoading,
     refetch: variantsQuery.refetch,
