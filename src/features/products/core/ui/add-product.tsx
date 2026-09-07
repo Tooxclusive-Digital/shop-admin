@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { PricingFields } from "./pricing-fields";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
@@ -95,8 +96,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axios);
-  const { generate: generateProductContent, isGenerating: isGeneratingContent } =
-    useGenerateProductContent(axios);
+  const {
+    generate: generateProductContent,
+    isGenerating: isGeneratingContent,
+  } = useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -114,6 +117,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       barcode: "",
       regularPrice: "0",
       salePrice: "",
+      costPrice: "",
       stockQuantity: "",
       lowStockThreshold: "",
       weight: "",
@@ -299,6 +303,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             barcode: values.barcode?.trim() ? values.barcode.trim() : null,
 
             regularPrice: values.regularPrice ?? "0",
+            // Empty string clears it: a merchant who typed the wrong cost
+            // must be able to remove it, and null means "unknown" rather
+            // than zero to every margin report downstream.
+            costPrice: values.costPrice?.trim()
+              ? values.costPrice.trim()
+              : null,
             salePrice: values.salePrice?.trim()
               ? values.salePrice.trim()
               : null,
@@ -662,7 +672,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
-
                   <Button
                     type="button"
                     variant="outline"
@@ -753,7 +762,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     </div>
                   </div>
 
-
                   <FormField
                     control={form.control}
                     name="images"
@@ -828,45 +836,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                   </div>
 
                   {/* Pricing */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="regularPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Regular price</FormLabel>
-                          <FormControl>
-                            <Input
-                              inputMode="decimal"
-                              placeholder="0"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="salePrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Sale price</FormLabel>
-                          <FormControl>
-                            <Input
-                              inputMode="decimal"
-                              placeholder="Optional"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                  <PricingFields form={form} />
 
                   {/* Inventory */}
                   <div className="grid grid-cols-3 gap-3">
@@ -1184,8 +1154,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>Sales channels</SectionHeading>
                   <p className="text-xs text-muted-foreground -mt-2">
-                    Where this product is sellable. Turn a channel off to
-                    hide it there without affecting other channels.
+                    Where this product is sellable. Turn a channel off to hide
+                    it there without affecting other channels.
                   </p>
                   <FormField
                     control={form.control}
@@ -1276,7 +1246,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
-
                   <Button
                     type="button"
                     variant="outline"
@@ -1366,7 +1335,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       )}
                     </div>
                   </div>
-
 
                   <FormField
                     control={form.control}

@@ -15,8 +15,14 @@ export type ProductVariant = {
 
   isActive: boolean;
 
-  regularPrice: string;
-  salePrice: string | null;
+  // Numbers, not strings: the mapper coerces the numeric columns with
+  // Number() before sending. The type said string, so anything doing
+  // arithmetic on them was working by coincidence.
+  regularPrice: number;
+  salePrice: number | null;
+  /** What the variant costs the merchant. Null when unset — margin
+   *  reporting excludes those rather than assuming zero. */
+  costPrice: number | null;
   currency: string;
 
   weight: string | null;
@@ -24,15 +30,24 @@ export type ProductVariant = {
   width: string | null;
   height: string | null;
 
-  stockQuantity: string | null;
-  lowStockThreshold: string | null;
+  /** Nested, matching mapVariantToResponseWithImage — these are summed
+   *  across the variant's locations rather than stored on the variant,
+   *  so they arrive as their own object rather than top-level fields. */
+  inventory: {
+    stockQuantity: number | null;
+    lowStockThreshold: number | null;
+  } | null;
 
   base64Image: string | null;
+
+  /** The variant's assigned photo, chosen from the product's gallery.
+   *  Returned by the list endpoint; null when none has been picked. */
+  image: { id: string; url: string; altText: string | null } | null;
 };
 
 export async function fetchVariants(
   axios: AxiosInstance,
-  productId: string
+  productId: string,
 ): Promise<ProductVariant[]> {
   const res = await axios.get(`/api/catalog/products/${productId}/variants`);
   return res.data.data as ProductVariant[];
@@ -41,7 +56,7 @@ export async function fetchVariants(
 export async function updateVariantApi(
   axios: AxiosInstance,
   variantId: string,
-  payload: Partial<ProductVariant> & { existingImageId?: string }
+  payload: Partial<ProductVariant> & { existingImageId?: string },
 ) {
   const res = await axios.patch(`/api/catalog/variants/${variantId}`, payload);
   return res.data.data as ProductVariant;
@@ -50,11 +65,11 @@ export async function updateVariantApi(
 export async function bulkAssignImageApi(
   axios: AxiosInstance,
   productId: string,
-  payload: { imageId: string; optionValue: string }
+  payload: { imageId: string; optionValue: string },
 ) {
   const res = await axios.post(
     `/api/catalog/products/${productId}/variants/bulk-assign-image`,
-    payload
+    payload,
   );
   return res.data.data as { updatedCount: number };
 }
