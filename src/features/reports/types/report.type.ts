@@ -5,10 +5,17 @@ import {
   PiPackage,
   PiPercent,
   PiTag,
+  PiTrendDown,
 } from "react-icons/pi";
 
 export type ReportGroup =
-  "sales" | "receivables" | "payments" | "catalog" | "inventory" | "tax";
+  | "sales"
+  | "expenses"
+  | "receivables"
+  | "payments"
+  | "catalog"
+  | "inventory"
+  | "tax";
 
 /**
  * Period reports need a date range; snapshot reports describe the present
@@ -57,6 +64,7 @@ export const REPORT_GROUP_BLURBS: Record<ReportGroup, string> = {
   receivables: "What customers owe you, and how overdue it is.",
   payments: "Money received, and how long it took to arrive.",
   sales: "Revenue, products and promotions over a period.",
+  expenses: "What the business spent, and on what.",
   tax: "Tax collected, ready for filing.",
   inventory: "Stock levels and movements across locations.",
   catalog: "Your products and variants as they stand.",
@@ -67,6 +75,7 @@ export const REPORT_GROUP_LABELS: Record<ReportGroup, string> = {
   receivables: "Receivables",
   payments: "Payments",
   sales: "Sales",
+  expenses: "Expenses",
   tax: "Tax",
   inventory: "Inventory",
   catalog: "Catalog",
@@ -76,6 +85,7 @@ export const REPORT_GROUP_ORDER: ReportGroup[] = [
   "receivables",
   "payments",
   "sales",
+  "expenses",
   "tax",
   "inventory",
   "catalog",
@@ -93,6 +103,10 @@ export function reportIcon(group: ReportGroup) {
       return PiCreditCard;
     case "sales":
       return PiChartLineUp;
+    case "expenses":
+      // The same icon the sidebar uses for Expenses, so the two read as
+      // the same thing seen from different places.
+      return PiTrendDown;
     case "tax":
       return PiPercent;
     case "inventory":
