@@ -39,6 +39,14 @@ export function ReportTable({
 }) {
   const { money } = useFormatMoney();
 
+  // A statement (Profit & Loss) is an ordered argument, not a data set:
+  // rows marked with `emphasis` are its subtotals and only make sense in
+  // the order the backend built them.
+  const isStatement = useMemo(
+    () => (data?.rows ?? []).some((r) => r.emphasis != null),
+    [data],
+  );
+
   const columns = useMemo<ColumnDef<ReportRow>[]>(() => {
     if (!data) return [];
 
@@ -54,14 +62,33 @@ export function ReportTable({
         <div
           className={`flex ${c.align === "right" ? "justify-end" : "justify-start"}`}
         >
-          <SortableHeader column={column} title={c.title} />
+          {isStatement ? (
+            <span className="font-medium">{c.title}</span>
+          ) : (
+            <SortableHeader column={column} title={c.title} />
+          )}
         </div>
       ),
+      // A statement reads top to bottom — its subtotals only mean anything
+      // in place, so sorting one would turn it into a list of unrelated
+      // numbers.
+      enableSorting: !isStatement,
       cell: ({ row }) => {
         const value = row.original[c.field];
+
+        // Statement-style reports (Profit & Loss) mark subtotal lines with
+        // an `emphasis` field, use blank rows as section breaks, and give
+        // section headers a label with no figure. In a statement an empty
+        // cell is deliberate — a section heading has no amount of its own,
+        // and the em dash used elsewhere for missing data would read as a
+        // number that failed to load.
+        const emphasised = row.original.emphasis != null;
+
         const display =
           value == null || value === ""
-            ? "—"
+            ? isStatement
+              ? ""
+              : "—"
             : c.money
               ? money(value)
               : String(value);
@@ -76,7 +103,7 @@ export function ReportTable({
           <div
             className={`whitespace-nowrap ${
               c.align === "right" ? "text-right tabular-nums" : "text-left"
-            }`}
+            } ${emphasised ? "font-semibold" : ""}`}
           >
             {c.linkTo && linkId ? (
               <Link
@@ -103,7 +130,7 @@ export function ReportTable({
       // would order 1,000 before 900.
       sortingFn: c.money || c.align === "right" ? "basic" : "auto",
     }));
-  }, [data, money, backTo]);
+  }, [data, money, backTo, isStatement]);
 
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const rowCount = rows.length;
