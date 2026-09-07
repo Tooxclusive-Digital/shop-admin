@@ -25,12 +25,12 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { ProductVariant } from "../api/product-variants.api";
 import Image from "next/image";
-import { cn } from "@/lib/utils";
-import { VariantFormValues, VariantSchema } from "../schema/variant.schema";
+import {
+  VariantDetailsSchema,
+  VariantDetailsValues,
+} from "../schema/variant.schema";
 import { toStrOrEmpty } from "@/shared/utils/number-to-string";
 import { useProductVariants } from "../hooks/use-product-variants";
-import { useProductImages } from "../hooks/use-product-images";
-import { Check } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import { Barcode, Loader2 } from "lucide-react";
@@ -76,10 +76,7 @@ export function VariantEditDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { variants, updateVariant } = useProductVariants(productId);
-  const { images: galleryImages, isLoading: galleryLoading } =
-    useProductImages(productId);
   const generateBarcode = useGenerateBarcodeForVariant();
-  const [assigningImageId, setAssigningImageId] = useState<string | null>(null);
 
   // The `variant` prop is a snapshot taken when the row was clicked, so
   // assigning a photo updated the server and the cache but left this
@@ -89,32 +86,12 @@ export function VariantEditDialog({
   const liveVariant =
     (variants ?? []).find((v) => v.id === variant?.id) ?? variant;
 
-  const currentImageId = (liveVariant as any)?.image?.id ?? null;
-
-  const pickFromGallery = async (imageId: string) => {
-    if (!variant) return;
-    setSubmitError(null);
-    setAssigningImageId(imageId);
-    try {
-      await updateVariant.mutateAsync({
-        variantId: variant.id,
-        payload: { existingImageId: imageId },
-      });
-      toast.success("Photo assigned");
-    } catch (e: any) {
-      setSubmitError(e?.message ?? "Could not assign that photo");
-    } finally {
-      setAssigningImageId(null);
-    }
-  };
-
-  const form = useForm<VariantFormValues>({
-    resolver: zodResolver(VariantSchema),
+  const form = useForm<VariantDetailsValues>({
+    resolver: zodResolver(VariantDetailsSchema),
     defaultValues: {
       title: "",
       sku: "",
       barcode: "",
-      base64Image: "",
       weight: "",
       length: "",
       width: "",
@@ -132,7 +109,6 @@ export function VariantEditDialog({
       title: toStrOrEmpty(variant.title),
       sku: toStrOrEmpty(variant.sku),
       barcode: toStrOrEmpty(variant.barcode),
-      base64Image: "",
       weight: toStrOrEmpty(anyVar?.weight),
       length: toStrOrEmpty(anyVar?.length),
       width: toStrOrEmpty(anyVar?.width),
@@ -142,7 +118,7 @@ export function VariantEditDialog({
     setSubmitError(null);
   }, [variant, open]);
 
-  const submit = async (values: VariantFormValues) => {
+  const submit = async (values: VariantDetailsValues) => {
     if (!variant) return;
     setSubmitError(null);
 
@@ -210,60 +186,6 @@ export function VariantEditDialog({
             <div className="-mx-1 max-h-[70vh] space-y-6 overflow-y-auto px-1 py-1">
               {/* Photo picker — full width, up top. Variants pick a photo
                 from the product's gallery, they never upload their own. */}
-              <Section
-                title="Photo"
-                description="Variants choose from the product's gallery — they don't get their own upload."
-              >
-                {galleryImages.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {galleryImages.map((img) => {
-                      const isSelected = currentImageId === img.id;
-                      const isAssigning = assigningImageId === img.id;
-                      return (
-                        <button
-                          key={img.id}
-                          type="button"
-                          disabled={updateVariant.isPending}
-                          onClick={() => pickFromGallery(img.id)}
-                          className={cn(
-                            "relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 sm:h-28 sm:w-28",
-                            isSelected
-                              ? "border-primary"
-                              : "border-transparent hover:border-muted-foreground/40",
-                          )}
-                        >
-                          <Image
-                            src={img.url}
-                            alt={img.altText ?? "Product photo"}
-                            fill
-                            className="object-cover"
-                          />
-                          {isSelected ? (
-                            <span className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                              <Check className="h-3 w-3" />
-                            </span>
-                          ) : null}
-                          {isAssigning ? (
-                            <span className="absolute inset-0 flex items-center justify-center bg-background/70">
-                              <Loader2 className="h-5 w-5 animate-spin" />
-                            </span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : galleryLoading ? (
-                  <p className="text-xs text-muted-foreground">
-                    Loading product photos…
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    No photos on this product yet — add one from the Photos
-                    section above, then come back to assign it here.
-                  </p>
-                )}
-              </Section>
-
               <Section title="Identity">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
                   <FormField

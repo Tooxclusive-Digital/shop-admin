@@ -93,3 +93,25 @@ export const VariantSchema = z.object({
 });
 
 export type VariantFormValues = z.infer<typeof VariantSchema>;
+
+/**
+ * What the variant dialog actually edits.
+ *
+ * Pricing and inventory moved into the variants table, so the dialog no
+ * longer renders regularPrice — but VariantSchema still required it, and
+ * a required field with no input silently fails handleSubmit: no request
+ * is sent, no backend error appears, and there is nowhere on screen for
+ * the message to surface. Picking only the fields the dialog owns means
+ * validation can only fail on something the merchant can see.
+ */
+export const VariantDetailsSchema = VariantSchema.pick({
+  title: true,
+  sku: true,
+  barcode: true,
+  weight: true,
+  length: true,
+  width: true,
+  height: true,
+});
+
+export type VariantDetailsValues = z.infer<typeof VariantDetailsSchema>;

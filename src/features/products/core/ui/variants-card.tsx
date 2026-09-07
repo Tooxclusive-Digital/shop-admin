@@ -7,6 +7,7 @@ import { ProductVariant } from "../api/product-variants.api";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { VariantEditDialog } from "./variant-edit-dialog";
+import { VariantPhotoDialog } from "./variant-photo-dialog";
 import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
 import {
   useGenerateBarcodeForVariant,
@@ -181,6 +182,9 @@ export function VariantsCard({ productId }: { productId: string }) {
   // Held outside the menu: opening a dialog from inside one races the
   // menu's own unmount.
   const [deleting, setDeleting] = useState<ProductVariant | null>(null);
+  const [pickingPhotoFor, setPickingPhotoFor] = useState<ProductVariant | null>(
+    null,
+  );
 
   const generateOne = useGenerateBarcodeForVariant();
   const generateAll = useBulkGenerateForProduct();
@@ -445,12 +449,12 @@ export function VariantsCard({ productId }: { productId: string }) {
                 return (
                   <tr key={v.id} className="border-t">
                     <td className="p-2">
-                      {/* Opens the same dialog as Edit details — the photo
-                          is picked there, so the thumbnail is the most
-                          direct way in. */}
+                      {/* Opens the photo picker, not the full editor: a
+                          pick saves on click, so it needs no form around
+                          it. */}
                       <button
                         type="button"
-                        onClick={() => setEditing(v)}
+                        onClick={() => setPickingPhotoFor(v)}
                         aria-label={`Photo for ${variantLabel(v, groupOptionIndex)}`}
                         className="group relative block size-10 overflow-hidden rounded-md border bg-muted/40 transition-colors hover:border-foreground/30"
                       >
@@ -637,6 +641,16 @@ export function VariantsCard({ productId }: { productId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <VariantPhotoDialog
+        open={!!pickingPhotoFor}
+        variant={pickingPhotoFor}
+        productId={productId}
+        label={
+          pickingPhotoFor ? variantLabel(pickingPhotoFor, groupOptionIndex) : ""
+        }
+        onClose={() => setPickingPhotoFor(null)}
+      />
 
       <VariantEditDialog
         open={!!editing}
