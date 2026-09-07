@@ -77,17 +77,16 @@ export function ReportTable({
         const value = row.original[c.field];
 
         // Statement-style reports (Profit & Loss) mark subtotal lines with
-        // an `emphasis` field and use blank rows as section breaks. A
-        // blank line there is deliberate spacing, so it stays empty rather
-        // than being filled with the usual em dash for missing data.
+        // an `emphasis` field, use blank rows as section breaks, and give
+        // section headers a label with no figure. In a statement an empty
+        // cell is deliberate — a section heading has no amount of its own,
+        // and the em dash used elsewhere for missing data would read as a
+        // number that failed to load.
         const emphasised = row.original.emphasis != null;
-        const isSpacer = !String(
-          row.original[data?.columns[0]?.field ?? ""] ?? "",
-        ).trim().length;
 
         const display =
           value == null || value === ""
-            ? isSpacer
+            ? isStatement
               ? ""
               : "—"
             : c.money
