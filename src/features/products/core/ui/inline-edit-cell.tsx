@@ -25,6 +25,9 @@ export function InlineEditCell({
   align = "left",
   ariaLabel,
   disabled,
+  // Capped rather than filling the column: a price is at most a handful
+  // of characters, and a full-width input made the table read as a form.
+  className,
 }: {
   value: string | null | undefined;
   onSave: (next: string | null) => Promise<unknown>;
@@ -33,6 +36,7 @@ export function InlineEditCell({
   align?: "left" | "right";
   ariaLabel: string;
   disabled?: boolean;
+  className?: string;
 }) {
   const initial = value == null ? "" : String(value);
   const [editing, setEditing] = useState(false);
@@ -75,10 +79,11 @@ export function InlineEditCell({
         onClick={() => setEditing(true)}
         aria-label={`${ariaLabel}: ${initial || "not set"}`}
         className={cn(
-          "group flex h-9 w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "group flex h-9 w-24 items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
           "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
           "disabled:pointer-events-none disabled:opacity-60",
           align === "right" && "justify-end",
+          className,
         )}
       >
         {saving ? (
@@ -99,7 +104,7 @@ export function InlineEditCell({
   }
 
   return (
-    <div className="relative">
+    <div className={cn("relative w-24", className)}>
       {prefix ? (
         <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
           {prefix}
