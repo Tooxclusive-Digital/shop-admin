@@ -8,8 +8,13 @@ import { SortableHeader } from "@/shared/ui/sortable-header";
 import { format } from "date-fns";
 import type { Payment, PaymentStatus } from "../types/payment.type";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
-import { IoMdPrint } from "react-icons/io";
-import { Mail } from "lucide-react";
+import { Loader2, Mail, MoreVertical, Printer } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
@@ -129,10 +134,7 @@ export const paymentColumns = (
       accessorKey: "amountMinor",
       header: ({ column }) => <SortableHeader column={column} title="Amount" />,
       cell: ({ row }) =>
-        money(
-          minorToMajor(row.original.amountMinor),
-          row.original.currency,
-        ),
+        money(minorToMajor(row.original.amountMinor), row.original.currency),
     },
     ...(opts?.compact
       ? []
@@ -150,37 +152,57 @@ export const paymentColumns = (
   if (!allZoho) {
     cols.push({
       id: "actions",
-      header: () => "Actions",
+      header: () => <p className="text-right ml-auto pr-4">Actions</p>,
       cell: ({ row }) => {
         const paymentId = row.original.id;
         const loading = opts?.receiptLoadingId === paymentId;
         const emailLoading = opts?.emailLoadingId === paymentId;
 
+        const busy = loading || emailLoading;
+
         return (
-          <div className="space-x-3">
-            <Button
-              disabled={loading}
-              onClick={(e) => {
-                e.stopPropagation();
-                opts?.onReceipt?.(paymentId);
-              }}
-              isLoading={loading}
-              className="min-w-[120px] h-10"
-            >
-              <IoMdPrint />
-              Print Receipt
-            </Button>
-            <Button
-              disabled={emailLoading}
-              onClick={(e) => {
-                e.stopPropagation();
-                opts?.onEmailReceipt?.(paymentId);
-              }}
-              isLoading={emailLoading}
-              className="min-w-[120px] h-10"
-            >
-              <Mail /> Email Receipt
-            </Button>
+          <div className="flex items-center justify-end pr-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Payment actions"
+                  className="size-8 text-muted-foreground hover:text-foreground"
+                  // The row navigates to the payment; the menu must not
+                  // also trigger that.
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {busy ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <MoreVertical className="size-4" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="end"
+                className="w-44"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <DropdownMenuItem
+                  disabled={loading}
+                  onSelect={() => opts?.onReceipt?.(paymentId)}
+                >
+                  <Printer className="size-4" />
+                  {loading ? "Preparing…" : "Print receipt"}
+                </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  disabled={emailLoading}
+                  onSelect={() => opts?.onEmailReceipt?.(paymentId)}
+                >
+                  <Mail className="size-4" />
+                  {emailLoading ? "Sending…" : "Email receipt"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         );
       },

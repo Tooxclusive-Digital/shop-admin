@@ -50,112 +50,112 @@ export function dispatchesColumns(
   money: (value: unknown, currency?: string | null) => string,
 ): ColumnDef<DispatchListItem>[] {
   return [
-  {
-    id: "order",
-    header: "Order",
-    cell: ({ row }) => {
-      const d = row.original;
-      return (
-        <div className="space-y-0.5">
-          <div className="font-medium">{d.orderNumber ?? d.orderId}</div>
-          {d.customerName ? (
-            <div className="text-xs text-muted-foreground">
-              {d.customerName}
-            </div>
-          ) : null}
-          {d.shippingAddress?.city ? (
-            <div className="text-xs text-muted-foreground">
-              {[d.shippingAddress.city, d.shippingAddress.state]
-                .filter(Boolean)
-                .join(", ")}
-            </div>
-          ) : null}
-        </div>
-      );
+    {
+      id: "order",
+      header: "Order",
+      cell: ({ row }) => {
+        const d = row.original;
+        return (
+          <div className="space-y-0.5">
+            <div className="font-medium">{d.orderNumber ?? d.orderId}</div>
+            {d.customerName ? (
+              <div className="text-xs text-muted-foreground">
+                {d.customerName}
+              </div>
+            ) : null}
+            {d.shippingAddress?.city ? (
+              <div className="text-xs text-muted-foreground">
+                {[d.shippingAddress.city, d.shippingAddress.state]
+                  .filter(Boolean)
+                  .join(", ")}
+              </div>
+            ) : null}
+          </div>
+        );
+      },
     },
-  },
-  {
-    id: "items",
-    header: "Items",
-    cell: ({ row }) => <ItemsCell dispatch={row.original} />,
-  },
-  {
-    id: "total",
-    accessorFn: (d) => Number(d.total ?? 0),
-    header: ({ column }) => <SortableHeader column={column} title="Total" />,
-    cell: ({ row }) => {
-      const d = row.original;
-      if (!d.total) return <span className="text-muted-foreground">—</span>;
-      return (
-        <span className="tabular-nums font-medium">
-          {money(d.total, d.currency)}
+    {
+      id: "items",
+      header: "Items",
+      cell: ({ row }) => <ItemsCell dispatch={row.original} />,
+    },
+    {
+      id: "total",
+      accessorFn: (d) => Number(d.total ?? 0),
+      header: ({ column }) => <SortableHeader column={column} title="Total" />,
+      cell: ({ row }) => {
+        const d = row.original;
+        if (!d.total) return <span className="text-muted-foreground">—</span>;
+        return (
+          <span className="tabular-nums font-medium">
+            {money(d.total, d.currency)}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => <SortableHeader column={column} title="Status" />,
+      cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    },
+    {
+      id: "origin",
+      header: "Origin",
+      cell: ({ row }) => (
+        <span className="text-sm text-muted-foreground">
+          {row.original.originLocationName ?? "—"}
         </span>
-      );
+      ),
     },
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => <SortableHeader column={column} title="Status" />,
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
-  },
-  {
-    id: "origin",
-    header: "Origin",
-    cell: ({ row }) => (
-      <span className="text-sm text-muted-foreground">
-        {row.original.originLocationName ?? "—"}
-      </span>
-    ),
-  },
-  {
-    id: "requested",
-    accessorFn: (d) => d.createdAt ?? "",
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Requested" />
-    ),
-    cell: ({ row }) => (
-      <span className="text-sm text-muted-foreground">
-        {row.original.createdAt
-          ? new Date(row.original.createdAt).toLocaleString()
-          : "—"}
-      </span>
-    ),
-  },
-  {
-    id: "dispatched",
-    accessorFn: (d) => d.dispatchedAt ?? "",
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Dispatched At" />
-    ),
-    cell: ({ row }) => (
-      <span className="text-sm text-muted-foreground">
-        {row.original.dispatchedAt
-          ? new Date(row.original.dispatchedAt).toLocaleString()
-          : "—"}
-      </span>
-    ),
-  },
-  {
-    id: "search",
-    accessorFn: (d) =>
-      [
-        d.orderId,
-        d.orderNumber ?? "",
-        d.customerName ?? "",
-        d.note ?? "",
-        d.shippingAddress?.city ?? "",
-        d.shippingAddress?.state ?? "",
-      ]
-        .join(" ")
-        .toLowerCase(),
-    header: () => null,
-    cell: () => null,
-    enableSorting: false,
-  },
-  {
-    id: "actions",
-    header: "",
-    cell: ({ row }) => <DispatchRowActions dispatch={row.original} />,
-  },
+    {
+      id: "requested",
+      accessorFn: (d) => d.createdAt ?? "",
+      header: ({ column }) => (
+        <SortableHeader column={column} title="Requested" />
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm text-muted-foreground">
+          {row.original.createdAt
+            ? new Date(row.original.createdAt).toLocaleString()
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      id: "dispatched",
+      accessorFn: (d) => d.dispatchedAt ?? "",
+      header: ({ column }) => (
+        <SortableHeader column={column} title="Dispatched At" />
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm text-muted-foreground">
+          {row.original.dispatchedAt
+            ? new Date(row.original.dispatchedAt).toLocaleString()
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      id: "search",
+      accessorFn: (d) =>
+        [
+          d.orderId,
+          d.orderNumber ?? "",
+          d.customerName ?? "",
+          d.note ?? "",
+          d.shippingAddress?.city ?? "",
+          d.shippingAddress?.state ?? "",
+        ]
+          .join(" ")
+          .toLowerCase(),
+      header: () => null,
+      cell: () => null,
+      enableSorting: false,
+    },
+    {
+      id: "actions",
+      header: () => <p className="text-right ml-auto pr-4">Actions</p>,
+      cell: ({ row }) => <DispatchRowActions dispatch={row.original} />,
+    },
   ];
 }

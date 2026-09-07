@@ -70,7 +70,9 @@ export function ConfirmDispatchSheet({
                       </span>
                       {detail && (
                         <span className="text-destructive whitespace-nowrap font-mono">
-                          {detail.replace("only ", "").replace(" available", " avail.")}
+                          {detail
+                            .replace("only ", "")
+                            .replace(" available", " avail.")}
                         </span>
                       )}
                     </li>
