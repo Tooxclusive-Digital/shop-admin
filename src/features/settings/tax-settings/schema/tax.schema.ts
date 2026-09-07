@@ -8,6 +8,9 @@ export const TaxSchema = z.object({
   isInclusive: z.boolean(),
   isDefault: z.boolean(),
   isActive: z.boolean(),
+
+  applyToWebsite: z.boolean(),
+  applyToPos: z.boolean(),
 });
 
 export type TaxValues = z.infer<typeof TaxSchema>;
