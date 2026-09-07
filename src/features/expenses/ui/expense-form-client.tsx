@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
-import { FileText, ImageIcon, Loader2, Trash2, UploadCloud } from "lucide-react";
+import {
+  FileText,
+  ImageIcon,
+  Loader2,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -78,7 +84,10 @@ function Field({
 export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
   const router = useRouter();
   const axios = useAxiosAuth();
-  const { symbol } = useFormatMoney();
+  const { symbol, money } = useFormatMoney();
+  // Some currencies have no single-glyph symbol and fall back to the ISO
+  // code ("CHF"), which needs more room than "₦" or "$".
+  const currencySymbol = symbol();
   const { permissions } = useAuthPermissions();
   const { activeStoreId } = useStoreScope();
   const isEdit = !!expenseId;
@@ -170,6 +179,22 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
     setReceiptPreview(null);
   };
 
+  // Echoed in the header so the merchant sees the record taking shape
+  // rather than only a set of inputs.
+  const categoryName =
+    categories.find((c) => c.id === categoryId)?.name ?? null;
+  const supplierName = suppliers.find((s) => s.id === supplierId)?.name ?? null;
+  const amountNumber = Number.isFinite(Number(amount.trim()))
+    ? Number(amount.trim())
+    : null;
+  const spentAtLabel = spentAt
+    ? new Date(`${spentAt}T00:00:00`).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
+
   const isSubmitting = createExpense.isPending || updateExpense.isPending;
 
   const save = async () => {
@@ -235,168 +260,232 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
         description="What you spent, and what it was for."
       />
 
-      {/* Receipt to the right of the fields rather than under them: it
-          is a drop target, and giving it its own column means it stays
+      {/* One card, the way billing does it: a tinted header carrying the
+          figure that matters, then the inputs beneath a rule. The receipt
+          keeps its own column — it is a drop target, so it has to stay
           visible while the rest is filled in. */}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="space-y-4">
-          <Field label="Date" htmlFor="expense-date">
-            <Input
-              id="expense-date"
-              type="date"
-              className="sm:max-w-56"
-              value={spentAt}
-              onChange={(e) => setSpentAt(e.target.value)}
-            />
-          </Field>
-
-          <Field label="Amount" htmlFor="expense-amount">
-            <div className="relative sm:max-w-56">
-              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                {symbol()}
-              </span>
-              <Input
-                id="expense-amount"
-                inputMode="decimal"
-                placeholder="0"
-                className="pl-8"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="relative bg-linear-to-br from-primary/10 via-primary/5 to-background px-6 pb-7 pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                {isEdit ? "Editing an expense" : "New expense"}
+              </p>
+              <h2 className="text-2xl font-bold tracking-tight">
+                {categoryName ?? "Uncategorised"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {supplierName
+                  ? `Paid to ${supplierName}`
+                  : "No supplier recorded"}
+              </p>
             </div>
-          </Field>
 
-          <Field label="Category">
-            <CreateCombobox
-              options={categories}
-              value={categoryId}
-              onChange={setCategoryId}
-              onCreate={(name) => createCategory.mutateAsync(name)}
-              isCreating={createCategory.isPending}
-              placeholder="Rent, Transport, Data…"
-              addTitle="New category"
-              addDescription="What kind of spending is this? Rent, Transport, Data…"
-              addLabel="Add category"
-              emptyLabel="No categories yet — add one with the + button."
-            />
-          </Field>
-
-          <Field label="Supplier" optional>
-            <CreateCombobox
-              options={suppliers}
-              value={supplierId}
-              onChange={setSupplierId}
-              onCreate={(name) => createSupplier.mutateAsync(name)}
-              isCreating={createSupplier.isPending}
-              placeholder="Who you paid"
-              addTitle="New supplier"
-              addDescription="Who did you pay? A name is all this needs."
-              addLabel="Add supplier"
-              emptyLabel="No suppliers yet — add one with the + button."
-              allowClear
-            />
-          </Field>
-
-          <Field label="Note" htmlFor="expense-note" optional>
-            <Textarea
-              id="expense-note"
-              rows={3}
-              maxLength={500}
-              placeholder="Anything worth remembering about this one"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </Field>
-
-          {error ? (
-            <p className="text-sm text-destructive sm:pl-[11rem]">{error}</p>
-          ) : null}
+            {/* The amount echoed back at a size worth double-checking —
+                this is the number that ends up against the month's sales. */}
+            <div className="shrink-0 text-right">
+              <p className="text-3xl font-bold tabular-nums">
+                {money(amountNumber ?? 0)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {spentAtLabel ?? "no date set"}
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-2 lg:sticky lg:top-6 lg:self-start">
-          <div className="flex items-center justify-between">
-            <Label>
-              Receipt
-              <span className="ml-1.5 font-normal text-muted-foreground">
-                optional
-              </span>
-            </Label>
+        <div className="grid gap-8 border-t px-6 py-6 lg:grid-cols-12 lg:gap-14">
+          <div className="space-y-5 lg:col-span-7">
+            <Field label="Date" htmlFor="expense-date">
+              <Input
+                id="expense-date"
+                type="date"
+                className="sm:max-w-56"
+                value={spentAt}
+                onChange={(e) => setSpentAt(e.target.value)}
+              />
+            </Field>
 
-            {receiptKey ? (
-              <button
-                type="button"
-                onClick={clearReceipt}
-                className="inline-flex items-center gap-1.5 text-xs text-destructive hover:underline"
-              >
-                <Trash2 className="size-3.5" />
-                Remove
-              </button>
+            <Field label="Amount" htmlFor="expense-amount">
+              {/* The symbol goes through Input's own leftIcon slot. Input
+                  wraps the field in its own relative container with an
+                  opaque background, so a span positioned outside it renders
+                  behind the input and is never seen.
+
+                  leftIcon assumes a 20px icon and applies pl-10; a single
+                  currency glyph needs far less, so the number is pulled
+                  back beside it rather than left floating. */}
+              <div className="sm:max-w-56">
+                <Input
+                  id="expense-amount"
+                  inputMode="decimal"
+                  placeholder="0"
+                  leftIcon={<span className="text-sm">{currencySymbol}</span>}
+                  className={currencySymbol.length > 1 ? "pl-12" : "pl-8"}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </div>
+            </Field>
+
+            <Field label="Category">
+              <CreateCombobox
+                options={categories}
+                value={categoryId}
+                onChange={setCategoryId}
+                onCreate={(name) => createCategory.mutateAsync(name)}
+                isCreating={createCategory.isPending}
+                placeholder="Rent, Transport, Data…"
+                addTitle="New category"
+                addDescription="What kind of spending is this? Rent, Transport, Data…"
+                addLabel="Add category"
+                emptyLabel="No categories yet — add one with the + button."
+              />
+            </Field>
+
+            <Field label="Supplier" optional>
+              <CreateCombobox
+                options={suppliers}
+                value={supplierId}
+                onChange={setSupplierId}
+                onCreate={(name) => createSupplier.mutateAsync(name)}
+                isCreating={createSupplier.isPending}
+                placeholder="Who you paid"
+                addTitle="New supplier"
+                addDescription="Who did you pay? A name is all this needs."
+                addLabel="Add supplier"
+                emptyLabel="No suppliers yet — add one with the + button."
+                allowClear
+              />
+            </Field>
+
+            <Field label="Note" htmlFor="expense-note" optional>
+              <Textarea
+                id="expense-note"
+                rows={2}
+                maxLength={500}
+                className="min-h-0 resize-y"
+                placeholder="Anything worth remembering about this one"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </Field>
+
+            {error ? (
+              <p className="text-sm text-destructive sm:pl-[11rem]">{error}</p>
             ) : null}
           </div>
 
-          <div
-            {...getRootProps()}
-            className={cn(
-              "flex min-h-64 cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center transition-colors",
-              "hover:border-primary hover:bg-muted/30",
-              isDragActive && "border-primary bg-muted/30",
-              uploading && "cursor-not-allowed opacity-70",
-            )}
-          >
-            <input {...getInputProps()} />
-
-            {uploading ? (
-              <>
-                <Loader2 className="size-8 animate-spin text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Uploading…</p>
-              </>
-            ) : receiptKey ? (
-              <>
-                {/* A photo is worth showing; a PDF has nothing to show,
-                    so it gets an icon and its filename instead. */}
-                {receiptPreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={receiptPreview}
-                    alt="Receipt"
-                    className="max-h-40 w-auto rounded-md border object-contain"
-                  />
-                ) : (
-                  <span className="flex size-16 items-center justify-center rounded-lg bg-muted/50">
-                    <FileText className="size-8 text-muted-foreground" />
-                  </span>
-                )}
-                <p className="max-w-full truncate text-sm font-medium">
-                  {receiptName}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Click or drop to replace
-                </p>
-              </>
-            ) : (
-              <>
-                <span className="flex size-16 items-center justify-center rounded-lg bg-muted/50">
-                  <ImageIcon className="size-8 text-muted-foreground" />
+          <div className="space-y-2.5 lg:col-span-5">
+            <div className="flex items-center justify-between">
+              <Label>
+                Receipt
+                <span className="ml-1.5 font-normal text-muted-foreground">
+                  optional
                 </span>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">
-                    {isDragActive ? "Drop it here" : "Drag or drop your receipt"}
+              </Label>
+
+              {receiptKey ? (
+                <button
+                  type="button"
+                  onClick={clearReceipt}
+                  className="inline-flex items-center gap-1.5 text-xs text-destructive hover:underline"
+                >
+                  <Trash2 className="size-3.5" />
+                  Remove
+                </button>
+              ) : null}
+            </div>
+
+            <div
+              {...getRootProps()}
+              className={cn(
+                "group flex min-h-72 cursor-pointer flex-col items-center justify-center gap-4",
+                "rounded-xl border border-dashed p-6 text-center",
+                "bg-linear-to-b from-muted/30 to-transparent",
+                "transition-all duration-200 hover:border-primary/50 hover:from-muted/50",
+                isDragActive && "border-primary from-primary/10 to-primary/5",
+                uploading && "cursor-not-allowed opacity-70",
+              )}
+            >
+              {/* react-dropzone does not hide this itself — left
+                  visible, the browser paints its own "No file chosen". */}
+              <input {...getInputProps()} className="sr-only" />
+
+              {uploading ? (
+                <>
+                  <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">Uploading…</p>
+                </>
+              ) : receiptKey ? (
+                <>
+                  {/* A photo is worth showing; a PDF has nothing to show,
+                      so it gets an icon and its filename instead. */}
+                  {receiptPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={receiptPreview}
+                      alt="Receipt"
+                      className="max-h-44 w-auto rounded-lg border object-contain shadow-sm"
+                    />
+                  ) : (
+                    <span className="flex size-20 items-center justify-center rounded-2xl bg-linear-to-b from-muted/80 to-muted/30 ring-1 ring-border/60 ring-offset-4 ring-offset-background">
+                      <FileText className="size-9 text-muted-foreground/80" />
+                    </span>
+                  )}
+                  <p className="max-w-full truncate text-sm font-medium">
+                    {receiptName}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Photo or PDF, up to 10MB
+                    Click or drop to replace
                   </p>
-                </div>
-                <span className="inline-flex items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm">
-                  <UploadCloud className="size-4" />
-                  Upload a file
-                </span>
-              </>
-            )}
+                </>
+              ) : (
+                <>
+                  {/* Concentric rings behind the icon: the panel is mostly
+                      empty by nature, so the depth is what stops it reading
+                      as a hole in the page. */}
+                  <span
+                    className={cn(
+                      "flex size-20 items-center justify-center rounded-2xl",
+                      "bg-linear-to-b from-muted/80 to-muted/30",
+                      "ring-1 ring-border/60 ring-offset-4 ring-offset-background",
+                      "transition-transform duration-300 group-hover:scale-105",
+                      isDragActive && "scale-105",
+                    )}
+                  >
+                    <ImageIcon className="size-9 text-muted-foreground/80" />
+                  </span>
+
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium tracking-tight">
+                      {isDragActive
+                        ? "Drop it here"
+                        : "Drag or drop your receipt"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Photo or PDF, up to 10MB
+                    </p>
+                  </div>
+
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-md border bg-background px-3.5 py-2",
+                      "text-sm font-medium shadow-xs transition-colors",
+                      "group-hover:border-primary/40 group-hover:bg-muted/50",
+                    )}
+                  >
+                    <UploadCloud className="size-4" />
+                    Upload a file
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 border-t pt-4">
+      <div className="flex items-center gap-3">
         <Button
           type="button"
           onClick={save}
