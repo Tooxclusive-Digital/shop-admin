@@ -360,11 +360,13 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
             </Field>
 
             <Field label="Note" htmlFor="expense-note" optional>
+              {/* Textarea ships with field-sizing-content, which resolves
+                  height from the text and so beats a plain h-48. Turned
+                  back to fixed sizing for the height to hold. */}
               <Textarea
                 id="expense-note"
-                rows={2}
                 maxLength={500}
-                className="min-h-0 resize-y"
+                className="h-48 resize-y [field-sizing:fixed]"
                 placeholder="Anything worth remembering about this one"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
