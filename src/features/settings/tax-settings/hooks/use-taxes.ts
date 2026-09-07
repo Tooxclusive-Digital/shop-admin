@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type { Tax, CreateTaxInput, UpdateTaxInput } from "../types/tax.type";
@@ -34,6 +35,21 @@ export function useGetTaxes(
 /* -----------------------------
  * Create tax
  * ------------------------------*/
+/**
+ * The backend's own message, not err.message.
+ *
+ * The axios interceptor rejects the raw error, so err.message is only
+ * "Request failed with status code 400". The text worth showing — such
+ * as "Another active tax already applies to website checkout for this
+ * store" — is on the response body.
+ */
+function apiMessage(err: unknown, fallback: string): string {
+  return (
+    (err as { response?: { data?: { error?: { message?: string } } } })
+      ?.response?.data?.error?.message ?? fallback
+  );
+}
+
 export function useCreateTax(session: Session | null, axios: AxiosInstance) {
   const qc = useQueryClient();
 
@@ -81,8 +97,10 @@ export function useDeactivateTax(
       return res.data.data;
     },
     onSuccess: () => {
+      toast.success("Tax deactivated");
       qc.invalidateQueries({ queryKey: ["billing", "taxes"] });
     },
+    onError: (err) => toast.error(apiMessage(err, "Could not deactivate tax")),
   });
 }
 
@@ -101,7 +119,10 @@ export function useSetDefaultTax(
       return res.data.data;
     },
     onSuccess: () => {
+      toast.success("Default tax updated");
       qc.invalidateQueries({ queryKey: ["billing", "taxes"] });
     },
+    onError: (err) =>
+      toast.error(apiMessage(err, "Could not set the default tax")),
   });
 }

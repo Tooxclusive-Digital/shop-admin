@@ -158,7 +158,15 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
       }
       router.push("/settings/tax-settings");
     } catch (err: any) {
-      setSubmitError(err?.message ?? "Failed to save tax");
+      // The backend's message, not err.message: the axios interceptor
+      // rejects the raw error, so err.message is only "Request failed
+      // with status code 400" — which tells a merchant nothing. The real
+      // text (e.g. "Another active tax already applies to website
+      // checkout for this store") lives on the response body.
+      const message =
+        err?.response?.data?.error?.message ?? "Failed to save tax";
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
