@@ -15,11 +15,14 @@ export type ProductVariant = {
 
   isActive: boolean;
 
-  regularPrice: string;
-  salePrice: string | null;
+  // Numbers, not strings: the mapper coerces the numeric columns with
+  // Number() before sending. The type said string, so anything doing
+  // arithmetic on them was working by coincidence.
+  regularPrice: number;
+  salePrice: number | null;
   /** What the variant costs the merchant. Null when unset — margin
    *  reporting excludes those rather than assuming zero. */
-  costPrice: string | null;
+  costPrice: number | null;
   currency: string;
 
   weight: string | null;
@@ -27,8 +30,13 @@ export type ProductVariant = {
   width: string | null;
   height: string | null;
 
-  stockQuantity: string | null;
-  lowStockThreshold: string | null;
+  /** Nested, matching mapVariantToResponseWithImage — these are summed
+   *  across the variant's locations rather than stored on the variant,
+   *  so they arrive as their own object rather than top-level fields. */
+  inventory: {
+    stockQuantity: number | null;
+    lowStockThreshold: number | null;
+  } | null;
 
   base64Image: string | null;
 

@@ -29,7 +29,9 @@ export function InlineEditCell({
   // of characters, and a full-width input made the table read as a form.
   className,
 }: {
-  value: string | null | undefined;
+  /** Numbers accepted as well as strings: prices arrive as strings from
+   *  numeric columns, stock as numbers from a SUM. */
+  value: string | number | null | undefined;
   onSave: (next: string | null) => Promise<unknown>;
   placeholder?: string;
   prefix?: string;

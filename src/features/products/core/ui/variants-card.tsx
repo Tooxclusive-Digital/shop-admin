@@ -76,8 +76,8 @@ function MarginCell({
   price,
   cost,
 }: {
-  price: string | null | undefined;
-  cost: string | null | undefined;
+  price: string | number | null | undefined;
+  cost: string | number | null | undefined;
 }) {
   const p = Number(String(price ?? "").trim());
   const c = Number(String(cost ?? "").trim());
@@ -159,7 +159,10 @@ export function VariantsCard({ productId }: { productId: string }) {
     try {
       await updateVariant.mutateAsync({
         variantId: v.id,
-        payload: { [field]: next } as Partial<ProductVariant>,
+        // Sent as the string the cell holds; the backend's DTO coerces
+        // it with @Type(() => Number). The cast is because ProductVariant
+        // types these as numbers on the way back, not on the way in.
+        payload: { [field]: next } as unknown as Partial<ProductVariant>,
       });
     } catch (err: unknown) {
       const message =
@@ -368,7 +371,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                     <td className="p-2">
                       <InlineEditCell
                         ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
-                        value={anyV.regularPrice}
+                        value={v.regularPrice}
                         prefix={symbol()}
                         onSave={(next) =>
                           saveField(v, "regularPrice", next ?? "0")
@@ -379,7 +382,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                     <td className="p-2">
                       <InlineEditCell
                         ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
-                        value={anyV.salePrice}
+                        value={v.salePrice}
                         prefix={symbol()}
                         onSave={(next) => saveField(v, "salePrice", next)}
                       />
@@ -388,7 +391,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                     <td className="p-2">
                       <InlineEditCell
                         ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
-                        value={anyV.costPrice}
+                        value={v.costPrice}
                         prefix={symbol()}
                         onSave={(next) => saveField(v, "costPrice", next)}
                       />
@@ -397,15 +400,15 @@ export function VariantsCard({ productId }: { productId: string }) {
                               it is a consequence of that cell, not a
                               column a merchant scans on its own. */}
                       <MarginCell
-                        price={anyV.salePrice ?? anyV.regularPrice}
-                        cost={anyV.costPrice}
+                        price={v.salePrice ?? v.regularPrice}
+                        cost={v.costPrice}
                       />
                     </td>
 
                     <td className="p-2">
                       <InlineEditCell
                         ariaLabel={`Stock for ${variantLabel(v, groupOptionIndex)}`}
-                        value={anyV.stockQuantity}
+                        value={v.inventory?.stockQuantity ?? null}
                         onSave={(next) => saveField(v, "stockQuantity", next)}
                       />
                     </td>
@@ -413,7 +416,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                     <td className="p-2">
                       <InlineEditCell
                         ariaLabel={`Low stock alert for ${variantLabel(v, groupOptionIndex)}`}
-                        value={anyV.lowStockThreshold}
+                        value={v.inventory?.lowStockThreshold ?? null}
                         onSave={(next) =>
                           saveField(v, "lowStockThreshold", next)
                         }
