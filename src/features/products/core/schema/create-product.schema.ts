@@ -74,6 +74,9 @@ export const CreateProductSchema = z.object({
 
   regularPrice: z.string().nullable().optional(), // keep as string to match your variant dialog style
   salePrice: z.string().nullable().optional(),
+  /** What the item costs the merchant. Never shown to customers — it
+   *  drives margin and cost of goods. */
+  costPrice: z.string().nullable().optional(),
 
   stockQuantity: z.string().nullable().optional(),
   lowStockThreshold: z.string().nullable().optional(),

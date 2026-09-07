@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
+import { PricingFields } from "./pricing-fields";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
@@ -103,8 +104,10 @@ export function EditProduct({ productId }: Props) {
   );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axios);
-  const { generate: generateProductContent, isGenerating: isGeneratingContent } =
-    useGenerateProductContent(axios);
+  const {
+    generate: generateProductContent,
+    isGenerating: isGeneratingContent,
+  } = useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
@@ -228,6 +231,7 @@ export function EditProduct({ productId }: Props) {
         barcode: (product as any).barcode ?? "",
         regularPrice: toStr((product as any).regularPrice),
         salePrice: toStr((product as any).salePrice),
+        costPrice: toStr((product as any).costPrice),
         stockQuantity: toStr((product as any).stockQuantity),
         lowStockThreshold: toStr((product as any).lowStockThreshold),
         weight: toStr((product as any).weight),
@@ -319,10 +323,14 @@ export function EditProduct({ productId }: Props) {
       setDeletingImageId(imageId);
       try {
         await axios.delete(`/api/product-images/${imageId}`);
-        await queryClient.invalidateQueries({ queryKey: ["product", productId] });
+        await queryClient.invalidateQueries({
+          queryKey: ["product", productId],
+        });
         form.setValue("defaultImageIndex", 0, { shouldDirty: true });
       } catch (e: any) {
-        setSubmitError(e?.response?.data?.message ?? e?.message ?? "Failed to delete image");
+        setSubmitError(
+          e?.response?.data?.message ?? e?.message ?? "Failed to delete image",
+        );
       } finally {
         setDeletingImageId(null);
       }
@@ -407,6 +415,12 @@ export function EditProduct({ productId }: Props) {
             barcode: values.barcode?.trim() ? values.barcode.trim() : null,
 
             regularPrice: values.regularPrice ?? "0",
+            // Empty string clears it: a merchant who typed the wrong cost
+            // must be able to remove it, and null means "unknown" rather
+            // than zero to every margin report downstream.
+            costPrice: values.costPrice?.trim()
+              ? values.costPrice.trim()
+              : null,
             salePrice: values.salePrice?.trim()
               ? values.salePrice.trim()
               : null,
@@ -622,47 +636,53 @@ export function EditProduct({ productId }: Props) {
         description="Update product details, categories and linked products."
       >
         <div className="flex items-center gap-2">
-          {liveStoreUrl && product?.slug && (() => {
-            const notSellableReason =
-              product.status !== "active"
-                ? product.status === "draft"
-                  ? "Draft — not published yet."
-                  : "Archived — not visible to customers."
-                : !product.channels?.includes("storefront")
-                  ? "Hidden from the storefront channel."
-                  : null;
+          {liveStoreUrl &&
+            product?.slug &&
+            (() => {
+              const notSellableReason =
+                product.status !== "active"
+                  ? product.status === "draft"
+                    ? "Draft — not published yet."
+                    : "Archived — not visible to customers."
+                  : !product.channels?.includes("storefront")
+                    ? "Hidden from the storefront channel."
+                    : null;
 
-            if (notSellableReason) {
-              return (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    {/* disabled buttons don't fire hover events, so the
+              if (notSellableReason) {
+                return (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      {/* disabled buttons don't fire hover events, so the
                         tooltip trigger needs to live on a wrapping span */}
-                    <span className="inline-block cursor-not-allowed">
-                      <Button variant="outline" disabled className="pointer-events-none">
-                        <ExternalLink className="mr-1.5 h-4 w-4" />
-                        View live product
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{notSellableReason}</TooltipContent>
-                </Tooltip>
-              );
-            }
+                      <span className="inline-block cursor-not-allowed">
+                        <Button
+                          variant="outline"
+                          disabled
+                          className="pointer-events-none"
+                        >
+                          <ExternalLink className="mr-1.5 h-4 w-4" />
+                          View live product
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{notSellableReason}</TooltipContent>
+                  </Tooltip>
+                );
+              }
 
-            return (
-              <Button variant="outline" asChild>
-                <a
-                  href={`${liveStoreUrl}/products/${product.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink className="mr-1.5 h-4 w-4" />
-                  View live product
-                </a>
-              </Button>
-            );
-          })()}
+              return (
+                <Button variant="outline" asChild>
+                  <a
+                    href={`${liveStoreUrl}/products/${product.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink className="mr-1.5 h-4 w-4" />
+                    View live product
+                  </a>
+                </Button>
+              );
+            })()}
           <Button
             type="submit"
             form="edit-product-form"
@@ -761,45 +781,7 @@ export function EditProduct({ productId }: Props) {
                   </div>
 
                   {/* Pricing */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <FormField
-                      control={form.control}
-                      name="regularPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Regular price</FormLabel>
-                          <FormControl>
-                            <Input
-                              inputMode="decimal"
-                              placeholder="0"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="salePrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Sale price</FormLabel>
-                          <FormControl>
-                            <Input
-                              inputMode="decimal"
-                              placeholder="Optional"
-                              value={field.value ?? ""}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                  <PricingFields form={form} />
 
                   {/* Inventory */}
                   <div className="grid grid-cols-2 gap-3">
@@ -1122,8 +1104,8 @@ export function EditProduct({ productId }: Props) {
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Sales channels</SectionHeading>
                 <p className="text-xs text-muted-foreground -mt-2">
-                  Where this product is sellable. Turn a channel off to hide
-                  it there without affecting other channels.
+                  Where this product is sellable. Turn a channel off to hide it
+                  there without affecting other channels.
                 </p>
                 <FormField
                   control={form.control}
@@ -1214,7 +1196,6 @@ export function EditProduct({ productId }: Props) {
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
-
                 <Button
                   type="button"
                   variant="outline"
@@ -1300,7 +1281,6 @@ export function EditProduct({ productId }: Props) {
                     )}
                   </div>
                 </div>
-
 
                 <FormField
                   control={form.control}

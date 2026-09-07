@@ -15,7 +15,10 @@ export function useProductVariants(productId: string) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
 
-  const queryKey = ["product-variants, products", productId];
+  // ["product-variants", productId] — the comma used to sit inside the
+  // string, so the key was one segment named "product-variants, products"
+  // and every invalidate elsewhere silently matched nothing.
+  const queryKey = ["product-variants", productId];
 
   const variantsQuery = useQuery<ProductVariant[]>({
     queryKey,
@@ -41,7 +44,17 @@ export function useProductVariants(productId: string) {
     },
   });
 
+  const deleteVariant = useMutation({
+    mutationFn: async (variantId: string) => {
+      await axios.delete(`/api/catalog/variants/${variantId}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey });
+    },
+  });
+
   return {
+    deleteVariant,
     variants: variantsQuery.data ?? [],
     isLoading: variantsQuery.isLoading,
     refetch: variantsQuery.refetch,

@@ -17,7 +17,19 @@ export function useProductOptions(productId: string) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
 
-  const queryKey = ["product-options", "product-variants, products", productId];
+  const queryKey = ["product-options", productId];
+
+  // Options and variants now sit on one page, so a stale variants table
+  // is visible the moment an option changes — it used to be a tab away.
+  // Both keys are refreshed together rather than leaving the merchant
+  // looking at rows that no longer match the options above them.
+  const variantsKey = ["product-variants", productId];
+  const invalidateBoth = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey }),
+      qc.invalidateQueries({ queryKey: variantsKey }),
+    ]);
+  };
 
   const optionsQuery = useQuery<ProductOption[]>({
     queryKey,
@@ -28,9 +40,7 @@ export function useProductOptions(productId: string) {
   const createOption = useMutation({
     mutationFn: (payload: { name: string; position?: number }) =>
       createOptionApi(axios, productId, payload),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey });
-    },
+    onSuccess: invalidateBoth,
   });
 
   const createOptionValue = useMutation({
@@ -46,9 +56,7 @@ export function useProductOptions(productId: string) {
         position: args.position,
         productColorId: args.productColorId,
       }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey });
-    },
+    onSuccess: invalidateBoth,
   });
 
   /**
@@ -71,16 +79,12 @@ export function useProductOptions(productId: string) {
         position: args.position,
         productColorId: args.productColorId,
       }),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey });
-    },
+    onSuccess: invalidateBoth,
   });
 
   const generateVariants = useMutation({
     mutationFn: () => generateVariantsApi(axios, productId),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["product-variants", productId] });
-    },
+    onSuccess: invalidateBoth,
   });
 
   return {
