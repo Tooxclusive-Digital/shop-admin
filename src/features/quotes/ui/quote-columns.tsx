@@ -2,10 +2,17 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/shared/ui/badge";
 import type { Quote, QuoteStatus } from "../types/quote.type";
-import Link from "next/link";
 import { Button } from "@/shared/ui/button";
+import { Eye, MoreVertical } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import {
   getQuoteStatusLabel,
   getQuoteStatusVariant,
@@ -63,13 +70,46 @@ export const quoteColumns: ColumnDef<Quote>[] = [
   },
   {
     id: "actions",
-    header: "",
-    cell: ({ row }) => (
-      <Link href={`/sales/rfqs/${row.original.id}`}>
-        <Button size="sm" variant="outline">
-          View
-        </Button>
-      </Link>
-    ),
+    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
+    cell: ({ row }) => <QuoteRowActions id={row.original.id} />,
   },
 ];
+
+/** The row itself already navigates to the quote, so "View" is a
+ *  duplicate of that — it stays as the menu's one entry so the actions
+ *  column is consistent with every other table, and so there is a
+ *  visible affordance on a row whose click target is otherwise implicit.
+ *  Real quote actions (convert, send to Zoho, PDF) live on the detail
+ *  page and are not row-level. */
+function QuoteRowActions({ id }: { id: string }) {
+  const router = useRouter();
+
+  return (
+    <div className="flex items-center justify-end pr-4">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Quote actions"
+            className="size-8 text-muted-foreground hover:text-foreground"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MoreVertical className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          className="w-44"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DropdownMenuItem onSelect={() => router.push(`/sales/rfqs/${id}`)}>
+            <Eye className="size-4" />
+            View quote
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}

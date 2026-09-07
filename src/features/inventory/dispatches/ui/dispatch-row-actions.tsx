@@ -2,7 +2,14 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2, MoreVertical, PackageCheck } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import {
   useConfirmDispatch,
   type DispatchListItem,
@@ -33,14 +40,38 @@ export function DispatchRowActions({
     null;
 
   return (
-    <>
-      <Button
-        size="sm"
-        onClick={() => setOpen(true)}
-        disabled={confirmMut.isPending}
-      >
-        Confirm Dispatch
-      </Button>
+    <div className="flex items-center justify-end pr-4">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Dispatch actions"
+            className="size-8 text-muted-foreground hover:text-foreground"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {confirmMut.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <MoreVertical className="size-4" />
+            )}
+          </Button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          className="w-48"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DropdownMenuItem
+            disabled={confirmMut.isPending}
+            onSelect={() => setOpen(true)}
+          >
+            <PackageCheck className="size-4" />
+            Confirm dispatch
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <ConfirmDispatchSheet
         open={open}
@@ -73,6 +104,6 @@ export function DispatchRowActions({
           )
         }
       />
-    </>
+    </div>
   );
 }
