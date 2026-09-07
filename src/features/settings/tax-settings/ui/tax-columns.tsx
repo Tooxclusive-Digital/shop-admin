@@ -66,6 +66,35 @@ export const taxColumns = ({
   },
 
   {
+    id: "channels",
+    header: "Applies to",
+    // Visible on the row so a merchant can see which tax reaches
+    // customers without opening each one — the whole point of having
+    // more than one tax.
+    cell: ({ row }) => {
+      const t = row.original;
+      const channels = [
+        (t.applyToWebsite ?? false) ? "Website" : null,
+        (t.applyToPos ?? true) ? "POS" : null,
+      ].filter(Boolean) as string[];
+
+      if (!channels.length) {
+        return <span className="text-xs text-muted-foreground">None</span>;
+      }
+
+      return (
+        <div className="flex flex-wrap gap-1.5">
+          {channels.map((c) => (
+            <Badge key={c} variant="secondary">
+              {c}
+            </Badge>
+          ))}
+        </div>
+      );
+    },
+  },
+
+  {
     id: "actions",
     header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => (

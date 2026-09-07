@@ -42,6 +42,11 @@ const EMPTY: TaxValues = {
   isInclusive: false,
   isDefault: false,
   isActive: true,
+
+  // Matches the column defaults: a new tax applies at the till straight
+  // away, and reaches customers only once the merchant says so.
+  applyToWebsite: false,
+  applyToPos: true,
 };
 
 /** A labelled switch row — the same shape the modal used, kept so the
@@ -116,6 +121,11 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
         isInclusive: !!existing.isInclusive,
         isDefault: !!existing.isDefault,
         isActive: existing.isActive ?? true,
+        // ?? rather than !!: the columns are nullable, and null means
+        // "not decided" — off for the website, on for the till, matching
+        // the backend defaults.
+        applyToWebsite: existing.applyToWebsite ?? false,
+        applyToPos: existing.applyToPos ?? true,
       },
       { keepErrors: false },
     );
@@ -132,6 +142,8 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
       isInclusive: !!values.isInclusive,
       isDefault: !!values.isDefault,
       isActive: values.isActive ?? true,
+      applyToWebsite: !!values.applyToWebsite,
+      applyToPos: !!values.applyToPos,
       storeId: activeStoreId,
     };
 
@@ -146,7 +158,15 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
       }
       router.push("/settings/tax-settings");
     } catch (err: any) {
-      setSubmitError(err?.message ?? "Failed to save tax");
+      // The backend's message, not err.message: the axios interceptor
+      // rejects the raw error, so err.message is only "Request failed
+      // with status code 400" — which tells a merchant nothing. The real
+      // text (e.g. "Another active tax already applies to website
+      // checkout for this store") lives on the response body.
+      const message =
+        err?.response?.data?.error?.message ?? "Failed to save tax";
+      setSubmitError(message);
+      toast.error(message);
     }
   };
 
@@ -248,6 +268,45 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
               </FormItem>
             )}
           />
+
+          {/* Grouped and labelled: these three are one decision — where
+              this tax applies — rather than three unrelated toggles, and
+              a merchant can have a second tax with different answers. */}
+          <div className="space-y-3 pt-2">
+            <div className="space-y-0.5">
+              <h3 className="text-sm font-semibold">Where this tax applies</h3>
+              <p className="text-xs text-muted-foreground">
+                A tax can apply to some channels and not others. Invoices and
+                quotes aren&apos;t listed — you pick a tax per line there.
+              </p>
+            </div>
+
+            <FormField
+              name="applyToWebsite"
+              control={form.control}
+              render={({ field }) => (
+                <SwitchRow
+                  label="Website checkout"
+                  description="Orders your customers place on your storefront."
+                  checked={!!field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+
+            <FormField
+              name="applyToPos"
+              control={form.control}
+              render={({ field }) => (
+                <SwitchRow
+                  label="POS checkout"
+                  description="Sales rung up at the till."
+                  checked={!!field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          </div>
 
           <FormField
             name="isInclusive"
