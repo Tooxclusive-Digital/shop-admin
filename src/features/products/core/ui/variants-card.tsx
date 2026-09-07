@@ -33,6 +33,7 @@ import {
 import { toast } from "sonner";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { InlineEditCell } from "./inline-edit-cell";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
@@ -407,6 +408,9 @@ export function VariantsCard({ productId }: { productId: string }) {
                     dialog — eight variants was eight round trips. */}
             <thead className="bg-muted/20">
               <tr className="text-left">
+                <th className="w-14 p-2 font-medium">
+                  <span className="sr-only">Photo</span>
+                </th>
                 <th className="p-2 font-medium">Variant</th>
                 <th className="p-2 font-medium">Regular Price</th>
                 <th className="p-2 font-medium">Sales Price</th>
@@ -440,6 +444,32 @@ export function VariantsCard({ productId }: { productId: string }) {
 
                 return (
                   <tr key={v.id} className="border-t">
+                    <td className="p-2">
+                      {/* Opens the same dialog as Edit details — the photo
+                          is picked there, so the thumbnail is the most
+                          direct way in. */}
+                      <button
+                        type="button"
+                        onClick={() => setEditing(v)}
+                        aria-label={`Photo for ${variantLabel(v, groupOptionIndex)}`}
+                        className="group relative block size-10 overflow-hidden rounded-md border bg-muted/40 transition-colors hover:border-foreground/30"
+                      >
+                        {v.image?.url ? (
+                          <Image
+                            src={v.image.url}
+                            alt={v.image.altText ?? ""}
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <span className="flex size-full items-center justify-center">
+                            <ImagePlus className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+                          </span>
+                        )}
+                      </button>
+                    </td>
+
                     <td className="p-2">
                       <div className="font-medium">
                         {variantLabel(v, groupOptionIndex)}

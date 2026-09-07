@@ -31,6 +31,10 @@ export type ProductVariant = {
   lowStockThreshold: string | null;
 
   base64Image: string | null;
+
+  /** The variant's assigned photo, chosen from the product's gallery.
+   *  Returned by the list endpoint; null when none has been picked. */
+  image: { id: string; url: string; altText: string | null } | null;
 };
 
 export async function fetchVariants(
