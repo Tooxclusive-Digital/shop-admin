@@ -104,6 +104,7 @@ export function VariantEditDialog({
       base64Image: "",
       regularPrice: "0",
       salePrice: "",
+      costPrice: "",
       weight: "",
       length: "",
       width: "",
@@ -126,6 +127,7 @@ export function VariantEditDialog({
       base64Image: "",
       regularPrice: toStrOrZero((variant as any).regularPrice),
       salePrice: toStrOrEmpty((variant as any).salePrice),
+      costPrice: toStrOrEmpty((variant as any).costPrice),
       weight: toStrOrEmpty(anyVar?.weight),
       length: toStrOrEmpty(anyVar?.length),
       width: toStrOrEmpty(anyVar?.width),
@@ -152,6 +154,9 @@ export function VariantEditDialog({
 
         regularPrice: values.regularPrice,
         salePrice: values.salePrice?.trim() ? values.salePrice.trim() : null,
+        // Empty clears it — null means "unknown cost", which margin
+        // reporting skips rather than treating the goods as free.
+        costPrice: values.costPrice?.trim() ? values.costPrice.trim() : null,
 
         weight: values.weight?.trim() ? values.weight.trim() : null,
         length: values.length?.trim() ? values.length.trim() : null,
@@ -363,6 +368,30 @@ export function VariantEditDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{symbol()} Sale price</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...pricePrefixProps()}
+                          placeholder="Optional"
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="costPrice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {symbol()} Cost price
+                        <span className="ml-1 font-normal text-muted-foreground">
+                          (private)
+                        </span>
+                      </FormLabel>
                       <FormControl>
                         <Input
                           {...pricePrefixProps()}

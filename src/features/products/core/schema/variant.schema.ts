@@ -24,6 +24,15 @@ export const VariantSchema = z.object({
       "Must be a valid number",
     ),
 
+  costPrice: z
+    .string()
+    .optional()
+    .nullable()
+    .refine(
+      (v) => v === null || v === "" || !isNaN(Number(v)),
+      "Must be a valid number",
+    ),
+
   // ---------- Dimensions ----------
   weight: z
     .string()

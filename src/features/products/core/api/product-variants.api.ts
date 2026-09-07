@@ -17,6 +17,9 @@ export type ProductVariant = {
 
   regularPrice: string;
   salePrice: string | null;
+  /** What the variant costs the merchant. Null when unset — margin
+   *  reporting excludes those rather than assuming zero. */
+  costPrice: string | null;
   currency: string;
 
   weight: string | null;
@@ -32,7 +35,7 @@ export type ProductVariant = {
 
 export async function fetchVariants(
   axios: AxiosInstance,
-  productId: string
+  productId: string,
 ): Promise<ProductVariant[]> {
   const res = await axios.get(`/api/catalog/products/${productId}/variants`);
   return res.data.data as ProductVariant[];
@@ -41,7 +44,7 @@ export async function fetchVariants(
 export async function updateVariantApi(
   axios: AxiosInstance,
   variantId: string,
-  payload: Partial<ProductVariant> & { existingImageId?: string }
+  payload: Partial<ProductVariant> & { existingImageId?: string },
 ) {
   const res = await axios.patch(`/api/catalog/variants/${variantId}`, payload);
   return res.data.data as ProductVariant;
@@ -50,11 +53,11 @@ export async function updateVariantApi(
 export async function bulkAssignImageApi(
   axios: AxiosInstance,
   productId: string,
-  payload: { imageId: string; optionValue: string }
+  payload: { imageId: string; optionValue: string },
 ) {
   const res = await axios.post(
     `/api/catalog/products/${productId}/variants/bulk-assign-image`,
-    payload
+    payload,
   );
   return res.data.data as { updatedCount: number };
 }
