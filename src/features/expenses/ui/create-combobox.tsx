@@ -13,25 +13,30 @@ import {
   CommandList,
 } from "@/shared/ui/command";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ui/popover";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { cn } from "@/lib/utils";
 
 type Option = { id: string; name: string };
 
 /**
- * A picker that can create what it cannot find.
+ * A picker with a separate button for adding one.
  *
- * Used for both categories and suppliers, where the alternative — send
- * the merchant to a settings page to define one before they can record
- * what they spent — is exactly the friction that would make this slower
- * than a notebook.
+ * The add sits beside the field rather than inside the results: a create
+ * row that appears and disappears as you type is easy to trigger by
+ * accident and easy to miss when you want it. A button is always in the
+ * same place.
  *
- * Creating is safe to call with an existing name: the backend reuses the
- * row rather than erroring, so there is no need to check first or to
- * disable the option while typing.
+ * Creating is safe to call with a name that already exists — the backend
+ * reuses the row — so the dialog never has to check first.
  */
 export function CreateCombobox({
   options,
@@ -40,10 +45,11 @@ export function CreateCombobox({
   onCreate,
   isCreating,
   placeholder,
-  createLabel,
+  addTitle,
+  addDescription,
+  addLabel,
   emptyLabel,
   allowClear,
-  className,
 }: {
   options: Option[];
   value: string | null;
@@ -51,157 +57,172 @@ export function CreateCombobox({
   onCreate: (name: string) => Promise<Option | undefined>;
   isCreating?: boolean;
   placeholder: string;
-  createLabel: string;
+  addTitle: string;
+  addDescription: string;
+  addLabel: string;
   emptyLabel: string;
   allowClear?: boolean;
-  className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
 
   const selected = options.find((o) => o.id === value) ?? null;
-  const typed = search.trim();
-
-  // Only offer to create when the typed name is not already there —
-  // case-insensitively, matching the backend's uniqueness rule, so the
-  // option never appears for something that would just be reused.
-  const exists = options.some(
-    (o) => o.name.trim().toLowerCase() === typed.toLowerCase(),
-  );
-  const canCreate = typed.length > 0 && !exists;
 
   const handleCreate = async () => {
-    if (!canCreate || isCreating) return;
-    const created = await onCreate(typed);
+    const name = draft.trim();
+    if (!name || isCreating) return;
+
+    const created = await onCreate(name);
     if (created) {
+      // Selected straight away: a merchant adding one here is adding it
+      // *for* this expense, not for later.
       onChange(created.id);
-      setSearch("");
-      setOpen(false);
+      setDraft("");
+      setAdding(false);
     }
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <>
+      <div className="flex items-center gap-2">
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              role="combobox"
+              aria-expanded={open}
+              className="min-w-0 flex-1 justify-between font-normal"
+            >
+              <span
+                className={cn(
+                  "truncate text-sm",
+                  !selected && "text-muted-foreground",
+                )}
+              >
+                {selected?.name ?? placeholder}
+              </span>
+              <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            className="w-(--radix-popover-trigger-width) p-0"
+            align="start"
+          >
+            <Command>
+              <CommandInput placeholder={placeholder} />
+              <CommandList>
+                <CommandEmpty className="px-3 py-4 text-sm text-muted-foreground">
+                  {emptyLabel}
+                </CommandEmpty>
+
+                <CommandGroup className="max-h-64 overflow-auto">
+                  {allowClear && selected ? (
+                    <CommandItem
+                      value="__clear__"
+                      onSelect={() => {
+                        onChange(null);
+                        setOpen(false);
+                      }}
+                      className="text-muted-foreground"
+                    >
+                      Clear
+                    </CommandItem>
+                  ) : null}
+
+                  {options.map((option) => (
+                    <CommandItem
+                      key={option.id}
+                      value={option.name}
+                      onSelect={() => {
+                        onChange(option.id);
+                        setOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "size-4",
+                          option.id === value ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      {option.name}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+
+        {/* Always in the same place, whatever the search matches. */}
         <Button
           type="button"
           variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn("w-full justify-between font-normal", className)}
+          size="icon"
+          aria-label={addTitle}
+          onClick={() => setAdding(true)}
+          className="shrink-0"
         >
-          <span
-            className={cn("truncate text-sm", !selected && "text-muted-foreground")}
-          >
-            {selected?.name ?? placeholder}
-          </span>
-          <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+          <Plus className="size-4" />
         </Button>
-      </PopoverTrigger>
+      </div>
 
-      <PopoverContent
-        className="w-(--radix-popover-trigger-width) p-0"
-        align="start"
+      <Dialog
+        open={adding}
+        onOpenChange={(next) => {
+          if (!next) {
+            setAdding(false);
+            setDraft("");
+          }
+        }}
       >
-        <Command
-          // Filtering is done above via `typed`, and cmdk's own fuzzy
-          // match would hide the create row for a near-match — the exact
-          // case where a merchant most needs it.
-          shouldFilter
-        >
-          <CommandInput
-            placeholder={placeholder}
-            value={search}
-            onValueChange={setSearch}
-            onKeyDown={(e) => {
-              // Enter creates when nothing matches, so a merchant can
-              // type a new name and carry on without reaching for the
-              // mouse.
-              if (e.key === "Enter" && canCreate && options.length === 0) {
-                e.preventDefault();
-                void handleCreate();
-              }
-            }}
-          />
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader className="space-y-1">
+            <DialogTitle>{addTitle}</DialogTitle>
+            <DialogDescription>{addDescription}</DialogDescription>
+          </DialogHeader>
 
-          <CommandList>
-            <CommandEmpty className="p-2">
-              {canCreate ? (
-                <button
-                  type="button"
-                  onClick={handleCreate}
-                  disabled={isCreating}
-                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-60"
-                >
-                  {isCreating ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Plus className="size-4" />
-                  )}
-                  {createLabel} &ldquo;{typed}&rdquo;
-                </button>
-              ) : (
-                <p className="px-2 py-1.5 text-sm text-muted-foreground">
-                  {emptyLabel}
-                </p>
-              )}
-            </CommandEmpty>
+          <div className="space-y-1.5">
+            <Label htmlFor="create-combobox-name">Name</Label>
+            <Input
+              id="create-combobox-name"
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void handleCreate();
+                }
+              }}
+              placeholder={placeholder}
+            />
+          </div>
 
-            <CommandGroup className="max-h-64 overflow-auto">
-              {allowClear && selected ? (
-                <CommandItem
-                  value="__clear__"
-                  onSelect={() => {
-                    onChange(null);
-                    setOpen(false);
-                  }}
-                  className="text-muted-foreground"
-                >
-                  Clear
-                </CommandItem>
-              ) : null}
-
-              {options.map((option) => (
-                <CommandItem
-                  key={option.id}
-                  value={option.name}
-                  onSelect={() => {
-                    onChange(option.id);
-                    setSearch("");
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "size-4",
-                      option.id === value ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  {option.name}
-                </CommandItem>
-              ))}
-
-              {/* Also offered alongside results, not only when empty: a
-                  merchant typing "Transport" with "Transport levy"
-                  already on the list still needs the new one. */}
-              {canCreate && options.length > 0 ? (
-                <CommandItem
-                  value={`__create__${typed}`}
-                  onSelect={handleCreate}
-                  className="text-primary"
-                >
-                  {isCreating ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Plus className="size-4" />
-                  )}
-                  {createLabel} &ldquo;{typed}&rdquo;
-                </CommandItem>
-              ) : null}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setAdding(false);
+                setDraft("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleCreate}
+              disabled={!draft.trim() || isCreating}
+            >
+              {isCreating ? <Loader2 className="size-4 animate-spin" /> : null}
+              {addLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

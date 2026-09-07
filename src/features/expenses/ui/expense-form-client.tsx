@@ -1,32 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Paperclip, X } from "lucide-react";
 import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
+import Loading from "@/shared/ui/loading";
+import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { hasPermission } from "@/lib/auth/has-permission";
 
 import { uploadReceipt } from "../api/expenses.api";
-import { useExpenseLookups } from "../hooks/use-expenses";
-import type { Expense, ExpenseInput } from "../types/expense.type";
+import { useExpenseLookups, useExpenses } from "../hooks/use-expenses";
+import type { ExpenseInput } from "../types/expense.type";
 import { CreateCombobox } from "./create-combobox";
 
-/** Today as YYYY-MM-DD, in the browser's own timezone — a merchant
- *  recording today's spending should not see yesterday because UTC has
- *  not caught up. */
+const LIST_HREF = "/sales/expenses";
+
+/** Today as YYYY-MM-DD in the browser's own timezone — a merchant
+ *  recording today's spending should not be shown yesterday because UTC
+ *  has not caught up. */
 function today() {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -34,24 +34,29 @@ function today() {
     .slice(0, 10);
 }
 
-export function ExpenseFormDialog({
-  open,
-  expense,
-  onClose,
-  onSubmit,
-  isSubmitting,
-}: {
-  open: boolean;
-  /** Null when recording a new one. */
-  expense: Expense | null;
-  onClose: () => void;
-  onSubmit: (values: ExpenseInput) => Promise<unknown>;
-  isSubmitting?: boolean;
-}) {
+export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
+  const router = useRouter();
   const axios = useAxiosAuth();
   const { symbol } = useFormatMoney();
+  const { permissions } = useAuthPermissions();
+  const isEdit = !!expenseId;
+
+  const canSubmit = hasPermission(permissions, [
+    isEdit ? "expenses.update" : "expenses.create",
+  ]);
+
   const { categories, suppliers, createCategory, createSupplier } =
     useExpenseLookups();
+
+  // Wide window: this page is reached from the list, so the expense is
+  // usually already cached — but a direct link to an older one has to
+  // find it too.
+  const { expenses, isLoading, createExpense, updateExpense } = useExpenses({
+    limit: 200,
+  });
+  const existing = isEdit
+    ? expenses.find((e) => e.id === expenseId)
+    : undefined;
 
   const [spentAt, setSpentAt] = useState(today());
   const [amount, setAmount] = useState("");
@@ -64,28 +69,15 @@ export function ExpenseFormDialog({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-    setError(null);
-    setUploading(false);
-
-    if (expense) {
-      setSpentAt(expense.spentAt);
-      setAmount(expense.amount);
-      setCategoryId(expense.categoryId);
-      setSupplierId(expense.supplierId);
-      setNote(expense.note ?? "");
-      setReceiptKey(expense.receiptKey);
-      setReceiptName(expense.receiptKey ? "Receipt attached" : null);
-    } else {
-      setSpentAt(today());
-      setAmount("");
-      setCategoryId(null);
-      setSupplierId(null);
-      setNote("");
-      setReceiptKey(null);
-      setReceiptName(null);
-    }
-  }, [open, expense]);
+    if (!existing) return;
+    setSpentAt(existing.spentAt);
+    setAmount(existing.amount);
+    setCategoryId(existing.categoryId);
+    setSupplierId(existing.supplierId);
+    setNote(existing.note ?? "");
+    setReceiptKey(existing.receiptKey);
+    setReceiptName(existing.receiptKey ? "Receipt attached" : null);
+  }, [existing]);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -101,9 +93,11 @@ export function ExpenseFormDialog({
     }
   };
 
+  const isSubmitting = createExpense.isPending || updateExpense.isPending;
+
   const save = async () => {
     // Validated here rather than by a schema: three fields, and the
-    // messages are more useful pointing at the specific one.
+    // message is more useful pointing at the specific one.
     if (!spentAt) return setError("Pick the date it was spent");
     if (!amount.trim() || Number(amount) <= 0) {
       return setError("Enter an amount greater than zero");
@@ -111,28 +105,56 @@ export function ExpenseFormDialog({
     if (!categoryId) return setError("Choose a category");
 
     setError(null);
-    await onSubmit({
+    const values: ExpenseInput = {
       spentAt,
       amount: amount.trim(),
       categoryId,
       supplierId: supplierId ?? null,
       note: note.trim() ? note.trim() : null,
       receiptKey,
-    });
+    };
+
+    try {
+      if (isEdit && expenseId) {
+        await updateExpense.mutateAsync({ id: expenseId, payload: values });
+        toast.success("Expense updated");
+      } else {
+        await createExpense.mutateAsync(values);
+      }
+      router.push(LIST_HREF);
+    } catch {
+      // The hooks already toast the backend's message; this only stops
+      // the navigation.
+    }
   };
 
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader className="space-y-1">
-          <DialogTitle className="text-xl tracking-tight">
-            {expense ? "Edit expense" : "Record an expense"}
-          </DialogTitle>
-          <DialogDescription>
-            What you spent, and what it was for.
-          </DialogDescription>
-        </DialogHeader>
+  if (isEdit && isLoading) return <Loading />;
 
+  // A stale link, or an expense deleted in another tab. Said plainly
+  // rather than rendering a blank form that would silently create a
+  // second one on submit.
+  if (isEdit && !isLoading && !existing) {
+    return (
+      <div className="space-y-4">
+        <BackButton href={LIST_HREF} label="Back to expenses" />
+        <PageHeader title="Expense not found" description="" />
+        <p className="text-sm text-muted-foreground">
+          This expense no longer exists.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <BackButton href={LIST_HREF} label="Back to expenses" />
+
+      <PageHeader
+        title={isEdit ? "Edit expense" : "Record an expense"}
+        description="What you spent, and what it was for."
+      />
+
+      <div className="max-w-2xl space-y-4">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -172,8 +194,10 @@ export function ExpenseFormDialog({
               onCreate={(name) => createCategory.mutateAsync(name)}
               isCreating={createCategory.isPending}
               placeholder="Rent, Transport, Data…"
-              createLabel="Create"
-              emptyLabel="Type a name to create your first category."
+              addTitle="New category"
+              addDescription="What kind of spending is this? Rent, Transport, Data…"
+              addLabel="Add category"
+              emptyLabel="No categories yet — add one with the + button."
             />
           </div>
 
@@ -191,8 +215,10 @@ export function ExpenseFormDialog({
               onCreate={(name) => createSupplier.mutateAsync(name)}
               isCreating={createSupplier.isPending}
               placeholder="Who you paid"
-              createLabel="Create"
-              emptyLabel="Type a name to add a supplier."
+              addTitle="New supplier"
+              addDescription="Who did you pay? A name is all this needs."
+              addLabel="Add supplier"
+              emptyLabel="No suppliers yet — add one with the + button."
               allowClear
             />
           </div>
@@ -259,25 +285,28 @@ export function ExpenseFormDialog({
             )}
           </div>
 
-          {error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : null}
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
 
-        <DialogFooter className="gap-2 border-t pt-4 sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
+        <div className="flex items-center gap-3 border-t pt-4">
           <Button
             type="button"
             onClick={save}
-            disabled={isSubmitting || uploading}
+            disabled={!canSubmit || isSubmitting || uploading}
             isLoading={isSubmitting}
           >
-            {expense ? "Save changes" : "Record expense"}
+            {isEdit ? "Save changes" : "Record expense"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(LIST_HREF)}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
@@ -13,8 +14,7 @@ import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
 import { useExpenses } from "../hooks/use-expenses";
-import type { Expense, ExpenseInput } from "../types/expense.type";
-import { ExpenseFormDialog } from "./expense-form-dialog";
+import type { Expense } from "../types/expense.type";
 import { expenseColumns } from "./expense-columns";
 
 /** First and last day of the current month, YYYY-MM-DD. */
@@ -36,40 +36,18 @@ export function ExpensesClient() {
   const canUpdate = hasPermission(permissions, ["expenses.update"]);
   const canDelete = hasPermission(permissions, ["expenses.delete"]);
 
+  const router = useRouter();
   const { money } = useFormatMoney();
   const [range] = useState(thisMonth);
-  const [editing, setEditing] = useState<Expense | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
 
-  const {
-    expenses,
-    total,
-    totalAmount,
-    isLoading,
-    createExpense,
-    updateExpense,
-    deleteExpense,
-  } = useExpenses({ from: range.from, to: range.to, limit: 100 });
+  const { expenses, total, totalAmount, isLoading, deleteExpense } =
+    useExpenses({ from: range.from, to: range.to, limit: 100 });
 
-  const openNew = () => {
-    setEditing(null);
-    setIsFormOpen(true);
-  };
+  const openNew = () => router.push("/sales/expenses/new");
 
   const openEdit = (expense: Expense) => {
     if (!canUpdate) return;
-    setEditing(expense);
-    setIsFormOpen(true);
-  };
-
-  const handleSubmit = async (values: ExpenseInput) => {
-    if (editing) {
-      await updateExpense.mutateAsync({ id: editing.id, payload: values });
-    } else {
-      await createExpense.mutateAsync(values);
-    }
-    setIsFormOpen(false);
-    setEditing(null);
+    router.push(`/sales/expenses/${expense.id}`);
   };
 
   const columns = useMemo(
@@ -105,7 +83,9 @@ export function ExpensesClient() {
           title="Nothing recorded this month"
           description="Log what the business spends — rent, transport, data — and it counts against your sales to show what you really made."
           primaryAction={
-            canCreate ? { label: "Record expense", onClick: openNew } : undefined
+            canCreate
+              ? { label: "Record expense", onClick: openNew }
+              : undefined
           }
         />
       ) : (
@@ -136,17 +116,6 @@ export function ExpensesClient() {
           />
         </>
       )}
-
-      <ExpenseFormDialog
-        open={isFormOpen}
-        expense={editing}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditing(null);
-        }}
-        onSubmit={handleSubmit}
-        isSubmitting={createExpense.isPending || updateExpense.isPending}
-      />
     </div>
   );
 }

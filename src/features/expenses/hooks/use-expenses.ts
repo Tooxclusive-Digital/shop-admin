@@ -42,8 +42,7 @@ export function useExpenses(filters: ExpenseFilters) {
   // one filtered key: an expense's date or category can move it between
   // filters, so the list it left has to refetch as well as the one it
   // joined.
-  const invalidate = () =>
-    qc.invalidateQueries({ queryKey: ["expenses"] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["expenses"] });
 
   const createExpense = useMutation({
     mutationFn: (payload: ExpenseInput) => createExpenseApi(axios, payload),
