@@ -156,118 +156,125 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
   };
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
-      {/* Create option + values */}
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onCreateOption)}
-          className="space-y-3"
-        >
-          {/* ✅ Option name enforced */}
-          <FormField
-            control={form.control}
-            name="preset"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Option name</FormLabel>
-                <FormControl>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select option" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {OPTION_PRESETS.map((p) => (
-                        <SelectItem key={p.value} value={p.value}>
-                          {p.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+    // A fragment would leave these two as separate children of the page's
+    // space-y; wrapping keeps the card and the option list spaced as one
+    // block regardless of what renders around them.
+    <div className="space-y-4">
+      <div className="space-y-4 rounded-lg border p-4">
+        {/* Create option + values */}
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onCreateOption)}
+            className="space-y-3"
+          >
+            {/* ✅ Option name enforced */}
+            <FormField
+              control={form.control}
+              name="preset"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Option name</FormLabel>
+                  <FormControl>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select option" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {OPTION_PRESETS.map((p) => (
+                          <SelectItem key={p.value} value={p.value}>
+                            {p.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          {/* Colour options get the palette picker *in addition to* the
+            {/* Colour options get the palette picker *in addition to* the
               text field, not instead of it. Typing "Bordeaux, Sage" is
               still the fastest way in for anyone who knows their
               colours; the picker is for browsing and for guaranteeing
               the swatch matches the palette. Either path works, and
               they combine. */}
-          <FormField
-            control={form.control}
-            name="valuesCsv"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Values</FormLabel>
-                {form.watch("preset") === "Color" && (
-                  <ColourSwatchGrid
-                    selectedIds={selectedColorIds}
-                    onChange={setSelectedColorIds}
-                    disabled={
-                      createOption.isPending || createOptionValue.isPending
-                    }
-                  />
-                )}
-                <FormControl>
-                  <Input
-                    placeholder={
-                      form.watch("preset") === "Color"
-                        ? "…or type them: Bordeaux, Sage, Navy"
-                        : "e.g. Small, Medium, Large"
-                    }
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            <FormField
+              control={form.control}
+              name="valuesCsv"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Values</FormLabel>
+                  {form.watch("preset") === "Color" && (
+                    <ColourSwatchGrid
+                      selectedIds={selectedColorIds}
+                      onChange={setSelectedColorIds}
+                      disabled={
+                        createOption.isPending || createOptionValue.isPending
+                      }
+                    />
+                  )}
+                  <FormControl>
+                    <Input
+                      placeholder={
+                        form.watch("preset") === "Color"
+                          ? "…or type them: Bordeaux, Sage, Navy"
+                          : "e.g. Small, Medium, Large"
+                      }
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          {/* Add on the left, Generate on the right: one builds the
+            {/* Add on the left, Generate on the right: one builds the
               options, the other turns them into rows, and pairing them
               puts the second step where the eye lands after the first. */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button
-              type="submit"
-              disabled={
-                createOption.isPending ||
-                createOptionValue.isPending ||
-                (form.watch("preset") === "Color"
-                  ? selectedColorIds.length === 0 &&
-                    !form.watch("valuesCsv")?.trim()
-                  : !form.watch("valuesCsv")?.trim())
-              }
-            >
-              {createOption.isPending ? "Adding..." : "Add option"}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Button
+                type="submit"
+                disabled={
+                  createOption.isPending ||
+                  createOptionValue.isPending ||
+                  (form.watch("preset") === "Color"
+                    ? selectedColorIds.length === 0 &&
+                      !form.watch("valuesCsv")?.trim()
+                    : !form.watch("valuesCsv")?.trim())
+                }
+              >
+                {createOption.isPending ? "Adding..." : "Add option"}
+              </Button>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onGenerate}
-              disabled={generateVariants.isPending || !canGenerate}
-            >
-              {generateVariants.isPending
-                ? "Generating..."
-                : "Generate variants"}
-            </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onGenerate}
+                disabled={generateVariants.isPending || !canGenerate}
+              >
+                {generateVariants.isPending
+                  ? "Generating..."
+                  : "Generate variants"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+
+        {generateError && (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            {generateError}
           </div>
-        </form>
-      </Form>
+        )}
+      </div>
 
-      {/* Below the form, not above it: the form is the action, and a
-          list that grows with every option pushed it further down the
-          page each time. */}
+      {/* Outside the card: the card is the form, and it should end at
+          its buttons. Existing options are the result of using it, not
+          part of it. */}
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
-      ) : options.length === 0 ? (
-        <p className="border-t pt-4 text-sm text-muted-foreground">
-          No options yet.
-        </p>
-      ) : (
-        <div className="space-y-3 border-t pt-4">
+      ) : options.length === 0 ? null : (
+        <div className="space-y-3">
           <EditableOption
             options={options}
             createOptionValue={createOptionValue}
@@ -280,12 +287,6 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
               createOption.isPending || createOptionValue.isPending
             }
           />
-        </div>
-      )}
-
-      {generateError && (
-        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-          {generateError}
         </div>
       )}
     </div>
