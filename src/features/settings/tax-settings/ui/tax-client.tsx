@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
@@ -8,15 +9,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import type { Tax } from "../types/tax.type";
 import { taxColumns } from "./tax-columns";
-import { TaxFormModal } from "./tax-form-modal";
-import type { TaxValues } from "../schema/tax.schema";
-import { percentToBps } from "../schema/tax.schema";
-import {
-  useCreateTax,
-  useGetTaxes,
-  useSetDefaultTax,
-  useUpdateTax,
-} from "../hooks/use-taxes";
+import { useGetTaxes, useSetDefaultTax } from "../hooks/use-taxes";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -76,6 +69,7 @@ function MobileTabChips({
 }
 
 export function TaxClient() {
+  const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -108,54 +102,20 @@ export function TaxClient() {
     [allTaxes],
   );
 
-  const createTax = useCreateTax(session, axios);
-  const updateTax = useUpdateTax(session, axios);
   const setDefault = useSetDefaultTax(session, axios);
-
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"create" | "edit">("create");
-  const [selected, setSelected] = useState<Tax | null>(null);
 
   const cols = useMemo(
     () =>
       taxColumns({
-        onEdit: (row) => {
-          setSelected(row);
-          setMode("edit");
-          setOpen(true);
-        },
+        onEdit: (row) => router.push(`/settings/tax-settings/${row.id}`),
         onSetDefault: async (row) => {
           await setDefault.mutateAsync(row.id);
         },
         canEdit: canUpdateTax,
         canDelete: canDeleteTax,
       }),
-    [setDefault, canUpdateTax, canDeleteTax],
+    [router, setDefault, canUpdateTax, canDeleteTax],
   );
-
-  const onSubmit = async (values: TaxValues) => {
-    const payload = {
-      name: values.name,
-      code: values.code ?? null,
-      rateBps: percentToBps(values.ratePercent),
-      isInclusive: !!values.isInclusive,
-      isDefault: !!values.isDefault,
-      isActive: values.isActive ?? true,
-      storeId: activeStoreId,
-    };
-
-    if (mode === "create") {
-      await createTax.mutateAsync(payload);
-      return;
-    }
-
-    if (!selected?.id) return;
-
-    await updateTax.mutateAsync({
-      taxId: selected.id,
-      input: payload,
-    });
-  };
 
   if (isLoading) return <Loading />;
 
@@ -175,22 +135,10 @@ export function TaxClient() {
             canCreateTax
               ? {
                   label: "Add tax",
-                  onClick: () => {
-                    setMode("create");
-                    setSelected(null);
-                    setOpen(true);
-                  },
+                  onClick: () => router.push("/settings/tax-settings/new"),
                 }
               : undefined
           }
-        />
-        <TaxFormModal
-          open={open}
-          onClose={() => setOpen(false)}
-          mode={mode}
-          initialValues={selected}
-          onSubmit={onSubmit}
-          isSubmitting={createTax.isPending || updateTax.isPending}
         />
       </div>
     );
@@ -209,13 +157,7 @@ export function TaxClient() {
             canManage={canUpdateTax}
           />
           {canCreateTax && (
-            <Button
-              onClick={() => {
-                setMode("create");
-                setSelected(null);
-                setOpen(true);
-              }}
-            >
+            <Button onClick={() => router.push("/settings/tax-settings/new")}>
               Add tax
             </Button>
           )}
@@ -247,11 +189,8 @@ export function TaxClient() {
             description: "Switch tabs or add a new tax rate.",
           }}
           tableMeta={{
-            onEdit: (row: Tax) => {
-              setSelected(row);
-              setMode("edit");
-              setOpen(true);
-            },
+            onEdit: (row: Tax) =>
+              router.push(`/settings/tax-settings/${row.id}`),
             onSetDefault: async (row: Tax) => {
               await setDefault.mutateAsync(row.id);
             },
@@ -261,15 +200,6 @@ export function TaxClient() {
           }}
         />
       </div>
-
-      <TaxFormModal
-        open={open}
-        onClose={() => setOpen(false)}
-        mode={mode}
-        initialValues={selected}
-        onSubmit={onSubmit}
-        isSubmitting={createTax.isPending || updateTax.isPending}
-      />
     </div>
   );
 }
