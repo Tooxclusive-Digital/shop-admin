@@ -371,13 +371,17 @@ export function DataTable<TData, TValue>({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-30 text-center"
+                    // whitespace-normal: TableCell sets nowrap for data
+                    // cells, which stopped this message wrapping — it ran
+                    // the full width of the table, so max-w-lg never
+                    // applied and centring had nothing to centre.
+                    className="h-30 whitespace-normal text-center"
                   >
                     <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground">
                       {/* text-center on the block itself: items-center
                           centres the box, but a description long enough
                           to wrap was still left-aligned inside it. */}
-                      <div className="mt-5 max-w-lg space-y-1 text-center">
+                      <div className="mx-auto mt-5 max-w-lg space-y-1 text-center">
                         <p className="text-sm font-semibold text-foreground">
                           {emptyState?.title ?? "No records found"}
                         </p>
