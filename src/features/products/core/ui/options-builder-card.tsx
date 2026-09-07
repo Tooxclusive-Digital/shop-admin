@@ -157,29 +157,6 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
 
   return (
     <div className="rounded-lg border p-4 space-y-4">
-      {isLoading ? (
-        <div className="text-sm text-muted-foreground">Loading...</div>
-      ) : options.length === 0 ? (
-        <div className="text-sm text-muted-foreground border-b pb-4">
-          No options yet.
-        </div>
-      ) : (
-        <div className="space-y-3 border-b pb-4">
-          <EditableOption
-            options={options}
-            createOptionValue={createOptionValue}
-            updateOptionValue={updateOptionValue}
-            productId={productId}
-            deleteOptionDisabled={
-              createOption.isPending || createOptionValue.isPending
-            }
-            deleteValueDisabled={
-              createOption.isPending || createOptionValue.isPending
-            }
-          />
-        </div>
-      )}
-
       {/* Create option + values */}
       <Form {...form}>
         <form
@@ -248,39 +225,69 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
             )}
           />
 
-          <Button
-            type="submit"
-            disabled={
-              createOption.isPending ||
-              createOptionValue.isPending ||
-              (form.watch("preset") === "Color"
-                ? selectedColorIds.length === 0 &&
-                  !form.watch("valuesCsv")?.trim()
-                : !form.watch("valuesCsv")?.trim())
-            }
-          >
-            {createOption.isPending ? "Adding..." : "Add option"}
-          </Button>
+          {/* Add on the left, Generate on the right: one builds the
+              options, the other turns them into rows, and pairing them
+              puts the second step where the eye lands after the first. */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button
+              type="submit"
+              disabled={
+                createOption.isPending ||
+                createOptionValue.isPending ||
+                (form.watch("preset") === "Color"
+                  ? selectedColorIds.length === 0 &&
+                    !form.watch("valuesCsv")?.trim()
+                  : !form.watch("valuesCsv")?.trim())
+              }
+            >
+              {createOption.isPending ? "Adding..." : "Add option"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onGenerate}
+              disabled={generateVariants.isPending || !canGenerate}
+            >
+              {generateVariants.isPending
+                ? "Generating..."
+                : "Generate variants"}
+            </Button>
+          </div>
         </form>
       </Form>
 
-      <div className="border-t pt-4 space-y-3">
-        <div className="flex items-center justify-end">
-          <Button
-            type="button"
-            onClick={onGenerate}
-            disabled={generateVariants.isPending}
-          >
-            {generateVariants.isPending ? "Generating..." : "Generate variants"}
-          </Button>
+      {/* Below the form, not above it: the form is the action, and a
+          list that grows with every option pushed it further down the
+          page each time. */}
+      {isLoading ? (
+        <div className="text-sm text-muted-foreground">Loading...</div>
+      ) : options.length === 0 ? (
+        <p className="border-t pt-4 text-sm text-muted-foreground">
+          No options yet.
+        </p>
+      ) : (
+        <div className="space-y-3 border-t pt-4">
+          <EditableOption
+            options={options}
+            createOptionValue={createOptionValue}
+            updateOptionValue={updateOptionValue}
+            productId={productId}
+            deleteOptionDisabled={
+              createOption.isPending || createOptionValue.isPending
+            }
+            deleteValueDisabled={
+              createOption.isPending || createOptionValue.isPending
+            }
+          />
         </div>
+      )}
 
-        {generateError && (
-          <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-            {generateError}
-          </div>
-        )}
-      </div>
+      {generateError && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+          {generateError}
+        </div>
+      )}
     </div>
   );
 }
