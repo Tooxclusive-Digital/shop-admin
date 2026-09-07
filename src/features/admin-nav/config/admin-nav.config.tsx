@@ -5,6 +5,7 @@ import {
   PiReceipt,
   PiWallet,
   PiCreditCard,
+  PiTrendDown,
   PiShoppingBag,
   PiTag,
   PiStack,
@@ -267,6 +268,15 @@ export const main: readonly MenuItem[] = [
         icon: <PiCreditCard size={18} />,
         permissions: ["orders.read"],
         planFeature: "paymentLinks",
+      },
+      // Under Finance rather than its own group: Invoices and Payments
+      // Received are money in, this is money out, and the point of
+      // recording it is that the two combine into profit.
+      {
+        title: "Expenses",
+        link: "/sales/expenses",
+        icon: <PiTrendDown size={18} />,
+        permissions: ["expenses.read"],
       },
     ],
   },
