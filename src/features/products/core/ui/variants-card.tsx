@@ -8,20 +8,13 @@ import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { VariantEditDialog } from "./variant-edit-dialog";
 import { VariantPhotoDialog } from "./variant-photo-dialog";
-import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
-import {
-  useGenerateBarcodeForVariant,
-  useBulkGenerateForProduct,
-  useGenerateLabelsPdf,
-} from "../../barcodes/hooks/use-barcodes";
+import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import {
   Barcode,
   ImagePlus,
-  Loader2,
   Info,
   MoreVertical,
   Pencil,
-  Printer,
   Trash2,
 } from "lucide-react";
 import {
@@ -178,7 +171,6 @@ export function VariantsCard({ productId }: { productId: string }) {
   };
   const { options } = useProductOptions(productId);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
-  const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
   // Held outside the menu: opening a dialog from inside one races the
   // menu's own unmount.
   const [deleting, setDeleting] = useState<ProductVariant | null>(null);
@@ -187,8 +179,6 @@ export function VariantsCard({ productId }: { productId: string }) {
   );
 
   const generateOne = useGenerateBarcodeForVariant();
-  const generateAll = useBulkGenerateForProduct();
-  const generatePdf = useGenerateLabelsPdf();
 
   // Group by whichever option is literally named "Size" (independent of
   // its position) — Size always takes precedence as the grouping axis,
@@ -210,14 +200,6 @@ export function VariantsCard({ productId }: { productId: string }) {
   const groupOptionIndex = sizeOption
     ? sortedOptions.findIndex((o) => o.id === sizeOption.id)
     : fallbackGroupIndex;
-
-  // Bulk-assign works on whichever option is actually named Color/Colour
-  // (independent of which position it's in) — that's the axis a shared
-  // photo makes sense for, unlike Size/Material/etc.
-  const colorOption = useMemo(
-    () => sortedOptions.find((o) => norm(o.name).includes("colo")),
-    [sortedOptions],
-  );
 
   const getGroupValue = (v: ProductVariant) => {
     if (groupOptionIndex === 0) return v.option1 ?? "";
@@ -289,38 +271,6 @@ export function VariantsCard({ productId }: { productId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variants, groupOptionIndex, sortedOptions, valueRank]);
 
-  const colorOptionIndex = colorOption
-    ? sortedOptions.findIndex((o) => o.id === colorOption.id)
-    : -1;
-
-  // Distinct color values across all variants, for the "assign a photo
-  // to every [Color]" action — independent of the grouping above.
-  const colorValues = useMemo(() => {
-    if (colorOptionIndex === -1) return [];
-    const seen = new Set<string>();
-    for (const v of variants) {
-      const value =
-        colorOptionIndex === 0
-          ? v.option1
-          : colorOptionIndex === 1
-            ? v.option2
-            : v.option3;
-      if (value?.trim()) seen.add(value.trim());
-    }
-    return Array.from(seen).sort((a, b) => a.localeCompare(b));
-  }, [colorOptionIndex, variants]);
-
-  const handleGenerateAll = async () => {
-    try {
-      const result = await generateAll.mutateAsync({ productId });
-      toast.success(
-        `Generated ${result.succeeded} barcode${result.succeeded !== 1 ? "s" : ""}${result.failed > 0 ? `, ${result.failed} failed` : ""}`,
-      );
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to generate barcodes");
-    }
-  };
-
   const handleGenerateOne = async (variantId: string) => {
     try {
       await generateOne.mutateAsync({ variantId });
@@ -330,73 +280,8 @@ export function VariantsCard({ productId }: { productId: string }) {
     }
   };
 
-  const handlePrintLabels = async () => {
-    const variantIds = variants.map((v) => v.id);
-    try {
-      const result = await generatePdf.mutateAsync({ variantIds });
-      window.open(result.pdfUrl, "_blank");
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to generate labels PDF");
-    }
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="font-medium">Variants</h2>
-          <p className="text-sm text-muted-foreground">
-            Edit SKU, pricing, and activation per variant.
-          </p>
-        </div>
-
-        {variants.length > 0 && (
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handlePrintLabels}
-              disabled={generatePdf.isPending}
-            >
-              {generatePdf.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Printer className="h-3.5 w-3.5" />
-              )}
-              Print Labels
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleGenerateAll}
-              disabled={generateAll.isPending}
-            >
-              {generateAll.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Barcode className="h-3.5 w-3.5" />
-              )}
-              Generate All Barcodes
-            </Button>
-
-            {colorValues.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setBulkAssignFor(colorValues[0])}
-              >
-                <ImagePlus className="h-3.5 w-3.5" />
-                Assign Photo to Colour
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : variants.length === 0 ? (
@@ -657,16 +542,6 @@ export function VariantsCard({ productId }: { productId: string }) {
         variant={editing}
         productId={productId}
         onClose={() => setEditing(null)}
-      />
-
-      <BulkAssignImageDialog
-        open={!!bulkAssignFor}
-        productId={productId}
-        variants={variants}
-        colorOptionIndex={colorOptionIndex}
-        colorValues={colorValues}
-        initialColorValue={bulkAssignFor}
-        onClose={() => setBulkAssignFor(null)}
       />
     </div>
   );

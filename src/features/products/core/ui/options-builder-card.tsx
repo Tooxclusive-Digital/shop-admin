@@ -25,6 +25,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { useProductOptions } from "../hooks/use-product-options";
+import { AssignPhotoToColourButton } from "./variant-toolbar";
 import { EditableOption } from "./edit-options";
 
 // ✅ Canonical option names you allow
@@ -275,6 +276,15 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : options.length === 0 ? null : (
         <div className="space-y-3">
+          {/* Names the section that follows — this list and the table it
+              produces — with its product-wide actions beside it. */}
+          {/* Extra space above: this heading starts a new section, and
+              the card's own gap alone read as one continuous block. */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+            <h2 className="text-lg font-semibold tracking-tight">Variants</h2>
+            <AssignPhotoToColourButton productId={productId} />
+          </div>
+
           <EditableOption
             options={options}
             createOptionValue={createOptionValue}
