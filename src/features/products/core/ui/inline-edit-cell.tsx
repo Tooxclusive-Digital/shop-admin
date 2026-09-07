@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/**
+ * A table cell that becomes an input when clicked.
+ *
+ * Editing a variant used to mean opening a dialog, changing one number
+ * and closing it — eight times for eight variants. Inline, it is a tab
+ * across a row.
+ *
+ * Saves on blur and on Enter, reverts on Escape, and does nothing at all
+ * when the value has not changed, so tabbing through a row never fires a
+ * request per cell.
+ */
+export function InlineEditCell({
+  value,
+  onSave,
+  placeholder = "—",
+  prefix,
+  align = "left",
+  ariaLabel,
+  disabled,
+}: {
+  value: string | null | undefined;
+  onSave: (next: string | null) => Promise<unknown>;
+  placeholder?: string;
+  prefix?: string;
+  align?: "left" | "right";
+  ariaLabel: string;
+  disabled?: boolean;
+}) {
+  const initial = value == null ? "" : String(value);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // A save elsewhere (the bulk actions, another tab) should be reflected
+  // here — but never while the merchant is mid-edit, which would yank
+  // the text out from under them.
+  useEffect(() => {
+    if (!editing) setDraft(initial);
+  }, [initial, editing]);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.select();
+  }, [editing]);
+
+  const commit = async () => {
+    const trimmed = draft.trim();
+    setEditing(false);
+
+    if (trimmed === initial.trim()) return; // nothing changed
+
+    setSaving(true);
+    try {
+      await onSave(trimmed === "" ? null : trimmed);
+    } catch {
+      setDraft(initial); // put the old value back; the caller toasts
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setEditing(true)}
+        aria-label={`${ariaLabel}: ${initial || "not set"}`}
+        className={cn(
+          "group flex h-9 w-full items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+          "disabled:pointer-events-none disabled:opacity-60",
+          align === "right" && "justify-end",
+        )}
+      >
+        {saving ? (
+          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+        ) : null}
+        <span
+          className={cn(
+            "truncate tabular-nums",
+            !initial && "text-muted-foreground",
+          )}
+        >
+          {initial ? `${prefix ?? ""}${initial}` : placeholder}
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="relative">
+      {prefix ? (
+        <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+          {prefix}
+        </span>
+      ) : null}
+      <input
+        ref={inputRef}
+        autoFocus
+        inputMode="decimal"
+        aria-label={ariaLabel}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void commit();
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            setDraft(initial);
+            setEditing(false);
+          }
+        }}
+        className={cn(
+          "h-9 w-full rounded-md border border-ring bg-background px-2 text-sm tabular-nums",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset",
+          prefix && "pl-6",
+          align === "right" && "text-right",
+        )}
+      />
+    </div>
+  );
+}

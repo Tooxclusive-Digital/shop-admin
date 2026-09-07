@@ -17,6 +17,9 @@ import {
 import { Barcode, Printer, Loader2, ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { InlineEditCell } from "./inline-edit-cell";
+import { cn } from "@/lib/utils";
 
 function variantLabel(v: ProductVariant) {
   const parts = [v.option1, v.option2, v.option3].filter(Boolean);
@@ -26,8 +29,67 @@ function variantLabel(v: ProductVariant) {
 
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 
+/** Margin for one row. Mirrors PricingFields on the forms, so the number
+ *  a merchant sees while typing a cost is the number they see in the
+ *  table afterwards. Blank when there is no cost — most of a catalogue
+ *  has none, and a column of dashes reads as broken. */
+function MarginCell({
+  price,
+  cost,
+}: {
+  price: string | null | undefined;
+  cost: string | null | undefined;
+}) {
+  const p = Number(String(price ?? "").trim());
+  const c = Number(String(cost ?? "").trim());
+
+  if (
+    !Number.isFinite(p) ||
+    !Number.isFinite(c) ||
+    !p ||
+    !String(cost ?? "").trim()
+  ) {
+    return <span className="px-2 text-sm text-muted-foreground">—</span>;
+  }
+
+  const percent = ((p - c) / p) * 100;
+  return (
+    <span
+      className={cn(
+        "px-2 text-sm font-medium tabular-nums",
+        percent < 0 && "text-destructive",
+      )}
+    >
+      {percent.toFixed(1)}%
+    </span>
+  );
+}
+
 export function VariantsCard({ productId }: { productId: string }) {
-  const { variants, isLoading } = useProductVariants(productId);
+  const { variants, isLoading, updateVariant } = useProductVariants(productId);
+  const { symbol } = useFormatMoney();
+
+  /** One field, saved in place. Errors toast and the cell puts the old
+   *  value back — the merchant should not have to guess whether a number
+   *  they typed actually landed. */
+  const saveField = async (
+    v: ProductVariant,
+    field: "regularPrice" | "costPrice" | "stockQuantity",
+    next: string | null,
+  ) => {
+    try {
+      await updateVariant.mutateAsync({
+        variantId: v.id,
+        payload: { [field]: next } as Partial<ProductVariant>,
+      });
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: { message?: string } } } })
+          ?.response?.data?.error?.message ?? "Could not save";
+      toast.error(message);
+      throw err;
+    }
+  };
   const { options } = useProductOptions(productId);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
@@ -225,11 +287,23 @@ export function VariantsCard({ productId }: { productId: string }) {
               </div>
 
               <table className="w-full text-sm">
+                {/* Price, cost and stock are columns now, edited in place.
+                    They were the reason every change meant opening a
+                    dialog — eight variants was eight round trips. */}
                 <thead className="bg-muted/20">
                   <tr className="text-left">
-                    <th className="p-2">Variant</th>
-                    <th className="p-2">Barcode</th>
-                    <th className="p-2 text-right">Action</th>
+                    <th className="p-2 font-medium">Variant</th>
+                    <th className="p-2 font-medium">Price</th>
+                    <th className="p-2 font-medium">
+                      Cost
+                      <span className="ml-1 font-normal text-muted-foreground">
+                        (private)
+                      </span>
+                    </th>
+                    <th className="p-2 font-medium">Margin</th>
+                    <th className="p-2 font-medium">Stock</th>
+                    <th className="p-2 font-medium">Barcode</th>
+                    <th className="p-2 pr-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
 
@@ -251,6 +325,43 @@ export function VariantsCard({ productId }: { productId: string }) {
                               SKU: {v.sku}
                             </div>
                           )}
+                        </td>
+
+                        <td className="p-2">
+                          <InlineEditCell
+                            ariaLabel={`Price for ${variantLabel(v)}`}
+                            value={anyV.salePrice ?? anyV.regularPrice}
+                            prefix={symbol()}
+                            onSave={(next) =>
+                              saveField(v, "regularPrice", next ?? "0")
+                            }
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <InlineEditCell
+                            ariaLabel={`Cost for ${variantLabel(v)}`}
+                            value={anyV.costPrice}
+                            prefix={symbol()}
+                            onSave={(next) => saveField(v, "costPrice", next)}
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <MarginCell
+                            price={anyV.salePrice ?? anyV.regularPrice}
+                            cost={anyV.costPrice}
+                          />
+                        </td>
+
+                        <td className="p-2">
+                          <InlineEditCell
+                            ariaLabel={`Stock for ${variantLabel(v)}`}
+                            value={anyV.stockQuantity}
+                            onSave={(next) =>
+                              saveField(v, "stockQuantity", next)
+                            }
+                          />
                         </td>
 
                         <td className="p-2">

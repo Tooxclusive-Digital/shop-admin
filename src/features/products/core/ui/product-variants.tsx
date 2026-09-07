@@ -33,40 +33,43 @@ export function ProductVariants({ productId }: { productId: string }) {
         description="Add options, generate variants, then edit pricing, SKU and details."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT SIDEBAR */}
-        <div className="lg:col-span-3">
-          <nav className="space-y-2">
-            <SidebarTab
-              active={tab === "attributes"}
-              onClick={() => setTab("attributes")}
-              icon={FiList}
-            >
-              Attributes
-            </SidebarTab>
+      {/* Tabs across the top rather than a sidebar. The sidebar took a
+          quarter of the page, which is what forced the variants grid to
+          be narrow enough that editing had to happen in a dialog. Across
+          the top, Variations gets the full width and its columns fit. */}
+      <div
+        role="tablist"
+        aria-label="Product variants"
+        className="inline-flex rounded-full bg-muted p-1"
+      >
+        <TabButton
+          active={tab === "attributes"}
+          onClick={() => setTab("attributes")}
+          icon={FiList}
+        >
+          Attributes
+        </TabButton>
 
-            <SidebarTab
-              active={tab === "variations"}
-              onClick={() => setTab("variations")}
-              icon={FiGrid}
-            >
-              Variations
-            </SidebarTab>
-          </nav>
-        </div>
+        <TabButton
+          active={tab === "variations"}
+          onClick={() => setTab("variations")}
+          icon={FiGrid}
+        >
+          Variations
+        </TabButton>
+      </div>
 
-        {/* RIGHT CONTENT */}
-        <div className="lg:col-span-9">
-          {tab === "attributes" && <OptionsBuilderCard productId={productId} />}
-
-          {tab === "variations" && <VariantsCard productId={productId} />}
-        </div>
+      <div>
+        {tab === "attributes" && <OptionsBuilderCard productId={productId} />}
+        {tab === "variations" && <VariantsCard productId={productId} />}
       </div>
     </div>
   );
 }
 
-function SidebarTab({
+/** The same segmented pill used for Delivery/Pickup at checkout and the
+ *  tax channel toggle, so a merchant meets one control, not three. */
+function TabButton({
   active,
   onClick,
   icon: Icon,
@@ -80,23 +83,17 @@ function SidebarTab({
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition cursor-pointer",
-        "hover:bg-muted",
+        "flex items-center gap-2 rounded-full px-5 py-1.5 text-sm font-medium transition-all",
         active
-          ? "bg-muted font-extrabold text-primary"
-          : "text-muted-foreground",
+          ? "bg-background text-foreground shadow-sm ring-1 ring-black/5"
+          : "text-muted-foreground hover:text-foreground",
       )}
     >
-      {Icon && (
-        <Icon
-          className={cn(
-            "h-4 w-4",
-            active ? "text-primary" : "text-muted-foreground",
-          )}
-        />
-      )}
+      {Icon && <Icon className="size-4" />}
       <span>{children}</span>
     </button>
   );
