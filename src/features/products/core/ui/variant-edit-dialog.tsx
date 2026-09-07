@@ -27,11 +27,7 @@ import { ProductVariant } from "../api/product-variants.api";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { VariantFormValues, VariantSchema } from "../schema/variant.schema";
-import {
-  numToStr,
-  toStrOrEmpty,
-  toStrOrZero,
-} from "@/shared/utils/number-to-string";
+import { toStrOrEmpty } from "@/shared/utils/number-to-string";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductImages } from "../hooks/use-product-images";
 import { Check } from "lucide-react";
@@ -39,7 +35,6 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import { Barcode, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { PricingFields } from "./pricing-fields";
 
 /** A labelled group. The dialog was a flat wall of inputs; headings give
  *  the eye somewhere to land and make the pricing/inventory/dimensions
@@ -120,15 +115,10 @@ export function VariantEditDialog({
       sku: "",
       barcode: "",
       base64Image: "",
-      regularPrice: "0",
-      salePrice: "",
-      costPrice: "",
       weight: "",
       length: "",
       width: "",
       height: "",
-      stockQuantity: "",
-      lowStockThreshold: "",
     },
     mode: "onChange",
   });
@@ -143,15 +133,10 @@ export function VariantEditDialog({
       sku: toStrOrEmpty(variant.sku),
       barcode: toStrOrEmpty(variant.barcode),
       base64Image: "",
-      regularPrice: toStrOrZero((variant as any).regularPrice),
-      salePrice: toStrOrEmpty((variant as any).salePrice),
-      costPrice: toStrOrEmpty((variant as any).costPrice),
       weight: toStrOrEmpty(anyVar?.weight),
       length: toStrOrEmpty(anyVar?.length),
       width: toStrOrEmpty(anyVar?.width),
       height: toStrOrEmpty(anyVar?.height),
-      stockQuantity: numToStr(anyVar?.inventory?.stockQuantity),
-      lowStockThreshold: numToStr(anyVar?.inventory?.lowStockThreshold),
     });
 
     setSubmitError(null);
@@ -161,8 +146,6 @@ export function VariantEditDialog({
     if (!variant) return;
     setSubmitError(null);
 
-    const removeSalePrice = !values.salePrice?.trim();
-
     try {
       const payload: any = {
         storeId: activeStoreId,
@@ -170,20 +153,10 @@ export function VariantEditDialog({
         sku: values.sku?.trim() ? values.sku.trim() : null,
         barcode: values.barcode?.trim() ? values.barcode.trim() : null,
 
-        regularPrice: values.regularPrice,
-        salePrice: values.salePrice?.trim() ? values.salePrice.trim() : null,
-        // Empty clears it — null means "unknown cost", which margin
-        // reporting skips rather than treating the goods as free.
-        costPrice: values.costPrice?.trim() ? values.costPrice.trim() : null,
-
         weight: values.weight?.trim() ? values.weight.trim() : null,
         length: values.length?.trim() ? values.length.trim() : null,
         width: values.width?.trim() ? values.width.trim() : null,
         height: values.height?.trim() ? values.height.trim() : null,
-
-        stockQuantity: values.stockQuantity?.trim() || null,
-        safetyStock: values.lowStockThreshold?.trim() || null,
-        removeSalePrice: removeSalePrice,
       };
 
       await updateVariant.mutateAsync({
@@ -212,7 +185,7 @@ export function VariantEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => (!v ? onClose() : null)}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-xl tracking-tight">
             Edit variant
@@ -224,7 +197,7 @@ export function VariantEditDialog({
               ? variant.title
               : [variant?.option1, variant?.option2, variant?.option3]
                   .filter(Boolean)
-                  .join(" / ") || "Update this variant's photo and pricing."}
+                  .join(" / ") || "Update this variant's details."}
           </DialogDescription>
         </DialogHeader>
 
@@ -234,7 +207,7 @@ export function VariantEditDialog({
                 laptop screen and the save button must stay reachable.
                 -mx-1 px-1 gives focus rings room, since a scroll container
                 clips anything drawn outside its children. */}
-            <div className="-mx-1 max-h-[65vh] space-y-6 overflow-y-auto px-1 py-1">
+            <div className="-mx-1 max-h-[70vh] space-y-6 overflow-y-auto px-1 py-1">
               {/* Photo picker — full width, up top. Variants pick a photo
                 from the product's gallery, they never upload their own. */}
               <Section
@@ -377,56 +350,8 @@ export function VariantEditDialog({
               </Section>
 
               <Section
-                title="Pricing"
-                description="Cost is private — it never reaches a customer, and it's what makes margin reportable."
-              >
-                <PricingFields form={form} />
-              </Section>
-
-              <Section title="Inventory">
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="stockQuantity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Stock quantity</FormLabel>
-                        <FormControl>
-                          <Input
-                            inputMode="numeric"
-                            placeholder="0"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="lowStockThreshold"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Low stock threshold</FormLabel>
-                        <FormControl>
-                          <Input
-                            inputMode="numeric"
-                            placeholder="e.g. 5"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </Section>
-
-              <Section
                 title="Dimensions"
-                description="Optional — used by shipping rates that price on size or weight."
+                description="Used by shipping rates that price on size or weight."
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <FormField
