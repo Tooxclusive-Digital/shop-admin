@@ -34,7 +34,6 @@ import { toast } from "sonner";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { InlineEditCell } from "./inline-edit-cell";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/shared/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
   AlertDialog,
@@ -119,30 +118,10 @@ function HeaderHint({
   );
 }
 
-/** Stock health at a glance, so a merchant scanning the table sees which
- *  rows need attention without comparing two numbers per row. */
-function StatusCell({
-  stock,
-  lowAt,
-  isActive,
-}: {
-  stock: string | null | undefined;
-  lowAt: string | null | undefined;
-  isActive?: boolean;
-}) {
-  if (isActive === false) {
-    return <Badge variant="secondary">Inactive</Badge>;
-  }
-
-  const qty = Number(String(stock ?? "").trim());
-  const threshold = Number(String(lowAt ?? "").trim());
-
-  if (!Number.isFinite(qty)) return null;
-  if (qty <= 0) return <Badge variant="destructive">Out of stock</Badge>;
-  if (Number.isFinite(threshold) && threshold > 0 && qty <= threshold) {
-    return <Badge variant="outline">Low</Badge>;
-  }
-  return <Badge variant="secondary">In stock</Badge>;
+/** Cuts a long value with an ellipsis, so one row cannot widen a column
+ *  for every other row. */
+function truncate(value: string, max: number) {
+  return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
 export function VariantsCard({ productId }: { productId: string }) {
@@ -398,7 +377,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                         runs out.
                       </HeaderHint>
                     </th>
-                    <th className="p-2 font-medium">Status</th>
+                    <th className="p-2 font-medium">SKU</th>
                     <th className="p-2 pr-4 text-right font-medium sr-only">
                       Actions
                     </th>
@@ -417,11 +396,6 @@ export function VariantsCard({ productId }: { productId: string }) {
                       <tr key={v.id} className="border-t">
                         <td className="p-2">
                           <div className="font-medium">{variantLabel(v)}</div>
-                          {v.sku && (
-                            <div className="text-xs text-muted-foreground">
-                              SKU: {v.sku}
-                            </div>
-                          )}
                         </td>
 
                         <td className="p-2">
@@ -482,11 +456,15 @@ export function VariantsCard({ productId }: { productId: string }) {
                         </td>
 
                         <td className="p-2">
-                          <StatusCell
-                            stock={anyV.stockQuantity}
-                            lowAt={anyV.lowStockThreshold}
-                            isActive={v.isActive}
-                          />
+                          {/* Truncated: generated SKUs run past 40 chars
+                              and would set this column's width on their
+                              own. Full value on hover. */}
+                          <span
+                            title={v.sku ?? undefined}
+                            className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
+                          >
+                            {v.sku ? truncate(v.sku, 20) : "—"}
+                          </span>
                         </td>
 
                         <td className="p-2 pr-4">
