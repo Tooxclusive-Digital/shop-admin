@@ -280,12 +280,14 @@ export function DataTable<TData, TValue>({
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground p-5">
+              <div className="flex flex-col items-center justify-center gap-3 p-5 text-center text-muted-foreground">
                 <p className="text-xs font-medium text-foreground">
                   {emptyState?.title ?? "No records found"}
                 </p>
                 {emptyState?.description && (
-                  <p className="text-xs max-w-lg">{emptyState.description}</p>
+                  <p className="max-w-lg text-xs leading-relaxed">
+                    {emptyState.description}
+                  </p>
                 )}
                 {emptyState?.action}
               </div>
@@ -372,12 +374,15 @@ export function DataTable<TData, TValue>({
                     className="h-30 text-center"
                   >
                     <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground mt-5">
+                      {/* text-center on the block itself: items-center
+                          centres the box, but a description long enough
+                          to wrap was still left-aligned inside it. */}
+                      <div className="mt-5 max-w-lg space-y-1 text-center">
+                        <p className="text-sm font-semibold text-foreground">
                           {emptyState?.title ?? "No records found"}
                         </p>
                         {emptyState?.description && (
-                          <p className="text-xs max-w-lg">
+                          <p className="text-xs leading-relaxed">
                             {emptyState.description}
                           </p>
                         )}
