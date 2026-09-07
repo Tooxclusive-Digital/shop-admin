@@ -46,9 +46,28 @@ import {
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
 
-function variantLabel(v: ProductVariant) {
-  const parts = [v.option1, v.option2, v.option3].filter(Boolean);
-  if (parts.length) return parts.join(" - ");
+/**
+ * The variant's name, with the grouping option first.
+ *
+ * The raw option slots are in whatever order the merchant defined them,
+ * so a product with Colour in option1 and Size in option2 read
+ * "Anthracite - Grand King" while sitting under a "Size: Grand King"
+ * heading — the group's own value trailing behind the thing that varies
+ * within it. Leading with it matches the heading and puts the part that
+ * actually differs between rows where the eye scans.
+ *
+ * groupIndex is the slot the table groups by (see groupOptionIndex);
+ * -1 or an out-of-range value falls back to plain slot order.
+ */
+function variantLabel(v: ProductVariant, groupIndex = -1) {
+  const slots = [v.option1, v.option2, v.option3];
+  const lead = groupIndex >= 0 ? slots[groupIndex] : null;
+
+  const parts = lead
+    ? [lead, ...slots.filter((_, i) => i !== groupIndex)].filter(Boolean)
+    : slots.filter(Boolean);
+
+  if (parts.length) return parts.join(" / ");
   return v.title ?? "Default variant";
 }
 
@@ -187,10 +206,6 @@ export function VariantsCard({ productId }: { productId: string }) {
     ? sortedOptions.findIndex((o) => o.id === sizeOption.id)
     : fallbackGroupIndex;
 
-  const groupOptionName = sizeOption
-    ? sizeOption.name
-    : (sortedOptions[fallbackGroupIndex]?.name ?? "Group");
-
   // Bulk-assign works on whichever option is actually named Color/Colour
   // (independent of which position it's in) — that's the axis a shared
   // photo makes sense for, unlike Size/Material/etc.
@@ -212,24 +227,62 @@ export function VariantsCard({ productId }: { productId: string }) {
     return parts.filter(Boolean).join(" - ");
   };
 
-  const groupedBySize = useMemo(() => {
-    const map = new Map<string, ProductVariant[]>();
-    for (const v of variants) {
-      const size = (getGroupValue(v) || "").trim();
-      const list = map.get(size) ?? [];
-      list.push(v);
-      map.set(size, list);
+  // The merchant's own ordering, taken from each option value's position.
+  //
+  // Sorting the strings instead put "10" before "6" — character by
+  // character, "1" < "6" — and would have alphabetised S/M/L/XL into
+  // L/M/S/XL, destroying an order the merchant set deliberately.
+  //
+  // Anything with no recorded position sorts last, then alphabetically
+  // with numeric collation so "6" still precedes "10".
+  const valueRank = useMemo(() => {
+    const rank = new Map<string, number>();
+    for (const opt of sortedOptions) {
+      for (const val of opt.values ?? []) {
+        rank.set(`${opt.name}::${norm(val.value)}`, val.position ?? 0);
+      }
     }
-    return Array.from(map.entries())
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([size, list]) => ({
-        size,
-        variants: list.sort((x, y) =>
-          getRowSortValue(x).localeCompare(getRowSortValue(y)),
-        ),
-      }));
+    return rank;
+  }, [sortedOptions]);
+
+  const rankOf = (optionName: string | undefined, value: string) => {
+    if (!optionName) return Number.MAX_SAFE_INTEGER;
+    return (
+      valueRank.get(`${optionName}::${norm(value)}`) ?? Number.MAX_SAFE_INTEGER
+    );
+  };
+
+  // One table, ordered by the grouping option then by what varies within
+  // it. Separate tables per size repeated the header for every group and
+  // made the columns line up only within a group, not down the page —
+  // which is the whole point of a grid you scan.
+  const sortedVariants = useMemo(() => {
+    const slotName = (i: number) => sortedOptions[i]?.name;
+    const otherIndex = sortedOptions.findIndex(
+      (_, i) => i !== groupOptionIndex,
+    );
+
+    const compare = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { numeric: true });
+
+    return [...variants].sort((x, y) => {
+      const gx = getGroupValue(x) || "";
+      const gy = getGroupValue(y) || "";
+      const byRank =
+        rankOf(slotName(groupOptionIndex), gx) -
+        rankOf(slotName(groupOptionIndex), gy);
+      if (byRank !== 0) return byRank;
+      if (gx !== gy) return compare(gx, gy);
+
+      const rx = getRowSortValue(x);
+      const ry = getRowSortValue(y);
+      const byRowRank =
+        rankOf(slotName(otherIndex), rx) - rankOf(slotName(otherIndex), ry);
+      if (byRowRank !== 0) return byRowRank;
+      return compare(rx, ry);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variants, groupOptionIndex]);
+  }, [variants, groupOptionIndex, sortedOptions, valueRank]);
 
   const colorOptionIndex = colorOption
     ? sortedOptions.findIndex((o) => o.id === colorOption.id)
@@ -347,184 +400,173 @@ export function VariantsCard({ productId }: { productId: string }) {
           variants&quot;.
         </div>
       ) : (
-        <div className="space-y-4">
-          {groupedBySize.map((group) => (
-            <div key={group.size} className="overflow-auto rounded-md border">
-              <div className="px-3 py-2 text-sm font-medium bg-muted/40">
-                {groupOptionName}: {group.size}
-              </div>
-
-              <table className="w-full text-sm">
-                {/* Price, cost and stock are columns now, edited in place.
+        <div className="overflow-auto rounded-md border">
+          <table className="w-full text-sm">
+            {/* Price, cost and stock are columns now, edited in place.
                     They were the reason every change meant opening a
                     dialog — eight variants was eight round trips. */}
-                <thead className="bg-muted/20">
-                  <tr className="text-left">
-                    <th className="p-2 font-medium">Variant</th>
-                    <th className="p-2 font-medium">Regular Price</th>
-                    <th className="p-2 font-medium">Sales Price</th>
-                    <th className="p-2 font-medium">
-                      <HeaderHint label="Cost Price">
-                        What you pay for this variant. Never shown to customers
-                        — it is what makes margin and profit reportable.
-                      </HeaderHint>
-                    </th>
-                    <th className="p-2 font-medium">Stock</th>
-                    <th className="p-2 font-medium">
-                      <HeaderHint label="L.S.T">
-                        Low Stock Threshold — the level at which this variant
-                        starts showing as Low, so you know to reorder before it
-                        runs out.
-                      </HeaderHint>
-                    </th>
-                    <th className="p-2 font-medium">SKU</th>
-                    <th className="p-2 pr-4 text-right font-medium sr-only">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
+            <thead className="bg-muted/20">
+              <tr className="text-left">
+                <th className="p-2 font-medium">Variant</th>
+                <th className="p-2 font-medium">Regular Price</th>
+                <th className="p-2 font-medium">Sales Price</th>
+                <th className="p-2 font-medium">
+                  <HeaderHint label="Cost Price">
+                    What you pay for this variant. Never shown to customers — it
+                    is what makes margin and profit reportable.
+                  </HeaderHint>
+                </th>
+                <th className="p-2 font-medium">Stock</th>
+                <th className="p-2 font-medium">
+                  <HeaderHint label="L.S.T">
+                    Low Stock Threshold — the level at which this variant starts
+                    showing as Low, so you know to reorder before it runs out.
+                  </HeaderHint>
+                </th>
+                <th className="p-2 font-medium">SKU</th>
+                <th className="p-2 pr-4 text-right font-medium sr-only">
+                  Actions
+                </th>
+              </tr>
+            </thead>
 
-                <tbody>
-                  {group.variants.map((v) => {
-                    const anyV = v as any;
-                    const hasBarcode = !!anyV.barcode?.trim();
-                    const isGenerating =
-                      generateOne.isPending &&
-                      generateOne.variables?.variantId === v.id;
+            <tbody>
+              {sortedVariants.map((v) => {
+                const anyV = v as any;
+                const hasBarcode = !!anyV.barcode?.trim();
+                const isGenerating =
+                  generateOne.isPending &&
+                  generateOne.variables?.variantId === v.id;
 
-                    return (
-                      <tr key={v.id} className="border-t">
-                        <td className="p-2">
-                          <div className="font-medium">{variantLabel(v)}</div>
-                        </td>
+                return (
+                  <tr key={v.id} className="border-t">
+                    <td className="p-2">
+                      <div className="font-medium">
+                        {variantLabel(v, groupOptionIndex)}
+                      </div>
+                    </td>
 
-                        <td className="p-2">
-                          <InlineEditCell
-                            ariaLabel={`Price for ${variantLabel(v)}`}
-                            value={anyV.regularPrice}
-                            prefix={symbol()}
-                            onSave={(next) =>
-                              saveField(v, "regularPrice", next ?? "0")
-                            }
-                          />
-                        </td>
+                    <td className="p-2">
+                      <InlineEditCell
+                        ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
+                        value={anyV.regularPrice}
+                        prefix={symbol()}
+                        onSave={(next) =>
+                          saveField(v, "regularPrice", next ?? "0")
+                        }
+                      />
+                    </td>
 
-                        <td className="p-2">
-                          <InlineEditCell
-                            ariaLabel={`Sale price for ${variantLabel(v)}`}
-                            value={anyV.salePrice}
-                            prefix={symbol()}
-                            onSave={(next) => saveField(v, "salePrice", next)}
-                          />
-                        </td>
+                    <td className="p-2">
+                      <InlineEditCell
+                        ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
+                        value={anyV.salePrice}
+                        prefix={symbol()}
+                        onSave={(next) => saveField(v, "salePrice", next)}
+                      />
+                    </td>
 
-                        <td className="p-2">
-                          <InlineEditCell
-                            ariaLabel={`Cost for ${variantLabel(v)}`}
-                            value={anyV.costPrice}
-                            prefix={symbol()}
-                            onSave={(next) => saveField(v, "costPrice", next)}
-                          />
-                          {/* Margin sits under the cost that produces it,
+                    <td className="p-2">
+                      <InlineEditCell
+                        ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
+                        value={anyV.costPrice}
+                        prefix={symbol()}
+                        onSave={(next) => saveField(v, "costPrice", next)}
+                      />
+                      {/* Margin sits under the cost that produces it,
                               the way SKU sits under the variant name —
                               it is a consequence of that cell, not a
                               column a merchant scans on its own. */}
-                          <MarginCell
-                            price={anyV.salePrice ?? anyV.regularPrice}
-                            cost={anyV.costPrice}
-                          />
-                        </td>
+                      <MarginCell
+                        price={anyV.salePrice ?? anyV.regularPrice}
+                        cost={anyV.costPrice}
+                      />
+                    </td>
 
-                        <td className="p-2">
-                          <InlineEditCell
-                            ariaLabel={`Stock for ${variantLabel(v)}`}
-                            value={anyV.stockQuantity}
-                            onSave={(next) =>
-                              saveField(v, "stockQuantity", next)
-                            }
-                          />
-                        </td>
+                    <td className="p-2">
+                      <InlineEditCell
+                        ariaLabel={`Stock for ${variantLabel(v, groupOptionIndex)}`}
+                        value={anyV.stockQuantity}
+                        onSave={(next) => saveField(v, "stockQuantity", next)}
+                      />
+                    </td>
 
-                        <td className="p-2">
-                          <InlineEditCell
-                            ariaLabel={`Low stock alert for ${variantLabel(v)}`}
-                            value={anyV.lowStockThreshold}
-                            onSave={(next) =>
-                              saveField(v, "lowStockThreshold", next)
-                            }
-                          />
-                        </td>
+                    <td className="p-2">
+                      <InlineEditCell
+                        ariaLabel={`Low stock alert for ${variantLabel(v, groupOptionIndex)}`}
+                        value={anyV.lowStockThreshold}
+                        onSave={(next) =>
+                          saveField(v, "lowStockThreshold", next)
+                        }
+                      />
+                    </td>
 
-                        <td className="p-2">
-                          {/* Truncated: generated SKUs run past 40 chars
+                    <td className="p-2">
+                      {/* Truncated: generated SKUs run past 40 chars
                               and would set this column's width on their
                               own. Full value on hover. */}
-                          <span
-                            title={v.sku ?? undefined}
-                            className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
-                          >
-                            {v.sku ? truncate(v.sku, 20) : "—"}
-                          </span>
-                        </td>
+                      <span
+                        title={v.sku ?? undefined}
+                        className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
+                      >
+                        {v.sku ? truncate(v.sku, 20) : "—"}
+                      </span>
+                    </td>
 
-                        <td className="p-2 pr-4">
-                          {/* A menu, not two visible controls: price, cost
+                    <td className="p-2 pr-4">
+                      {/* A menu, not two visible controls: price, cost
                               and stock are edited in the row now, so what
                               is left here is occasional and does not need
                               to take column width from them. */}
-                          <div className="flex items-center justify-end">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  aria-label={`Actions for ${variantLabel(v)}`}
-                                  className="size-8 text-muted-foreground hover:text-foreground"
-                                >
-                                  <MoreVertical className="size-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
+                      <div className="flex items-center justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Actions for ${variantLabel(v, groupOptionIndex)}`}
+                              className="size-8 text-muted-foreground hover:text-foreground"
+                            >
+                              <MoreVertical className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
 
-                              <DropdownMenuContent align="end" className="w-52">
-                                <DropdownMenuItem
-                                  onSelect={() => setEditing(v)}
-                                >
-                                  <Pencil className="size-4" />
-                                  Edit details
-                                </DropdownMenuItem>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuItem onSelect={() => setEditing(v)}>
+                              <Pencil className="size-4" />
+                              Edit details
+                            </DropdownMenuItem>
 
-                                {!hasBarcode ? (
-                                  <DropdownMenuItem
-                                    disabled={isGenerating}
-                                    onSelect={() => handleGenerateOne(v.id)}
-                                  >
-                                    <Barcode className="size-4" />
-                                    {isGenerating
-                                      ? "Generating…"
-                                      : "Generate barcode"}
-                                  </DropdownMenuItem>
-                                ) : null}
+                            {!hasBarcode ? (
+                              <DropdownMenuItem
+                                disabled={isGenerating}
+                                onSelect={() => handleGenerateOne(v.id)}
+                              >
+                                <Barcode className="size-4" />
+                                {isGenerating
+                                  ? "Generating…"
+                                  : "Generate barcode"}
+                              </DropdownMenuItem>
+                            ) : null}
 
-                                <DropdownMenuSeparator />
+                            <DropdownMenuSeparator />
 
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onSelect={() => setDeleting(v)}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Delete variant
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ))}
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() => setDeleting(v)}
+                            >
+                              <Trash2 className="size-4" />
+                              Delete variant
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -535,7 +577,8 @@ export function VariantsCard({ productId }: { productId: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete {deleting ? variantLabel(deleting) : "variant"}?
+              Delete{" "}
+              {deleting ? variantLabel(deleting, groupOptionIndex) : "variant"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               This removes the variant and its inventory. It cannot be undone.
