@@ -3,9 +3,7 @@
 import { Mail, Phone } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { FaEdit } from "react-icons/fa";
 import type { CustomerDetail } from "../types/admin-customer.type";
 
 /** "12 Sep 2026, 14:30", or an em dash when there is nothing to show. */
@@ -32,12 +30,8 @@ function initials(c: CustomerDetail) {
  */
 export function CustomerIdentityCard({
   customer,
-  canUpdate,
-  onEdit,
 }: {
   customer: CustomerDetail;
-  canUpdate: boolean;
-  onEdit: () => void;
 }) {
   const { money } = useFormatMoney();
 
@@ -97,13 +91,6 @@ export function CustomerIdentityCard({
               </div>
             </div>
           </div>
-
-          {canUpdate ? (
-            <Button variant="outline" size="sm" onClick={onEdit}>
-              <FaEdit className="size-3.5" />
-              Edit
-            </Button>
-          ) : null}
         </div>
       </div>
 
