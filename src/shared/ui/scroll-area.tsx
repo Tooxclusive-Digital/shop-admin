@@ -18,13 +18,13 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        // Radix wraps children in `min-width:100%; display:table`. A table
-        // box sizes to its content, and min-width is a floor with no
-        // ceiling — so a child wider than the area grows the wrapper
-        // rather than being constrained by it, and no amount of min-w-0
-        // further down helps. Capping that wrapper at 100% is what makes
-        // truncate and overflow behave inside a ScrollArea at all.
-        className="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1 [&>div]:!w-full"
+        // Radix wraps children in an inline `min-width:100%; display:table`.
+        // A table box is shrink-to-fit and grows past its container when
+        // the content asks — width:100% does not cap it, because for a
+        // table that is a preferred width, not a maximum. Forcing the
+        // wrapper back to a block is what actually constrains it, and it
+        // is what makes truncate and overflow work inside a ScrollArea.
+        className="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1 [&>div]:!block [&>div]:!w-full [&>div]:!min-w-0"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
