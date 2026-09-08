@@ -102,7 +102,7 @@ export function CustomerDetailsCard({ customer }: Props) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <CustomerIdentityCard customer={customer} />
 
       <Form {...form}>
@@ -111,127 +111,118 @@ export function CustomerDetailsCard({ customer }: Props) {
             e.preventDefault();
             void form.handleSubmit(submit)();
           }}
-          className="rounded-xl border bg-card"
+          className="space-y-4"
         >
-          <div className="border-b px-5 py-3">
-            <h3 className="text-sm font-semibold">Customer details</h3>
-          </div>
+          <h3 className="text-sm font-semibold">Customer details</h3>
+          {serverError ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              {serverError}
+            </div>
+          ) : null}
 
-          <div className="space-y-4 px-5 py-4">
-            {serverError ? (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                {serverError}
-              </div>
-            ) : null}
+          {/* Labels in a column on the left, matching the accounting
+              software this screen is modelled on — one edge for the eye
+              to travel down rather than a fresh start per field. */}
+          <Field label="First name">
+            <FormField
+              control={form.control}
+              name="firstName"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input
+                      placeholder="Jane"
+                      disabled={!canUpdate}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
 
-            {/* Labels in a column on the left, matching the accounting
-                software this screen is modelled on — one edge for the eye
-                to travel down rather than a fresh start per field. */}
-            <Field label="First name">
+          <Field label="Last name">
+            <FormField
+              control={form.control}
+              name="lastName"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input placeholder="Doe" disabled={!canUpdate} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Phone">
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input
+                      placeholder="+234..."
+                      disabled={!canUpdate}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Preferences">
+            <div className="flex flex-wrap items-center gap-6 pt-2">
               <FormField
                 control={form.control}
-                name="firstName"
+                name="marketingOptIn"
                 render={({ field }) => (
-                  <FormItem className="space-y-1">
+                  <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
-                      <Input
-                        placeholder="Jane"
+                      <Checkbox
+                        checked={!!field.value}
                         disabled={!canUpdate}
-                        {...field}
+                        onCheckedChange={(v) => field.onChange(!!v)}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormLabel className="text-sm font-normal">
+                      Marketing opt-in
+                    </FormLabel>
                   </FormItem>
                 )}
               />
-            </Field>
 
-            <Field label="Last name">
               <FormField
                 control={form.control}
-                name="lastName"
+                name="isActive"
                 render={({ field }) => (
-                  <FormItem className="space-y-1">
+                  <FormItem className="flex items-center gap-2 space-y-0">
                     <FormControl>
-                      <Input
-                        placeholder="Doe"
+                      <Checkbox
+                        checked={!!field.value}
                         disabled={!canUpdate}
-                        {...field}
+                        onCheckedChange={(v) => field.onChange(!!v)}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormLabel className="text-sm font-normal">
+                      Active
+                    </FormLabel>
                   </FormItem>
                 )}
               />
-            </Field>
-
-            <Field label="Phone">
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem className="space-y-1">
-                    <FormControl>
-                      <Input
-                        placeholder="+234..."
-                        disabled={!canUpdate}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </Field>
-
-            <Field label="Preferences">
-              <div className="flex flex-wrap items-center gap-6 pt-2">
-                <FormField
-                  control={form.control}
-                  name="marketingOptIn"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center gap-2 space-y-0">
-                      <FormControl>
-                        <Checkbox
-                          checked={!!field.value}
-                          disabled={!canUpdate}
-                          onCheckedChange={(v) => field.onChange(!!v)}
-                        />
-                      </FormControl>
-                      <FormLabel className="text-sm font-normal">
-                        Marketing opt-in
-                      </FormLabel>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="isActive"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center gap-2 space-y-0">
-                      <FormControl>
-                        <Checkbox
-                          checked={!!field.value}
-                          disabled={!canUpdate}
-                          onCheckedChange={(v) => field.onChange(!!v)}
-                        />
-                      </FormControl>
-                      <FormLabel className="text-sm font-normal">
-                        Active
-                      </FormLabel>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </Field>
-          </div>
+            </div>
+          </Field>
 
           {/* Only once there is something to save — a permanently
               enabled Save on an untouched record invites a pointless
               request. */}
           {canUpdate && isDirty ? (
-            <div className="flex items-center gap-3 border-t bg-muted/30 px-5 py-3">
+            <div className="flex items-center gap-3 border-t pt-4">
               <Button type="submit" size="sm" isLoading={saving}>
                 Save changes
               </Button>
