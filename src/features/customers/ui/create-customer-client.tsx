@@ -20,7 +20,7 @@ import {
 import { BackButton } from "@/shared/ui/back-button";
 import PageHeader from "@/shared/ui/page-header";
 import { H4 } from "@/shared/ui/typography";
-import { AddressFields, Field } from "./address-fields";
+import { AddressFields } from "./address-fields";
 import { useCreateCustomer } from "../hooks/use-create-customer";
 import type { CreateCustomerPayload } from "../hooks/use-create-customer";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -300,7 +300,7 @@ export function CreateCustomerClient() {
               customer in one request; leaving it blank creates the
               customer alone, so a merchant who only has an email is not
               stopped by fields they cannot answer. */}
-          <div className="space-y-4 pt-2">
+          <div className="space-y-3 pt-4">
             <H4 className="text-lg">Address</H4>
             <p className="-mt-2 text-sm text-muted-foreground">
               Optional — where invoices and deliveries should go.
@@ -329,5 +329,23 @@ export function CreateCustomerClient() {
         </form>
       </Form>
     </section>
+  );
+}
+
+/** A labelled row: label left, control right. */
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4">
+      <span className="text-sm font-medium text-muted-foreground sm:pt-2.5">
+        {label}
+      </span>
+      <div className="min-w-0 sm:max-w-md">{children}</div>
+    </div>
   );
 }
