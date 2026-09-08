@@ -24,6 +24,8 @@ const TARGET_FIELDS = [
   { key: "category", label: "Category", required: true },
   { key: "supplier", label: "Supplier", required: false },
   { key: "note", label: "Note", required: false },
+  { key: "coversFrom", label: "Covers from", required: false },
+  { key: "coversTo", label: "Covers to", required: false },
 ] as const;
 
 type TargetKey = (typeof TARGET_FIELDS)[number]["key"];
@@ -49,6 +51,10 @@ const ALIASES: Record<string, TargetKey> = {
   notes: "note",
   description: "note",
   memo: "note",
+  coversfrom: "coversFrom",
+  periodstart: "coversFrom",
+  coversto: "coversTo",
+  periodend: "coversTo",
 };
 
 function buildAutoMapping(headers: string[]): Record<string, string> {
