@@ -15,7 +15,6 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { Badge } from "@/shared/ui/badge";
-import Link from "next/link";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -257,6 +256,41 @@ export function CustomerBulkUploadModal({
     }
   };
 
+  /**
+   * A file with the right headers, so a merchant can start from one.
+   *
+   * Built here rather than hosted: this used to link to a Cloudinary file
+   * on an account that has since been disabled, so the button 401'd and
+   * nobody noticed. A generated file cannot rot.
+   */
+  const downloadTemplate = () => {
+    const ws = XLSX.utils.json_to_sheet([
+      {
+        "First Name": "Adaeze",
+        "Last Name": "Okonkwo",
+        Email: "adaeze@example.com",
+        Phone: "+2348012345678",
+        Address: "12 Awolowo Road, Ikoyi",
+        Company: "",
+        Note: "Prefers WhatsApp",
+        "Marketing Opt-in": "yes",
+      },
+      {
+        "First Name": "Bola",
+        "Last Name": "Adeyemi",
+        Email: "bola@example.com",
+        Phone: "",
+        Address: "",
+        Company: "Adeyemi Stores",
+        Note: "",
+        "Marketing Opt-in": "no",
+      },
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Customers");
+    XLSX.writeFile(wb, "customers-template.xlsx");
+  };
+
   const mappedCount = Object.values(mapping).filter(Boolean).length;
 
   return (
@@ -296,15 +330,15 @@ export function CustomerBulkUploadModal({
               </p>
             </div>
 
-            <Link
-              href="https://res.cloudinary.com/dw1ltt9iz/raw/upload/v1757585682/department_ee9hgy.xlsx"
-              download
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={downloadTemplate}
             >
-              <Button variant="outline" size="sm" className="w-full">
-                <Download size={14} className="mr-2" />
-                Download example template
-              </Button>
-            </Link>
+              <Download size={14} className="mr-2" />
+              Download example template
+            </Button>
           </div>
         )}
 

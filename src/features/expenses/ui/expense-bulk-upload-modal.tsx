@@ -239,15 +239,33 @@ export function ExpenseBulkUploadModal({
     }
   };
 
-  /** A file with the right headers, so a merchant can start from it. */
+  /**
+   * A file with the right headers, so a merchant can start from it.
+   *
+   * Two rows on purpose. The first is an ordinary expense with the period
+   * columns blank, which says "optional" better than any instruction; the
+   * second is rent paid a year upfront, which is the case most likely to
+   * be recorded wrongly here and the reason those columns exist.
+   */
   const downloadTemplate = () => {
     const ws = XLSX.utils.json_to_sheet([
       {
-        Date: "01/09/2026",
+        Date: "05/09/2026",
         Amount: "30000",
+        Category: "Transport",
+        Supplier: "",
+        Note: "Fuel for deliveries",
+        "Covers from": "",
+        "Covers to": "",
+      },
+      {
+        Date: "01/09/2026",
+        Amount: "2400000",
         Category: "Rent",
         Supplier: "Landlord",
-        Note: "September shop rent",
+        Note: "Annual shop rent",
+        "Covers from": "01/09/2026",
+        "Covers to": "31/08/2027",
       },
     ]);
     const wb = XLSX.utils.book_new();
