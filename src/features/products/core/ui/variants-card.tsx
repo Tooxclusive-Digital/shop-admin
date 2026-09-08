@@ -138,7 +138,15 @@ function truncate(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
-export function VariantsCard({ productId }: { productId: string }) {
+export function VariantsCard({
+  productId,
+  isSimple,
+}: {
+  productId: string;
+  /** Simple products have no options builder, so the empty state must not
+   *  send the merchant looking for one. */
+  isSimple?: boolean;
+}) {
   const { variants, isLoading, updateVariant, deleteVariant } =
     useProductVariants(productId);
   const { symbol } = useFormatMoney();
@@ -289,8 +297,17 @@ export function VariantsCard({ productId }: { productId: string }) {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : variants.length === 0 ? (
         <div className="text-sm text-muted-foreground">
-          No variants yet. Add option values then click &quot;Generate
-          variants&quot;.
+          {isSimple ? (
+            <>
+              This product has no variant record yet. Save it from the Edit
+              Product tab and its price and stock will appear here.
+            </>
+          ) : (
+            <>
+              No variants yet. Add option values then click &quot;Generate
+              variants&quot;.
+            </>
+          )}
         </div>
       ) : (
         <div className="overflow-auto rounded-md border">
