@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import {
@@ -237,24 +238,24 @@ export function ResourceForm({
             )}
           />
         </div>
-
-        {/* At the foot of the fields, not in the page header: the merchant
-            reads down the form and the action is where they finish, not
-            somewhere they have to look back up to. */}
-        <div className="mt-6 flex items-center gap-3 border-t pt-4">
-          <Button type="submit" isLoading={isSubmitting}>
-            {mode === "create" ? "Create staff member" : "Save changes"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() => router.push(LIST_HREF)}
-          >
-            Cancel
-          </Button>
-        </div>
       </form>
+
+      {/* Pinned rather than at the end of the scroll: a merchant who
+          changes the first field should not travel to the bottom to
+          commit it. */}
+      <FormActionBar>
+        <Button type="submit" form={RESOURCE_FORM_ID} isLoading={isSubmitting}>
+          {mode === "create" ? "Create staff member" : "Save changes"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => router.push(LIST_HREF)}
+        >
+          Cancel
+        </Button>
+      </FormActionBar>
     </Form>
   );
 }
