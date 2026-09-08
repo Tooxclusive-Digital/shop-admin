@@ -159,12 +159,18 @@ export function CustomerAddressesCard({ customer }: Props) {
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
     };
+    // Closing on success is right when there is a read view to return to.
+    // In the simple case the form *is* the section, so closing it would
+    // leave a heading over nothing — the merchant saves and the address
+    // they just typed disappears.
+    const done = () => {
+      if (!simple) setSheetOpen(false);
+    };
+
     if (mode === "create") {
-      await createAddress(payload, setServerError, undefined, () =>
-        setSheetOpen(false),
-      );
+      await createAddress(payload, setServerError, undefined, done);
     } else if (editingId) {
-      await updateAddress(payload, setServerError, () => setSheetOpen(false));
+      await updateAddress(payload, setServerError, done);
     }
   };
 
