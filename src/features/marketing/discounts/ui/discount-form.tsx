@@ -2,9 +2,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FormSheet } from "@/shared/ui/form-sheet";
+
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
   FormField,
@@ -22,10 +27,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import type { DiscountCode } from "../types/discount.type";
 import { DiscountSchema, type DiscountValues } from "../schema/discount.schema";
+import {
+  useCreateDiscountCode,
+  useUpdateDiscountCode,
+} from "../hooks/use-discounts";
 
-type Mode = "create" | "edit";
+const LIST_HREF = "/marketing/discounts";
 
 const DEFAULTS: DiscountValues = {
   code: "",
@@ -42,21 +52,28 @@ const DEFAULTS: DiscountValues = {
   isActive: true,
 };
 
-export function DiscountFormSheet({
-  open,
-  onClose,
-  mode,
-  initialValues,
-  onSubmit,
-  isSubmitting,
-}: {
-  open: boolean;
-  onClose: () => void;
-  mode: Mode;
-  initialValues?: DiscountCode | null;
-  onSubmit: (values: DiscountValues) => Promise<void>;
-  isSubmitting?: boolean;
-}) {
+/**
+ * A discount code's fields, on a page rather than in a slide-over.
+ *
+ * Twelve fields — the most of any form in the admin — with conditional
+ * sections for percentage vs fixed. That is an edit screen, and it
+ * deserves a URL that can be linked to, reloaded, and not lost to a stray
+ * click on a backdrop.
+ *
+ * Owns its own submit, which the list used to do. A form that knows how
+ * to save itself is one the two pages can share without either of them
+ * repeating the payload mapping.
+ */
+export function DiscountForm({ discount }: { discount?: DiscountCode | null }) {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { activeStoreId } = useStoreScope();
+  const mode = discount ? "edit" : "create";
+
+  const createDiscount = useCreateDiscountCode(session, axios);
+  const updateDiscount = useUpdateDiscountCode(session, axios);
+
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<DiscountValues>({
@@ -65,68 +82,83 @@ export function DiscountFormSheet({
   });
 
   useEffect(() => {
-    if (!open) return;
+    if (!discount) return;
 
-    if (mode === "edit" && initialValues) {
-      form.reset(
-        {
-          id: initialValues.id,
-          code: initialValues.code,
-          description: initialValues.description ?? null,
-          type: initialValues.type,
-          value:
-            initialValues.value != null
-              ? Number(initialValues.value)
-              : undefined,
-          minimumPurchaseAmount:
-            initialValues.minimumPurchaseAmount != null
-              ? Number(initialValues.minimumPurchaseAmount)
-              : undefined,
-          maxDiscountAmount:
-            initialValues.maxDiscountAmount != null
-              ? Number(initialValues.maxDiscountAmount)
-              : undefined,
-          usageLimitTotal: initialValues.usageLimitTotal ?? undefined,
-          usageLimitPerCustomer: initialValues.usageLimitPerCustomer ?? 1,
-          eligibility: initialValues.eligibility,
-          startsAt: initialValues.startsAt
-            ? initialValues.startsAt.slice(0, 10)
-            : null,
-          endsAt: initialValues.endsAt
-            ? initialValues.endsAt.slice(0, 10)
-            : null,
-          isActive: initialValues.isActive,
-        },
-        { keepErrors: false }
-      );
-    } else {
-      form.reset(DEFAULTS, { keepErrors: false });
-    }
-  }, [open, mode, initialValues, form]);
+    form.reset(
+      {
+        id: discount.id,
+        code: discount.code,
+        description: discount.description ?? null,
+        type: discount.type,
+        value: discount.value != null ? Number(discount.value) : undefined,
+        minimumPurchaseAmount:
+          discount.minimumPurchaseAmount != null
+            ? Number(discount.minimumPurchaseAmount)
+            : undefined,
+        maxDiscountAmount:
+          discount.maxDiscountAmount != null
+            ? Number(discount.maxDiscountAmount)
+            : undefined,
+        usageLimitTotal: discount.usageLimitTotal ?? undefined,
+        usageLimitPerCustomer: discount.usageLimitPerCustomer ?? 1,
+        eligibility: discount.eligibility,
+        startsAt: discount.startsAt ? discount.startsAt.slice(0, 10) : null,
+        endsAt: discount.endsAt ? discount.endsAt.slice(0, 10) : null,
+        isActive: discount.isActive,
+      },
+      { keepErrors: false },
+    );
+  }, [discount, form]);
 
   const type = form.watch("type");
+  const isSubmitting = createDiscount.isPending || updateDiscount.isPending;
 
   const handleSubmit = async (values: DiscountValues) => {
+    if (!activeStoreId) return;
+
+    const payload = {
+      code: values.code,
+      description: values.description ?? undefined,
+      type: values.type,
+      value: values.value,
+      minimumPurchaseAmount: values.minimumPurchaseAmount,
+      maxDiscountAmount: values.maxDiscountAmount,
+      usageLimitTotal: values.usageLimitTotal,
+      usageLimitPerCustomer: values.usageLimitPerCustomer,
+      eligibility: values.eligibility,
+      startsAt: values.startsAt ?? undefined,
+      endsAt: values.endsAt ?? undefined,
+      isActive: values.isActive,
+    };
+
     try {
-      await onSubmit(values);
       setSubmitError(null);
-      form.reset();
-      onClose();
+
+      if (mode === "create") {
+        await createDiscount.mutateAsync({
+          ...payload,
+          storeId: activeStoreId,
+        });
+      } else {
+        if (!discount?.id) return;
+        await updateDiscount.mutateAsync({
+          id: discount.id,
+          storeId: activeStoreId,
+          input: payload,
+        });
+      }
+
+      router.push(LIST_HREF);
     } catch (err: any) {
+      // Stays on the filled-in form: losing twelve fields to a duplicate
+      // code is worse than the error itself.
       setSubmitError(err?.message ?? "Failed to save discount code");
     }
   };
 
   return (
-    <FormSheet
-      open={open}
-      title={mode === "edit" ? "Edit Discount Code" : "Create Discount Code"}
-      submitLabel={mode === "edit" ? "Save Changes" : "Create"}
-      onClose={onClose}
-      onSubmit={form.handleSubmit(handleSubmit)}
-      isSubmitting={isSubmitting}
-    >
-      <Form {...form}>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="max-w-3xl">
         <div className="space-y-4">
           <FormField
             name="code"
@@ -181,9 +213,7 @@ export function DiscountFormSheet({
                   <SelectContent>
                     <SelectItem value="percentage">Percentage off</SelectItem>
                     <SelectItem value="fixed">Fixed amount off</SelectItem>
-                    <SelectItem value="free_shipping">
-                      Free shipping
-                    </SelectItem>
+                    <SelectItem value="free_shipping">Free shipping</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -209,7 +239,9 @@ export function DiscountFormSheet({
                       value={Number.isFinite(field.value) ? field.value : ""}
                       onChange={(e) =>
                         field.onChange(
-                          e.target.value === "" ? undefined : Number(e.target.value)
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
                         )
                       }
                     />
@@ -236,7 +268,9 @@ export function DiscountFormSheet({
                       value={Number.isFinite(field.value) ? field.value : ""}
                       onChange={(e) =>
                         field.onChange(
-                          e.target.value === "" ? undefined : Number(e.target.value)
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
                         )
                       }
                     />
@@ -262,7 +296,9 @@ export function DiscountFormSheet({
                     value={Number.isFinite(field.value) ? field.value : ""}
                     onChange={(e) =>
                       field.onChange(
-                        e.target.value === "" ? undefined : Number(e.target.value)
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
                       )
                     }
                   />
@@ -288,7 +324,9 @@ export function DiscountFormSheet({
                       value={Number.isFinite(field.value) ? field.value : ""}
                       onChange={(e) =>
                         field.onChange(
-                          e.target.value === "" ? undefined : Number(e.target.value)
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
                         )
                       }
                     />
@@ -312,7 +350,7 @@ export function DiscountFormSheet({
                       value={Number.isFinite(field.value) ? field.value : 1}
                       onChange={(e) =>
                         field.onChange(
-                          e.target.value === "" ? 1 : Number(e.target.value)
+                          e.target.value === "" ? 1 : Number(e.target.value),
                         )
                       }
                     />
@@ -357,9 +395,7 @@ export function DiscountFormSheet({
                       className="h-14"
                       type="date"
                       value={field.value ?? ""}
-                      onChange={(e) =>
-                        field.onChange(e.target.value || null)
-                      }
+                      onChange={(e) => field.onChange(e.target.value || null)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -378,9 +414,7 @@ export function DiscountFormSheet({
                       className="h-14"
                       type="date"
                       value={field.value ?? ""}
-                      onChange={(e) =>
-                        field.onChange(e.target.value || null)
-                      }
+                      onChange={(e) => field.onChange(e.target.value || null)}
                     />
                   </FormControl>
                   <FormMessage />
@@ -407,7 +441,20 @@ export function DiscountFormSheet({
 
           {submitError && <p className="text-sm text-red-600">{submitError}</p>}
         </div>
-      </Form>
-    </FormSheet>
+        <FormActionBar>
+          <Button type="submit" isLoading={isSubmitting}>
+            {mode === "edit" ? "Save changes" : "Create discount"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => router.push(LIST_HREF)}
+          >
+            Cancel
+          </Button>
+        </FormActionBar>
+      </form>
+    </Form>
   );
 }
