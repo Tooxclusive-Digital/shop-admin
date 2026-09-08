@@ -33,6 +33,33 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 const LIST_HREF = "/customers";
 
+/** True once any address field carries something worth saving. */
+function startedAddress(v: {
+  label?: string;
+  addressee?: string;
+  companyName?: string;
+  addressPhone?: string;
+  line1?: string;
+  line2?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  country?: string;
+}) {
+  return [
+    v.label,
+    v.addressee,
+    v.companyName,
+    v.addressPhone,
+    v.line1,
+    v.line2,
+    v.city,
+    v.state,
+    v.postalCode,
+    v.country,
+  ].some((f) => !!f?.trim());
+}
+
 const schema = z
   .object({
     email: z.email("Please enter a valid email."),
@@ -41,9 +68,12 @@ const schema = z
     phone: z.string().trim().optional().or(z.literal("")),
     marketingOptIn: z.boolean().optional(),
 
-    // Only meaningful once the merchant opens the section — a customer
-    // added from an email alone should not be asked for a street.
-    withAddress: z.boolean().optional(),
+    label: z.string().trim().optional().or(z.literal("")),
+    addressee: z.string().trim().optional().or(z.literal("")),
+    companyName: z.string().trim().optional().or(z.literal("")),
+    addressPhone: z.string().trim().optional().or(z.literal("")),
+    isDefaultBilling: z.boolean().optional(),
+    isDefaultShipping: z.boolean().optional(),
     line1: z.string().trim().optional().or(z.literal("")),
     line2: z.string().trim().optional().or(z.literal("")),
     city: z.string().trim().optional().or(z.literal("")),
@@ -52,17 +82,19 @@ const schema = z
     country: z.string().trim().optional().or(z.literal("")),
     countryCode: z.string().trim().optional().or(z.literal("")),
   })
-  // Required only when the address is actually being given. Reported on
-  // the field itself so the message appears where the fix is.
-  .refine((v) => !v.withAddress || !!v.line1?.trim(), {
+  // The address is all-or-nothing: leaving it blank is fine, but a half
+  // filled one cannot be saved — an address without a city or a country
+  // is not somewhere a delivery can go. Reported on the field itself so
+  // the message appears where the fix is.
+  .refine((v) => !startedAddress(v) || !!v.line1?.trim(), {
     path: ["line1"],
     message: "Street address is required",
   })
-  .refine((v) => !v.withAddress || !!v.city?.trim(), {
+  .refine((v) => !startedAddress(v) || !!v.city?.trim(), {
     path: ["city"],
     message: "City is required",
   })
-  .refine((v) => !v.withAddress || !!v.country?.trim(), {
+  .refine((v) => !startedAddress(v) || !!v.country?.trim(), {
     path: ["countryCode"],
     message: "Country is required",
   });
@@ -75,7 +107,12 @@ const EMPTY: FormValues = {
   lastName: "",
   phone: "",
   marketingOptIn: false,
-  withAddress: false,
+  label: "",
+  addressee: "",
+  companyName: "",
+  addressPhone: "",
+  isDefaultBilling: true,
+  isDefaultShipping: true,
   line1: "",
   line2: "",
   city: "",
@@ -106,7 +143,6 @@ export function CreateCustomerClient() {
     mode: "onSubmit",
   });
 
-  const withAddress = form.watch("withAddress");
   const countryCode = form.watch("countryCode");
 
   const submit = async (values: FormValues) => {
@@ -123,15 +159,23 @@ export function CreateCustomerClient() {
       // Sent only when filled in; the backend writes it in the same
       // transaction as the customer, so there is no half-created record
       // to clean up if the address is rejected.
-      address: values.withAddress
+      address: startedAddress(values)
         ? {
+            label: values.label?.trim() || undefined,
+            addressee: values.addressee?.trim() || undefined,
+            companyName: values.companyName?.trim() || undefined,
             line1: values.line1!.trim(),
             line2: values.line2?.trim() || undefined,
             city: values.city!.trim(),
             state: values.state?.trim() || undefined,
             postalCode: values.postalCode?.trim() || undefined,
             country: values.country!.trim(),
-            phone: values.phone?.trim() || undefined,
+            // Falls back to the customer's own number, which is usually
+            // the one a courier would ring anyway.
+            phone:
+              values.addressPhone?.trim() || values.phone?.trim() || undefined,
+            isDefaultBilling: values.isDefaultBilling ?? true,
+            isDefaultShipping: values.isDefaultShipping ?? true,
           }
         : undefined,
     };
@@ -260,147 +304,233 @@ export function CreateCustomerClient() {
             />
           </Field>
 
-          {/* Optional, and closed by default: most customers are added
-              from an email alone, and four empty address fields are four
-              things to skip past. Open it and it saves with the customer
-              in one go, rather than making the merchant come back. */}
-          <div className="border-t pt-5">
-            <FormField
-              control={form.control}
-              name="withAddress"
-              render={({ field }) => (
-                <FormItem className="flex items-center gap-2 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={!!field.value}
-                      onCheckedChange={(v) => field.onChange(!!v)}
-                    />
-                  </FormControl>
-                  <FormLabel className="text-sm font-normal">
-                    Add an address now
-                  </FormLabel>
-                </FormItem>
-              )}
-            />
-          </div>
+          {/* Always on the page. Filling it in saves the address with the
+              customer in one request; leaving it blank creates the
+              customer alone, so a merchant who only has an email is not
+              stopped by fields they cannot answer. */}
+          <div className="space-y-4 pt-2">
+            <H4 className="text-lg">Address</H4>
+            <p className="-mt-2 text-sm text-muted-foreground">
+              Optional — where invoices and deliveries should go.
+            </p>
 
-          {withAddress ? (
-            <div className="space-y-4">
-              <H4 className="text-lg">Address</H4>
+            <Field label="Label">
+              <FormField
+                control={form.control}
+                name="label"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="e.g. Home, Office" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
 
-              <Field label="Street">
-                <FormField
-                  control={form.control}
-                  name="line1"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormControl>
-                        <Input placeholder="Street address" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </Field>
-
-              <Field label="Apt, suite">
-                <FormField
-                  control={form.control}
-                  name="line2"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormControl>
-                        <Input placeholder="Optional" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </Field>
-
-              <Field label="Country">
-                <FormField
-                  control={form.control}
-                  name="countryCode"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <CountrySelect
-                        value={field.value || undefined}
-                        onChange={(code) => {
-                          field.onChange(code ?? "");
-                          form.setValue(
-                            "country",
-                            countryNameFromCode(code) ?? "",
-                          );
-                          // A state picked from another country's list is
-                          // meaningless once the country changes.
-                          form.setValue("state", "");
-                        }}
+            <Field label="Addressee">
+              <FormField
+                control={form.control}
+                name="addressee"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input
+                        placeholder="e.g. Procurement Manager"
+                        {...field}
                       />
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </Field>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
 
-              <Field label="City">
+            <Field label="Company name">
+              <FormField
+                control={form.control}
+                name="companyName"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="e.g. Acme Corporation" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Street">
+              <FormField
+                control={form.control}
+                name="line1"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="Street address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Apt, suite">
+              <FormField
+                control={form.control}
+                name="line2"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="Optional" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Country">
+              <FormField
+                control={form.control}
+                name="countryCode"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <CountrySelect
+                      value={field.value || undefined}
+                      onChange={(code) => {
+                        field.onChange(code ?? "");
+                        form.setValue(
+                          "country",
+                          countryNameFromCode(code) ?? "",
+                        );
+                        // A state picked from another country's list is
+                        // meaningless once the country changes.
+                        form.setValue("state", "");
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="City">
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="State">
+              <FormField
+                control={form.control}
+                name="state"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    {countryCode && hasStatesData(countryCode) ? (
+                      <StatesSelector
+                        countryCode={countryCode}
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                      />
+                    ) : (
+                      <RegionsInput
+                        value={field.value ? [field.value] : []}
+                        onChange={(v) => field.onChange(v[0] ?? "")}
+                        singleSelect
+                        placeholder="e.g. Lagos"
+                      />
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Postal code">
+              <FormField
+                control={form.control}
+                name="postalCode"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="Optional" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Phone">
+              <FormField
+                control={form.control}
+                name="addressPhone"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input
+                        placeholder="Defaults to the customer's number"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </Field>
+
+            <Field label="Use for">
+              <div className="flex flex-wrap items-center gap-6 pt-2">
                 <FormField
                   control={form.control}
-                  name="city"
+                  name="isDefaultBilling"
                   render={({ field }) => (
-                    <FormItem className="space-y-1">
+                    <FormItem className="flex items-center gap-2 space-y-0">
                       <FormControl>
-                        <Input {...field} />
+                        <Checkbox
+                          checked={!!field.value}
+                          onCheckedChange={(v) => field.onChange(!!v)}
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormLabel className="text-sm font-normal">
+                        Billing
+                      </FormLabel>
                     </FormItem>
                   )}
                 />
-              </Field>
-
-              <Field label="State">
                 <FormField
                   control={form.control}
-                  name="state"
+                  name="isDefaultShipping"
                   render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      {countryCode && hasStatesData(countryCode) ? (
-                        <StatesSelector
-                          countryCode={countryCode}
-                          value={field.value ? [field.value] : []}
-                          onChange={(v) => field.onChange(v[0] ?? "")}
-                          singleSelect
-                        />
-                      ) : (
-                        <RegionsInput
-                          value={field.value ? [field.value] : []}
-                          onChange={(v) => field.onChange(v[0] ?? "")}
-                          singleSelect
-                          placeholder="e.g. Lagos"
-                        />
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </Field>
-
-              <Field label="Postal code">
-                <FormField
-                  control={form.control}
-                  name="postalCode"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
+                    <FormItem className="flex items-center gap-2 space-y-0">
                       <FormControl>
-                        <Input placeholder="Optional" {...field} />
+                        <Checkbox
+                          checked={!!field.value}
+                          onCheckedChange={(v) => field.onChange(!!v)}
+                        />
                       </FormControl>
-                      <FormMessage />
+                      <FormLabel className="text-sm font-normal">
+                        Shipping
+                      </FormLabel>
                     </FormItem>
                   )}
                 />
-              </Field>
-            </div>
-          ) : null}
+              </div>
+            </Field>
+          </div>
 
           <div className="flex items-center gap-3 border-t pt-4">
             <Button type="submit" isLoading={saving}>

@@ -6,6 +6,10 @@ import { useCreateMutation } from "@/shared/hooks/use-create-mutation"; // adjus
 
 export type CreateCustomerAddressPayload = {
   label?: string;
+  addressee?: string;
+  companyName?: string;
+  firstName?: string;
+  lastName?: string;
   line1: string;
   line2?: string;
   city: string;
@@ -13,6 +17,8 @@ export type CreateCustomerAddressPayload = {
   postalCode?: string;
   country: string;
   phone?: string;
+  isDefaultBilling?: boolean;
+  isDefaultShipping?: boolean;
 };
 
 export type CreateCustomerPayload = {
