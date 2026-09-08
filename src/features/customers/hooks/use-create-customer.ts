@@ -4,6 +4,17 @@
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation"; // adjust path
 // or wherever your useCreateMutation lives
 
+export type CreateCustomerAddressPayload = {
+  label?: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state?: string;
+  postalCode?: string;
+  country: string;
+  phone?: string;
+};
+
 export type CreateCustomerPayload = {
   email: string;
   firstName?: string;
@@ -11,6 +22,8 @@ export type CreateCustomerPayload = {
   phone?: string;
   marketingOptIn?: boolean;
   storeId?: string | null;
+  /** Written with the customer in one transaction when supplied. */
+  address?: CreateCustomerAddressPayload;
 };
 
 export type CreatedCustomerResponse = {
