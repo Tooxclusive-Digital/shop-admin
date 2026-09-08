@@ -187,25 +187,21 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           label="Weight"
           {...field("weight")}
           inputMode="decimal"
-          placeholder="—"
         />
         <InlineEditField
           label="Length"
           {...field("length")}
           inputMode="decimal"
-          placeholder="—"
         />
         <InlineEditField
           label="Width"
           {...field("width")}
           inputMode="decimal"
-          placeholder="—"
         />
         <InlineEditField
           label="Height"
           {...field("height")}
           inputMode="decimal"
-          placeholder="—"
         />
       </div>
 
