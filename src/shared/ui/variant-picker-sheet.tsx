@@ -145,7 +145,7 @@ export function VariantPickerSheet({
 
   useEffect(() => {
     if (!open) reset();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleOpenChange = (next: boolean) => {
@@ -175,7 +175,10 @@ export function VariantPickerSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-white">
+      {/* Wider than the standard form sheet: a row here carries a
+          thumbnail, a name, a long generated SKU and a qty stepper, which
+          550px asks to share more tightly than it can. */}
+      <SheetContent className="flex h-full w-full flex-col gap-0 bg-white p-0 sm:max-w-[640px]">
         {/* Header */}
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>{title}</SheetTitle>
@@ -204,8 +207,13 @@ export function VariantPickerSheet({
         </div>
 
         {/* Variant list */}
-        <ScrollArea className="flex-1 min-h-0">
-          <div className="p-4 space-y-2">
+        {/* min-w-0 on both: a flex item's min-width defaults to auto, so a
+            row wide enough — a long SKU on one line — pushes the whole
+            column past the sheet's 550px instead of truncating inside it.
+            The other sheets using ScrollArea never hit this because their
+            content has nothing unbreakable in it. */}
+        <ScrollArea className="min-h-0 min-w-0 flex-1">
+          <div className="min-w-0 space-y-2 p-4">
             {isLoading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
                 Searching…
@@ -229,7 +237,7 @@ export function VariantPickerSheet({
                   <div
                     key={v.id}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg border p-3 transition-colors",
+                      "flex min-w-0 items-center gap-3 rounded-lg border p-3 transition-colors",
                       isSelected
                         ? "border-primary bg-primary/5"
                         : "border-border bg-muted/30",
@@ -260,7 +268,12 @@ export function VariantPickerSheet({
                       type="button"
                       onClick={() => toggle(v)}
                       disabled={isDisabled}
-                      className="flex-1 min-w-0 text-left disabled:cursor-not-allowed"
+                      // text-[length:inherit] defeats the global
+                      // `button { font-size: 16px }` in globals.css, an iOS
+                      // zoom guard meant for inputs. Without it every line
+                      // here renders at 16px instead of the 12-14px it is
+                      // styled for, and the row outgrows the sheet.
+                      className="min-w-0 flex-1 text-left text-[length:inherit] disabled:cursor-not-allowed"
                     >
                       <p className="text-sm font-medium leading-tight truncate">
                         {v.productName ?? "Product"}
