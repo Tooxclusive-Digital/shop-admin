@@ -1,5 +1,6 @@
-import { useEffect } from "react";
 "use client";
+
+import { useEffect } from "react";
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ type Props = {
 
 const TIMEZONES = ["Africa/Lagos", "Europe/London", "America/New_York", "UTC"];
 
-const LIST_HREF = "/bookings/staff";
+const LIST_HREF = "/bookings/services?tab=staff";
 
 /** Submitted from the page header, the way the service form is. */
 export const RESOURCE_FORM_ID = "resource-form";
@@ -101,140 +102,140 @@ export function ResourceForm({
         }}
         className="max-w-3xl"
       >
-    <div className="space-y-4">
-      <FormField
-        control={form.control}
-        name="name"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Name</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                placeholder="Emilia Duncan"
-                disabled={isSubmitting}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+        <div className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    placeholder="Emilia Duncan"
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-      <FormField
-        control={form.control}
-        name="role"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Role (optional)</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                placeholder="Bridal Makeup Artist"
-                disabled={isSubmitting}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+          <FormField
+            control={form.control}
+            name="role"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Role (optional)</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    placeholder="Bridal Makeup Artist"
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-      <FormField
-        control={form.control}
-        name="timezone"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Timezone</FormLabel>
-            <Select value={field.value} onValueChange={field.onChange}>
-              <FormControl>
-                <SelectTrigger disabled={isSubmitting}>
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent>
-                {TIMEZONES.map((tz) => (
-                  <SelectItem key={tz} value={tz}>
-                    {tz}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Working hours and available slots are computed in this
-              timezone.
-            </p>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      <FormField
-        control={form.control}
-        name="serviceIds"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Services performed</FormLabel>
-            <p className="text-xs text-muted-foreground mb-2">
-              Leave all unchecked to allow this staff member to perform
-              every service — check specific ones to limit them.
-            </p>
-            <div className="space-y-2 rounded-lg border p-3 max-h-56 overflow-y-auto">
-              {services.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No services yet — add services first.
+          <FormField
+            control={form.control}
+            name="timezone"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Timezone</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger disabled={isSubmitting}>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {TIMEZONES.map((tz) => (
+                      <SelectItem key={tz} value={tz}>
+                        {tz}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Working hours and available slots are computed in this
+                  timezone.
                 </p>
-              ) : (
-                services.map((s) => {
-                  const checked = (field.value ?? []).includes(s.id);
-                  return (
-                    <label
-                      key={s.id}
-                      className="flex items-center gap-2 text-sm cursor-pointer"
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={isSubmitting}
-                        onCheckedChange={(next) => {
-                          const current = field.value ?? [];
-                          field.onChange(
-                            next
-                              ? [...current, s.id]
-                              : current.filter((id) => id !== s.id),
-                          );
-                        }}
-                      />
-                      {s.name}
-                    </label>
-                  );
-                })
-              )}
-            </div>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-      <FormField
-        control={form.control}
-        name="isActive"
-        render={({ field }) => (
-          <FormItem className="flex items-center justify-between rounded-lg border p-3">
-            <div>
-              <FormLabel>Active</FormLabel>
-              <p className="text-xs text-muted-foreground">
-                Off hides them from booking entirely.
-              </p>
-            </div>
-            <FormControl>
-              <Switch
-                checked={!!field.value}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-    </div>
+          <FormField
+            control={form.control}
+            name="serviceIds"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Services performed</FormLabel>
+                <p className="text-xs text-muted-foreground mb-2">
+                  Leave all unchecked to allow this staff member to perform
+                  every service — check specific ones to limit them.
+                </p>
+                <div className="space-y-2 rounded-lg border p-3 max-h-56 overflow-y-auto">
+                  {services.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No services yet — add services first.
+                    </p>
+                  ) : (
+                    services.map((s) => {
+                      const checked = (field.value ?? []).includes(s.id);
+                      return (
+                        <label
+                          key={s.id}
+                          className="flex items-center gap-2 text-sm cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            disabled={isSubmitting}
+                            onCheckedChange={(next) => {
+                              const current = field.value ?? [];
+                              field.onChange(
+                                next
+                                  ? [...current, s.id]
+                                  : current.filter((id) => id !== s.id),
+                              );
+                            }}
+                          />
+                          {s.name}
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <FormLabel>Active</FormLabel>
+                  <p className="text-xs text-muted-foreground">
+                    Off hides them from booking entirely.
+                  </p>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
       </form>
     </Form>
   );

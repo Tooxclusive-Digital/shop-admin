@@ -1,6 +1,8 @@
 "use client";
 
-import { FormSheet } from "@/shared/ui/form-sheet";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
@@ -29,18 +31,28 @@ type ServiceCategoryFormInput = z.input<typeof ServiceCategoryFormSchema>;
 type ServiceCategoryFormOutput = z.output<typeof ServiceCategoryFormSchema>;
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   category: ServiceCategory | null; // null = create mode
   storeId: string;
 };
 
-export function ServiceCategoryFormSheet({
-  open,
-  onClose,
+const LIST_HREF = "/bookings/services?tab=categories";
+
+/** Submitted from the page header, the way the service form is. */
+export const SERVICE_CATEGORY_FORM_ID = "service-category-form";
+
+/**
+ * A category's fields, on a page rather than in a slide-over.
+ *
+ * Only four fields, so it is the weakest case of the set — but it sits in
+ * a section where services, staff and add-ons are all pages now, and one
+ * tab behaving differently from its neighbours is its own kind of wrong.
+ */
+export function ServiceCategoryForm({
   category,
   storeId,
-}: Props) {
+  onSubmittingChange,
+}: Props & { onSubmittingChange?: (isSubmitting: boolean) => void }) {
+  const router = useRouter();
   const mode = category ? "edit" : "create";
   const createCategory = useCreateServiceCategory();
   const updateCategory = useUpdateServiceCategory(category?.id ?? "");
@@ -61,32 +73,30 @@ export function ServiceCategoryFormSheet({
 
   const isSubmitting = form.formState.isSubmitting;
 
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
   const submit = form.handleSubmit(async (values) => {
     if (mode === "create") {
       await createCategory({ storeId, ...values });
     } else {
       await updateCategory(values);
     }
-    onClose();
+
+    router.push(LIST_HREF);
   });
 
   return (
-    <FormSheet
-      open={open}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-      mode={mode}
-      title={mode === "create" ? "New category" : "Edit category"}
-      description="Group related services together, e.g. Bridal, Editorial."
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      isSubmitting={isSubmitting}
-      submitLabel={mode === "create" ? "Create" : "Save"}
-    >
-      <Form {...form}>
+    <Form {...form}>
+      <form
+        id={SERVICE_CATEGORY_FORM_ID}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="max-w-3xl"
+      >
         <div className="space-y-4">
           <FormField
             control={form.control}
@@ -143,7 +153,7 @@ export function ServiceCategoryFormSheet({
             )}
           />
         </div>
-      </Form>
-    </FormSheet>
+      </form>
+    </Form>
   );
 }
