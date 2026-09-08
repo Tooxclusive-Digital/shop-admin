@@ -39,7 +39,7 @@ type ServiceAddonFormInput = z.input<typeof ServiceAddonFormSchema>;
 type ServiceAddonFormOutput = z.output<typeof ServiceAddonFormSchema>;
 
 const NONE = "__none__";
-const LIST_HREF = "/bookings/addons";
+const LIST_HREF = "/bookings/services?tab=addons";
 
 /** Submitted from the page header, the way the service form is. */
 export const SERVICE_ADDON_FORM_ID = "service-addon-form";

@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import PageHeader from "@/shared/ui/page-header";
@@ -15,29 +16,25 @@ import {
   SERVICE_ADDON_FORM_ID,
 } from "@/features/booking/service-addons/ui/service-addon-form";
 
-const LIST_HREF = "/bookings/addons";
+const LIST_HREF = "/bookings/services?tab=addons";
 
-type PageProps = { params: Promise<{ addonId: string }> };
-
-const Page = ({ params }: PageProps) => {
-  const { addonId } = use(params);
+const Page = () => {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
+  // Needed for the "requires another add-on" picker, which can only offer
+  // add-ons that already exist in this store.
   const { addons, isLoading } = useServiceAddons(session, activeStoreId);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
-  const addon = addons.find((a) => a.id === addonId) ?? null;
-
-  // A stale link, or one deleted in another tab. Said plainly rather than
-  // rendering a blank form that would create a second add-on on submit.
-  if (!activeStoreId || !addon) {
+  if (!activeStoreId) {
     return (
       <EmptyState
         illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
-        title="Add-on not found"
-        description="This add-on may have been deleted, or you don't have a store selected."
+        title="Select a store"
+        description="Choose a store to add a booking add-on."
       />
     );
   }
@@ -46,23 +43,30 @@ const Page = ({ params }: PageProps) => {
     <>
       <BackButton href={LIST_HREF} label="Back to add-ons" />
       <PageHeader
-        title={addon.name}
-        description="An optional charge guests can select when booking any service."
+        title="New add-on"
+        description="An optional charge guests can select when booking any service, e.g. home service fee, transportation."
       >
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => router.push(LIST_HREF)}
+          disabled={isSubmitting}
+        >
+          Cancel
+        </Button>
         <Button
           type="submit"
           form={SERVICE_ADDON_FORM_ID}
           isLoading={isSubmitting}
         >
-          Save changes
+          Create add-on
         </Button>
       </PageHeader>
 
       <ServiceAddonForm
-        addon={addon}
+        addon={null}
         storeId={activeStoreId}
-        // An add-on cannot require itself.
-        otherAddons={addons.filter((a) => a.id !== addon.id)}
+        otherAddons={addons}
         onSubmittingChange={setIsSubmitting}
       />
     </>

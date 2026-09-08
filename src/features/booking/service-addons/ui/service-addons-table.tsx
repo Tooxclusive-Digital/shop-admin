@@ -42,7 +42,7 @@ export function ServiceAddonsTable({
 
   const [deleting, setDeleting] = useState<ServiceAddon | null>(null);
   const openCreate = useCallback(() => {
-    router.push("/bookings/addons/new");
+    router.push("/bookings/services/addons/new");
   }, [router]);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export function ServiceAddonsTable({
         <div className="space-y-4">
           <ServiceAddonsReorderList
             addons={addons}
-            onEdit={(a) => router.push(`/bookings/addons/${a.id}`)}
+            onEdit={(a) => router.push(`/bookings/services/addons/${a.id}`)}
             onDelete={(a) => setDeleting(a)}
           />
         </div>
