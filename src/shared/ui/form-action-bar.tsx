@@ -19,9 +19,14 @@ import { cn } from "@/lib/utils";
 export function FormActionBar({
   children,
   className,
+  contentClassName,
 }: {
   children: React.ReactNode;
+  /** The fixed bar itself — positioning and background. */
   className?: string;
+  /** The row the buttons sit in, for layouts that need more than a
+   *  left-aligned group (a wizard putting Back opposite Continue). */
+  contentClassName?: string;
 }) {
   return (
     <>
@@ -43,7 +48,12 @@ export function FormActionBar({
       >
         {/* Right padding clears the Zuri FAB, which floats bottom-right
             at every breakpoint. */}
-        <div className="flex items-center gap-3 py-3 pl-3 pr-24 sm:pl-5">
+        <div
+          className={cn(
+            "flex items-center gap-3 py-3 pl-3 pr-24 sm:pl-5",
+            contentClassName,
+          )}
+        >
           {children}
         </div>
       </div>
