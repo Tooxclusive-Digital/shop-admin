@@ -10,8 +10,12 @@ import { toast } from "sonner";
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
-import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
+import {
+  VariantPickerSheet,
+  PickedItem,
+} from "@/shared/ui/variant-picker-sheet";
 import { Trash2 } from "lucide-react";
 import { useGetTransfer } from "../hooks/use-transfers";
 import { useQueryClient } from "@tanstack/react-query";
@@ -385,7 +389,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
             {filledCount} item{filledCount !== 1 ? "s" : ""}
           </span>
 
-          <div className="flex gap-3">
+          <FormActionBar>
             <Button
               type="button"
               variant="outline"
@@ -397,7 +401,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : "Save changes"}
             </Button>
-          </div>
+          </FormActionBar>
         </div>
       </form>
 

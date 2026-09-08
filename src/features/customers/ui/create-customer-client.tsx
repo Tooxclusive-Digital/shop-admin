@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
@@ -313,7 +314,9 @@ export function CreateCustomerClient() {
             />
           </div>
 
-          <div className="flex items-center gap-3 border-t pt-4">
+          {/* Pinned: the address section makes this long enough that the
+              action would otherwise sit past a scroll. */}
+          <FormActionBar>
             <Button type="submit" isLoading={saving}>
               Create customer
             </Button>
@@ -325,7 +328,7 @@ export function CreateCustomerClient() {
             >
               Cancel
             </Button>
-          </div>
+          </FormActionBar>
         </form>
       </Form>
     </section>

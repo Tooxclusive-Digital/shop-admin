@@ -21,6 +21,7 @@ import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { Package, Plus, X } from "lucide-react";
 import { ProductPickerSheet } from "@/shared/ui/product-picker-sheet";
@@ -217,7 +218,10 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         />
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-4"
+          >
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left: bundle details */}
               <div className="space-y-4 lg:col-span-7">
@@ -266,8 +270,8 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                       </FormControl>
                       <p className="text-xs text-muted-foreground">
                         The bundle price is the sum of whatever variants the
-                        customer picks for each component, minus this
-                        discount — not a fixed price.
+                        customer picks for each component, minus this discount —
+                        not a fixed price.
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -350,19 +354,21 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   <p className="text-sm text-destructive">{formError}</p>
                 )}
 
-                <div className="flex justify-end gap-2 pt-2">
+                {/* In the bar rather than this column: the actions apply
+                    to the whole form, not just the half they sat in. */}
+                <FormActionBar>
+                  <Button type="submit" isLoading={isSubmitting}>
+                    {mode === "create" ? "Create bundle" : "Save"}
+                  </Button>
                   <Button
                     type="button"
-                    variant="clean"
+                    variant="outline"
                     onClick={goBack}
                     disabled={isSubmitting}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" isLoading={isSubmitting}>
-                    {mode === "create" ? "Create bundle" : "Save"}
-                  </Button>
-                </div>
+                </FormActionBar>
               </div>
 
               {/* Right: components + running summary */}
@@ -388,8 +394,8 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     <div className="flex flex-col items-center gap-2 py-10 border border-dashed rounded-lg">
                       <Package className="w-6 h-6 text-muted-foreground/40" />
                       <p className="text-xs text-center text-muted-foreground">
-                        Add at least 2 products to build this bundle.
-                        Customers pick the variant for each on the storefront.
+                        Add at least 2 products to build this bundle. Customers
+                        pick the variant for each on the storefront.
                       </p>
                     </div>
                   ) : (
@@ -421,7 +427,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                           </div>
                           <button
                             type="button"
-                            onClick={() => removeComponent(c.componentProductId)}
+                            onClick={() =>
+                              removeComponent(c.componentProductId)
+                            }
                             className="shrink-0 text-muted-foreground hover:text-destructive"
                             aria-label="Remove component"
                           >
@@ -445,9 +453,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                       Summary
                     </p>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Components
-                      </span>
+                      <span className="text-muted-foreground">Components</span>
                       <span className="font-medium">{components.length}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">

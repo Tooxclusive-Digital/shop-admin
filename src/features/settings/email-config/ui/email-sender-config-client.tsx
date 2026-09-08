@@ -11,6 +11,7 @@ import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import {
   Form,
@@ -392,8 +393,9 @@ export function EmailSenderConfigClient() {
                 </div>
               </div>
 
-              {/* Submit */}
-              <div className="flex justify-end">
+              {/* In the bar rather than this column: the action applies
+                  to the whole form, not just the half it sat in. */}
+              <FormActionBar>
                 <Button
                   type="submit"
                   disabled={upsert.isPending}
@@ -401,7 +403,7 @@ export function EmailSenderConfigClient() {
                 >
                   Save settings
                 </Button>
-              </div>
+              </FormActionBar>
             </div>
 
             {/* ── RIGHT — preview ── */}
