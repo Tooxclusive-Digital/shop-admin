@@ -383,26 +383,25 @@ export function EditTransferItemsPage({ transferId }: Props) {
           </div>
         )}
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-4 border-t">
+        {/* The count rides with the buttons rather than staying behind in
+            a footer they left: it is what the merchant checks before
+            saving, so it belongs beside Save. */}
+        <FormActionBar>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving…" : "Save changes"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.back()}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
           <span className="text-sm text-muted-foreground">
             {filledCount} item{filledCount !== 1 ? "s" : ""}
           </span>
-
-          <FormActionBar>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.back()}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving…" : "Save changes"}
-            </Button>
-          </FormActionBar>
-        </div>
+        </FormActionBar>
       </form>
 
       <VariantPickerSheet
