@@ -145,7 +145,7 @@ export function VariantPickerSheet({
 
   useEffect(() => {
     if (!open) reset();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const handleOpenChange = (next: boolean) => {
@@ -175,7 +175,7 @@ export function VariantPickerSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-white">
+      <SheetContent className="flex h-full w-full flex-col gap-0 bg-white p-0 sm:max-w-[550px]">
         {/* Header */}
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>{title}</SheetTitle>
@@ -204,8 +204,13 @@ export function VariantPickerSheet({
         </div>
 
         {/* Variant list */}
-        <ScrollArea className="flex-1 min-h-0">
-          <div className="p-4 space-y-2">
+        {/* min-w-0 on both: a flex item's min-width defaults to auto, so a
+            row wide enough — a long SKU on one line — pushes the whole
+            column past the sheet's 550px instead of truncating inside it.
+            The other sheets using ScrollArea never hit this because their
+            content has nothing unbreakable in it. */}
+        <ScrollArea className="min-h-0 min-w-0 flex-1">
+          <div className="min-w-0 space-y-2 p-4">
             {isLoading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">
                 Searching…
@@ -229,7 +234,7 @@ export function VariantPickerSheet({
                   <div
                     key={v.id}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg border p-3 transition-colors",
+                      "flex min-w-0 items-center gap-3 rounded-lg border p-3 transition-colors",
                       isSelected
                         ? "border-primary bg-primary/5"
                         : "border-border bg-muted/30",
@@ -260,7 +265,7 @@ export function VariantPickerSheet({
                       type="button"
                       onClick={() => toggle(v)}
                       disabled={isDisabled}
-                      className="flex-1 min-w-0 text-left disabled:cursor-not-allowed"
+                      className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
                     >
                       <p className="text-sm font-medium leading-tight truncate">
                         {v.productName ?? "Product"}
@@ -269,14 +274,19 @@ export function VariantPickerSheet({
                         {v.title}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-xs">
+                      {/* min-w-0 + truncate on the spans: this line is a
+                          flex row, and without them its children cannot
+                          shrink, so the whole info column has a floor wide
+                          enough to push the qty stepper off the row. */}
+                      <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
                         {v.suggestedUnitPrice != null && (
-                          <span className="font-medium text-foreground">
+                          <span className="shrink-0 font-medium text-foreground">
                             {money(v.suggestedUnitPrice)}
                           </span>
                         )}
                         <span
                           className={cn(
+                            "truncate",
                             outOfStock
                               ? "text-destructive"
                               : "text-muted-foreground",
