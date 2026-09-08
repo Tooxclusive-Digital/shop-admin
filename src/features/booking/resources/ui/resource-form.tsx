@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import {
@@ -235,6 +236,23 @@ export function ResourceForm({
               </FormItem>
             )}
           />
+        </div>
+
+        {/* At the foot of the fields, not in the page header: the merchant
+            reads down the form and the action is where they finish, not
+            somewhere they have to look back up to. */}
+        <div className="mt-6 flex items-center gap-3 border-t pt-4">
+          <Button type="submit" isLoading={isSubmitting}>
+            {mode === "create" ? "Create staff member" : "Save changes"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => router.push(LIST_HREF)}
+          >
+            Cancel
+          </Button>
         </div>
       </form>
     </Form>

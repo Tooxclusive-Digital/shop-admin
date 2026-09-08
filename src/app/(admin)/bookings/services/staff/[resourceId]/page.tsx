@@ -1,19 +1,15 @@
 "use client";
 
-import { use, useState } from "react";
+import { use } from "react";
 import { useSession } from "next-auth/react";
 
 import PageHeader from "@/shared/ui/page-header";
-import { Button } from "@/shared/ui/button";
 import { BackButton } from "@/shared/ui/back-button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import Loading from "@/shared/ui/loading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useResource } from "@/features/booking/resources/hooks/use-resources";
-import {
-  ResourceForm,
-  RESOURCE_FORM_ID,
-} from "@/features/booking/resources/ui/resource-form";
+import { ResourceForm } from "@/features/booking/resources/ui/resource-form";
 
 const LIST_HREF = "/bookings/services?tab=staff";
 
@@ -26,7 +22,6 @@ const Page = ({ params }: PageProps) => {
   // The list omits serviceIds; this fetches the full record, which is what
   // the form's "services this person performs" picker needs.
   const { resource, isLoading } = useResource(session, resourceId);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -47,17 +42,9 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={resource.name}
         description="Who performs your bookable services."
-      >
-        <Button type="submit" form={RESOURCE_FORM_ID} isLoading={isSubmitting}>
-          Save changes
-        </Button>
-      </PageHeader>
-
-      <ResourceForm
-        resource={resource}
-        storeId={activeStoreId}
-        onSubmittingChange={setIsSubmitting}
       />
+
+      <ResourceForm resource={resource} storeId={activeStoreId} />
     </>
   );
 };
