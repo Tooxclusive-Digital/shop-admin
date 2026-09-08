@@ -22,6 +22,7 @@ export function InlineEditCell({
   // zero of that thing. A dash reads as missing data.
   placeholder = "0",
   prefix,
+  format,
   align = "left",
   ariaLabel,
   disabled,
@@ -35,6 +36,9 @@ export function InlineEditCell({
   onSave: (next: string | null) => Promise<unknown>;
   placeholder?: string;
   prefix?: string;
+  /** Formats the value while it is read, not while it is typed — a
+   *  merchant edits "90000" but should see it back as ₦90,000.00. */
+  format?: (value: string) => string;
   align?: "left" | "right";
   ariaLabel: string;
   disabled?: boolean;
@@ -81,7 +85,7 @@ export function InlineEditCell({
         onClick={() => setEditing(true)}
         aria-label={`${ariaLabel}: ${initial || "not set"}`}
         className={cn(
-          "group flex h-9 w-24 items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
+          "group flex h-9 w-32 items-center gap-1.5 rounded-md px-2 text-sm transition-colors",
           "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
           "disabled:pointer-events-none disabled:opacity-60",
           align === "right" && "justify-end",
@@ -99,14 +103,18 @@ export function InlineEditCell({
         >
           {/* Symbol only alongside a real figure: a bare "0" is cleaner
               than "₦0" for the many rows a merchant has not filled in. */}
-          {initial ? `${prefix ?? ""}${initial}` : placeholder}
+          {initial
+            ? format
+              ? format(initial)
+              : `${prefix ?? ""}${initial}`
+            : placeholder}
         </span>
       </button>
     );
   }
 
   return (
-    <div className={cn("relative w-24", className)}>
+    <div className={cn("relative w-32", className)}>
       {prefix ? (
         <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
           {prefix}

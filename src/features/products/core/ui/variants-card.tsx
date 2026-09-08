@@ -149,7 +149,7 @@ export function VariantsCard({
 }) {
   const { variants, isLoading, updateVariant, deleteVariant } =
     useProductVariants(productId);
-  const { symbol } = useFormatMoney();
+  const { symbol, money } = useFormatMoney();
 
   /** One field, saved in place. Errors toast and the cell puts the old
    *  value back — the merchant should not have to guess whether a number
@@ -395,6 +395,7 @@ export function VariantsCard({
                         ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.regularPrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) =>
                           saveField(v, "regularPrice", next ?? "0")
                         }
@@ -406,6 +407,7 @@ export function VariantsCard({
                         ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.salePrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) => saveField(v, "salePrice", next)}
                       />
                     </td>
@@ -415,6 +417,7 @@ export function VariantsCard({
                         ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.costPrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) => saveField(v, "costPrice", next)}
                       />
                       {/* Margin sits under the cost that produces it,
