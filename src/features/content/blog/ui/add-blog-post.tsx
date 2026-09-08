@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
@@ -217,11 +218,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       <PageHeader
         title="Add blog post"
         description="Create a post and optionally link products. Cover image uploads to S3."
-      >
-        <Button type="submit" form="add-blog-post-form" disabled={isSubmitting}>
-          {isSubmitting ? "Creating..." : "Create post"}
-        </Button>
-      </PageHeader>
+      />
 
       <Form {...form}>
         <form
@@ -493,6 +490,14 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
         accept="images"
         session={session}
       />
+
+      {/* Pinned rather than in the header: a post is long enough that the
+          action would otherwise scroll away as soon as writing starts. */}
+      <FormActionBar>
+        <Button type="submit" form="add-blog-post-form" disabled={isSubmitting}>
+          {isSubmitting ? "Creating..." : "Create post"}
+        </Button>
+      </FormActionBar>
     </div>
   );
 }

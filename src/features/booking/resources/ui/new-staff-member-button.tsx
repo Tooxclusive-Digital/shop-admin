@@ -1,28 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { ResourceFormSheet } from "./resource-form-sheet";
 
-// Self-contained header action — owns its own open state so it can be
-// dropped into any PageHeader without the parent page needing to lift
-// state up into a client component.
+// A link now the form is a page: no open state to own, and the target is
+// something a merchant can middle-click or bookmark like any other route.
 export function NewStaffMemberButton() {
   const { activeStoreId } = useStoreScope();
-  const [open, setOpen] = useState(false);
 
   if (!activeStoreId) return null;
 
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>New staff member</Button>
-      <ResourceFormSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        resource={null}
-        storeId={activeStoreId}
-      />
-    </>
+    <Button asChild>
+      <Link href="/bookings/services/staff/new">New staff member</Link>
+    </Button>
   );
 }

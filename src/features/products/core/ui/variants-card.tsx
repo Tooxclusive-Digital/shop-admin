@@ -138,10 +138,18 @@ function truncate(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
-export function VariantsCard({ productId }: { productId: string }) {
+export function VariantsCard({
+  productId,
+  isSimple,
+}: {
+  productId: string;
+  /** Simple products have no options builder, so the empty state must not
+   *  send the merchant looking for one. */
+  isSimple?: boolean;
+}) {
   const { variants, isLoading, updateVariant, deleteVariant } =
     useProductVariants(productId);
-  const { symbol } = useFormatMoney();
+  const { symbol, money } = useFormatMoney();
 
   /** One field, saved in place. Errors toast and the cell puts the old
    *  value back — the merchant should not have to guess whether a number
@@ -289,8 +297,17 @@ export function VariantsCard({ productId }: { productId: string }) {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : variants.length === 0 ? (
         <div className="text-sm text-muted-foreground">
-          No variants yet. Add option values then click &quot;Generate
-          variants&quot;.
+          {isSimple ? (
+            <>
+              This product has no variant record yet. Save it from the Edit
+              Product tab and its price and stock will appear here.
+            </>
+          ) : (
+            <>
+              No variants yet. Add option values then click &quot;Generate
+              variants&quot;.
+            </>
+          )}
         </div>
       ) : (
         <div className="overflow-auto rounded-md border">
@@ -303,7 +320,12 @@ export function VariantsCard({ productId }: { productId: string }) {
                 <th className="w-14 p-2 font-medium">
                   <span className="sr-only">Photo</span>
                 </th>
-                <th className="p-2 font-medium">Variant</th>
+                {/* "Variant" implies there are others to pick between.
+                    A simple product has exactly one row, so the column
+                    names what it holds instead. */}
+                <th className="p-2 font-medium">
+                  {isSimple ? "Product" : "Variant"}
+                </th>
                 <th className="p-2 font-medium">Regular Price</th>
                 <th className="p-2 font-medium">Sales Price</th>
                 <th className="p-2 font-medium">
@@ -373,6 +395,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                         ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.regularPrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) =>
                           saveField(v, "regularPrice", next ?? "0")
                         }
@@ -384,6 +407,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                         ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.salePrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) => saveField(v, "salePrice", next)}
                       />
                     </td>
@@ -393,6 +417,7 @@ export function VariantsCard({ productId }: { productId: string }) {
                         ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
                         value={v.costPrice}
                         prefix={symbol()}
+                        format={(x) => money(x)}
                         onSave={(next) => saveField(v, "costPrice", next)}
                       />
                       {/* Margin sits under the cost that produces it,

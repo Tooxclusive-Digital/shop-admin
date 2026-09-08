@@ -18,7 +18,6 @@ import {
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { adminCustomersColumns } from "./admin-customers-columns";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { CreateCustomerSheet } from "./create-customer-modal";
 import { FaPlus } from "react-icons/fa6";
 import { Button } from "@/shared/ui/button";
 import { LuImport } from "react-icons/lu";
@@ -38,7 +37,6 @@ export default function AdminCustomersClient() {
 
   const [tab, setTab] = useState<CustomerTab>("all");
   const [isBulkOpen, setIsBulkOpen] = useState(false);
-  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -69,7 +67,8 @@ export default function AdminCustomersClient() {
       search: debouncedSearch.trim() || undefined,
       includeInactive: true,
       includeSubscribers: tab !== "inactive",
-      marketingStatus: tab === "subscribed" ? ("subscribed" as const) : undefined,
+      marketingStatus:
+        tab === "subscribed" ? ("subscribed" as const) : undefined,
       onlyInactive: tab === "inactive" || undefined,
       storeId: activeStoreId,
     }),
@@ -132,7 +131,7 @@ export default function AdminCustomersClient() {
           description="Customers will appear here once they sign up or place an order."
           primaryAction={{
             label: "Add customer",
-            onClick: () => setOpen(true),
+            onClick: () => router.push("/customers/new"),
           }}
           secondaryAction={{
             label: "Import customers",
@@ -145,7 +144,6 @@ export default function AdminCustomersClient() {
           endpoint={`/api/admin/customers/bulk/${activeStoreId ?? "null"}`}
           onSuccess={() => refetch()}
         />
-        <CreateCustomerSheet open={open} onClose={() => setOpen(false)} />
       </section>
     );
   }
@@ -160,7 +158,7 @@ export default function AdminCustomersClient() {
         <Button onClick={() => setIsBulkOpen(true)}>
           <LuImport size={16} /> Import
         </Button>
-        <Button onClick={() => setOpen(true)}>
+        <Button onClick={() => router.push("/customers/new")}>
           <FaPlus /> Add Customer
         </Button>
       </PageHeader>
@@ -200,7 +198,6 @@ export default function AdminCustomersClient() {
         endpoint={`/api/admin/customers/bulk/${activeStoreId ?? "null"}`}
         onSuccess={() => refetch()}
       />
-      <CreateCustomerSheet open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }

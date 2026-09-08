@@ -1,15 +1,14 @@
 "use client";
 
-import { use, useState } from "react";
+import { use } from "react";
 import { useSession } from "next-auth/react";
 import PageHeader from "@/shared/ui/page-header";
-import { Button } from "@/shared/ui/button";
 import { BackButton } from "@/shared/ui/back-button";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useService } from "@/features/booking/services/hooks/use-services";
-import { ServiceForm, SERVICE_FORM_ID } from "@/features/booking/services/ui/service-form";
+import { ServiceForm } from "@/features/booking/services/ui/service-form";
 
 type PageProps = {
   params: Promise<{ serviceId: string }>;
@@ -20,7 +19,6 @@ const Page = ({ params }: PageProps) => {
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
   const { service, isLoading } = useService(session, serviceId);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -40,16 +38,8 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={service.name}
         description="Services customers can book directly from your storefront."
-      >
-        <Button type="submit" form={SERVICE_FORM_ID} isLoading={isSubmitting}>
-          Save changes
-        </Button>
-      </PageHeader>
-      <ServiceForm
-        service={service}
-        storeId={activeStoreId}
-        onSubmittingChange={setIsSubmitting}
       />
+      <ServiceForm service={service} storeId={activeStoreId} />
     </>
   );
 };

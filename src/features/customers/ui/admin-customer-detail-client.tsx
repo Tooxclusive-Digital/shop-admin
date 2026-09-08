@@ -3,7 +3,6 @@
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
-import PageHeader from "@/shared/ui/page-header";
 import { useAdminCustomerDetail } from "../hooks/use-admin-customers";
 import { CustomerDetailsCard } from "./customer-details-card";
 import { CustomerAddressesCard } from "./customer-addresses-card";
@@ -47,23 +46,15 @@ export default function AdminCustomerDetailClient({ customerId }: Props) {
   return (
     <section className="space-y-4">
       <BackButton href={back.href} label={back.label} />
-      <PageHeader
-        title="Customer"
-        description="View and manage this customer."
-        tooltip="Edit customer details and manage their addresses."
-      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2">
-          <CustomerDetailsCard customer={customer} />
-        </div>
+      {/* Identity first, then addresses — the layout a merchant already
+          knows from their accounting software. Neither section is boxed
+          any more, so the gap between them is what separates them. */}
+      <CustomerDetailsCard customer={customer} />
 
-        <div className="lg:col-span-1">
-          {/* You can add extra sidebar cards here later */}
-        </div>
+      <div className="pt-6">
+        <CustomerAddressesCard customer={customer} />
       </div>
-
-      <CustomerAddressesCard customer={customer} />
     </section>
   );
 }

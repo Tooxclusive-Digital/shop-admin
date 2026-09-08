@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
   FormField,
@@ -88,7 +89,7 @@ export default function CompanyAccountSection() {
         billingEmail: values.billingEmail || null,
         plan: values.plan,
       },
-      setSubmitError
+      setSubmitError,
     );
   }
 
@@ -350,13 +351,11 @@ export default function CompanyAccountSection() {
               <FormError message={submitError ?? String(fetchError)} />
             )}
 
-            <Button
-              type="submit"
-              className="w-1/4"
-              isLoading={form.formState.isSubmitting}
-            >
-              Save changes
-            </Button>
+            <FormActionBar>
+              <Button type="submit" isLoading={form.formState.isSubmitting}>
+                Save changes
+              </Button>
+            </FormActionBar>
           </form>
         </Form>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
@@ -11,15 +12,9 @@ import { Plus } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { discountColumns } from "./discount-columns";
-import { DiscountFormSheet } from "./discount-form-sheet";
 import { DiscountRedemptionsSheet } from "./discount-redemptions-sheet";
-import type { DiscountValues } from "../schema/discount.schema";
 import type { DiscountCode } from "../types/discount.type";
-import {
-  useCreateDiscountCode,
-  useGetDiscountCodes,
-  useUpdateDiscountCode,
-} from "../hooks/use-discounts";
+import { useGetDiscountCodes } from "../hooks/use-discounts";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useDiscountPermissions } from "../hooks/use-discount-permissions";
 
@@ -34,15 +29,10 @@ export default function DiscountsClient() {
   const { data: discounts = [], isLoading } = useGetDiscountCodes(
     { storeId: activeStoreId },
     session,
-    axios
+    axios,
   );
 
-  const createDiscount = useCreateDiscountCode(session, axios);
-  const updateDiscount = useUpdateDiscountCode(session, axios);
-
-  const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"create" | "edit">("create");
-  const [selected, setSelected] = useState<DiscountCode | null>(null);
+  const router = useRouter();
 
   const [redemptionsOpen, setRedemptionsOpen] = useState(false);
   const [redemptionsTarget, setRedemptionsTarget] =
@@ -51,11 +41,7 @@ export default function DiscountsClient() {
   const cols = useMemo(
     () =>
       discountColumns({
-        onEdit: (row) => {
-          setSelected(row);
-          setMode("edit");
-          setOpen(true);
-        },
+        onEdit: (row) => router.push(`/marketing/discounts/${row.id}`),
         onViewRedemptions: (row) => {
           setRedemptionsTarget(row);
           setRedemptionsOpen(true);
@@ -63,48 +49,12 @@ export default function DiscountsClient() {
         canEdit: canUpdate,
         canDelete,
       }),
-    [canUpdate, canDelete]
+    [canUpdate, canDelete, router],
   );
-
-  const onSubmit = async (values: DiscountValues) => {
-    if (!activeStoreId) return;
-
-    const payload = {
-      code: values.code,
-      description: values.description ?? undefined,
-      type: values.type,
-      value: values.value,
-      minimumPurchaseAmount: values.minimumPurchaseAmount,
-      maxDiscountAmount: values.maxDiscountAmount,
-      usageLimitTotal: values.usageLimitTotal,
-      usageLimitPerCustomer: values.usageLimitPerCustomer,
-      eligibility: values.eligibility,
-      startsAt: values.startsAt ?? undefined,
-      endsAt: values.endsAt ?? undefined,
-      isActive: values.isActive,
-    };
-
-    if (mode === "create") {
-      await createDiscount.mutateAsync({ ...payload, storeId: activeStoreId });
-      return;
-    }
-
-    if (!selected?.id) return;
-
-    await updateDiscount.mutateAsync({
-      id: selected.id,
-      storeId: activeStoreId,
-      input: payload,
-    });
-  };
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
-  const openCreate = () => {
-    setMode("create");
-    setSelected(null);
-    setOpen(true);
-  };
+  const openCreate = () => router.push("/marketing/discounts/new");
 
   if (discounts.length === 0) {
     return (
@@ -130,15 +80,6 @@ export default function DiscountsClient() {
               ? { label: "Create Discount", onClick: openCreate }
               : undefined
           }
-        />
-
-        <DiscountFormSheet
-          open={open}
-          onClose={() => setOpen(false)}
-          mode={mode}
-          initialValues={selected}
-          onSubmit={onSubmit}
-          isSubmitting={createDiscount.isPending || updateDiscount.isPending}
         />
       </section>
     );
@@ -173,15 +114,6 @@ export default function DiscountsClient() {
             </Button>
           ) : undefined,
         }}
-      />
-
-      <DiscountFormSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        mode={mode}
-        initialValues={selected}
-        onSubmit={onSubmit}
-        isSubmitting={createDiscount.isPending || updateDiscount.isPending}
       />
 
       <DiscountRedemptionsSheet

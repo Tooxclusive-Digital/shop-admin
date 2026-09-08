@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
@@ -17,38 +18,28 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import {
-  useResources,
-  useDeleteResource,
-  useResource,
-} from "../hooks/use-resources";
+import { useResources, useDeleteResource } from "../hooks/use-resources";
 import type { BookingResource } from "../types/resource.type";
 import { resourceColumns } from "./resource-columns";
-import { ResourceFormSheet } from "./resource-form-sheet";
 
 export function ResourcesTable() {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
   const { resources, isLoading } = useResources(session, activeStoreId);
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<BookingResource | null>(null);
 
-  const { resource: editingResource } = useResource(session, editingId);
   const deleteResource = useDeleteResource(deleting?.id ?? "");
 
   const cols = useMemo(
     () =>
       resourceColumns({
-        onEdit: (r) => {
-          setEditingId(r.id);
-          setFormOpen(true);
-        },
+        onEdit: (r) => router.push(`/bookings/services/staff/${r.id}`),
         onDelete: (r) => setDeleting(r),
       }),
-    [],
+    [router],
   );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
@@ -72,10 +63,7 @@ export function ResourcesTable() {
           description="Add the people who perform your bookable services."
           primaryAction={{
             label: "New staff member",
-            onClick: () => {
-              setEditingId(null);
-              setFormOpen(true);
-            },
+            onClick: () => router.push("/bookings/services/staff/new"),
           }}
         />
       ) : (
@@ -89,16 +77,6 @@ export function ResourcesTable() {
           }}
         />
       )}
-
-      <ResourceFormSheet
-        open={formOpen}
-        onClose={() => {
-          setFormOpen(false);
-          setEditingId(null);
-        }}
-        resource={editingId ? editingResource : null}
-        storeId={activeStoreId}
-      />
 
       <AlertDialog
         open={!!deleting}
