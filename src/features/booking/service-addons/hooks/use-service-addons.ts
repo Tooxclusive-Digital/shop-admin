@@ -14,7 +14,10 @@ import type {
   UpdateServiceAddonPayload,
 } from "../types/service-addon.type";
 
-export function useServiceAddons(session: Session | null, storeId: string | null) {
+export function useServiceAddons(
+  session: Session | null,
+  storeId: string | null,
+) {
   const axios = useAxiosAuth();
   const storeKey = storeId ?? "no-store";
 
@@ -86,7 +89,8 @@ export function useReorderServiceAddons() {
 
   const mutation = useMutation({
     mutationFn: async (items: { addonId: string; sortOrder: number }[]) => {
-      if (!canMutate) throw new Error("Not authenticated or store not selected");
+      if (!canMutate)
+        throw new Error("Not authenticated or store not selected");
       const res = await axios.patch(
         "/api/booking/service-addons/reorder",
         { items },

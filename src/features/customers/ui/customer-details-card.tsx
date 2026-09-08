@@ -1,12 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+
 import { Button } from "@/shared/ui/button";
-import { Switch } from "@/shared/ui/switch";
-import { Label } from "@/shared/ui/label";
+import { H4 } from "@/shared/ui/typography";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
@@ -17,15 +16,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
-import { FormSheet } from "@/shared/ui/form-sheet";
 import { CustomerDetail } from "../types/admin-customer.type";
+import { CustomerIdentityCard } from "./customer-identity-card";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import {
   CustomerDetailsFormValues,
   customerDetailsSchema,
 } from "../schema/customer.schema";
-import { FaEdit } from "react-icons/fa";
-import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 
@@ -33,18 +30,22 @@ type Props = {
   customer: CustomerDetail;
 };
 
-function fmt(d?: string | Date | null) {
-  if (!d) return "—";
-  const date = typeof d === "string" ? new Date(d) : d;
-  return isNaN(date.getTime()) ? "—" : date.toLocaleString();
-}
-
+/**
+ * Who the customer is, and the fields that change it.
+ *
+ * The fields are on the page rather than behind a slide-over: this is an
+ * edit screen, and putting its inputs one click away meant a merchant
+ * opened a panel to change a phone number, then lost sight of everything
+ * they were changing it against.
+ *
+ * Save appears only once something has actually changed, so the page
+ * reads as a record until it is being edited.
+ */
 export function CustomerDetailsCard({ customer }: Props) {
-  const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [saving, setSaving] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
-  const { money } = useFormatMoney();
 
   const editCustomerDetails = useUpdateMutation({
     endpoint: `/api/admin/customers/${customer.id}`,
@@ -52,18 +53,21 @@ export function CustomerDetailsCard({ customer }: Props) {
     refetchKey: "admin customers",
   });
 
+  const defaults = {
+    firstName: customer.firstName ?? "",
+    lastName: customer.lastName ?? "",
+    phone: customer.phone ?? "",
+    marketingOptIn: !!customer.marketingOptIn,
+    isActive: customer.isActive ?? true,
+  };
+
   const form = useForm<CustomerDetailsFormValues>({
     resolver: zodResolver(customerDetailsSchema),
-    defaultValues: {
-      firstName: customer.firstName ?? "",
-      lastName: customer.lastName ?? "",
-      phone: customer.phone ?? "",
-      marketingOptIn: !!customer.marketingOptIn,
-      isActive: customer.isActive ?? true,
-    },
+    defaultValues: defaults,
   });
 
-  // keep defaults in sync when customer changes
+  // Keep the fields in step when the customer changes, or when a save
+  // returns fresh data.
   useEffect(() => {
     form.reset({
       firstName: customer.firstName ?? "",
@@ -81,147 +85,100 @@ export function CustomerDetailsCard({ customer }: Props) {
     customer.isActive,
     form,
   ]);
+
+  const isDirty = form.formState.isDirty;
+
   const submit = async (values: CustomerDetailsFormValues) => {
-    await editCustomerDetails(values, setServerError, () => setOpen(false));
-    setServerError("");
+    setSaving(true);
+    try {
+      await editCustomerDetails(values, setServerError, () => {
+        setServerError("");
+        // The saved values become the new baseline, so the bar goes away
+        // rather than staying open over a form with nothing left to save.
+        form.reset(values);
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <>
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <CardTitle className="text-lg">
-              {customer.firstName || customer.lastName
-                ? `${customer.firstName ?? ""} ${
-                    customer.lastName ?? ""
-                  }`.trim()
-                : customer.email}
-            </CardTitle>
-            <div className="mt-1 text-sm text-muted-foreground">
-              {customer.email}
+    <div className="space-y-8">
+      <CustomerIdentityCard customer={customer} />
+
+      <Form {...form}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit(submit)();
+          }}
+          className="space-y-4"
+        >
+          <H4 className="text-lg">Customer details</H4>
+          {serverError ? (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+              {serverError}
             </div>
-          </div>
+          ) : null}
 
-          {canUpdate && (
-            <Button onClick={() => setOpen(true)} variant={"link"}>
-              {" "}
-              <FaEdit />
-            </Button>
-          )}
-        </CardHeader>
-
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Phone</div>
-            <div className="text-sm">{customer.phone ?? "—"}</div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Marketing</div>
-            <div className="text-sm">
-              {customer.marketingOptIn ? "Opted in" : "No"}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Created</div>
-            <div className="text-sm">{fmt(customer.createdAt)}</div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Last login</div>
-            <div className="text-sm">{fmt(customer.lastLogin)}</div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Orders</div>
-            <div className="text-sm font-medium tabular-nums">
-              {customer.orderCount ?? 0}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">Total spend</div>
-            <div className="text-sm font-medium tabular-nums">
-              {customer.totalSpendMinor
-                ? money(Number(customer.totalSpendMinor) / 100)
-                : "—"}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 md:col-span-2">
-            <Switch checked={!!customer.isActive} disabled />
-            <Label className="text-sm">Active</Label>
-          </div>
-        </CardContent>
-      </Card>
-
-      <FormSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        mode="edit"
-        title="Edit customer"
-        description="Update customer details"
-        onSubmit={(e: FormEvent<HTMLFormElement>) => {
-          e.preventDefault();
-          void form.handleSubmit(submit)();
-        }}
-        submitLabel="Save"
-        isSubmitting={false}
-      >
-        {serverError ? (
-          <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm">
-            {serverError}
-          </div>
-        ) : null}
-
-        <Form {...form}>
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Jane" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Doe" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
+          {/* Labels in a column on the left, matching the accounting
+              software this screen is modelled on — one edge for the eye
+              to travel down rather than a fresh start per field. */}
+          <Field label="First name">
             <FormField
               control={form.control}
-              name="phone"
+              name="firstName"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone</FormLabel>
+                <FormItem className="space-y-1">
                   <FormControl>
-                    <Input placeholder="+44..." {...field} />
+                    <Input
+                      placeholder="Jane"
+                      disabled={!canUpdate}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+          </Field>
 
-            <div className="flex items-center gap-6 pt-2">
+          <Field label="Last name">
+            <FormField
+              control={form.control}
+              name="lastName"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input placeholder="Doe" disabled={!canUpdate} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Phone">
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input
+                      placeholder="+234..."
+                      disabled={!canUpdate}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Preferences">
+            <div className="flex flex-wrap items-center gap-6 pt-2">
               <FormField
                 control={form.control}
                 name="marketingOptIn"
@@ -230,6 +187,7 @@ export function CustomerDetailsCard({ customer }: Props) {
                     <FormControl>
                       <Checkbox
                         checked={!!field.value}
+                        disabled={!canUpdate}
                         onCheckedChange={(v) => field.onChange(!!v)}
                       />
                     </FormControl>
@@ -248,17 +206,58 @@ export function CustomerDetailsCard({ customer }: Props) {
                     <FormControl>
                       <Checkbox
                         checked={!!field.value}
+                        disabled={!canUpdate}
                         onCheckedChange={(v) => field.onChange(!!v)}
                       />
                     </FormControl>
-                    <FormLabel className="text-sm font-normal">Active</FormLabel>
+                    <FormLabel className="text-sm font-normal">
+                      Active
+                    </FormLabel>
                   </FormItem>
                 )}
               />
             </div>
-          </div>
-        </Form>
-      </FormSheet>
-    </>
+          </Field>
+
+          {/* Only once there is something to save — a permanently
+              enabled Save on an untouched record invites a pointless
+              request. */}
+          {canUpdate && isDirty ? (
+            <div className="flex items-center gap-3 border-t pt-4">
+              <Button type="submit" size="sm" isLoading={saving}>
+                Save changes
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={saving}
+                onClick={() => form.reset(defaults)}
+              >
+                Cancel
+              </Button>
+            </div>
+          ) : null}
+        </form>
+      </Form>
+    </div>
+  );
+}
+
+/** A labelled row: label left, control right. */
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4">
+      <span className="text-sm font-medium text-muted-foreground sm:pt-2.5">
+        {label}
+      </span>
+      <div className="min-w-0 sm:max-w-md">{children}</div>
+    </div>
   );
 }

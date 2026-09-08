@@ -1,6 +1,9 @@
 "use client";
 
-import { FormSheet } from "@/shared/ui/form-sheet";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
@@ -38,23 +41,33 @@ type ServiceAddonFormInput = z.input<typeof ServiceAddonFormSchema>;
 type ServiceAddonFormOutput = z.output<typeof ServiceAddonFormSchema>;
 
 const NONE = "__none__";
+const LIST_HREF = "/bookings/services?tab=addons";
+
+/** Submitted from the page header, the way the service form is. */
+export const SERVICE_ADDON_FORM_ID = "service-addon-form";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   addon: ServiceAddon | null; // null = create mode
   storeId: string;
   /** Other addons in this store, for the "requires another add-on" picker. */
   otherAddons: ServiceAddon[];
+  onSubmittingChange?: (isSubmitting: boolean) => void;
 };
 
-export function ServiceAddonFormSheet({
-  open,
-  onClose,
+/**
+ * An add-on's fields, on a page rather than in a slide-over.
+ *
+ * Eight fields with conditional sections is an edit screen, not a glance:
+ * it deserves a URL that can be linked to and reloaded, and cannot be
+ * lost to a stray click on a backdrop.
+ */
+export function ServiceAddonForm({
   addon,
   storeId,
   otherAddons,
+  onSubmittingChange,
 }: Props) {
+  const router = useRouter();
   const mode = addon ? "edit" : "create";
   const createAddon = useCreateServiceAddon();
   const updateAddon = useUpdateServiceAddon(addon?.id ?? "");
@@ -80,6 +93,10 @@ export function ServiceAddonFormSheet({
   const isSubmitting = form.formState.isSubmitting;
   const requiresText = form.watch("requiresText");
 
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
   const submit = form.handleSubmit(async (values) => {
     const { price, requiresAddonId, ...rest } = values;
     const payload = {
@@ -93,26 +110,20 @@ export function ServiceAddonFormSheet({
     } else {
       await updateAddon(payload);
     }
-    onClose();
+
+    router.push(LIST_HREF);
   });
 
   return (
-    <FormSheet
-      open={open}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-      mode={mode}
-      title={mode === "create" ? "New add-on" : "Edit add-on"}
-      description="An optional charge guests can select when booking any service, e.g. home service fee, transportation."
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      isSubmitting={isSubmitting}
-      submitLabel={mode === "create" ? "Create" : "Save"}
-    >
-      <Form {...form}>
+    <Form {...form}>
+      <form
+        id={SERVICE_ADDON_FORM_ID}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="max-w-3xl"
+      >
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-4">
             <FormField
@@ -313,7 +324,28 @@ export function ServiceAddonFormSheet({
             )}
           />
         </div>
-      </Form>
-    </FormSheet>
+      </form>
+
+      {/* Pinned rather than at the end of the scroll: a merchant who
+          changes the first field should not travel to the bottom to
+          commit it. */}
+      <FormActionBar>
+        <Button
+          type="submit"
+          form={SERVICE_ADDON_FORM_ID}
+          isLoading={isSubmitting}
+        >
+          {mode === "create" ? "Create add-on" : "Save changes"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => router.push(LIST_HREF)}
+        >
+          Cancel
+        </Button>
+      </FormActionBar>
+    </Form>
   );
 }

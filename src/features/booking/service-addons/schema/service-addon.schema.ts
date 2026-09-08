@@ -14,12 +14,9 @@ export const ServiceAddonFormSchema = z
     responseType: z.enum(["text", "address", "notes"]),
     requiresAddonId: z.string().optional(),
   })
-  .refine(
-    (values) => !values.requiresText || !!values.textLabel?.trim(),
-    {
-      message: "Add a prompt for the guest to answer",
-      path: ["textLabel"],
-    },
-  );
+  .refine((values) => !values.requiresText || !!values.textLabel?.trim(), {
+    message: "Add a prompt for the guest to answer",
+    path: ["textLabel"],
+  });
 
 export type ServiceAddonFormValues = z.infer<typeof ServiceAddonFormSchema>;

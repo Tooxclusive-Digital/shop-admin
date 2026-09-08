@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import {
@@ -22,7 +23,6 @@ import {
 } from "../hooks/use-service-addons";
 import type { ServiceAddon } from "../types/service-addon.type";
 import { ServiceAddonsReorderList } from "./service-addons-reorder-list";
-import { ServiceAddonFormSheet } from "./service-addon-form-sheet";
 
 export function ServiceAddonsTable({
   onRegisterCreate,
@@ -34,18 +34,16 @@ export function ServiceAddonsTable({
    */
   onRegisterCreate?: (fn: () => void) => void;
 } = {}) {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
   const { addons, isLoading } = useServiceAddons(session, activeStoreId);
 
-  const [editing, setEditing] = useState<ServiceAddon | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<ServiceAddon | null>(null);
   const openCreate = useCallback(() => {
-    setEditing(null);
-    setFormOpen(true);
-  }, []);
+    router.push("/bookings/services/addons/new");
+  }, [router]);
 
   useEffect(() => {
     onRegisterCreate?.(openCreate);
@@ -74,35 +72,18 @@ export function ServiceAddonsTable({
           description="Optional charges guests can select on any booking, e.g. home service fee, transportation."
           primaryAction={{
             label: "New add-on",
-            onClick: () => {
-              setEditing(null);
-              setFormOpen(true);
-            },
+            onClick: openCreate,
           }}
         />
       ) : (
         <div className="space-y-4">
           <ServiceAddonsReorderList
             addons={addons}
-            onEdit={(a) => {
-              setEditing(a);
-              setFormOpen(true);
-            }}
+            onEdit={(a) => router.push(`/bookings/services/addons/${a.id}`)}
             onDelete={(a) => setDeleting(a)}
           />
         </div>
       )}
-
-      <ServiceAddonFormSheet
-        open={formOpen}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-        addon={editing}
-        storeId={activeStoreId}
-        otherAddons={addons.filter((a) => a.id !== editing?.id)}
-      />
 
       <AlertDialog
         open={!!deleting}

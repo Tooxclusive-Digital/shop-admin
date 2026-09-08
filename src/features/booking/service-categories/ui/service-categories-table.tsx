@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import {
@@ -22,7 +23,6 @@ import {
 } from "../hooks/use-service-categories";
 import type { ServiceCategory } from "../types/service-category.type";
 import { ServiceCategoriesReorderList } from "./service-categories-reorder-list";
-import { ServiceCategoryFormSheet } from "./service-category-form-sheet";
 
 export function ServiceCategoriesTable({
   onRegisterCreate,
@@ -34,6 +34,7 @@ export function ServiceCategoriesTable({
    */
   onRegisterCreate?: (fn: () => void) => void;
 } = {}) {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
 
@@ -42,13 +43,10 @@ export function ServiceCategoriesTable({
     activeStoreId,
   );
 
-  const [editing, setEditing] = useState<ServiceCategory | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<ServiceCategory | null>(null);
   const openCreate = useCallback(() => {
-    setEditing(null);
-    setFormOpen(true);
-  }, []);
+    router.push("/bookings/services/categories/new");
+  }, [router]);
 
   useEffect(() => {
     onRegisterCreate?.(openCreate);
@@ -77,34 +75,18 @@ export function ServiceCategoriesTable({
           description="Group related services together, e.g. Bridal, Editorial."
           primaryAction={{
             label: "New category",
-            onClick: () => {
-              setEditing(null);
-              setFormOpen(true);
-            },
+            onClick: openCreate,
           }}
         />
       ) : (
         <div className="space-y-4">
           <ServiceCategoriesReorderList
             categories={categories}
-            onEdit={(c) => {
-              setEditing(c);
-              setFormOpen(true);
-            }}
+            onEdit={(c) => router.push(`/bookings/services/categories/${c.id}`)}
             onDelete={(c) => setDeleting(c)}
           />
         </div>
       )}
-
-      <ServiceCategoryFormSheet
-        open={formOpen}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-        category={editing}
-        storeId={activeStoreId}
-      />
 
       <AlertDialog
         open={!!deleting}

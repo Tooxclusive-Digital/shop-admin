@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
@@ -568,6 +570,23 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
           </div>
         </div>
       </form>
+
+      {/* Pinned rather than at the end of the scroll: a merchant who
+          changes the first field should not travel to the bottom to
+          commit it. */}
+      <FormActionBar>
+        <Button type="submit" form={SERVICE_FORM_ID} isLoading={isSubmitting}>
+          {mode === "create" ? "Create service" : "Save changes"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => router.push("/bookings/services")}
+        >
+          Cancel
+        </Button>
+      </FormActionBar>
     </Form>
   );
 }

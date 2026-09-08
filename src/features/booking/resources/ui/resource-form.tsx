@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+
 import { useSession } from "next-auth/react";
-import { FormSheet } from "@/shared/ui/form-sheet";
+import { useRouter } from "next/navigation";
+import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import {
@@ -34,15 +38,29 @@ import type { BookingResourceWithServices } from "../types/resource.type";
 import { useServices } from "@/features/booking/services/hooks/use-services";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   resource: BookingResourceWithServices | null; // null = create mode
   storeId: string;
 };
 
 const TIMEZONES = ["Africa/Lagos", "Europe/London", "America/New_York", "UTC"];
 
-export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
+const LIST_HREF = "/bookings/services?tab=staff";
+
+/** Submitted from the page header, the way the service form is. */
+export const RESOURCE_FORM_ID = "resource-form";
+
+/**
+ * A staff member's fields, on a page rather than in a slide-over.
+ *
+ * Matches the services section beside it: a record with its own identity
+ * gets a URL that can be linked to and reloaded.
+ */
+export function ResourceForm({
+  resource,
+  storeId,
+  onSubmittingChange,
+}: Props & { onSubmittingChange?: (isSubmitting: boolean) => void }) {
+  const router = useRouter();
   const { data: session } = useSession();
   const mode = resource ? "edit" : "create";
   const createResource = useCreateResource();
@@ -62,32 +80,30 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
 
   const isSubmitting = form.formState.isSubmitting;
 
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
   const submit = form.handleSubmit(async (values) => {
     if (mode === "create") {
       await createResource({ storeId, ...values });
     } else {
       await updateResource(values);
     }
-    onClose();
+
+    router.push(LIST_HREF);
   });
 
   return (
-    <FormSheet
-      open={open}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
-      mode={mode}
-      title={mode === "create" ? "New staff member" : "Edit staff member"}
-      description="Who performs your bookable services."
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-      isSubmitting={isSubmitting}
-      submitLabel={mode === "create" ? "Create" : "Save"}
-    >
-      <Form {...form}>
+    <Form {...form}>
+      <form
+        id={RESOURCE_FORM_ID}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="max-w-3xl"
+      >
         <div className="space-y-4">
           <FormField
             control={form.control}
@@ -222,7 +238,24 @@ export function ResourceFormSheet({ open, onClose, resource, storeId }: Props) {
             )}
           />
         </div>
-      </Form>
-    </FormSheet>
+      </form>
+
+      {/* Pinned rather than at the end of the scroll: a merchant who
+          changes the first field should not travel to the bottom to
+          commit it. */}
+      <FormActionBar>
+        <Button type="submit" form={RESOURCE_FORM_ID} isLoading={isSubmitting}>
+          {mode === "create" ? "Create staff member" : "Save changes"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => router.push(LIST_HREF)}
+        >
+          Cancel
+        </Button>
+      </FormActionBar>
+    </Form>
   );
 }

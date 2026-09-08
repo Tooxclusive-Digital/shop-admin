@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
   FormField,
@@ -348,7 +349,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
 
           {submitError && <p className="text-sm text-red-600">{submitError}</p>}
 
-          <div className="flex items-center gap-3 pt-2">
+          <FormActionBar>
             <Button
               type="submit"
               disabled={!canSubmit || isSubmitting}
@@ -364,7 +365,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
             >
               Cancel
             </Button>
-          </div>
+          </FormActionBar>
         </form>
       </Form>
     </div>

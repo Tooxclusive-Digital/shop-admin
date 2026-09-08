@@ -3,6 +3,7 @@
 
 import { Form } from "@/shared/ui/form";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { BackButton } from "@/shared/ui/back-button";
 import PageHeader from "@/shared/ui/page-header";
 import { useCampaignBuilder } from "./hooks/use-campaign-builder";
@@ -87,18 +88,22 @@ export function CampaignBuilder() {
                 />
               )}
 
-              {/* ── Navigation ── */}
-              <div className="flex items-center justify-between pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={back}
-                  disabled={step === 1}
-                >
-                  Back
-                </Button>
-
-                <div className="flex items-center gap-2">
+              {/* ── Navigation ──
+                  Pinned rather than under the step: a builder step can run
+                  long enough that Continue sits past a scroll, and these
+                  buttons were confined to the left column while applying
+                  to the whole page. */}
+              <FormActionBar contentClassName="justify-between">
+                <div className="flex items-center gap-3">
+                  {step < 5 && (
+                    <Button
+                      type="button"
+                      onClick={next}
+                      disabled={!canProceed()}
+                    >
+                      Continue
+                    </Button>
+                  )}
                   {step >= 2 && (
                     <Button
                       type="button"
@@ -110,17 +115,17 @@ export function CampaignBuilder() {
                       Save draft
                     </Button>
                   )}
-                  {step < 5 && (
-                    <Button
-                      type="button"
-                      onClick={next}
-                      disabled={!canProceed()}
-                    >
-                      Continue
-                    </Button>
-                  )}
                 </div>
-              </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={back}
+                  disabled={step === 1}
+                >
+                  Back
+                </Button>
+              </FormActionBar>
             </div>
 
             {/* ── RIGHT SIDEBAR ── */}

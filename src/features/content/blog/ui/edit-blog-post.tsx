@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/shared/ui/switch";
@@ -249,17 +250,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
       <PageHeader
         title="Edit blog post"
         description="Update your post, cover image, and linked products."
-      >
-        {canUpdate && (
-          <Button
-            type="submit"
-            form="edit-blog-post-form"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Saving..." : "Save changes"}
-          </Button>
-        )}
-      </PageHeader>
+      />
 
       <Form {...form}>
         <form
@@ -545,6 +536,20 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
         accept="images"
         session={session}
       />
+
+      {/* Pinned rather than in the header: a post is long enough that the
+          action would otherwise scroll away as soon as writing starts. */}
+      {canUpdate && (
+        <FormActionBar>
+          <Button
+            type="submit"
+            form="edit-blog-post-form"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Saving..." : "Save changes"}
+          </Button>
+        </FormActionBar>
+      )}
     </div>
   );
 }
