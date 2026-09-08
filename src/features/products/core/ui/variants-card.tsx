@@ -320,7 +320,12 @@ export function VariantsCard({
                 <th className="w-14 p-2 font-medium">
                   <span className="sr-only">Photo</span>
                 </th>
-                <th className="p-2 font-medium">Variant</th>
+                {/* "Variant" implies there are others to pick between.
+                    A simple product has exactly one row, so the column
+                    names what it holds instead. */}
+                <th className="p-2 font-medium">
+                  {isSimple ? "Product" : "Variant"}
+                </th>
                 <th className="p-2 font-medium">Regular Price</th>
                 <th className="p-2 font-medium">Sales Price</th>
                 <th className="p-2 font-medium">
