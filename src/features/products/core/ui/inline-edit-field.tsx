@@ -23,6 +23,7 @@ export function InlineEditField({
   label,
   hint,
   icon,
+  format,
   size = "default",
   value,
   onChange,
@@ -37,6 +38,9 @@ export function InlineEditField({
   hint?: string;
   /** Sits beside the label, naming the field faster than the word does. */
   icon?: React.ReactNode;
+  /** Formats the value while it is being read, not while it is typed —
+   *  a merchant edits "100000" but should see it back as a real figure. */
+  format?: (value: string) => string;
   /** "hero" is the headline figure in a card header — same interaction,
    *  set at a size worth reading first. */
   size?: "default" | "hero";
@@ -97,7 +101,7 @@ export function InlineEditField({
 
       {editing ? (
         <div
-          className={cn("relative", size === "default" && "w-28 max-w-full")}
+          className={cn("relative", size === "default" && "w-32 max-w-full")}
         >
           {prefix ? (
             <span
@@ -148,7 +152,7 @@ export function InlineEditField({
           aria-label={`${label}: ${initial || "not set"}`}
           className={cn(
             "flex items-center rounded-md border border-transparent text-left",
-            size === "hero" ? "w-auto" : "w-28 max-w-full",
+            size === "hero" ? "w-auto" : "w-32 max-w-full",
             "tabular-nums transition-colors",
             size === "hero"
               ? "h-11 px-2.5 text-3xl font-bold tracking-tight"
@@ -165,7 +169,11 @@ export function InlineEditField({
               !initial && "font-normal text-muted-foreground",
             )}
           >
-            {initial ? `${prefix ?? ""}${initial}` : placeholder}
+            {initial
+              ? format
+                ? format(initial)
+                : `${prefix ?? ""}${initial}`
+              : placeholder}
           </span>
         </button>
       )}

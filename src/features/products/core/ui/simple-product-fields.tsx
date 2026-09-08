@@ -90,10 +90,15 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
               Selling for
             </span>
             <div className="flex items-end gap-2.5">
+              {/* Formatted while read, raw while typed: a merchant types
+                  100000 and should get ₦100,000.00 back, matching the
+                  struck-through figure beside it rather than sitting next
+                  to it in a different notation. */}
               <InlineEditField
                 label=""
                 {...field(onSale ? "salePrice" : "regularPrice")}
                 prefix={currencySymbol}
+                format={(v) => money(v)}
                 inputMode="decimal"
                 size="hero"
               />
@@ -137,6 +142,7 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           icon={<Tag className="size-3.5" />}
           {...field("regularPrice")}
           prefix={currencySymbol}
+          format={(v) => money(v)}
           inputMode="decimal"
         />
         <InlineEditField
@@ -144,6 +150,7 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           icon={<Tag className="size-3.5" />}
           {...field("salePrice")}
           prefix={currencySymbol}
+          format={(v) => money(v)}
           inputMode="decimal"
           placeholder="No sale"
         />
@@ -153,6 +160,7 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           hint="What you pay for this product. Never shown to customers — it is what makes margin and profit reportable."
           {...field("costPrice")}
           prefix={currencySymbol}
+          format={(v) => money(v)}
           inputMode="decimal"
         />
         <InlineEditField
