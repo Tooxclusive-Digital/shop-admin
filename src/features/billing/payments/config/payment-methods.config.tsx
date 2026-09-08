@@ -138,62 +138,6 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     }),
   },
 
-  {
-    key: "gateway:fincra",
-    category: "online",
-    method: "gateway",
-    provider: "fincra",
-    title: "Fincra",
-    description: "Accept payments via Fincra (cards, transfers, local rails).",
-    // Enum value only — no backend integration at all yet.
-    comingSoon: true,
-    icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images (1).png",
-    fields: [
-      {
-        key: "publicKey",
-        label: "Public Key",
-        placeholder: "e.g. FINCRA_PUBLIC_KEY",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "secretKey",
-        label: "Secret Key",
-        placeholder: "e.g. FINCRA_SECRET_KEY",
-        required: true,
-        type: "text",
-        secret: true,
-      },
-      {
-        key: "businessId",
-        label: "Business ID (optional)",
-        placeholder: "e.g. fincra_business_id",
-        required: false,
-        type: "text",
-      },
-      {
-        key: "webhookSecret",
-        label: "Webhook Secret (optional)",
-        placeholder: "e.g. fincra_webhook_secret",
-        required: false,
-        type: "text",
-        secret: true,
-      },
-    ],
-    fromConfig: (row) => ({
-      publicKey: row?.config?.publicKey ?? "",
-      secretKey: row?.config?.secretKey ?? "",
-      businessId: row?.config?.businessId ?? "",
-      webhookSecret: row?.config?.webhookSecret ?? "",
-    }),
-    toConfig: (values) => ({
-      publicKey: String(values.publicKey ?? "").trim(),
-      secretKey: String(values.secretKey ?? "").trim(),
-      businessId: String(values.businessId ?? "").trim() || null,
-      webhookSecret: String(values.webhookSecret ?? "").trim() || null,
-    }),
-  },
-
   // --------------------
   // MANUAL
   // --------------------
