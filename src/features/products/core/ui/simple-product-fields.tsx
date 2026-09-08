@@ -3,9 +3,15 @@
 
 import { useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import {
+  Boxes,
+  Coins,
+  Tag,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 
-import { SectionHeading } from "@/shared/ui/section-heading";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { cn } from "@/lib/utils";
 import { InlineEditField } from "./inline-edit-field";
@@ -57,112 +63,164 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
     };
   }, [regular, sale, cost]);
 
+  // Which figure the customer actually pays, so the header shows that
+  // one and strikes through the other.
+  const onSale = toNumber(sale) !== null && toNumber(sale)! > 0;
+
   const field = (name: string) => ({
     value: form.watch(name),
     onChange: set(name),
     error: errors?.[name]?.message,
   });
 
-  return (
-    <div className="space-y-5 rounded-lg border p-4">
-      <SectionHeading>Simple product details</SectionHeading>
+  const stock = toNumber(form.watch("stockQuantity"));
+  const lst = toNumber(form.watch("lowStockThreshold"));
+  const isLow = stock !== null && lst !== null && lst > 0 && stock <= lst;
 
-      {/* Read-only, like the variants table: both are generated on save
-          and a merchant editing one by hand breaks the link to the label
-          already printed and stuck on the box. Mono so the characters are
-          distinguishable, truncated because generated codes run long. */}
-      <div className="grid grid-cols-2 gap-4 sm:max-w-lg">
-        <ReadOnly label="SKU" value={form.watch("sku")} />
-        <ReadOnly label="Barcode" value={form.watch("barcode")} />
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card">
+      {/* A banded card, the way billing lays out a plan: the figure that
+          matters in a tinted header, the rest in labelled bands beneath.
+          A flat grid of ten inputs gave a price the same weight as a
+          width, which is not how a merchant reads this. */}
+      <div className="bg-linear-to-br from-primary/8 via-primary/4 to-background px-5 py-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <span className="px-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Selling for
+            </span>
+            <div className="flex items-end gap-2.5">
+              <InlineEditField
+                label=""
+                {...field(onSale ? "salePrice" : "regularPrice")}
+                prefix={currencySymbol}
+                inputMode="decimal"
+                size="hero"
+              />
+              {onSale ? (
+                <span className="pb-2 text-sm text-muted-foreground line-through">
+                  {money(toNumber(regular))}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {margin ? (
+            <div
+              className={cn(
+                "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm",
+                margin.profit >= 0
+                  ? "bg-emerald-100/70 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  : "bg-destructive/10 text-destructive",
+              )}
+            >
+              {margin.profit >= 0 ? (
+                <TrendingUp className="size-4 shrink-0" />
+              ) : (
+                <TrendingDown className="size-4 shrink-0" />
+              )}
+              <span className="font-semibold">{money(margin.profit)}</span>
+              <span className="text-xs opacity-80">
+                profit &middot; {margin.percent.toFixed(1)}% margin
+              </span>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      {/* Money and stock on one line: five short numbers a merchant reads
-          across rather than hunts down a column for. */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-5">
+      {/* One band: what it costs and what is left of it are read
+          together, so a merchant is not comparing a price in one row
+          against a stock count in another. */}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t px-5 py-4 sm:grid-cols-5">
         <InlineEditField
           label="Regular price"
+          icon={<Tag className="size-3.5" />}
           {...field("regularPrice")}
           prefix={currencySymbol}
           inputMode="decimal"
         />
         <InlineEditField
           label="Sale price"
+          icon={<Tag className="size-3.5" />}
           {...field("salePrice")}
           prefix={currencySymbol}
           inputMode="decimal"
+          placeholder="No sale"
         />
         <InlineEditField
           label="Cost price"
+          icon={<Coins className="size-3.5" />}
+          hint="What you pay for this product. Never shown to customers — it is what makes margin and profit reportable."
           {...field("costPrice")}
           prefix={currencySymbol}
           inputMode="decimal"
         />
         <InlineEditField
-          label="Stock"
+          label="In stock"
+          icon={<Boxes className="size-3.5" />}
           {...field("stockQuantity")}
           inputMode="numeric"
         />
         <InlineEditField
-          label="L.S.T"
+          label="LST"
+          icon={<TriangleAlert className="size-3.5" />}
           hint="Low Stock Threshold — the level at which this product starts showing as Low, so you know to reorder before it runs out."
           {...field("lowStockThreshold")}
           inputMode="numeric"
         />
       </div>
 
-      {/* What the cost price is for, shown the moment both numbers exist
-          rather than waiting for a report. */}
-      {margin ? (
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-sm",
-            margin.profit >= 0
-              ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
-              : "bg-destructive/10 text-destructive",
-          )}
-        >
-          {margin.profit >= 0 ? (
-            <TrendingUp className="size-4 shrink-0" />
-          ) : (
-            <TrendingDown className="size-4 shrink-0" />
-          )}
-          <span className="font-medium">{money(margin.profit)}</span>
-          <span>profit per item</span>
-          <span className="text-xs opacity-80">
-            ({margin.percent.toFixed(1)}% margin
-            {margin.onSale ? " at the sale price" : ""})
+      {/* Said here rather than left for the merchant to compare two
+          numbers themselves. */}
+      {isLow ? (
+        <div className="border-t px-5 py-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+            <TriangleAlert className="size-3.5" />
+            Running low — time to reorder
           </span>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+      {/* Shipping */}
+      <div className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
         <InlineEditField
           label="Weight"
           {...field("weight")}
           inputMode="decimal"
+          placeholder="—"
         />
         <InlineEditField
           label="Length"
           {...field("length")}
           inputMode="decimal"
+          placeholder="—"
         />
         <InlineEditField
           label="Width"
           {...field("width")}
           inputMode="decimal"
+          placeholder="—"
         />
         <InlineEditField
           label="Height"
           {...field("height")}
           inputMode="decimal"
+          placeholder="—"
         />
+      </div>
+
+      {/* Generated identifiers, last: read far more often than they are
+          thought about, and never edited. */}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-t bg-muted/30 px-5 py-3">
+        <Identifier label="SKU" value={form.watch("sku")} />
+        <Identifier label="Barcode" value={form.watch("barcode")} />
       </div>
     </div>
   );
 }
 
-/** A generated identifier: shown, never typed over. */
-function ReadOnly({
+/** A generated code: shown, never typed over. */
+function Identifier({
   label,
   value,
 }: {
@@ -171,14 +229,14 @@ function ReadOnly({
 }) {
   const text = (value ?? "").trim();
   return (
-    <div className="space-y-1">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
-      <p
+    <div className="flex min-w-0 items-baseline gap-2">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span
         title={text || undefined}
-        className="truncate px-2.5 py-1.5 font-mono text-xs text-muted-foreground"
+        className="truncate font-mono text-xs text-foreground/70"
       >
         {text || "Generated on save"}
-      </p>
+      </span>
     </div>
   );
 }

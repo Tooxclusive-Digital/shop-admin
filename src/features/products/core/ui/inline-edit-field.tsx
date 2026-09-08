@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 export function InlineEditField({
   label,
   hint,
+  icon,
+  size = "default",
   value,
   onChange,
   placeholder = "0",
@@ -33,6 +35,11 @@ export function InlineEditField({
   label: string;
   /** Explains an abbreviated label, the way the variants table does. */
   hint?: string;
+  /** Sits beside the label, naming the field faster than the word does. */
+  icon?: React.ReactNode;
+  /** "hero" is the headline figure in a card header — same interaction,
+   *  set at a size worth reading first. */
+  size?: "default" | "hero";
   value: string | number | null | undefined;
   onChange: (next: string) => void;
   placeholder?: string;
@@ -67,11 +74,12 @@ export function InlineEditField({
   };
 
   return (
-    <div className="space-y-1">
-      {hint ? (
+    <div className={cn(size === "default" && "space-y-1")}>
+      {!label ? null : hint ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="inline-flex cursor-help items-center gap-1 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex cursor-help items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              {icon}
               {label}
               <Info className="size-3.5" aria-hidden />
             </span>
@@ -81,15 +89,25 @@ export function InlineEditField({
           </TooltipContent>
         </Tooltip>
       ) : (
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          {icon}
           {label}
         </span>
       )}
 
       {editing ? (
-        <div className="relative">
+        <div
+          className={cn("relative", size === "default" && "w-28 max-w-full")}
+        >
           {prefix ? (
-            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+            <span
+              className={cn(
+                "pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground",
+                size === "hero"
+                  ? "left-2.5 text-3xl font-bold"
+                  : "left-2.5 text-sm",
+              )}
+            >
               {prefix}
             </span>
           ) : null}
@@ -113,10 +131,12 @@ export function InlineEditField({
               }
             }}
             className={cn(
-              "h-9 w-full rounded-md border border-ring bg-background px-2.5",
-              "text-sm font-medium tabular-nums",
+              "w-full rounded-md border border-ring bg-background tabular-nums",
+              size === "hero"
+                ? "h-11 px-2.5 text-3xl font-bold tracking-tight"
+                : "h-9 px-2.5 text-sm font-medium",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset",
-              prefix && "pl-7",
+              prefix && (size === "hero" ? "pl-10" : "pl-7"),
             )}
           />
         </div>
@@ -127,8 +147,12 @@ export function InlineEditField({
           onClick={beginEdit}
           aria-label={`${label}: ${initial || "not set"}`}
           className={cn(
-            "flex h-9 w-full items-center rounded-md border border-transparent px-2.5 text-left",
-            "text-sm font-medium tabular-nums transition-colors",
+            "flex items-center rounded-md border border-transparent text-left",
+            size === "hero" ? "w-auto" : "w-28 max-w-full",
+            "tabular-nums transition-colors",
+            size === "hero"
+              ? "h-11 px-2.5 text-3xl font-bold tracking-tight"
+              : "h-9 px-2.5 text-sm font-medium",
             "hover:border-input hover:bg-muted/50",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
             "disabled:pointer-events-none disabled:opacity-60",
