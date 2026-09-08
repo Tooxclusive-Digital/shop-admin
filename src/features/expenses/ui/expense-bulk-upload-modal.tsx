@@ -214,8 +214,6 @@ export function ExpenseBulkUploadModal({
       );
 
       const data = res.data?.data ?? (res.data as unknown as ImportResult);
-      setResult(data);
-      setStep("result");
 
       if (data.imported) {
         toast.success(
@@ -223,6 +221,18 @@ export function ExpenseBulkUploadModal({
         );
         onSuccess?.();
       }
+
+      // A clean import needs no summary — the toast says it and the rows
+      // are on the page behind. The result screen is for the case where
+      // something was left out and the merchant has to know which rows
+      // and why, which a toast cannot carry.
+      if (!data.errors.length) {
+        handleClose();
+        return;
+      }
+
+      setResult(data);
+      setStep("result");
     } catch (err: unknown) {
       const e = err as {
         response?: {
@@ -377,11 +387,9 @@ export function ExpenseBulkUploadModal({
             <div className="flex items-center gap-2 text-sm">
               <Check className="size-4 text-emerald-600" />
               <span className="font-medium">{result.imported} imported</span>
-              {result.skipped ? (
-                <span className="text-muted-foreground">
-                  · {result.skipped} skipped
-                </span>
-              ) : null}
+              <span className="text-muted-foreground">
+                · {result.skipped} left out
+              </span>
             </div>
 
             {result.createdCategories.length ? (
