@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
+import { H4 } from "@/shared/ui/typography";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
@@ -113,7 +114,7 @@ export function CustomerDetailsCard({ customer }: Props) {
           }}
           className="space-y-4"
         >
-          <h3 className="text-sm font-semibold">Customer details</h3>
+          <H4 className="text-lg">Customer details</H4>
           {serverError ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               {serverError}
