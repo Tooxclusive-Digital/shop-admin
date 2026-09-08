@@ -1,19 +1,15 @@
 "use client";
 
-import { use, useState } from "react";
+import { use } from "react";
 import { useSession } from "next-auth/react";
 
 import PageHeader from "@/shared/ui/page-header";
-import { Button } from "@/shared/ui/button";
 import { BackButton } from "@/shared/ui/back-button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import Loading from "@/shared/ui/loading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
-import {
-  ServiceCategoryForm,
-  SERVICE_CATEGORY_FORM_ID,
-} from "@/features/booking/service-categories/ui/service-category-form";
+import { ServiceCategoryForm } from "@/features/booking/service-categories/ui/service-category-form";
 
 const LIST_HREF = "/bookings/services?tab=categories";
 
@@ -27,7 +23,6 @@ const Page = ({ params }: PageProps) => {
     session,
     activeStoreId,
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -50,21 +45,9 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={category.name}
         description="Groups services on your storefront."
-      >
-        <Button
-          type="submit"
-          form={SERVICE_CATEGORY_FORM_ID}
-          isLoading={isSubmitting}
-        >
-          Save changes
-        </Button>
-      </PageHeader>
-
-      <ServiceCategoryForm
-        category={category}
-        storeId={activeStoreId}
-        onSubmittingChange={setIsSubmitting}
       />
+
+      <ServiceCategoryForm category={category} storeId={activeStoreId} />
     </>
   );
 };

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
@@ -154,6 +156,27 @@ export function ServiceCategoryForm({
           />
         </div>
       </form>
+
+      {/* Pinned rather than at the end of the scroll: a merchant who
+          changes the first field should not travel to the bottom to
+          commit it. */}
+      <FormActionBar>
+        <Button
+          type="submit"
+          form={SERVICE_CATEGORY_FORM_ID}
+          isLoading={isSubmitting}
+        >
+          {mode === "create" ? "Create category" : "Save changes"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => router.push(LIST_HREF)}
+        >
+          Cancel
+        </Button>
+      </FormActionBar>
     </Form>
   );
 }
