@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
@@ -487,7 +488,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <FormActionBar>
         <Button
           type="button"
           onClick={save}
@@ -504,7 +505,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
         >
           Cancel
         </Button>
-      </div>
+      </FormActionBar>
     </div>
   );
 }
