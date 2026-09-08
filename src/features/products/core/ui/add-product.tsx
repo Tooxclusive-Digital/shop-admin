@@ -35,6 +35,7 @@ import { CategoryCheckboxPicker } from "@/features/products/categories/ui/catego
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { useDropzone } from "react-dropzone";
 import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -491,16 +492,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       <PageHeader
         title="Add product"
         description="Create the product shell first. You’ll set options/variants in step 2."
-      >
-        <Button
-          type="submit"
-          form="add-product-form"
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
-        >
-          {isSubmitting ? "Creating..." : "Create & continue"}
-        </Button>
-      </PageHeader>
+      />
 
       <Form {...form}>
         <form
@@ -1203,6 +1195,19 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         accept="images"
         session={session}
       />
+
+      {/* Pinned rather than in the header: on a form this long the action
+          scrolls out of sight almost immediately. */}
+      <FormActionBar>
+        <Button
+          type="submit"
+          form="add-product-form"
+          disabled={isSubmitting}
+          isLoading={isSubmitting}
+        >
+          {isSubmitting ? "Creating..." : "Create & continue"}
+        </Button>
+      </FormActionBar>
     </div>
   );
 }

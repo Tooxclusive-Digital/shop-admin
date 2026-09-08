@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import {
   Form,
@@ -90,8 +91,10 @@ export function CategoryUpsertClient({
   );
   const { generate: generateSeo, isGenerating: isGeneratingSeo } =
     useGenerateSeo(axiosForServer);
-  const { generate: generateCategoryContent, isGenerating: isGeneratingContent } =
-    useGenerateCategoryContent(axiosForServer);
+  const {
+    generate: generateCategoryContent,
+    isGenerating: isGeneratingContent,
+  } = useGenerateCategoryContent(axiosForServer);
 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -469,9 +472,7 @@ export function CategoryUpsertClient({
         const id = created?.id ?? created?.data?.id;
         if (!id) throw new Error("Category created but no id returned.");
 
-        router.push(
-          afterSubmitPath ? afterSubmitPath(id) : "/collections",
-        );
+        router.push(afterSubmitPath ? afterSubmitPath(id) : "/collections");
         return;
       } catch (err: any) {
         setSubmitError(err?.message ?? "Failed to create category");
@@ -492,9 +493,7 @@ export function CategoryUpsertClient({
       setIsSubmitting(true);
       await updateCategory(payload as any, (msg) => setSubmitError(msg));
       router.push(
-        afterSubmitPath
-          ? afterSubmitPath(categoryId)
-          : "/collections",
+        afterSubmitPath ? afterSubmitPath(categoryId) : "/collections",
       );
       return;
     } catch (err: any) {
@@ -507,10 +506,7 @@ export function CategoryUpsertClient({
 
   return (
     <div className="space-y-6">
-      <BackButton
-        href="/collections"
-        label="Back to collections"
-      />
+      <BackButton href="/collections" label="Back to collections" />
 
       <PageHeader
         title={mode === "create" ? "New category" : "Edit category"}
@@ -519,17 +515,7 @@ export function CategoryUpsertClient({
             ? "Create a category (collection) for products."
             : "Update details, SEO and image."
         }
-      >
-        <Button
-          type="submit"
-          form="category-upsert-form"
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
-        >
-          <FaPlus />{" "}
-          {isSubmitting ? "Saving..." : mode === "create" ? "Create" : "Save"}
-        </Button>
-      </PageHeader>
+      />
 
       <Form {...form}>
         <form
@@ -822,6 +808,20 @@ export function CategoryUpsertClient({
         accept="images"
         session={session}
       />
+
+      {/* Pinned rather than in the header: the action stays reachable
+          however far down the form the merchant is working. */}
+      <FormActionBar>
+        <Button
+          type="submit"
+          form="category-upsert-form"
+          disabled={isSubmitting}
+          isLoading={isSubmitting}
+        >
+          <FaPlus />{" "}
+          {isSubmitting ? "Saving..." : mode === "create" ? "Create" : "Save"}
+        </Button>
+      </FormActionBar>
     </div>
   );
 }

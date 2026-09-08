@@ -35,6 +35,7 @@ import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
 import Loading from "@/shared/ui/loading";
 import { useGetProduct } from "../hooks/use-product";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useDropzone } from "react-dropzone";
 import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
@@ -683,14 +684,6 @@ export function EditProduct({ productId }: Props) {
                 </Button>
               );
             })()}
-          <Button
-            type="submit"
-            form="edit-product-form"
-            disabled={isSubmitting}
-            isLoading={isSubmitting}
-          >
-            {isSubmitting ? "Saving..." : "Save changes"}
-          </Button>
         </div>
       </PageHeader>
 
@@ -1165,6 +1158,20 @@ export function EditProduct({ productId }: Props) {
         accept="images"
         session={session}
       />
+
+      {/* Pinned rather than in the header: on a form this long the Save
+          button scrolls out of sight almost immediately, and a merchant
+          who changes one field should not hunt for it. */}
+      <FormActionBar>
+        <Button
+          type="submit"
+          form="edit-product-form"
+          disabled={isSubmitting}
+          isLoading={isSubmitting}
+        >
+          {isSubmitting ? "Saving..." : "Save changes"}
+        </Button>
+      </FormActionBar>
     </div>
   );
 }
