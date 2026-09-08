@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { LuImport } from "react-icons/lu";
 
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
@@ -15,6 +17,7 @@ import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
 import { useExpenses } from "../hooks/use-expenses";
+import { ExpenseBulkUploadModal } from "./expense-bulk-upload-modal";
 import type { Expense } from "../types/expense.type";
 import { expenseColumns } from "./expense-columns";
 
@@ -41,6 +44,8 @@ export function ExpensesClient() {
   const { money } = useFormatMoney();
   const { activeStoreId } = useStoreScope();
   const [range] = useState(thisMonth);
+  const [importOpen, setImportOpen] = useState(false);
+  const qc = useQueryClient();
 
   const { expenses, total, totalAmount, isLoading, deleteExpense } =
     // Scoped to the active store, like every other list here: a merchant
@@ -80,10 +85,16 @@ export function ExpensesClient() {
         tooltip="Recorded against a category and, optionally, a supplier. Attach a receipt and it stays private to your account."
       >
         {canCreate ? (
-          <Button onClick={openNew}>
-            <Plus className="size-4" />
-            Record expense
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <LuImport size={16} />
+              Import
+            </Button>
+            <Button onClick={openNew}>
+              <Plus className="size-4" />
+              Record expense
+            </Button>
+          </>
         ) : null}
       </PageHeader>
 
@@ -95,6 +106,14 @@ export function ExpensesClient() {
           primaryAction={
             canCreate
               ? { label: "Record expense", onClick: openNew }
+              : undefined
+          }
+          secondaryAction={
+            canCreate
+              ? {
+                  label: "Import a spreadsheet",
+                  onClick: () => setImportOpen(true),
+                }
               : undefined
           }
         />
@@ -126,6 +145,16 @@ export function ExpensesClient() {
           />
         </>
       )}
+      <ExpenseBulkUploadModal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        storeId={activeStoreId}
+        // An import creates expenses, categories and suppliers, so all
+        // three lists are stale afterwards.
+        onSuccess={() => {
+          void qc.invalidateQueries({ queryKey: ["expenses"] });
+        }}
+      />
     </div>
   );
 }
