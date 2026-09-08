@@ -14,6 +14,9 @@ export type Expense = {
   id: string;
   /** Date only, "YYYY-MM-DD" — the day it was spent. */
   spentAt: string;
+  /** The span a prepaid payment covers. Both null for a one-off. */
+  coversFrom: string | null;
+  coversTo: string | null;
   amount: string;
   currency: string;
   note: string | null;
@@ -45,6 +48,8 @@ export type ExpenseListResponse = {
 
 export type ExpenseInput = {
   spentAt: string;
+  coversFrom?: string | null;
+  coversTo?: string | null;
   amount: string;
   categoryId: string;
   supplierId?: string | null;

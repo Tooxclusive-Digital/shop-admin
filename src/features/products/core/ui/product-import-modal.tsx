@@ -2,7 +2,14 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { UploadCloud, FileText, AlertTriangle, ArrowLeft } from "lucide-react";
+import * as XLSX from "xlsx";
+import {
+  UploadCloud,
+  FileText,
+  AlertTriangle,
+  ArrowLeft,
+  Download,
+} from "lucide-react";
 import Modal from "@/shared/ui/modal";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
@@ -111,6 +118,63 @@ export function ProductImportModal({
     },
     [axios, storeId],
   );
+
+  /**
+   * A file in the shape the importer reads.
+   *
+   * Two products, one of them with variants, because the structure people
+   * get wrong is the repeated Handle: a variable product is several rows
+   * sharing a handle, with the title and option *names* only on the first
+   * and the option *values* on every one. A single-row example would
+   * teach the wrong thing.
+   */
+  const downloadTemplate = () => {
+    const rows = [
+      {
+        Handle: "ankara-tote-bag",
+        Title: "Ankara Tote Bag",
+        Vendor: "House of Ada",
+        Published: "TRUE",
+        "Option1 Name": "Colour",
+        "Option1 Value": "Indigo",
+        "Variant SKU": "TOTE-IND",
+        "Variant Price": "18500",
+        "Variant Grams": "400",
+        "Variant Taxable": "TRUE",
+        "Variant Requires Shipping": "TRUE",
+      },
+      {
+        Handle: "ankara-tote-bag",
+        Title: "",
+        Vendor: "",
+        Published: "",
+        "Option1 Name": "",
+        "Option1 Value": "Rust",
+        "Variant SKU": "TOTE-RST",
+        "Variant Price": "18500",
+        "Variant Grams": "400",
+        "Variant Taxable": "TRUE",
+        "Variant Requires Shipping": "TRUE",
+      },
+      {
+        Handle: "leather-belt",
+        Title: "Leather Belt",
+        Vendor: "House of Ada",
+        Published: "TRUE",
+        "Option1 Name": "Title",
+        "Option1 Value": "Default Title",
+        "Variant SKU": "BELT-01",
+        "Variant Price": "16500",
+        "Variant Grams": "200",
+        "Variant Taxable": "TRUE",
+        "Variant Requires Shipping": "TRUE",
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Products");
+    XLSX.writeFile(wb, "products-template.xlsx");
+  };
 
   const onDrop = useCallback(
     async (accepted: File[]) => {
@@ -235,6 +299,21 @@ export function ProductImportModal({
             </p>
             <p className="text-xs text-muted-foreground">CSV or XLSX</p>
           </div>
+
+          {/* Not everyone importing has a Shopify export to hand — a
+              merchant typing their catalogue needs to know the shape,
+              and the repeated-Handle structure is hard to describe in a
+              sentence. */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={downloadTemplate}
+          >
+            <Download size={14} className="mr-2" />
+            Download example template
+          </Button>
         </div>
       )}
 
