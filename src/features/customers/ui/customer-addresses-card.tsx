@@ -296,7 +296,8 @@ export function CustomerAddressesCard({ customer }: Props) {
 
       {/* The form opens in place, under the addresses it belongs to,
           rather than in a panel over them — a merchant editing an address
-          is usually checking it against the other one. */}
+          is usually checking it against the other one. It is a sibling of
+          the heading block, not a child, so the gap is set here. */}
       {sheetOpen ? (
         <Form {...form}>
           <form
@@ -305,7 +306,7 @@ export function CustomerAddressesCard({ customer }: Props) {
               void form.handleSubmit(submit)();
             }}
             ref={formRef}
-            className="space-y-4"
+            className="mt-6 max-w-3xl space-y-4"
           >
             {/* No heading in the simple case: the section's own heading is
                 right above it, and two would just repeat each other. */}
