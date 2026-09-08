@@ -196,22 +196,25 @@ export function CustomerAddressesCard({ customer }: Props) {
         </section>
 
         {addresses.length === 0 ? (
-          <div className="rounded-xl border border-dashed px-5 py-10 text-center text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             No addresses yet. Add one so invoices and deliveries know where to
             go.
-          </div>
+          </p>
         ) : (
-          /* Two columns, the way an accounting package lays this out:
-             billing and shipping are the two questions actually being
-             asked of this screen, and a merchant checking one is usually
-             comparing it against the other. */
-          <div className="grid gap-4 lg:grid-cols-2">
+          /* One address reads as plain rows, like the details above it —
+             a card drawn around a single address is a box around nothing.
+             Two or more get columns, because at that point a merchant is
+             comparing billing against shipping. */
+          <div
+            className={
+              addresses.length > 1
+                ? "grid gap-x-10 gap-y-8 lg:grid-cols-2"
+                : "space-y-8"
+            }
+          >
             {addresses.map((a) => (
-              <div
-                key={a.id}
-                className="overflow-hidden rounded-xl border bg-card"
-              >
-                <div className="flex items-start justify-between gap-3 border-b bg-muted/30 px-4 py-3">
+              <div key={a.id} className="space-y-2">
+                <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-semibold">
                       {a.label || "Address"}
@@ -240,7 +243,7 @@ export function CustomerAddressesCard({ customer }: Props) {
 
                 {/* Labels in a column so the eye has one edge to travel
                     down, matching the form that edits them. */}
-                <dl className="divide-y text-sm">
+                <dl className="text-sm">
                   {(a.addressee || a.firstName || a.lastName) && (
                     <Row label="Attention">
                       {a.addressee ??
@@ -560,7 +563,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-2.5">
+    <div className="flex items-start gap-3 py-1.5">
       <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 font-medium">{children}</dd>
     </div>
