@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
 import {
@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
@@ -115,6 +116,11 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // A prepaid payment — rent, insurance, an annual subscription — covers
+  // months it was not paid in. Off by default: most expenses are one-offs.
+  const [isPrepaid, setIsPrepaid] = useState(false);
+  const [coversFrom, setCoversFrom] = useState("");
+  const [coversTo, setCoversTo] = useState("");
   const [receiptKey, setReceiptKey] = useState<string | null>(null);
   const [receiptName, setReceiptName] = useState<string | null>(null);
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
@@ -128,6 +134,9 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
     setCategoryId(existing.categoryId);
     setSupplierId(existing.supplierId);
     setNote(existing.note ?? "");
+    setIsPrepaid(!!existing.coversFrom);
+    setCoversFrom(existing.coversFrom ?? "");
+    setCoversTo(existing.coversTo ?? "");
     setReceiptKey(existing.receiptKey);
     setReceiptName(existing.receiptKey ? "Receipt attached" : null);
     // The signed URL from the list is what makes an already-saved receipt
@@ -196,6 +205,29 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
       })
     : null;
 
+  /**
+   * What the payment works out to per month, shown before saving.
+   *
+   * Months rather than days because that is how a merchant thinks about
+   * rent — and seeing "₦200,000 per month across 12 months" makes a
+   * mistyped end date obvious in a way a date range does not.
+   */
+  const perMonth = useMemo(() => {
+    const total = Number(amount);
+    if (!isPrepaid || !coversFrom || !coversTo || !Number.isFinite(total)) {
+      return null;
+    }
+    if (total <= 0 || coversTo < coversFrom) return null;
+
+    const from = new Date(`${coversFrom}T00:00:00`);
+    const to = new Date(`${coversTo}T00:00:00`);
+    const days = Math.round((to.getTime() - from.getTime()) / 86400000) + 1;
+    if (days < 1) return null;
+
+    const months = Math.max(1, Math.round(days / 30.44));
+    return { amount: total / months, months };
+  }, [isPrepaid, coversFrom, coversTo, amount]);
+
   const isSubmitting = createExpense.isPending || updateExpense.isPending;
 
   const save = async () => {
@@ -206,6 +238,14 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
       return setError("Enter an amount greater than zero");
     }
     if (!categoryId) return setError("Choose a category");
+    if (isPrepaid) {
+      if (!coversFrom || !coversTo) {
+        return setError("A period needs both a start and an end date");
+      }
+      if (coversTo < coversFrom) {
+        return setError("The period ends before it starts");
+      }
+    }
 
     setError(null);
     const values: ExpenseInput = {
@@ -219,6 +259,9 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
       // here — a merchant running two shops needs to know which one the
       // rent belongs to. Null only when no store is selected.
       storeId: activeStoreId,
+      // Null clears it, turning a prepaid expense back into a one-off.
+      coversFrom: isPrepaid ? coversFrom : null,
+      coversTo: isPrepaid ? coversTo : null,
     };
 
     try {
@@ -358,6 +401,65 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
                 emptyLabel="No suppliers yet — add one with the + button."
                 allowClear
               />
+            </Field>
+
+            {/* Rent, insurance and annual subscriptions are usually paid
+                a year or two upfront here. Marked as covering a period,
+                Profit & Loss spreads the amount across the months it
+                covers rather than dropping all of it into one. */}
+            <Field label="Period" optional>
+              <div className="space-y-3">
+                <label className="flex items-start gap-2.5">
+                  <Checkbox
+                    checked={isPrepaid}
+                    onCheckedChange={(v) => setIsPrepaid(!!v)}
+                    className="mt-0.5"
+                  />
+                  <span className="text-sm">
+                    This covers a period
+                    <span className="block text-xs text-muted-foreground">
+                      For rent, insurance or anything paid upfront
+                    </span>
+                  </span>
+                </label>
+
+                {isPrepaid ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <span className="text-xs text-muted-foreground">
+                          From
+                        </span>
+                        <Input
+                          type="date"
+                          value={coversFrom}
+                          onChange={(e) => setCoversFrom(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-xs text-muted-foreground">
+                          To
+                        </span>
+                        <Input
+                          type="date"
+                          value={coversTo}
+                          onChange={(e) => setCoversTo(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {/* The arithmetic, before they save — a mistyped end
+                        date is obvious against a monthly figure. */}
+                    {perMonth ? (
+                      <p className="text-xs text-muted-foreground">
+                        {money(perMonth.amount)} per month across{" "}
+                        {perMonth.months}{" "}
+                        {perMonth.months === 1 ? "month" : "months"}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             </Field>
 
             <Field label="Note" htmlFor="expense-note" optional>

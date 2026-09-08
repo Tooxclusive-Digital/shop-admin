@@ -39,9 +39,18 @@ export const expenseColumns = ({
     accessorKey: "spentAt",
     header: "Date",
     cell: ({ row }) => (
-      <span className="whitespace-nowrap tabular-nums">
-        {formatDate(row.original.spentAt)}
-      </span>
+      <div className="whitespace-nowrap">
+        <span className="tabular-nums">{formatDate(row.original.spentAt)}</span>
+        {/* The full amount is shown on the day it was paid, which is what
+            left the bank. This says the expense also belongs to months
+            it was not paid in, which is what the P&L acts on. */}
+        {row.original.coversFrom && row.original.coversTo ? (
+          <span className="block text-xs text-muted-foreground">
+            covers {formatDate(row.original.coversFrom)} –{" "}
+            {formatDate(row.original.coversTo)}
+          </span>
+        ) : null}
+      </div>
     ),
   },
   {
