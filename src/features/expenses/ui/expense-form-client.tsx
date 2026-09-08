@@ -366,7 +366,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
               <Textarea
                 id="expense-note"
                 maxLength={500}
-                className="h-48 resize-y [field-sizing:fixed]"
+                className="h-48 resize-y field-sizing-fixed"
                 placeholder="Anything worth remembering about this one"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -374,7 +374,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
             </Field>
 
             {error ? (
-              <p className="text-sm text-destructive sm:pl-[11rem]">{error}</p>
+              <p className="text-sm text-destructive sm:pl-44">{error}</p>
             ) : null}
           </div>
 
