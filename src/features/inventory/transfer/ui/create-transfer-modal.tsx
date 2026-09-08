@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
+import { useRouter } from "next/navigation";
+import {
+  VariantPickerSheet,
+  PickedItem,
+} from "@/shared/ui/variant-picker-sheet";
 import { Input } from "@/shared/ui/input";
 import {
   Select,
@@ -40,6 +44,7 @@ export function CreateTransferSheet({
   locations,
   activeStoreId,
 }: Props) {
+  const router = useRouter();
   const [toLocationId, setToLocationId] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -47,7 +52,8 @@ export function CreateTransferSheet({
   const [error, setError] = useState<string | null>(null);
 
   const toLocationOptions = useMemo(
-    () => locations.filter((l) => l.isActive && l.locationId !== fromLocationId),
+    () =>
+      locations.filter((l) => l.isActive && l.locationId !== fromLocationId),
     [locations, fromLocationId],
   );
 
@@ -88,6 +94,10 @@ export function CreateTransferSheet({
       () => {
         reset();
         onClose();
+        // The transfer is opened from the inventory overview, so without
+        // this the merchant creates one and is left looking at the page
+        // they started on, with no sign of where it went.
+        router.push("/inventory/transfers");
       },
     );
     setIsSubmitting(false);
