@@ -64,39 +64,49 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
   });
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
+    <div className="space-y-5 rounded-lg border p-4">
       <SectionHeading>Simple product details</SectionHeading>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <InlineEditField label="SKU" {...field("sku")} placeholder="Not set" />
-        <InlineEditField
-          label="Barcode"
-          {...field("barcode")}
-          placeholder="Optional"
-        />
+      {/* Read-only, like the variants table: both are generated on save
+          and a merchant editing one by hand breaks the link to the label
+          already printed and stuck on the box. Mono so the characters are
+          distinguishable, truncated because generated codes run long. */}
+      <div className="grid grid-cols-2 gap-4 sm:max-w-lg">
+        <ReadOnly label="SKU" value={form.watch("sku")} />
+        <ReadOnly label="Barcode" value={form.watch("barcode")} />
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+      {/* Money and stock on one line: five short numbers a merchant reads
+          across rather than hunts down a column for. */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-5">
         <InlineEditField
           label="Regular price"
           {...field("regularPrice")}
           prefix={currencySymbol}
           inputMode="decimal"
-          placeholder="0"
         />
         <InlineEditField
           label="Sale price"
           {...field("salePrice")}
           prefix={currencySymbol}
           inputMode="decimal"
-          placeholder="0"
         />
         <InlineEditField
           label="Cost price"
           {...field("costPrice")}
           prefix={currencySymbol}
           inputMode="decimal"
-          placeholder="0"
+        />
+        <InlineEditField
+          label="Stock"
+          {...field("stockQuantity")}
+          inputMode="numeric"
+        />
+        <InlineEditField
+          label="L.S.T"
+          hint="Low Stock Threshold — the level at which this product starts showing as Low, so you know to reorder before it runs out."
+          {...field("lowStockThreshold")}
+          inputMode="numeric"
         />
       </div>
 
@@ -125,22 +135,7 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <InlineEditField
-          label="Stock quantity"
-          {...field("stockQuantity")}
-          inputMode="numeric"
-          placeholder="0"
-        />
-        <InlineEditField
-          label="Low stock threshold"
-          {...field("lowStockThreshold")}
-          inputMode="numeric"
-          placeholder="e.g. 5"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
         <InlineEditField
           label="Weight"
           {...field("weight")}
@@ -162,6 +157,28 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           inputMode="decimal"
         />
       </div>
+    </div>
+  );
+}
+
+/** A generated identifier: shown, never typed over. */
+function ReadOnly({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null | undefined;
+}) {
+  const text = (value ?? "").trim();
+  return (
+    <div className="space-y-1">
+      <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      <p
+        title={text || undefined}
+        className="truncate px-2.5 py-1.5 font-mono text-xs text-muted-foreground"
+      >
+        {text || "Generated on save"}
+      </p>
     </div>
   );
 }

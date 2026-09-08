@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Info } from "lucide-react";
+
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,15 +21,18 @@ import { cn } from "@/lib/utils";
  */
 export function InlineEditField({
   label,
+  hint,
   value,
   onChange,
-  placeholder = "Not set",
+  placeholder = "0",
   prefix,
   inputMode = "text",
   disabled,
   error,
 }: {
   label: string;
+  /** Explains an abbreviated label, the way the variants table does. */
+  hint?: string;
   value: string | number | null | undefined;
   onChange: (next: string) => void;
   placeholder?: string;
@@ -62,7 +68,23 @@ export function InlineEditField({
 
   return (
     <div className="space-y-1">
-      <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      {hint ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex cursor-help items-center gap-1 text-xs font-medium text-muted-foreground">
+              {label}
+              <Info className="size-3.5" aria-hidden />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-64">
+            {hint}
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <span className="text-xs font-medium text-muted-foreground">
+          {label}
+        </span>
+      )}
 
       {editing ? (
         <div className="relative">
@@ -91,7 +113,8 @@ export function InlineEditField({
               }
             }}
             className={cn(
-              "h-9 w-full rounded-md border border-ring bg-background px-2.5 text-sm",
+              "h-9 w-full rounded-md border border-ring bg-background px-2.5",
+              "text-sm font-medium tabular-nums",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset",
               prefix && "pl-7",
             )}
@@ -104,13 +127,20 @@ export function InlineEditField({
           onClick={beginEdit}
           aria-label={`${label}: ${initial || "not set"}`}
           className={cn(
-            "flex h-9 w-full items-center rounded-md px-2.5 text-left text-sm transition-colors",
-            "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+            "flex h-9 w-full items-center rounded-md border border-transparent px-2.5 text-left",
+            "text-sm font-medium tabular-nums transition-colors",
+            "hover:border-input hover:bg-muted/50",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
             "disabled:pointer-events-none disabled:opacity-60",
-            error && "ring-1 ring-destructive",
+            error && "border-destructive",
           )}
         >
-          <span className={cn("truncate", !initial && "text-muted-foreground")}>
+          <span
+            className={cn(
+              "truncate",
+              !initial && "font-normal text-muted-foreground",
+            )}
+          >
             {initial ? `${prefix ?? ""}${initial}` : placeholder}
           </span>
         </button>
