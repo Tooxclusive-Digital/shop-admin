@@ -51,8 +51,13 @@ function asText(v: string | null | undefined) {
 }
 
 export function CustomerAddressesCard({ customer }: Props) {
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // The simple case is one address, or none — and there the form *is* the
+  // section: prefilled when there is something to change, blank when there
+  // is not. Only a customer with several needs a read view to pick from.
+  const simple = (customer.addresses ?? []).length <= 1;
+  const [sheetOpen, setSheetOpen] = useState(simple);
   const formRef = useRef<HTMLFormElement>(null);
+  const openedByUser = useRef(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
@@ -83,6 +88,7 @@ export function CustomerAddressesCard({ customer }: Props) {
   });
 
   const openCreate = () => {
+    openedByUser.current = true;
     setMode("create");
     setEditingId(null);
     setServerError("");
@@ -106,7 +112,8 @@ export function CustomerAddressesCard({ customer }: Props) {
     setSheetOpen(true);
   };
 
-  const openEdit = (addr: CustomerAddress) => {
+  const openEdit = (addr: CustomerAddress, byUser = false) => {
+    if (byUser) openedByUser.current = true;
     setMode("edit");
     setEditingId(addr.id);
     setServerError("");
@@ -176,8 +183,21 @@ export function CustomerAddressesCard({ customer }: Props) {
     }
   };
 
+  // Prefill from the one address there is, so the form opens on the real
+  // values rather than blank fields the merchant has to retype. Keyed on
+  // the address id: a different customer, or an address arriving after
+  // the first render, re-seeds it.
+  const soleAddress = simple ? addresses[0] : undefined;
   useEffect(() => {
-    if (sheetOpen) {
+    if (soleAddress) openEdit(soleAddress);
+    // openEdit is stable enough for this — it only reads setState setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soleAddress?.id]);
+
+  // Only when the merchant opened it themselves. Scrolling on mount would
+  // yank the page past the customer's own details.
+  useEffect(() => {
+    if (sheetOpen && openedByUser.current) {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [sheetOpen]);
@@ -189,13 +209,17 @@ export function CustomerAddressesCard({ customer }: Props) {
           <div>
             <H4 className="text-lg">Addresses</H4>
             <div className="mt-1 text-sm text-muted-foreground">
-              Billing and shipping addresses for this customer.
+              {simple
+                ? "Where invoices and deliveries should go."
+                : "Billing and shipping addresses for this customer."}
             </div>
           </div>
-          {canUpdate && <Button onClick={openCreate}>Add address</Button>}
+          {canUpdate && !simple && (
+            <Button onClick={openCreate}>Add address</Button>
+          )}
         </section>
 
-        {addresses.length === 0 ? (
+        {simple ? null : addresses.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No addresses yet. Add one so invoices and deliveries know where to
             go.
@@ -233,7 +257,7 @@ export function CustomerAddressesCard({ customer }: Props) {
                       variant="ghost"
                       size="sm"
                       className="h-7 shrink-0 px-2"
-                      onClick={() => openEdit(a)}
+                      onClick={() => openEdit(a, true)}
                       aria-label={`Edit ${a.label || "address"}`}
                     >
                       <FaEdit className="size-3.5" />
@@ -281,15 +305,17 @@ export function CustomerAddressesCard({ customer }: Props) {
               void form.handleSubmit(submit)();
             }}
             ref={formRef}
-            className="rounded-xl border bg-card"
+            className="space-y-4"
           >
-            <div className="border-b px-5 py-3">
+            {/* No heading in the simple case: the section's own heading is
+                right above it, and two would just repeat each other. */}
+            {simple ? null : (
               <h3 className="text-sm font-semibold">
                 {mode === "create" ? "Add address" : "Edit address"}
               </h3>
-            </div>
+            )}
 
-            <div className="space-y-3 px-5 py-4">
+            <div className="space-y-3">
               {serverError && (
                 <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                   {serverError}
@@ -534,18 +560,22 @@ export function CustomerAddressesCard({ customer }: Props) {
               </div>
             </div>
 
-            <div className="flex items-center gap-3 border-t bg-muted/30 px-5 py-3">
+            <div className="flex items-center gap-3 border-t pt-4">
               <Button type="submit" size="sm">
                 {mode === "create" ? "Add address" : "Save changes"}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setSheetOpen(false)}
-              >
-                Cancel
-              </Button>
+              {/* Nothing to cancel back to when the form is the whole
+                  section — closing it would leave an empty heading. */}
+              {simple ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSheetOpen(false)}
+                >
+                  Cancel
+                </Button>
+              )}
             </div>
           </form>
         </Form>
