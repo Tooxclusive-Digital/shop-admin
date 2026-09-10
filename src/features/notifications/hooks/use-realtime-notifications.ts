@@ -97,19 +97,15 @@ export function useRealtimeNotifications(
 
       for (const name of channelNames) {
         const channel = client.subscribe(name);
-        // eslint-disable-next-line no-console
-        console.log("[realtime] subscribing to", name);
-        channel.bind("pusher:subscription_succeeded", () => {
-          // eslint-disable-next-line no-console
-          console.log("[realtime] subscribed OK:", name);
-        });
+        // Success and per-event logging removed — they fired on every page
+        // load and every notification, drowning out anything else in the
+        // console. A failed subscription still logs, since that one is
+        // actionable: it means notifications silently stop arriving.
         channel.bind("pusher:subscription_error", (err: unknown) => {
           // eslint-disable-next-line no-console
           console.error("[realtime] subscription FAILED:", name, err);
         });
         channel.bind("notification", (event: RealtimeNotificationEvent) => {
-          // eslint-disable-next-line no-console
-          console.log("[realtime] event received on", name, event);
           onNotification(event);
         });
       }

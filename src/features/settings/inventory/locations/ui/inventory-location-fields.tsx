@@ -1,13 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import type { UseFormReturn } from "react-hook-form";
 
 import { Input } from "@/shared/ui/input";
-import { FormModal } from "@/shared/ui/form-modal";
 import {
-  Form,
   FormField,
   FormItem,
   FormLabel,
@@ -26,130 +22,25 @@ import {
   StatesSelector,
   RegionsInput,
   hasStatesData,
-  countryCodeFromName,
   countryNameFromCode,
 } from "@/shared/ui/country-state-select";
 
-import { InventoryLocationFormModalProps } from "../types/inventory-location.type";
-import {
-  InventoryLocationSchema,
-  InventoryLocationFormValues,
-} from "../schema/inventory-locations.schema";
-import { codeify } from "@/shared/utils/codeify";
+import type { InventoryLocationFormValues } from "../schema/inventory-locations.schema";
 
-export function InventoryLocationFormModal({
-  open,
-  mode,
-  location,
-  onClose,
-  onSubmit,
-  submitError,
-}: InventoryLocationFormModalProps) {
-  const form = useForm<InventoryLocationFormValues>({
-    resolver: zodResolver(InventoryLocationSchema),
-    defaultValues: {
-      name: "",
-      code: "",
-      type: "warehouse",
-      addressLine1: "",
-      addressLine2: "",
-      city: "",
-      region: "",
-      postalCode: "",
-      country: "",
-      countryCode: "",
-      isActive: true,
-    },
-    mode: "onChange",
-  });
-
-  // Watch name for auto-code generation
-  const nameValue = useWatch({
-    control: form.control,
-    name: "name",
-  });
-
-  // Auto-generate code (create only)
-  useEffect(() => {
-    if (mode === "edit") return;
-
-    const newCode = codeify(nameValue || "");
-    if (form.getValues("code") !== newCode) {
-      form.setValue("code", newCode, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [nameValue, mode, form]);
-
-  // Populate form on edit / reset on create
-  useEffect(() => {
-    if (mode === "edit" && location) {
-      const country = location.country ?? "";
-      form.reset({
-        name: location.name,
-        code: location.code ?? "",
-        type: location.type,
-        addressLine1: location.addressLine1 ?? "",
-        addressLine2: location.addressLine2 ?? "",
-        city: location.city ?? "",
-        region: location.region ?? "",
-        postalCode: location.postalCode ?? "",
-        country,
-        // Best-effort: only resolves if the stored name matches a real
-        // country name exactly (true for anything saved after this fix).
-        countryCode: countryCodeFromName(country) ?? "",
-        isActive: location.isActive,
-      });
-    }
-
-    if (mode === "create" && !location) {
-      form.reset({
-        name: "",
-        code: "",
-        type: "warehouse",
-        addressLine1: "",
-        addressLine2: "",
-        city: "",
-        region: "",
-        postalCode: "",
-        country: "",
-        countryCode: "",
-        isActive: true,
-      });
-    }
-  }, [mode, location, form]);
-
-  const handleSubmit = async (values: InventoryLocationFormValues) => {
-    // countryCode only exists to drive CountrySelect/StatesSelector —
-    // country already holds the readable name, set directly by the
-    // picker's onChange below, so it's the only one submitted.
-    await onSubmit({
-      name: values.name,
-      code: values.code,
-      type: values.type,
-      addressLine1: values.addressLine1,
-      addressLine2: values.addressLine2,
-      city: values.city,
-      region: values.region,
-      postalCode: values.postalCode,
-      country: values.country,
-      isActive: values.isActive,
-    });
-    form.reset();
-  };
-
+/**
+ * The location form's fields, without a form element or submit.
+ *
+ * Extracted so the create/edit page and anything else that needs these
+ * fields share one definition — previously they lived inside a modal, which
+ * made the page version a copy that would drift.
+ */
+export function InventoryLocationFields({
+  form,
+}: {
+  form: UseFormReturn<InventoryLocationFormValues>;
+}) {
   return (
-    <FormModal
-      open={open}
-      mode={mode}
-      title={mode === "create" ? "Create Location" : "Edit Location"}
-      onClose={onClose}
-      onSubmit={form.handleSubmit(handleSubmit)}
-      isSubmitting={form.formState.isSubmitting}
-      submitLabel={mode === "create" ? "Create Location" : "Save Changes"}
-    >
-      <Form {...form}>
+
         <div className="space-y-4">
           {/* Name */}
           <FormField
@@ -169,7 +60,7 @@ export function InventoryLocationFormModal({
               </FormItem>
             )}
           />
-          <div className="grid grid-cols-2 gap-4 max-w-xl mx-auto items-start">
+          <div className="grid grid-cols-2 gap-4 items-start">
             {/* Code (auto, disabled) */}
             <FormField
               control={form.control}
@@ -200,7 +91,17 @@ export function InventoryLocationFormModal({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel required>Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  {/* Keyed on the value so a form.reset() (loading an
+                      existing location) remounts the Select rather than
+                      leaving Radix on its mount-time value — reconciling in
+                      place fired onValueChange with "" and wrote that back
+                      into the form, so an edit failed validation with
+                      "expected one of warehouse|retail". */}
+                  <Select
+                    key={field.value}
+                    onValueChange={field.onChange}
+                    value={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger className="h-14 px-3 w-full">
                         <SelectValue placeholder="Select type" />
@@ -353,11 +254,5 @@ export function InventoryLocationFormModal({
             )}
           />
         </div>
-
-        {submitError && (
-          <p className="text-sm text-destructive">{submitError}</p>
-        )}
-      </Form>
-    </FormModal>
   );
 }
