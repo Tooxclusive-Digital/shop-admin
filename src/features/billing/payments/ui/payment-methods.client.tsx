@@ -10,6 +10,9 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { Switch } from "@/shared/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { TabLabel } from "@/shared/ui/tab-label";
+import { StripeConnectCard } from "./stripe-connect-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -523,61 +526,95 @@ export function PaymentMethodsClient() {
         </p>
       </header>
 
-      {/* Manual first: it needs only a bank account or phone number, so a
-          merchant can trade immediately. A single list with a divider
-          instead of tabs keeps both groups visible without hiding Online
-          behind a click. */}
-      <div className="md:max-w-4xl space-y-6">
-        <div
-          className="grid gap-4 md:grid-cols-2 items-stretch"
-          data-tour="payment-methods-manual"
-        >
-          {manual.map((cfg: any) => (
-            <PaymentMethodCard
-              key={cfg.key}
-              cfg={cfg}
-              rowByKey={rowByKey}
-              enabledByKey={enabledByKey}
-              formByKey={formByKey}
-              openByKey={openByKey}
-              setOpenByKey={setOpenByKey}
-              setField={setField}
-              toggleEnabled={toggleEnabled}
-              save={save}
-              togglePending={toggleMutation.isPending}
-              savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-              canWrite={canWrite}
-            />
-          ))}
-        </div>
+      {/* Manual leads: it needs only a bank account or phone number, so a
+          merchant can trade the same day. Tabs match the mobile app's
+          payment-methods screen, which splits the same two categories. */}
+      <div className="md:max-w-4xl">
+        <Tabs defaultValue="manual" className="space-y-6">
+          <TabsList className="flex justify-start">
+            <TabsTrigger value="manual">
+              <TabLabel label="Manual" count={manual.length} />
+            </TabsTrigger>
+            <TabsTrigger value="online">
+              <TabLabel label="Online" count={online.length} />
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Online
-          </span>
-          <div className="h-px flex-1 bg-border" />
-        </div>
+          <TabsContent value="manual">
+            <div
+              className="grid gap-4 md:grid-cols-2 items-stretch"
+              data-tour="payment-methods-manual"
+            >
+              {manual.map((cfg: any) =>
+                cfg.connectFlow ? (
+                  // Stripe onboards via Connect, so it gets a
+                  // connect/manage card rather than the toggle-plus-
+                  // credentials-dialog every other method uses.
+                  <StripeConnectCard
+                    key={cfg.key}
+                    cfg={cfg}
+                    storeId={activeStoreId ?? null}
+                    axios={axios}
+                    enabled={enabled}
+                    canWrite={canWrite}
+                  />
+                ) : (
+                  <PaymentMethodCard
+                    key={cfg.key}
+                    cfg={cfg}
+                    rowByKey={rowByKey}
+                    enabledByKey={enabledByKey}
+                    formByKey={formByKey}
+                    openByKey={openByKey}
+                    setOpenByKey={setOpenByKey}
+                    setField={setField}
+                    toggleEnabled={toggleEnabled}
+                    save={save}
+                    togglePending={toggleMutation.isPending}
+                    savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+                    canWrite={canWrite}
+                  />
+                ),
+              )}
+            </div>
+          </TabsContent>
 
-        <div className="grid gap-4 md:grid-cols-2 items-stretch">
-          {online.map((cfg: any) => (
-            <PaymentMethodCard
-              key={cfg.key}
-              cfg={cfg}
-              rowByKey={rowByKey}
-              enabledByKey={enabledByKey}
-              formByKey={formByKey}
-              openByKey={openByKey}
-              setOpenByKey={setOpenByKey}
-              setField={setField}
-              toggleEnabled={toggleEnabled}
-              save={save}
-              togglePending={toggleMutation.isPending}
-              savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-              canWrite={canWrite}
-            />
-          ))}
-        </div>
+          <TabsContent value="online">
+            <div className="grid gap-4 md:grid-cols-2 items-stretch">
+              {online.map((cfg: any) =>
+                cfg.connectFlow ? (
+                  // Stripe onboards via Connect, so it gets a
+                  // connect/manage card rather than the toggle-plus-
+                  // credentials-dialog every other method uses.
+                  <StripeConnectCard
+                    key={cfg.key}
+                    cfg={cfg}
+                    storeId={activeStoreId ?? null}
+                    axios={axios}
+                    enabled={enabled}
+                    canWrite={canWrite}
+                  />
+                ) : (
+                  <PaymentMethodCard
+                    key={cfg.key}
+                    cfg={cfg}
+                    rowByKey={rowByKey}
+                    enabledByKey={enabledByKey}
+                    formByKey={formByKey}
+                    openByKey={openByKey}
+                    setOpenByKey={setOpenByKey}
+                    setField={setField}
+                    toggleEnabled={toggleEnabled}
+                    save={save}
+                    togglePending={toggleMutation.isPending}
+                    savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+                    canWrite={canWrite}
+                  />
+                ),
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

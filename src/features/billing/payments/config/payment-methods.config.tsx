@@ -99,99 +99,15 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     provider: "stripe",
     title: "Stripe",
     description:
-      "Accept card payments via Stripe. Requires your own Stripe account — sign up at stripe.com and paste your API keys below.",
+      "Accept card payments worldwide. Connect your Stripe account in a couple of clicks — no API keys to copy.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
-    fields: [
-      {
-        key: "publishableKey",
-        label: "Publishable Key",
-        placeholder: "pk_test_...",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "secretKey",
-        label: "Secret Key",
-        placeholder: "sk_test_...",
-        required: true,
-        type: "text",
-        secret: true,
-      },
-      {
-        key: "webhookSecret",
-        label: "Webhook Secret (optional)",
-        placeholder: "whsec_...",
-        required: false,
-        type: "text",
-        secret: true,
-      },
-    ],
-    fromConfig: (row) => ({
-      publishableKey: row?.config?.publishableKey ?? "",
-      secretKey: row?.config?.secretKey ?? "",
-      webhookSecret: row?.config?.webhookSecret ?? "",
-    }),
-    toConfig: (values) => ({
-      publishableKey: String(values.publishableKey ?? "").trim(),
-      secretKey: String(values.secretKey ?? "").trim(),
-      webhookSecret: String(values.webhookSecret ?? "").trim() || null,
-    }),
-  },
-
-  {
-    key: "gateway:fincra",
-    category: "online",
-    method: "gateway",
-    provider: "fincra",
-    title: "Fincra",
-    description: "Accept payments via Fincra (cards, transfers, local rails).",
-    // Enum value only — no backend integration at all yet.
-    comingSoon: true,
-    icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images (1).png",
-    fields: [
-      {
-        key: "publicKey",
-        label: "Public Key",
-        placeholder: "e.g. FINCRA_PUBLIC_KEY",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "secretKey",
-        label: "Secret Key",
-        placeholder: "e.g. FINCRA_SECRET_KEY",
-        required: true,
-        type: "text",
-        secret: true,
-      },
-      {
-        key: "businessId",
-        label: "Business ID (optional)",
-        placeholder: "e.g. fincra_business_id",
-        required: false,
-        type: "text",
-      },
-      {
-        key: "webhookSecret",
-        label: "Webhook Secret (optional)",
-        placeholder: "e.g. fincra_webhook_secret",
-        required: false,
-        type: "text",
-        secret: true,
-      },
-    ],
-    fromConfig: (row) => ({
-      publicKey: row?.config?.publicKey ?? "",
-      secretKey: row?.config?.secretKey ?? "",
-      businessId: row?.config?.businessId ?? "",
-      webhookSecret: row?.config?.webhookSecret ?? "",
-    }),
-    toConfig: (values) => ({
-      publicKey: String(values.publicKey ?? "").trim(),
-      secretKey: String(values.secretKey ?? "").trim(),
-      businessId: String(values.businessId ?? "").trim() || null,
-      webhookSecret: String(values.webhookSecret ?? "").trim() || null,
-    }),
+    // Connect replaces the old publishable/secret/webhook key form: the
+    // merchant authorises us inside Stripe's own hosted onboarding, and we
+    // store an account id instead of their credentials.
+    connectFlow: true,
+    fields: [],
+    fromConfig: () => ({}),
+    toConfig: () => ({}),
   },
 
   // --------------------

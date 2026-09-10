@@ -87,6 +87,12 @@ export type PaymentIntegrationCard = {
   fromConfig: (row: any) => Record<string, any>;
   toConfig: (values: Record<string, any>) => Record<string, any>;
 
+  /** Onboards via Stripe Connect rather than a credentials form: the
+   * merchant authorises us inside Stripe and never handles API keys. Such
+   * a card has no `fields` — it renders a connect/disconnect flow instead
+   * of the toggle-plus-settings form every other method uses. */
+  connectFlow?: boolean;
+
   // only enable toggling on when a saved (not just typed) value passes this
   requiresValidSavedConfig?: (row: any) => boolean;
 
