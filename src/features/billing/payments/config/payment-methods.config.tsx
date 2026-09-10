@@ -99,43 +99,15 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     provider: "stripe",
     title: "Stripe",
     description:
-      "Accept card payments via Stripe. Requires your own Stripe account — sign up at stripe.com and paste your API keys below.",
+      "Accept card payments worldwide. Connect your Stripe account in a couple of clicks — no API keys to copy.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
-    fields: [
-      {
-        key: "publishableKey",
-        label: "Publishable Key",
-        placeholder: "pk_test_...",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "secretKey",
-        label: "Secret Key",
-        placeholder: "sk_test_...",
-        required: true,
-        type: "text",
-        secret: true,
-      },
-      {
-        key: "webhookSecret",
-        label: "Webhook Secret (optional)",
-        placeholder: "whsec_...",
-        required: false,
-        type: "text",
-        secret: true,
-      },
-    ],
-    fromConfig: (row) => ({
-      publishableKey: row?.config?.publishableKey ?? "",
-      secretKey: row?.config?.secretKey ?? "",
-      webhookSecret: row?.config?.webhookSecret ?? "",
-    }),
-    toConfig: (values) => ({
-      publishableKey: String(values.publishableKey ?? "").trim(),
-      secretKey: String(values.secretKey ?? "").trim(),
-      webhookSecret: String(values.webhookSecret ?? "").trim() || null,
-    }),
+    // Connect replaces the old publishable/secret/webhook key form: the
+    // merchant authorises us inside Stripe's own hosted onboarding, and we
+    // store an account id instead of their credentials.
+    connectFlow: true,
+    fields: [],
+    fromConfig: () => ({}),
+    toConfig: () => ({}),
   },
 
   // --------------------
