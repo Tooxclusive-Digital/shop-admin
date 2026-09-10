@@ -13,6 +13,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { TabLabel } from "@/shared/ui/tab-label";
 import { StripeConnectCard } from "./stripe-connect-card";
+import { PaystackCard } from "./paystack-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -119,6 +120,14 @@ function PaymentMethodCard(props: {
   togglePending: boolean;
   savePending: boolean;
   canWrite: boolean;
+  /** Rendered inside the card, below the actions row — used by Paystack to
+   * point at the payout account without opening a form here. */
+  footer?: React.ReactNode;
+  /** Blocks turning the method on, with a reason. Used where readiness lives
+   * outside the payment_methods row — Paystack can't take a card until a
+   * payout account exists, and letting a merchant switch it on regardless
+   * just means silence at checkout. */
+  enableBlockedReason?: string | null;
 }) {
   const {
     cfg,
@@ -133,6 +142,8 @@ function PaymentMethodCard(props: {
     togglePending,
     savePending,
     canWrite,
+    footer,
+    enableBlockedReason,
   } = props;
 
   const key = cfg.key;
@@ -176,6 +187,7 @@ function PaymentMethodCard(props: {
               comingSoon ||
               togglePending ||
               !canWrite ||
+              (!enabledCard && !!enableBlockedReason) ||
               (!enabledCard && cfg.requiresValidSavedConfig
                 ? !cfg.requiresValidSavedConfig(row)
                 : false)
@@ -323,6 +335,8 @@ function PaymentMethodCard(props: {
       {row?.lastError ? (
         <div className="mt-2 text-xs text-red-600">{row.lastError}</div>
       ) : null}
+
+      {footer}
     </div>
   );
 }
@@ -516,6 +530,74 @@ export function PaymentMethodsClient() {
   const online = PAYMENT_METHODS.filter((m: any) => m.category === "online");
   const manual = PAYMENT_METHODS.filter((m: any) => m.category === "manual");
 
+  // The ordinary toggle-plus-credentials-dialog card. Extracted because
+  // Paystack falls back to it for Enterprise merchants, who keep their own
+  // API keys rather than settling through our integration.
+  const renderKeysCard = (
+    cfg: any,
+    footer?: React.ReactNode,
+    enableBlockedReason?: string | null,
+  ) => (
+    <PaymentMethodCard
+      key={cfg.key}
+      footer={footer}
+      enableBlockedReason={enableBlockedReason}
+      cfg={cfg}
+      rowByKey={rowByKey}
+      enabledByKey={enabledByKey}
+      formByKey={formByKey}
+      openByKey={openByKey}
+      setOpenByKey={setOpenByKey}
+      setField={setField}
+      toggleEnabled={toggleEnabled}
+      save={save}
+      togglePending={toggleMutation.isPending}
+      savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+      canWrite={canWrite}
+    />
+  );
+
+  const renderMethodCard = (cfg: any) => {
+    // Stripe onboards via Connect — no keys at all.
+    if (cfg.connectFlow) {
+      return (
+        <StripeConnectCard
+          key={cfg.key}
+          cfg={cfg}
+          storeId={activeStoreId ?? null}
+          axios={axios}
+          enabled={enabled}
+          canWrite={canWrite}
+        />
+      );
+    }
+
+    // Paystack shows one of two forms depending on the merchant's plan.
+    if (cfg.planDependent) {
+      return (
+        <PaystackCard
+          key={cfg.key}
+          storeId={activeStoreId ?? null}
+          axios={axios}
+          enabled={enabled}
+          renderKeysCard={() => renderKeysCard(cfg)}
+          // Same card, no fields — which drops the Settings button, leaving
+          // just the toggle. Settlement details live on the bank accounts
+          // page, not here.
+          renderPlainCard={(footer, description, enableBlockedReason) =>
+            renderKeysCard(
+              { ...cfg, fields: [], ...(description ? { description } : {}) },
+              footer,
+              enableBlockedReason,
+            )
+          }
+        />
+      );
+    }
+
+    return renderKeysCard(cfg);
+  };
+
   return (
     <div className="mx-auto space-y-6 ">
       <header className="space-y-1">
@@ -546,35 +628,7 @@ export function PaymentMethodsClient() {
               data-tour="payment-methods-manual"
             >
               {manual.map((cfg: any) =>
-                cfg.connectFlow ? (
-                  // Stripe onboards via Connect, so it gets a
-                  // connect/manage card rather than the toggle-plus-
-                  // credentials-dialog every other method uses.
-                  <StripeConnectCard
-                    key={cfg.key}
-                    cfg={cfg}
-                    storeId={activeStoreId ?? null}
-                    axios={axios}
-                    enabled={enabled}
-                    canWrite={canWrite}
-                  />
-                ) : (
-                  <PaymentMethodCard
-                    key={cfg.key}
-                    cfg={cfg}
-                    rowByKey={rowByKey}
-                    enabledByKey={enabledByKey}
-                    formByKey={formByKey}
-                    openByKey={openByKey}
-                    setOpenByKey={setOpenByKey}
-                    setField={setField}
-                    toggleEnabled={toggleEnabled}
-                    save={save}
-                    togglePending={toggleMutation.isPending}
-                    savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-                    canWrite={canWrite}
-                  />
-                ),
+                renderMethodCard(cfg),
               )}
             </div>
           </TabsContent>
@@ -582,35 +636,7 @@ export function PaymentMethodsClient() {
           <TabsContent value="online">
             <div className="grid gap-4 md:grid-cols-2 items-stretch">
               {online.map((cfg: any) =>
-                cfg.connectFlow ? (
-                  // Stripe onboards via Connect, so it gets a
-                  // connect/manage card rather than the toggle-plus-
-                  // credentials-dialog every other method uses.
-                  <StripeConnectCard
-                    key={cfg.key}
-                    cfg={cfg}
-                    storeId={activeStoreId ?? null}
-                    axios={axios}
-                    enabled={enabled}
-                    canWrite={canWrite}
-                  />
-                ) : (
-                  <PaymentMethodCard
-                    key={cfg.key}
-                    cfg={cfg}
-                    rowByKey={rowByKey}
-                    enabledByKey={enabledByKey}
-                    formByKey={formByKey}
-                    openByKey={openByKey}
-                    setOpenByKey={setOpenByKey}
-                    setField={setField}
-                    toggleEnabled={toggleEnabled}
-                    save={save}
-                    togglePending={toggleMutation.isPending}
-                    savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
-                    canWrite={canWrite}
-                  />
-                ),
+                renderMethodCard(cfg),
               )}
             </div>
           </TabsContent>

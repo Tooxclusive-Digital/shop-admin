@@ -16,17 +16,30 @@ import { cn } from "@/lib/utils";
 import {
   useListBankAccounts,
   type BankAccount,
-} from "@/features/settings/invoice-templates/hooks/use-bank-accounts";
+} from "@/features/settings/bank-accounts/hooks/use-bank-accounts";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isLoading?: boolean;
   onConfirm: (bankAccountId: string) => void;
+  /** The invoice's store, so the picker offers that store's accounts plus the
+   * company-wide ones — not another store's, which may be in a different
+   * currency. */
+  storeId?: string | null;
 };
 
-export function IssueInvoiceSheet({ open, onOpenChange, isLoading, onConfirm }: Props) {
-  const { data: accounts = [], isLoading: loadingAccounts } = useListBankAccounts();
+export function IssueInvoiceSheet({
+  open,
+  onOpenChange,
+  isLoading,
+  onConfirm,
+  storeId,
+}: Props) {
+  // Held until the sheet opens: this used to fire on every render of the
+  // invoice page, fetching accounts nobody had asked to see.
+  const { data: accounts = [], isLoading: loadingAccounts } =
+    useListBankAccounts({ storeId, enabled: open });
   const [selected, setSelected] = useState<string | null>(null);
 
   const handleOpen = (v: boolean) => {

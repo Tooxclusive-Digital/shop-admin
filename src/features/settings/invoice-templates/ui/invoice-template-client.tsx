@@ -9,10 +9,11 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import Link from "next/link";
+import { FiArrowRight } from "react-icons/fi";
 import { Separator } from "@/shared/ui/separator";
 import { TemplatePicker } from "./template-picker";
 import { BrandingForm } from "./branding-form";
-import { BankAccountsCard } from "./bank-accounts-card";
 import { InvoicePreviewPane } from "./invoice-preview-pane";
 import {
   useGetInvoiceBranding,
@@ -174,7 +175,23 @@ export function InvoiceTemplateClient() {
                 />
                 <InvoiceTemplateLogoUploader storeId={activeStoreId} />
                 <Separator />
-                <BankAccountsCard />
+                {/* Bank accounts moved to their own settings page: they are
+                    no longer an invoice concern — checkout, quotes, booking
+                    deposits and Paystack payouts all read the same accounts. */}
+                <div className="rounded-lg border p-4">
+                  <div className="text-sm font-medium">Bank accounts</div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    The accounts customers pay into are managed in one place,
+                    and used across invoices, checkout and bookings.
+                  </p>
+                  <Link
+                    href="/settings/bank-accounts"
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  >
+                    Manage bank accounts
+                    <FiArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </TabsContent>
             </Tabs>
           </Card>

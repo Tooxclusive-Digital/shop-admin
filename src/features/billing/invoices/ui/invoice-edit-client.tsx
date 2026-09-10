@@ -336,6 +336,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         open={issueSheetOpen}
         onOpenChange={setIssueSheetOpen}
         isLoading={issue.isPending}
+        storeId={activeStoreId}
         onConfirm={async (bankAccountId) => {
           await issue.mutateAsync({ invoiceId, input: { bankAccountId } });
           setIssueSheetOpen(false);
