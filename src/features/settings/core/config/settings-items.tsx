@@ -13,6 +13,7 @@ import {
   FaUserTie,
   FaGlobe,
   FaPalette,
+  FaUniversity,
 } from "react-icons/fa";
 import { FaTruckFast } from "react-icons/fa6";
 import type { ReactNode } from "react";
@@ -92,7 +93,7 @@ export const settingsItems: readonly SettingsItem[] = [
     category: "Delivery & Payments",
     title: "Locations",
     description: "Manage warehouses and store locations for inventory.",
-    link: "/settings/inventory/locations",
+    link: "/settings/locations",
     icon: <FaMapMarkedAlt size={20} />,
     permissions: ["locations.read"],
     planFeature: "multiLocation",
@@ -103,6 +104,17 @@ export const settingsItems: readonly SettingsItem[] = [
     description: "Configure how customers can pay you.",
     link: "/settings/payment-methods",
     icon: <FaCreditCard size={20} />,
+    permissions: ["payments.read"],
+  },
+  {
+    // Not under Documents with the invoice template, where these used to
+    // live: the same accounts are shown on invoices, at checkout, on quotes
+    // and in booking deposit emails, so they aren't an invoice concern.
+    category: "Delivery & Payments",
+    title: "Bank Accounts",
+    description: "The accounts customers pay into, and where payouts land.",
+    link: "/settings/bank-accounts",
+    icon: <FaUniversity size={20} />,
     permissions: ["payments.read"],
   },
   {

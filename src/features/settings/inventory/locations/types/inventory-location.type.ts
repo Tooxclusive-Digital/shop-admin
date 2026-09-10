@@ -1,4 +1,3 @@
-import { InventoryLocationFormValues } from "../schema/inventory-locations.schema";
 
 export type InventoryLocation = {
   id: string;
@@ -35,11 +34,3 @@ export type CreateInventoryLocationPayload = {
 export type UpdateInventoryLocationPayload =
   Partial<CreateInventoryLocationPayload>;
 
-export type InventoryLocationFormModalProps = {
-  open: boolean;
-  mode: "create" | "edit";
-  location?: InventoryLocation | null;
-  onClose: () => void;
-  onSubmit: (values: InventoryLocationFormValues) => Promise<void>;
-  submitError?: string | null;
-};

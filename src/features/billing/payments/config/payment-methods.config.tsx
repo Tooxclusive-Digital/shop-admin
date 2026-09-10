@@ -57,7 +57,13 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     provider: "paystack",
     title: "Paystack",
     description:
-      "Accept card & bank payments via Paystack. Requires your own Paystack account — sign up at paystack.com and paste your API keys below.",
+      "Accept card & bank payments via Paystack.",
+    // Which form this card shows is decided at runtime, not here: Enterprise
+    // merchants keep their own Paystack keys (the fields below), everyone
+    // else gives us a settlement account and transacts through ours. The
+    // card asks the server which model applies — see
+    // paystack-subaccount-card.tsx.
+    planDependent: true,
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images.png",
     fields: [
       {
@@ -118,60 +124,16 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     category: "manual",
     method: "bank_transfer",
     title: "Bank Transfer",
-    description: "Let customers pay by bank transfer and upload evidence.",
+    description:
+      "Let customers pay by bank transfer and upload evidence. The account they see is managed under Settings → Bank accounts.",
     icon: <FaUniversity size={30} color="green" />,
-    fields: [
-      {
-        key: "bankName",
-        label: "Bank Name",
-        placeholder: "e.g. GTBank",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "accountName",
-        label: "Account Name",
-        placeholder: "e.g. Acme Ltd",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "accountNumber",
-        label: "Account Number",
-        placeholder: "0123456789",
-        required: true,
-        type: "text",
-      },
-      {
-        key: "sortCode",
-        label: "Sort Code (optional)",
-        placeholder: "e.g. 04-00-04",
-        type: "text",
-        help: "UK/Ireland banks — leave blank if not applicable.",
-      },
-      {
-        key: "instructions",
-        label: "Instructions (optional)",
-        placeholder: "e.g. Use your order number as narration",
-        type: "textarea",
-      },
-    ],
-    fromConfig: (row) => ({
-      bankName: row?.config?.bankDetails?.bankName ?? "",
-      accountName: row?.config?.bankDetails?.accountName ?? "",
-      accountNumber: row?.config?.bankDetails?.accountNumber ?? "",
-      sortCode: row?.config?.bankDetails?.sortCode ?? "",
-      instructions: row?.config?.bankDetails?.instructions ?? "",
-    }),
-    toConfig: (values) => ({
-      bankDetails: {
-        bankName: String(values.bankName ?? "").trim(),
-        accountName: String(values.accountName ?? "").trim(),
-        accountNumber: String(values.accountNumber ?? "").trim(),
-        sortCode: String(values.sortCode ?? "").trim() || null,
-        instructions: String(values.instructions ?? "").trim() || null,
-      },
-    }),
+    // No settings form: the account shown at checkout comes from
+    // bank_accounts now, not from a copy stored here. Two places to edit the
+    // same numbers is exactly what let them drift — a merchant could update
+    // one and leave customers being told to pay into the other.
+    fields: [],
+    fromConfig: () => ({}),
+    toConfig: () => ({}),
     enableWarning: {
       title: "Bank Transfer requires manual confirmation",
       description:

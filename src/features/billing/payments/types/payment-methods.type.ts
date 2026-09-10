@@ -87,6 +87,11 @@ export type PaymentIntegrationCard = {
   fromConfig: (row: any) => Record<string, any>;
   toConfig: (values: Record<string, any>) => Record<string, any>;
 
+  /** Renders one of two forms depending on the merchant's plan — Enterprise
+   * supplies their own gateway keys, everyone else settles through ours.
+   * The card resolves which at runtime from the server. */
+  planDependent?: boolean;
+
   /** Onboards via Stripe Connect rather than a credentials form: the
    * merchant authorises us inside Stripe and never handles API keys. Such
    * a card has no `fields` — it renders a connect/disconnect flow instead
