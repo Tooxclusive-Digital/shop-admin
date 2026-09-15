@@ -117,11 +117,11 @@ export function SidebarUserMenu({ name, email, avatar }: SidebarUserMenuProps) {
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className="flex w-full items-center gap-2 rounded-md p-2 text-left outline-none hover:bg-muted"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted"
         aria-label="Open account menu"
         aria-expanded={open}
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -130,18 +130,18 @@ export function SidebarUserMenu({ name, email, avatar }: SidebarUserMenuProps) {
               className="h-full w-full object-cover"
             />
           ) : initials ? (
-            <span className="text-base font-medium">{initials}</span>
+            <span className="text-xs font-medium">{initials}</span>
           ) : (
-            <FaUserCircle size={44} className="text-gray-400" />
+            <FaUserCircle size={32} className="text-gray-400" />
           )}
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-medium">
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="truncate text-sm font-medium">
             {name ?? "Account"}
           </div>
           {email ? (
-            <div className="truncate text-xs text-muted-foreground">
+            <div className="truncate text-[11px] text-muted-foreground">
               {email}
             </div>
           ) : null}

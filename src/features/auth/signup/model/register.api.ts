@@ -15,6 +15,7 @@ export const registerApi = {
     firstName: string;
     lastName: string;
     country: string;
+    useCase: string;
     allowMarketingEmails?: boolean;
     ticket: string;
   }) {
@@ -25,6 +26,7 @@ export const registerApi = {
         companyName: values.companyName,
         slug,
         country: values.country,
+        useCase: values.useCase,
         firstName: values.firstName,
         lastName: values.lastName,
         allowMarketingEmails: values.allowMarketingEmails,

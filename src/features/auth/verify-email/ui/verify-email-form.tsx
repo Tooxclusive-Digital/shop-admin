@@ -46,7 +46,7 @@ function VerifyEmailForm() {
 
   return (
     <section className="flex flex-col items-center justify-center p-6">
-      <Card className="w-full max-w-md shadow-lg">
+      <Card className="w-full shadow-lg">
         <CardHeader>
           <CardTitle className="text-center text-xl font-semibold">
             Verify Your Email

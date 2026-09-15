@@ -145,7 +145,9 @@ function QuotePanel() {
       <div className="absolute inset-0 bg-black/75" />
 
       {/* Content */}
-      <div className="relative text-xl font-bold tracking-tight">salescenta</div>
+      <div className="relative text-xl font-bold tracking-tight">
+        salescenta
+      </div>
 
       <div
         className="relative max-w-xl space-y-4 transition-opacity duration-400"
@@ -219,7 +221,6 @@ export default function SetupClient() {
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
-
   const [step, setStep] = useState(1);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -235,7 +236,6 @@ export default function SetupClient() {
       supportedCurrencies: [],
       companySize: undefined,
       industry: "",
-      useCase: undefined,
     },
     mode: "onSubmit",
   });
@@ -263,7 +263,10 @@ export default function SetupClient() {
   // "additional" one, drop it from that list — it's redundant now.
   useEffect(() => {
     const current = getValues("supportedCurrencies") ?? [];
-    if (!watchedDefaultCurrency || !current.includes(watchedDefaultCurrency as never))
+    if (
+      !watchedDefaultCurrency ||
+      !current.includes(watchedDefaultCurrency as never)
+    )
       return;
     setValue(
       "supportedCurrencies",
@@ -299,7 +302,6 @@ export default function SetupClient() {
 
     if (!payload.industry?.trim()) delete payload.industry;
     if (!payload.companySize) delete payload.companySize;
-    if (!payload.useCase) delete payload.useCase;
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -470,7 +472,10 @@ export default function SetupClient() {
                             </FormControl>
                             <SelectContent>
                               {MARKET_COUNTRIES.map((option) => (
-                                <SelectItem key={option.value} value={option.value}>
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                >
                                   {option.label}
                                 </SelectItem>
                               ))}
@@ -658,39 +663,6 @@ export default function SetupClient() {
                             )}
                           />
                         )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={control}
-                    name="useCase"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Primary use case</FormLabel>
-                        <Select
-                          value={field.value ?? ""}
-                          onValueChange={(v) => field.onChange(v || undefined)}
-                        >
-                          <FormControl>
-                            <SelectTrigger size="default">
-                              <SelectValue placeholder="Select…" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="online-store">
-                              Online store
-                            </SelectItem>
-                            <SelectItem value="catalog">
-                              Catalog / showcase
-                            </SelectItem>
-                            <SelectItem value="booking">Bookings</SelectItem>
-                            <SelectItem value="subscriptions">
-                              Subscriptions
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}

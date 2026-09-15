@@ -122,5 +122,8 @@ export function GoogleAuthButton({
 
   if (!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return null;
 
-  return <div ref={slot} className="flex w-full justify-center" />;
+  // w-full with no justify-center: centring only mattered while the
+  // button was narrower than its container, and it fights a caller that
+  // stretches the rendered tree to fill (see .google-btn-fill).
+  return <div ref={slot} className="w-full" />;
 }
