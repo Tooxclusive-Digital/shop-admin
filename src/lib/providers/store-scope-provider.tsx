@@ -93,13 +93,15 @@ export function StoreScopeProvider({
     const userKey = getUserKey(session);
     if (!userKey) return;
 
-    const storageKey = buildStorageKey(userKey);
+    // Only ever write a real id. On a hard reload this effect runs while
+    // activeStoreId is still null and the accessible-stores query is in
+    // flight — clearing the key there wiped the merchant's choice before
+    // the bootstrap effect below could read it, so every refresh landed
+    // back on stores[0]. Clearing on sign-out is handled by the
+    // status check above.
+    if (!activeStoreId) return;
 
-    if (activeStoreId) {
-      window.localStorage.setItem(storageKey, activeStoreId);
-    } else {
-      window.localStorage.removeItem(storageKey);
-    }
+    window.localStorage.setItem(buildStorageKey(userKey), activeStoreId);
   }, [activeStoreId, session, status]);
 
   const setActiveStoreId = useCallback(
@@ -121,8 +123,7 @@ export function StoreScopeProvider({
   );
 
   const activeStoreCurrency = useMemo(
-    () =>
-      stores.find((s) => s.id === activeStoreId)?.defaultCurrency ?? "NGN",
+    () => stores.find((s) => s.id === activeStoreId)?.defaultCurrency ?? "NGN",
     [stores, activeStoreId],
   );
 

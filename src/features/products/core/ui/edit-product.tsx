@@ -28,6 +28,7 @@ import {
 import { CreateProductSchema } from "../schema/create-product.schema";
 import { STATUS_LABEL, type CreateProductPayload } from "../types/product.type";
 import { SectionHeading } from "@/shared/ui/section-heading";
+import { ProductSpecsSection } from "./product-specs-section";
 import { SimpleProductFields } from "./simple-product-fields";
 import { useSession } from "next-auth/react";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
@@ -798,6 +799,13 @@ export function EditProduct({ productId }: Props) {
                     </FormItem>
                   )}
                 />
+              </div>
+
+              {/* Specs save to their own endpoint, not through this form:
+                  the merchant edits a table and saves it, and the create
+                  page has no product id to hang them on yet. */}
+              <div className="rounded-lg border p-4 space-y-4">
+                <ProductSpecsSection productId={productId} />
               </div>
 
               <div className="rounded-lg border p-4 space-y-4">
