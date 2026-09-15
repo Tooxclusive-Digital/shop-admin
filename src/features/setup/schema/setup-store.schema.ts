@@ -10,7 +10,7 @@ export const SetupDomainSchema = z.object({
     .max(255)
     .regex(
       HOST_REGEX,
-      'Use a valid host like "example.com" (no http/https, no path)'
+      'Use a valid host like "example.com" (no http/https, no path)',
     ),
   isPrimary: z.boolean().optional(),
 });
@@ -23,7 +23,7 @@ export const SetupStoreSchema = z.object({
     .max(80)
     .regex(
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      'Slug must be lowercase and hyphenated (e.g. "my-store")'
+      'Slug must be lowercase and hyphenated (e.g. "my-store")',
     ),
   // stores.defaultCurrency is a free-text column (any ISO 4217 code works
   // end-to-end) — this used to hard-lock setup to NGN even though nothing
@@ -46,9 +46,6 @@ export const SetupStoreSchema = z.object({
     }),
   companySize: z.enum(["solo", "2-10", "11-50", "51-200", "200+"]).optional(),
   industry: z.string().min(2).max(64).optional(),
-  useCase: z
-    .enum(["online-store", "catalog", "booking", "subscriptions"])
-    .optional(),
   supportedCurrencies: z.array(z.enum(["GBP", "USD", "CAD"])).optional(),
 });
 
