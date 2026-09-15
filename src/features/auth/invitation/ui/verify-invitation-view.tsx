@@ -37,7 +37,7 @@ export function VerifyInvitationView({ token }: { token: string }) {
     // “hard error” state: token invalid before we could populate email
     return (
       <div className="flex items-center justify-center">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-lg shadow-md text-center max-w-md">
+        <div className="bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-lg shadow-md text-center">
           <h2 className="text-xl font-semibold">Invalid or Expired Token</h2>
           <p className="mt-2">
             The invitation link is either invalid or has expired. Please contact

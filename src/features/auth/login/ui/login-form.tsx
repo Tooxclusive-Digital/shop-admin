@@ -40,7 +40,7 @@ function LoginForm() {
   }
 
   return (
-    <section className="w-full max-w-md p-4 mx-auto">
+    <section className="w-full p-4 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {sessionExpired && (
@@ -112,13 +112,19 @@ function LoginForm() {
                 type="submit"
                 size="default"
                 isLoading={form.formState.isSubmitting}
-                className="w-full"
+                className="h-12 w-full text-base"
               >
                 Log In
               </Button>
             </div>
             <DividerWithText className="my-6" />
-            <GoogleAuthButton context="signin" />
+            {/* Same treatment as the signup chooser: Google's script
+                renders a fixed-size tree its own width option caps at
+                400px, so .google-btn-fill stretches it to match the
+                button above. */}
+            <div className="google-btn-fill h-12 w-full overflow-hidden">
+              <GoogleAuthButton context="signin" />
+            </div>
             <div className="flex items-center justify-center space-x-1 text-center text-textSecondary text-md">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">

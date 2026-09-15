@@ -35,7 +35,7 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
   }
 
   return (
-    <section className="w-full max-w-lg mx-auto p-6">
+    <section className="w-full mx-auto p-6">
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}

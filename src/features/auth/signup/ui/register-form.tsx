@@ -20,7 +20,6 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
-import DividerWithText from "@/shared/ui/divider-with-text";
 import FormError from "@/shared/ui/form-error";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -36,12 +35,29 @@ import { useRegister } from "../model/useRegister";
 import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
 import { MARKET_COUNTRIES } from "@/shared/config/market-countries.config";
 
+/**
+ * Kept short deliberately — these sit in a third of the form's width,
+ * so "Selling products online" would truncate where "Online store"
+ * does not. The value strings match the backend's COMPANY_USE_CASES.
+ */
+const USE_CASES = [
+  { value: "online-store", label: "Online store" },
+  { value: "booking", label: "Bookings" },
+  { value: "catalog", label: "Catalogue" },
+  { value: "subscriptions", label: "Subscriptions" },
+] as const;
+
 function RegisterForm() {
   const { register, error } = useRegister();
-  const [stage, setStage] = useState<0 | 1>(0);
   const searchParams = useSearchParams();
   const googleTicket = searchParams.get("gticket");
   const isGoogle = !!googleTicket;
+
+  // -1 is the method chooser, shown first. Google's redirect comes back
+  // with a ticket and the profile already known, so that path starts at
+  // the form instead — asking it to choose a method again would be
+  // asking a question it has just answered.
+  const [stage, setStage] = useState<-1 | 0 | 1>(isGoogle ? 0 : -1);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(RegisterSchema),
@@ -50,9 +66,9 @@ function RegisterForm() {
       lastName: "",
       email: "",
       password: "",
-      passwordConfirmation: "",
       companyName: "",
       country: "Nigeria",
+      useCase: undefined,
       terms: true,
       allowMarketingEmails: true,
     },
@@ -70,7 +86,6 @@ function RegisterForm() {
     form.setValue("lastName", searchParams.get("glast") ?? "");
     const filler = `G!${googleTicket?.slice(-14) ?? "google-signup"}a1`;
     form.setValue("password", filler);
-    form.setValue("passwordConfirmation", filler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGoogle]);
 
@@ -103,22 +118,25 @@ function RegisterForm() {
   const { control } = form;
 
   return (
-    <section className="w-full max-w-lg p-4 mx-auto">
+    <section className="w-full p-4 mx-auto">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-          <div>
-            <H3 className="text-center">Create your account</H3>
-          </div>
-
-          {/* Simple stage indicator */}
-          {!isGoogle && (
+          {/* Simple stage indicator — above the heading, so the whole
+              block reads as one unit rather than the bar splitting the
+              title from its subtitle. */}
+          {!isGoogle && stage >= 0 && (
             <Progress value={stage === 0 ? 50 : 100} className="w-full h-2" />
           )}
 
+          <div>
+            <H3 className="text-center">Run your business properly</H3>
+          </div>
+
           <div className="space-y-1">
-            {stage === 0 && (
+            {stage <= 0 && (
               <P className="mx-auto text-sm text-center text-textSecondary">
-                Start your 14-day free trial. No credit card required.
+                Fourteen days free, or take 30% off today. No card needed either
+                way.
               </P>
             )}
             {stage === 1 && (
@@ -128,7 +146,39 @@ function RegisterForm() {
             )}
           </div>
 
-          {stage === 0 ? (
+          {stage === -1 ? (
+            /* Method chooser. The Google button used to sit below the
+               submit behind an "OR" divider — offering an alternative to
+               work the merchant had already done. Asked first, it is a
+               real choice. */
+            <div className="space-y-3 pt-2">
+              {/* Email first and in the primary style: it is the path we
+                  control end to end, and the one most merchants take. */}
+              <Button
+                type="button"
+                className="h-12 w-full text-base"
+                onClick={() => setStage(0)}
+              >
+                <Mail className="size-5" />
+                Continue with email
+              </Button>
+
+              {/* Google's script renders a div with inline styles fixed
+                  at 40px, and ignores both a height prop and a CSS
+                  override. Scaling is the only thing it cannot defeat:
+                  48/40 = 1.2, with the wrapper's own height set to the
+                  scaled result so it does not overlap what follows. */}
+              {/* Google's script renders a fixed-size div it will not
+                  let CSS resize, and its own `width` option caps at
+                  400px — narrower than this form. So the wrapper scales
+                  it on both axes instead: h-12 to match the button
+                  above, and the child stretched horizontally to fill.
+                  See google-auth-button.tsx for the render call. */}
+              <div className="google-btn-fill h-12 w-full overflow-hidden">
+                <GoogleAuthButton context="signup" />
+              </div>
+            </div>
+          ) : stage === 0 ? (
             <>
               {/* Step 1: User + company + terms + marketing */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -182,7 +232,7 @@ function RegisterForm() {
                 )}
               />
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <FormField
                   control={control}
                   name="companyName"
@@ -203,7 +253,10 @@ function RegisterForm() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel required>Country</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger size="default">
                             <SelectValue placeholder="Select country" />
@@ -221,9 +274,40 @@ function RegisterForm() {
                     </FormItem>
                   )}
                 />
+
+                <FormField
+                  control={control}
+                  name="useCase"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Using this for</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger size="default">
+                            <SelectValue placeholder="Select" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {USE_CASES.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
-              <div className="mb-6 space-y-2">
+              {/* Side by side: two short consents do not need a row each, and
+                  gap-x/gap-y means they still stack on a narrow viewport
+                  rather than crushing together. */}
+              <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2">
                 <FormField
                   control={control}
                   name="terms"
@@ -278,8 +362,8 @@ function RegisterForm() {
                             htmlFor="allowMarketingEmails"
                             className="text-sm leading-none text-textSecondary peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                           >
-                            Send me product updates and occasional marketing
-                            emails.
+                            I&apos;d like to receive business tips from
+                            Salescenta
                           </label>
                         </div>
                       </FormControl>
@@ -291,27 +375,36 @@ function RegisterForm() {
 
               {isGoogle && error ? <FormError message={error} /> : null}
 
-              <div className="flex justify-end gap-3">
+              {/* Full width rather than a small right-aligned button:
+                  this is the only action on the step, and a signup form
+                  should not make its primary control the smallest thing
+                  on the page. */}
+              <div className="flex gap-3">
                 <Button
                   type="button"
                   size="default"
+                  className="h-12 w-full text-base"
                   onClick={handleNext}
                   isLoading={form.formState.isSubmitting}
                 >
-                  {isGoogle ? "Start your 14 days free trial" : "Next"}
+                  {isGoogle ? "Create account" : "Continue"}
                 </Button>
               </div>
 
+              {/* Not shown for Google: that path never saw the chooser,
+                  so "back" would take it somewhere it has not been. */}
               {!isGoogle && (
-                <>
-                  <DividerWithText className="my-6" />
-                  <GoogleAuthButton context="signup" />
-                </>
+                <button
+                  type="button"
+                  onClick={() => setStage(-1)}
+                  className="mx-auto block text-xs text-textSecondary underline"
+                >
+                  Use a different sign-up method
+                </button>
               )}
             </>
           ) : (
             <div className="space-y-6">
-              <DividerWithText className="my-6" text="Password" />
               <FormField
                 control={control}
                 name="password"
@@ -331,48 +424,38 @@ function RegisterForm() {
                 )}
               />
 
-              <FormField
-                control={control}
-                name="passwordConfirmation"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>Confirm Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        {...field}
-                        className="py-4"
-                        isPassword
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
               {/* API/server error on final submit */}
               {error ? <FormError message={error} /> : null}
 
               <div className="flex justify-between">
-                <Button type="button" variant="secondary" size="default" onClick={handleBack}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="default"
+                  onClick={handleBack}
+                >
                   Back
                 </Button>
-                <Button type="submit" size="default" isLoading={form.formState.isSubmitting}>
-                  Start your 14 days free trial
+                <Button
+                  type="submit"
+                  size="default"
+                  isLoading={form.formState.isSubmitting}
+                >
+                  Create account
                 </Button>
               </div>
             </div>
           )}
 
-          <P className="text-sm text-right text-textSecondary">
-            Already have an Account?{" "}
+          <P className="text-sm text-center text-textSecondary">
+            Already have an account?{" "}
             <Link href="/login">
               <Button
                 variant="link"
                 size="default"
                 className="px-0 font-bold text-buttonPrimary"
               >
-                Login
+                Log in
               </Button>
             </Link>
           </P>

@@ -312,3 +312,33 @@
 .scrollbar-none::-webkit-scrollbar {
   display: none; /* Chrome/Safari */
 }
+
+/* Google's Identity Services button renders a nested div tree with
+   inline styles, sized by its own `width` option — which caps at 400px,
+   narrower than the signup form. Neither a height prop nor a targeted
+   override reaches every level, so the chooser stretches the whole tree:
+   the wrapper, every descendant div, and the iframe some versions use.
+   See register-form.tsx's method chooser. */
+.google-btn-fill {
+  width: 100% !important;
+  height: 48px !important;
+}
+
+.google-btn-fill > div,
+.google-btn-fill > div > div,
+.google-btn-fill div[role="button"],
+.google-btn-fill iframe {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 48px !important;
+}
+
+/* The label sits in a span Google sizes independently of the button. */
+.google-btn-fill div[role="button"] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius, 0.5rem) !important;
+  font-size: 1rem !important;
+}
