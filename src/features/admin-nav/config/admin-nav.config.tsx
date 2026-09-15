@@ -1,30 +1,61 @@
 import type { ReactNode } from "react";
 import {
-  PiSquaresFour,
-  PiShoppingCart,
-  PiReceipt,
-  PiWallet,
+  PiArrowCircleDown,
+  PiArrowCircleUp,
+  PiArrowsClockwise,
+  PiArrowsLeftRight,
+  PiBagSimple,
+  PiBank,
+  PiCalendarBlank,
+  PiCalendarCheck,
+  PiChartBar,
+  PiChartLine,
+  PiClipboardText,
+  PiCode,
+  PiCoins,
   PiCreditCard,
-  PiTrendDown,
+  PiEnvelopeOpen,
+  PiEnvelopeSimple,
+  PiFileArrowDown,
+  PiFileText,
+  PiFiles,
+  PiFolderSimple,
+  PiFolders,
+  PiGift,
+  PiGlobe,
+  PiGlobeHemisphereWest,
+  PiHandCoins,
+  PiInvoice,
+  PiLink,
+  PiMapPinArea,
+  PiMegaphone,
+  PiNewspaper,
+  PiNote,
+  PiPackage,
+  PiPaintBrush,
+  PiPalette,
+  PiPercent,
+  PiPlugsConnected,
+  PiPlusCircle,
+  PiReceipt,
+  PiReceiptX,
   PiShoppingBag,
-  PiTag,
+  PiShoppingCart,
+  PiShoppingCartSimple,
+  PiSlidersHorizontal,
+  PiSparkle,
+  PiSquaresFour,
   PiStack,
   PiStar,
-  PiUsers,
-  PiWarehouse,
-  PiArrowsClockwise,
-  PiTruck,
-  PiChartBar,
-  PiFileArrowDown,
+  PiTShirt,
+  PiTag,
   PiTicket,
-  PiGift,
-  PiEnvelopeSimple,
-  PiCoins,
-  PiFolderSimple,
-  PiNewspaper,
-  PiGlobe,
-  PiCalendarCheck,
-  PiGearSix,
+  PiTrendDown,
+  PiTruck,
+  PiUserGear,
+  PiUsers,
+  PiWallet,
+  PiWarehouse,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -215,87 +246,32 @@ export const main: readonly MenuItem[] = [
     link: "/dashboard",
   },
   {
-    title: "Sales",
-    icon: <PiShoppingCart size={18} />,
-    link: "/sales/orders",
-    subItems: [
-      {
-        title: "Orders",
-        link: "/sales/orders",
-        icon: <PiShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        badgeKey: "ordersCount",
-        planFeature: "orders",
-      },
-      {
-        title: "Quotes",
-        link: "/sales/rfqs",
-        icon: <PiReceipt size={18} />,
-        permissions: ["quotes.read"],
-        badgeKey: "quotesCount",
-      },
-      {
-        title: "Abandoned Carts",
-        link: "/sales/abandoned-carts",
-        icon: <PiShoppingCart size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "abandonedCarts",
-      },
-    ],
-  },
-
-  // ── Finance ───────────────────────────────────────────────
-  {
-    title: "Finance",
-    icon: <PiWallet size={18} />,
-    subItems: [
-      {
-        title: "Invoices",
-        link: "/sales/invoices",
-        icon: <PiReceipt size={18} />,
-        permissions: ["billing.invoices.read"],
-        planFeature: "invoicing",
-      },
-      {
-        title: "Payments Received",
-        link: "/sales/payments-received",
-        icon: <PiReceipt size={18} />,
-        permissions: ["billing.payments.read"],
-      },
-      {
-        title: "Payment Links",
-        link: "/sales/payment-links",
-        icon: <PiCreditCard size={18} />,
-        permissions: ["orders.read"],
-        planFeature: "paymentLinks",
-      },
-      // Under Finance rather than its own group: Invoices and Payments
-      // Received are money in, this is money out, and the point of
-      // recording it is that the two combine into profit.
-      {
-        title: "Expenses",
-        link: "/sales/expenses",
-        icon: <PiTrendDown size={18} />,
-        permissions: ["expenses.read"],
-      },
-    ],
-  },
-  {
     title: "Products",
     icon: <PiShoppingBag size={18} />,
     subItems: [
       {
         title: "Products",
         link: "/products",
-        icon: <PiShoppingBag size={18} />,
+        icon: <PiTShirt size={18} />,
         permissions: ["products.catalog.read"],
         exact: true,
       },
       {
         title: "Collections",
         link: "/collections",
-        icon: <PiTag size={18} />,
+        icon: <PiFolders size={18} />,
         permissions: ["categories.catalog.read"],
+      },
+      // Under Products, not Storefront where it used to sit in Settings:
+      // this is the merchant's own colour palette, the one variant
+      // swatches are built from. It shapes what the storefront renders,
+      // but it is catalogue data, and it is looked for beside the
+      // products that use it.
+      {
+        title: "Colours",
+        link: "/settings/colours",
+        icon: <PiPalette size={18} />,
+        permissions: ["products.read"],
       },
       {
         title: "Bundles",
@@ -314,10 +290,70 @@ export const main: readonly MenuItem[] = [
     ],
   },
   {
+    title: "Sales",
+    icon: <PiShoppingCart size={18} />,
+    link: "/sales/orders",
+    subItems: [
+      {
+        title: "Orders",
+        link: "/sales/orders",
+        icon: <PiPackage size={18} />,
+        permissions: ["orders.read"],
+        badgeKey: "ordersCount",
+        planFeature: "orders",
+      },
+      {
+        title: "Quotes",
+        link: "/sales/rfqs",
+        icon: <PiFileText size={18} />,
+        permissions: ["quotes.read"],
+        badgeKey: "quotesCount",
+      },
+      {
+        title: "Invoices",
+        link: "/sales/invoices",
+        icon: <PiNote size={18} />,
+        permissions: ["billing.invoices.read"],
+        planFeature: "invoicing",
+      },
+      {
+        title: "Payments Received",
+        link: "/sales/payments-received",
+        icon: <PiArrowCircleUp size={18} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Payment Links",
+        link: "/sales/payment-links",
+        icon: <PiLink size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "paymentLinks",
+      },
+      {
+        title: "Abandoned Carts",
+        link: "/sales/abandoned-carts",
+        icon: <PiShoppingCartSimple size={18} />,
+        permissions: ["orders.read"],
+        planFeature: "abandonedCarts",
+      },
+    ],
+  },
+
+  {
     title: "Customers",
     icon: <PiUsers size={18} />,
     link: "/customers",
     permissions: ["customers.read"],
+  },
+  // Top level rather than grouped: everything else that touches money
+  // is a sale and lives under Sales, which leaves Expenses with no
+  // sibling to sit beside. It is also the one money page that is not a
+  // sale — money out, not in — so a Sales heading would misdescribe it.
+  {
+    title: "Expenses",
+    link: "/sales/expenses",
+    icon: <PiBagSimple size={18} />,
+    permissions: ["expenses.read"],
   },
   {
     title: "Inventory",
@@ -326,14 +362,14 @@ export const main: readonly MenuItem[] = [
       {
         title: "Overview",
         link: "/inventory",
-        icon: <PiWarehouse size={18} />,
+        icon: <PiClipboardText size={18} />,
         permissions: ["inventory.read"],
         exact: true,
       },
       {
         title: "Stock Movements",
         link: "/inventory/movements",
-        icon: <PiArrowsClockwise size={18} />,
+        icon: <PiArrowsLeftRight size={18} />,
         permissions: ["inventory.adjustments.read"],
       },
       // Enterprise-only (multiLocation/dispatch) — stays in its natural
@@ -371,7 +407,7 @@ export const main: readonly MenuItem[] = [
       {
         title: "Services",
         link: "/bookings/services",
-        icon: <PiTag size={18} />,
+        icon: <PiSparkle size={18} />,
         permissions: ["bookings.services.read"],
       },
       {
@@ -380,7 +416,7 @@ export const main: readonly MenuItem[] = [
         // "Appointments" nav item.
         title: "Schedule",
         link: "/bookings/schedule",
-        icon: <PiCalendarCheck size={18} />,
+        icon: <PiCalendarBlank size={18} />,
         permissions: ["bookings.availability.read"],
       },
     ],
@@ -410,14 +446,14 @@ export const main: readonly MenuItem[] = [
       {
         title: "Campaigns",
         link: "/marketing/campaigns",
-        icon: <PiEnvelopeSimple size={18} />,
+        icon: <PiMegaphone size={18} />,
         permissions: ["campaigns.read"],
         planFeature: "emailCampaigns",
       },
       {
         title: "Credits",
         link: "/marketing/credits",
-        icon: <PiCoins size={18} />,
+        icon: <PiPlusCircle size={18} />,
         permissions: ["credits.read"],
         planFeature: "emailCampaigns",
       },
@@ -427,7 +463,7 @@ export const main: readonly MenuItem[] = [
       {
         title: "Email Configuration",
         link: "/settings/email-configuration",
-        icon: <PiGearSix size={18} />,
+        icon: <PiEnvelopeOpen size={18} />,
       },
     ],
   },
@@ -439,7 +475,7 @@ export const main: readonly MenuItem[] = [
       {
         title: "Files",
         link: "/content/files",
-        icon: <PiFolderSimple size={18} />,
+        icon: <PiFiles size={18} />,
       },
       {
         title: "Blog posts",
@@ -461,17 +497,32 @@ export const main: readonly MenuItem[] = [
   // Reports is for producing a file to send on or file away.
   {
     title: "Reports",
-    icon: <PiFileArrowDown size={18} />,
+    icon: <PiChartLine size={18} />,
     link: "/reports",
     permissions: ["reports.read"],
     planFeature: "revenueReports",
   },
 
   {
-    title: "Website",
-    link: "/online-store",
+    title: "Storefront",
     icon: <PiGlobe size={18} />,
-    permissions: ["stores.read"],
+    subItems: [
+      {
+        title: "Design",
+        link: "/online-store",
+        icon: <PiPaintBrush size={18} />,
+        permissions: ["stores.read"],
+      },
+      // With the storefront rather than in Settings: the address
+      // customers reach the store at is part of the storefront, not
+      // configuration of the business behind it.
+      {
+        title: "Domains",
+        link: "/settings/domains",
+        icon: <PiGlobeHemisphereWest size={18} />,
+        permissions: ["stores.read"],
+      },
+    ],
   },
 
   // Was reachable only from the account popup at the bottom of the
@@ -480,10 +531,77 @@ export const main: readonly MenuItem[] = [
   // page, which already fans out into every category (payments, tax,
   // domains, staff, ...) with its own permission/plan filtering, so this
   // doesn't need to duplicate that structure in the nav tree.
-  { type: "divider", title: "Account" },
+  // Settings itself is not a sidebar row — it lives in the top nav as a
+  // cog, since it is somewhere a merchant goes to change one thing and
+  // leave. These two groups are the exceptions: the pages inside them
+  // are returned to often enough that going Settings → category → page
+  // every time is a tax, so they get a direct door while the rest of
+  // Settings stays behind the cog.
+  // The one Organization page that is recurring work rather than set
+  // once: staff get added and permissions change as a business grows.
+  // Business Details, Stores and Audit Logs stay behind the cog.
   {
-    title: "Settings",
-    link: "/settings",
-    icon: <PiGearSix size={18} />,
+    title: "Team",
+    link: "/settings/access-control",
+    icon: <PiUserGear size={18} />,
+    permissions: ["users.read", "roles.read", "permissions.read"],
+  },
+  {
+    title: "Store Setup",
+    icon: <PiSlidersHorizontal size={18} />,
+    subItems: [
+      {
+        title: "Shipping",
+        link: "/settings/shipping",
+        icon: <PiTruck size={18} />,
+        permissions: ["shipping.zones.read"],
+      },
+      {
+        title: "Locations",
+        link: "/settings/locations",
+        icon: <PiMapPinArea size={18} />,
+        permissions: ["locations.read"],
+        planFeature: "multiLocation",
+      },
+      {
+        title: "Payment Methods",
+        link: "/settings/payment-methods",
+        icon: <PiCreditCard size={18} />,
+        permissions: ["payments.read"],
+      },
+      {
+        title: "Bank Accounts",
+        link: "/settings/bank-accounts",
+        icon: <PiBank size={18} />,
+        permissions: ["payments.read"],
+      },
+      {
+        title: "Tax Settings",
+        link: "/settings/tax-settings",
+        icon: <PiPercent size={18} />,
+        permissions: ["billing.taxes.read", "settings.manage_tax"],
+        planFeature: "taxSettings",
+      },
+    ],
+  },
+  {
+    title: "Developer",
+    icon: <PiCode size={18} />,
+    subItems: [
+      {
+        title: "Integrations",
+        link: "/settings/integrations",
+        icon: <PiPlugsConnected size={18} />,
+        permissions: ["integrations.analytics.read", "integrations.zoho.read"],
+        planFeature: "googleAnalytics",
+      },
+      {
+        title: "API & Webhooks",
+        link: "/settings/developers",
+        icon: <PiCode size={18} />,
+        permissions: ["apikeys.read"],
+        planFeature: "apiAccess",
+      },
+    ],
   },
 ];

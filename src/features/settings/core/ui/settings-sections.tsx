@@ -105,8 +105,14 @@ export default function SettingsSection() {
 
   const visibleSettingsItems = useMemo(() => {
     const subscriptionUsable = isSubscriptionUsable(subscription);
+    // Same signal the sidebar uses, off the subscription this component
+    // already loads. Undefined counts as "show" so nothing disappears
+    // while the call is in flight.
+    const hasProducts = subscription?.hasProducts !== false;
+
     return settingsItems
       .filter((item) => hasPermission(userPermissions, item.permissions))
+      .filter((item) => hasProducts || !item.stockDependent)
       .map((item) => {
         if (!item.planFeature) return item;
 
