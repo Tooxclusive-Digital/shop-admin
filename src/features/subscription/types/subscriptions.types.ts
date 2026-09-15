@@ -54,6 +54,9 @@ export type CompanySubscription = {
   paystackSubscriptionCode: string | null;
   paystackEmailToken: string | null;
   bookingsEnabled: boolean | null;
+  /** Whether the company has any product. Hides the stock-dependent
+   *  sidebar sections for a services-only merchant. */
+  hasProducts?: boolean;
   createdAt: string;
   updatedAt: string;
   plan: SubscriptionPlan;

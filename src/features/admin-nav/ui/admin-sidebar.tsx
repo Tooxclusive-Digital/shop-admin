@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
@@ -10,8 +10,16 @@ import { SidebarUserMenu } from "./sidebar-user-menu";
 
 export default function AdminSidebar() {
   const { data: session } = useSession();
-  const { pathname, filteredMenu, getItemBadge, openSection, toggleSection, sectionRefs } =
-    useAdminNavMenu();
+  const {
+    pathname,
+    filteredMenu,
+    getItemBadge,
+    openSection,
+    toggleSection,
+    sectionRefs,
+    showMore,
+    toggleMore,
+  } = useAdminNavMenu();
 
   // Fade at the top/bottom edge only shows while there's actually more
   // content to scroll toward in that direction — same behavior a
@@ -29,6 +37,14 @@ export default function AdminSidebar() {
     setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
   };
 
+  // Expanding or collapsing "More" changes the list's height without any
+  // scrolling, so the onScroll handler never fires and the bottom fade
+  // would be left describing the previous length.
+  useEffect(() => {
+    updateScrollShadows();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showMore]);
+
   return (
     <aside
       data-tour="admin-sidebar"
@@ -42,15 +58,17 @@ export default function AdminSidebar() {
           separate full-width top bar. The store switcher itself lives in
           the top nav (single switcher, not duplicated here). */}
       <div className="shrink-0 pb-3">
-        <Link href="/dashboard" className="flex items-center gap-2 px-2 py-3">
-          <Image
-            src="/images/salescenta-logo.png"
-            alt="SalesCenta"
-            width={140}
-            height={28}
-            priority
-          />
-        </Link>
+        <div className="flex items-center justify-between gap-2 px-2 py-3">
+          <Link href="/dashboard" className="flex items-center gap-2">
+            <Image
+              src="/images/salescenta-logo.png"
+              alt="SalesCenta"
+              width={140}
+              height={28}
+              priority
+            />
+          </Link>
+        </div>
 
         <div className="mt-3 h-px bg-border" />
       </div>
@@ -66,12 +84,16 @@ export default function AdminSidebar() {
           maskImage: `linear-gradient(to bottom, ${
             canScrollUp ? "transparent 0, black 24px" : "black 0"
           }, ${
-            canScrollDown ? "black calc(100% - 24px), transparent 100%" : "black 100%"
+            canScrollDown
+              ? "black calc(100% - 24px), transparent 100%"
+              : "black 100%"
           })`,
           WebkitMaskImage: `linear-gradient(to bottom, ${
             canScrollUp ? "transparent 0, black 24px" : "black 0"
           }, ${
-            canScrollDown ? "black calc(100% - 24px), transparent 100%" : "black 100%"
+            canScrollDown
+              ? "black calc(100% - 24px), transparent 100%"
+              : "black 100%"
           })`,
         }}
       >
@@ -82,12 +104,14 @@ export default function AdminSidebar() {
           openSection={openSection}
           toggleSection={toggleSection}
           sectionRefs={sectionRefs}
+          showMore={showMore}
+          toggleMore={toggleMore}
         />
       </nav>
 
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
-      <div className="shrink-0 border-t pt-2">
+      <div className="shrink-0 border-t pt-1">
         <SidebarUserMenu
           name={session?.user?.firstName}
           email={session?.user?.email}

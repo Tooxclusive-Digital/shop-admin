@@ -13,11 +13,16 @@ import type { OnboardingTaskKey } from "../types/onboarding.types";
 
 // Same order as OnboardingStepper — a consistent path through setup
 // rather than whatever order the API's object keys happen to iterate in.
+// Every key that can appear, in display order. The backend returns only
+// the ones that apply to this business, and the filter below drops the
+// rest — so a bookings merchant never sees "add your first products".
 const TASK_ORDER: OnboardingTaskKey[] = [
   "online_store_customization",
   "products_added",
+  "services_added",
   "payment_setup",
   "shipping_setup",
+  "availability_set",
   "tax_review",
 ];
 

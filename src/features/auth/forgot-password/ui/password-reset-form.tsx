@@ -41,7 +41,7 @@ const PasswordResetForm = () => {
 
   if (success) {
     return (
-      <section className="w-full max-w-md mx-auto p-6">
+      <section className="w-full mx-auto p-6">
         <H3 className="text-3xl font-bold text-center my-2">
           Password Reset Link Sent
         </H3>
@@ -68,7 +68,7 @@ const PasswordResetForm = () => {
   }
 
   return (
-    <section className="w-full max-w-md mx-auto p-6">
+    <section className="w-full mx-auto p-6">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div className="text-center">

@@ -1,5 +1,7 @@
 import {
+  CalendarClock,
   CreditCard,
+  Scissors,
   Palette,
   Truck,
   Package,
@@ -38,6 +40,20 @@ export const onboardingTaskLabels: Record<
     description: "Create products with prices and images to start selling.",
     url: "/products?tab=products",
     icon: Package,
+  },
+
+  services_added: {
+    label: "Add your first service",
+    description: "List what you offer, with prices and how long each takes.",
+    url: "/bookings/services",
+    icon: Scissors,
+  },
+
+  availability_set: {
+    label: "Set your availability",
+    description: "Tell us the hours you work so clients can book you.",
+    url: "/bookings/schedule",
+    icon: CalendarClock,
   },
 
   tax_review: {

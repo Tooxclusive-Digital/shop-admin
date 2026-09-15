@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Compass, ExternalLink } from "lucide-react";
+import { Mail, Compass, ExternalLink, Settings } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
@@ -140,6 +140,20 @@ export function AdminTopNav() {
         )}
 
         <NotificationBell />
+
+        {/* Settings lives here rather than in the sidebar: it is a place
+            a merchant visits to change something once, not part of the
+            daily run of work, and a top-level sidebar row spent on it
+            pushed the everyday screens further down. The pages worth
+            reaching often (Shipping, Payment Methods, Team) are linked
+            directly from the sidebar instead. */}
+        <Link
+          href="/settings"
+          className="flex items-center justify-center text-gray-600 hover:text-black"
+          aria-label="Settings"
+        >
+          <Settings size={20} />
+        </Link>
       </div>
     </div>
   );
