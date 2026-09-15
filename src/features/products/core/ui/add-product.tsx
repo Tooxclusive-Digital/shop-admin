@@ -29,6 +29,9 @@ import { CreateProductSchema } from "../schema/create-product.schema";
 import { CreateProductPayload } from "../types/product.type";
 import { useCreateProduct } from "../hooks/use-product";
 import { SectionHeading } from "@/shared/ui/section-heading";
+import { ProductSpecsSection } from "./product-specs-section";
+import { replaceProductSpecs } from "../api/product-specs.api";
+import type { SpecDraft } from "../types/product-spec.type";
 import { SimpleProductFields } from "./simple-product-fields";
 import Image from "next/image";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
@@ -104,6 +107,11 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Specs need a product id, which does not exist until the create call
+  // returns — so they are collected here and saved immediately after,
+  // the same shape as the image upload above.
+  const [specRows, setSpecRows] = useState<SpecDraft[]>([]);
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
 
@@ -463,6 +471,34 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       const productId = created?.id ?? created?.data?.id;
 
       if (productId) {
+        // Saved after the product exists, and deliberately not allowed to
+        // fail the whole submit: the product is already created at this
+        // point, so throwing here would strand it and re-submitting would
+        // make a duplicate. Warn and let them add the specs on the edit
+        // page instead.
+        const filledSpecs = specRows.filter(
+          (r) => r.label.trim() && r.value.trim(),
+        );
+        if (filledSpecs.length) {
+          try {
+            await replaceProductSpecs(
+              axios,
+              productId,
+              filledSpecs.map((r, i) => ({
+                group: r.group.trim() || null,
+                label: r.label.trim(),
+                value: r.value.trim(),
+                unit: r.unit.trim() || null,
+                position: i + 1,
+              })),
+            );
+          } catch {
+            toast.error(
+              "Product created, but its specifications did not save. Add them from the product page.",
+            );
+          }
+        }
+
         const isSimple = (values.productType ?? "variable") === "simple";
         const next = afterCreatePath
           ? afterCreatePath(productId)
@@ -861,6 +897,11 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     </FormItem>
                   )}
                 />
+              </div>
+
+              {/* Specs */}
+              <div className="rounded-lg border p-4 space-y-4">
+                <ProductSpecsSection value={specRows} onChange={setSpecRows} />
               </div>
 
               {/* SEO */}
