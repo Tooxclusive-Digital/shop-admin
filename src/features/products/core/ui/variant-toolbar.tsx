@@ -3,13 +3,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useMemo, useState } from "react";
-import { ImagePlus, Loader2, Printer } from "lucide-react";
+import { ImagePlus, Images, Loader2, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
+import { ColourGalleryDialog } from "./colour-gallery-dialog";
+import InfoTooltip from "@/shared/ui/info-tool-tip";
 import {
   useBulkGenerateForProduct,
   useGenerateLabelsPdf,
@@ -63,43 +65,61 @@ export function VariantToolbar({ productId }: { productId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handlePrintLabels}
-        disabled={generatePdf.isPending}
-      >
-        {generatePdf.isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : (
-          <Printer className="size-3.5" />
-        )}
-        Print labels
-      </Button>
+      <div className="relative">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handlePrintLabels}
+          disabled={generatePdf.isPending}
+        >
+          {generatePdf.isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Printer className="size-3.5" />
+          )}
+          Print labels
+        </Button>
+        <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
+          <InfoTooltip content="Opens a printable PDF with a barcode label for every variant of this product — one per variant, ready to stick on stock. The barcodes are drawn as the PDF is made, so you can print labels whether or not you have generated barcodes first." />
+        </span>
+      </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={handleGenerateAll}
-        disabled={generateAll.isPending}
-      >
-        {generateAll.isPending ? (
-          <Loader2 className="size-3.5 animate-spin" />
-        ) : null}
-        Generate all barcodes
-      </Button>
+      <div className="relative">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleGenerateAll}
+          disabled={generateAll.isPending}
+        >
+          {generateAll.isPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : null}
+          Generate all barcodes
+        </Button>
+        <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
+          <InfoTooltip content="Gives every variant of this product a barcode number and saves its image, so it can be scanned at the till or on a stock count. A variant that already has a barcode keeps the number it has — running this again is safe and only fills in the ones still missing." />
+        </span>
+      </div>
     </div>
   );
 }
 
 /**
- * Assigning one photo to every variant of a colour.
+ * The two colour-photo actions, which sit above the variants table.
  *
- * Separate from VariantToolbar because it belongs with the Variants
- * heading rather than the product's: it acts on the variants, not the
- * product. Renders nothing when there is no colour option.
+ * They are easy to confuse — both put photos against a colour — so the
+ * labels name the thing each produces rather than the act of assigning:
+ *
+ *   Set colour thumbnail → the ONE photo every variant of that colour
+ *     points at (variants.imageId), shown on the variant row and the
+ *     swatch.
+ *   Set colour gallery   → the SEVERAL photos the storefront shows when
+ *     a shopper picks that colour.
+ *
+ * Separate from VariantToolbar because these act on the variants rather
+ * than the product. Renders nothing when there is no colour option.
  */
 export function AssignPhotoToColourButton({
   productId,
@@ -109,6 +129,7 @@ export function AssignPhotoToColourButton({
   const { variants } = useProductVariants(productId);
   const { options } = useProductOptions(productId);
   const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   // Whichever option is actually named Colour — a shared photo makes
   // sense per colour, not per size or material.
@@ -134,19 +155,54 @@ export function AssignPhotoToColourButton({
     return Array.from(seen).sort((a, b) => a.localeCompare(b));
   }, [colorOptionIndex, variants]);
 
+  // The colour option itself, for the gallery dialog — which works in
+  // option-value IDs rather than the value strings the bulk-assign
+  // dialog uses, because that is what the tagging is keyed to.
+  const colourOption = useMemo(() => {
+    if (colorOptionIndex === -1) return null;
+    const sorted = [...options].sort((a, b) => a.position - b.position);
+    return sorted[colorOptionIndex] ?? null;
+  }, [options, colorOptionIndex]);
+
   if (colorValues.length === 0) return null;
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => setBulkAssignFor(colorValues[0])}
-      >
-        <ImagePlus className="size-3.5" />
-        Assign photo to colour
-      </Button>
+    <div className="flex flex-wrap items-center gap-2">
+      {/* Two neighbouring buttons that both put photos against a colour,
+          which is genuinely confusing until you know that one sets the
+          single thumbnail and the other the whole gallery. The labels
+          say which, and the tooltips say what each is for. */}
+      <div className="relative">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setBulkAssignFor(colorValues[0])}
+        >
+          <ImagePlus className="size-3.5" />
+          Set colour thumbnail
+        </Button>
+        <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
+          <InfoTooltip content="The single photo shown on the variant row and in the colour swatch. Picks one photo and applies it to every variant of that colour at once — so Navy / S, Navy / M and Navy / L all get it without setting each one." />
+        </span>
+      </div>
+
+      {colourOption?.values?.length ? (
+        <div className="relative">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setGalleryOpen(true)}
+          >
+            <Images className="size-3.5" />
+            Set colour gallery
+          </Button>
+          <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
+            <InfoTooltip content="The set of photos a shopper sees when they pick this colour on your storefront — the five Navy shots, the five Clay shots. Drag to order them; the first is that colour's main photo. Leave a colour empty and the product's own photos are shown instead." />
+          </span>
+        </div>
+      ) : null}
 
       <BulkAssignImageDialog
         open={!!bulkAssignFor}
@@ -157,6 +213,16 @@ export function AssignPhotoToColourButton({
         initialColorValue={bulkAssignFor}
         onClose={() => setBulkAssignFor(null)}
       />
-    </>
+
+      {colourOption?.values?.length ? (
+        <ColourGalleryDialog
+          open={galleryOpen}
+          productId={productId}
+          optionValues={colourOption.values}
+          optionName={colourOption.name ?? "Colour"}
+          onClose={() => setGalleryOpen(false)}
+        />
+      ) : null}
+    </div>
   );
 }

@@ -25,8 +25,8 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { useProductOptions } from "../hooks/use-product-options";
-import { AssignPhotoToColourButton } from "./variant-toolbar";
 import { EditableOption } from "./edit-options";
+import InfoTooltip from "@/shared/ui/info-tool-tip";
 
 // ✅ Canonical option names you allow
 const OPTION_PRESETS = [
@@ -248,16 +248,21 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
                 {createOption.isPending ? "Adding..." : "Add option"}
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onGenerate}
-                disabled={generateVariants.isPending || !canGenerate}
-              >
-                {generateVariants.isPending
-                  ? "Generating..."
-                  : "Generate variants"}
-              </Button>
+              <div className="relative">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onGenerate}
+                  disabled={generateVariants.isPending || !canGenerate}
+                >
+                  {generateVariants.isPending
+                    ? "Generating..."
+                    : "Generate variants"}
+                </Button>
+                <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
+                  <InfoTooltip content="Creates one variant for every combination of the options above — three colours and two sizes gives six variants, each with its own price, stock and SKU. Run it again after adding an option or a value and only the missing combinations are added; nothing you have already priced is overwritten." />
+                </span>
+              </div>
             </div>
           </form>
         </Form>
@@ -276,13 +281,10 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
         <div className="text-sm text-muted-foreground">Loading...</div>
       ) : options.length === 0 ? null : (
         <div className="space-y-3">
-          {/* Names the section that follows — this list and the table it
-              produces — with its product-wide actions beside it. */}
-          {/* Extra space above: this heading starts a new section, and
-              the card's own gap alone read as one continuous block. */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+          {/* Names the section that follows — this list and the table
+              it produces. */}
+          <div className="pt-4">
             <h2 className="text-lg font-semibold tracking-tight">Variants</h2>
-            <AssignPhotoToColourButton productId={productId} />
           </div>
 
           <EditableOption
