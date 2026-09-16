@@ -26,7 +26,7 @@ import {
   useCommerceSalesTimeseries,
   type SalesChartPreset,
 } from "../hooks/use-commerce-overview";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 
 type SalesTimeseriesPoint = {
   t: string;

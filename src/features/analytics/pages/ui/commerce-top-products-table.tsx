@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { useSession } from "next-auth/react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import Loading from "@/shared/ui/loading";
