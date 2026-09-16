@@ -24,6 +24,7 @@ import {
   type PlanName,
 } from "@/features/subscription/config/plan-features.map";
 import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 
 export const isLinkOrDescendant = (
   pathname: string,
@@ -59,6 +60,9 @@ export function lockTooltipText(item: NavItem) {
 
 /** The one divider the sidebar renders as a control rather than a label. */
 export const MORE_DIVIDER_TITLE = "More";
+
+/** Whether the merchant last left "More" expanded. */
+const MORE_OPEN_KEY = "admin-nav:more-open";
 
 /**
  * Nests the configuration sections under a single collapsed "More".
@@ -353,9 +357,17 @@ export function useAdminNavMenu() {
     [moreTitles, filteredMenu, pathname],
   );
 
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Remembered across sessions: a merchant who works out of Storefront
+  // or Store Setup should not have to reopen More on every visit, and
+  // one who never does should not keep seeing it open.
+  //
+  // Starts closed on the server and on first paint regardless of what is
+  // stored — usePersistedState restores after hydration — so the markup
+  // matches. That means a brief collapsed frame for someone who left it
+  // open; the alternative is a hydration mismatch on every page load.
+  const [moreOpen, setMoreOpen] = usePersistedState(MORE_OPEN_KEY, false);
   const showMore = moreOpen || activeUnderMore;
-  const toggleMore = () => setMoreOpen((prev) => !prev);
+  const toggleMore = () => setMoreOpen(!moreOpen);
 
   useEffect(() => {
     if (activeSectionTitle) {

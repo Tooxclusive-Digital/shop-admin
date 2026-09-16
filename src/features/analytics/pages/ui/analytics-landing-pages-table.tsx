@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 
 import { landingPagesColumns } from "./landing-pages-columns";
 import { useDashboardLandingPages } from "../../core/hooks/use-dashboard-overview";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { ChartPreset, useChartRange } from "../../core/hooks/use-preset-range";
 
 import {

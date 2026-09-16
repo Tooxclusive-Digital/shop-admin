@@ -13,7 +13,7 @@ import {
 } from "@/shared/ui/select";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { TrendBadge } from "@/shared/ui/trend-badge";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { Preset, usePresetRange } from "../../core/hooks/use-preset-range";
 
 function fmtInt(n: number) {

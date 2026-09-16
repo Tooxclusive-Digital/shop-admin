@@ -9,7 +9,7 @@ import { Preset, usePresetRange } from "../../core/hooks/use-preset-range";
 import { useSession } from "next-auth/react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import PageHeader from "@/shared/ui/page-header";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   OverviewDateRangePicker,

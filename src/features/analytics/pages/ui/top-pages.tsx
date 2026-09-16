@@ -7,7 +7,7 @@ import { topPagesColumns } from "./top-pages-columns";
 import { TopPagesMobileRow } from "./top-pages-mobile-row";
 import { useSession } from "next-auth/react";
 import { useDashboardTopPages } from "../../core/hooks/use-dashboard-overview";
-import { usePersistedState } from "../../core/hooks/use-persisted-state";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { ChartPreset, useChartRange } from "../../core/hooks/use-preset-range";
 
 import {
