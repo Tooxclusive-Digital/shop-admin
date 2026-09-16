@@ -69,6 +69,12 @@ export type UpdateAppointmentStatusPayload = {
   status: "confirmed" | "cancelled" | "completed" | "no_show";
   cancellationReason?: string;
   internalNote?: string;
+  /**
+   * Only read for "no_show", and the backend refuses the transition
+   * without it when a deposit was actually taken — nobody but the
+   * merchant knows whether the money went back.
+   */
+  depositRefunded?: boolean;
 };
 
 export type UpdateAppointmentPaymentStatusPayload = {
