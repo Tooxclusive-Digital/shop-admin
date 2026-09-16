@@ -8,6 +8,7 @@ import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { VariantEditDialog } from "./variant-edit-dialog";
 import { VariantPhotoDialog } from "./variant-photo-dialog";
+import { AssignPhotoToColourButton } from "./variant-toolbar";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
 import {
   Barcode,
@@ -310,211 +311,220 @@ export function VariantsCard({
           )}
         </div>
       ) : (
-        <div className="overflow-auto rounded-md border">
-          <table className="w-full text-sm">
-            {/* Price, cost and stock are columns now, edited in place.
+        <>
+          {/* Directly above the table, because both act on what the
+              table shows: one sets the photo a colour's variants point
+              at, the other the gallery the storefront shows for it.
+              Renders nothing when the product has no colour option. */}
+          <AssignPhotoToColourButton productId={productId} />
+
+          <div className="overflow-auto rounded-md border">
+            <table className="w-full text-sm">
+              {/* Price, cost and stock are columns now, edited in place.
                     They were the reason every change meant opening a
                     dialog — eight variants was eight round trips. */}
-            <thead className="bg-muted/20">
-              <tr className="text-left">
-                <th className="w-14 p-2 font-medium">
-                  <span className="sr-only">Photo</span>
-                </th>
-                {/* "Variant" implies there are others to pick between.
+              <thead className="bg-muted/20">
+                <tr className="text-left">
+                  <th className="w-14 p-2 font-medium">
+                    <span className="sr-only">Photo</span>
+                  </th>
+                  {/* "Variant" implies there are others to pick between.
                     A simple product has exactly one row, so the column
                     names what it holds instead. */}
-                <th className="p-2 font-medium">
-                  {isSimple ? "Product" : "Variant"}
-                </th>
-                <th className="p-2 font-medium">Regular Price</th>
-                <th className="p-2 font-medium">Sales Price</th>
-                <th className="p-2 font-medium">
-                  <HeaderHint label="Cost Price">
-                    What you pay for this variant. Never shown to customers — it
-                    is what makes margin and profit reportable.
-                  </HeaderHint>
-                </th>
-                <th className="p-2 font-medium">Stock</th>
-                <th className="p-2 font-medium">
-                  <HeaderHint label="L.S.T">
-                    Low Stock Threshold — the level at which this variant starts
-                    showing as Low, so you know to reorder before it runs out.
-                  </HeaderHint>
-                </th>
-                <th className="p-2 font-medium">SKU</th>
-                <th className="p-2 pr-4 text-right font-medium sr-only">
-                  Actions
-                </th>
-              </tr>
-            </thead>
+                  <th className="p-2 font-medium">
+                    {isSimple ? "Product" : "Variant"}
+                  </th>
+                  <th className="p-2 font-medium">Regular Price</th>
+                  <th className="p-2 font-medium">Sales Price</th>
+                  <th className="p-2 font-medium">
+                    <HeaderHint label="Cost Price">
+                      What you pay for this variant. Never shown to customers —
+                      it is what makes margin and profit reportable.
+                    </HeaderHint>
+                  </th>
+                  <th className="p-2 font-medium">Stock</th>
+                  <th className="p-2 font-medium">
+                    <HeaderHint label="L.S.T">
+                      Low Stock Threshold — the level at which this variant
+                      starts showing as Low, so you know to reorder before it
+                      runs out.
+                    </HeaderHint>
+                  </th>
+                  <th className="p-2 font-medium">SKU</th>
+                  <th className="p-2 pr-4 text-right font-medium sr-only">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
 
-            <tbody>
-              {sortedVariants.map((v) => {
-                const anyV = v as any;
-                const hasBarcode = !!anyV.barcode?.trim();
-                const isGenerating =
-                  generateOne.isPending &&
-                  generateOne.variables?.variantId === v.id;
+              <tbody>
+                {sortedVariants.map((v) => {
+                  const anyV = v as any;
+                  const hasBarcode = !!anyV.barcode?.trim();
+                  const isGenerating =
+                    generateOne.isPending &&
+                    generateOne.variables?.variantId === v.id;
 
-                return (
-                  <tr key={v.id} className="border-t">
-                    <td className="p-2">
-                      {/* Opens the photo picker, not the full editor: a
+                  return (
+                    <tr key={v.id} className="border-t">
+                      <td className="p-2">
+                        {/* Opens the photo picker, not the full editor: a
                           pick saves on click, so it needs no form around
                           it. */}
-                      <button
-                        type="button"
-                        onClick={() => setPickingPhotoFor(v)}
-                        aria-label={`Photo for ${variantLabel(v, groupOptionIndex)}`}
-                        className="group relative block size-10 overflow-hidden rounded-md border bg-muted/40 transition-colors hover:border-foreground/30"
-                      >
-                        {v.image?.url ? (
-                          <Image
-                            src={v.image.url}
-                            alt={v.image.altText ?? ""}
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <span className="flex size-full items-center justify-center">
-                            <ImagePlus className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-                          </span>
-                        )}
-                      </button>
-                    </td>
+                        <button
+                          type="button"
+                          onClick={() => setPickingPhotoFor(v)}
+                          aria-label={`Photo for ${variantLabel(v, groupOptionIndex)}`}
+                          className="group relative block size-10 overflow-hidden rounded-md border bg-muted/40 transition-colors hover:border-foreground/30"
+                        >
+                          {v.image?.url ? (
+                            <Image
+                              src={v.image.url}
+                              alt={v.image.altText ?? ""}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="flex size-full items-center justify-center">
+                              <ImagePlus className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+                            </span>
+                          )}
+                        </button>
+                      </td>
 
-                    <td className="p-2">
-                      <div className="font-medium">
-                        {variantLabel(v, groupOptionIndex)}
-                      </div>
-                    </td>
+                      <td className="p-2">
+                        <div className="font-medium">
+                          {variantLabel(v, groupOptionIndex)}
+                        </div>
+                      </td>
 
-                    <td className="p-2">
-                      <InlineEditCell
-                        ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
-                        value={v.regularPrice}
-                        prefix={symbol()}
-                        format={(x) => money(x)}
-                        onSave={(next) =>
-                          saveField(v, "regularPrice", next ?? "0")
-                        }
-                      />
-                    </td>
+                      <td className="p-2">
+                        <InlineEditCell
+                          ariaLabel={`Price for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.regularPrice}
+                          prefix={symbol()}
+                          format={(x) => money(x)}
+                          onSave={(next) =>
+                            saveField(v, "regularPrice", next ?? "0")
+                          }
+                        />
+                      </td>
 
-                    <td className="p-2">
-                      <InlineEditCell
-                        ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
-                        value={v.salePrice}
-                        prefix={symbol()}
-                        format={(x) => money(x)}
-                        onSave={(next) => saveField(v, "salePrice", next)}
-                      />
-                    </td>
+                      <td className="p-2">
+                        <InlineEditCell
+                          ariaLabel={`Sale price for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.salePrice}
+                          prefix={symbol()}
+                          format={(x) => money(x)}
+                          onSave={(next) => saveField(v, "salePrice", next)}
+                        />
+                      </td>
 
-                    <td className="p-2">
-                      <InlineEditCell
-                        ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
-                        value={v.costPrice}
-                        prefix={symbol()}
-                        format={(x) => money(x)}
-                        onSave={(next) => saveField(v, "costPrice", next)}
-                      />
-                      {/* Margin sits under the cost that produces it,
+                      <td className="p-2">
+                        <InlineEditCell
+                          ariaLabel={`Cost for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.costPrice}
+                          prefix={symbol()}
+                          format={(x) => money(x)}
+                          onSave={(next) => saveField(v, "costPrice", next)}
+                        />
+                        {/* Margin sits under the cost that produces it,
                               the way SKU sits under the variant name —
                               it is a consequence of that cell, not a
                               column a merchant scans on its own. */}
-                      <MarginCell
-                        price={v.salePrice ?? v.regularPrice}
-                        cost={v.costPrice}
-                      />
-                    </td>
+                        <MarginCell
+                          price={v.salePrice ?? v.regularPrice}
+                          cost={v.costPrice}
+                        />
+                      </td>
 
-                    <td className="p-2">
-                      <InlineEditCell
-                        ariaLabel={`Stock for ${variantLabel(v, groupOptionIndex)}`}
-                        value={v.inventory?.stockQuantity ?? null}
-                        onSave={(next) => saveField(v, "stockQuantity", next)}
-                      />
-                    </td>
+                      <td className="p-2">
+                        <InlineEditCell
+                          ariaLabel={`Stock for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.inventory?.stockQuantity ?? null}
+                          onSave={(next) => saveField(v, "stockQuantity", next)}
+                        />
+                      </td>
 
-                    <td className="p-2">
-                      <InlineEditCell
-                        ariaLabel={`Low stock alert for ${variantLabel(v, groupOptionIndex)}`}
-                        value={v.inventory?.lowStockThreshold ?? null}
-                        onSave={(next) =>
-                          saveField(v, "lowStockThreshold", next)
-                        }
-                      />
-                    </td>
+                      <td className="p-2">
+                        <InlineEditCell
+                          ariaLabel={`Low stock alert for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.inventory?.lowStockThreshold ?? null}
+                          onSave={(next) =>
+                            saveField(v, "lowStockThreshold", next)
+                          }
+                        />
+                      </td>
 
-                    <td className="p-2">
-                      {/* Truncated: generated SKUs run past 40 chars
+                      <td className="p-2">
+                        {/* Truncated: generated SKUs run past 40 chars
                               and would set this column's width on their
                               own. Full value on hover. */}
-                      <span
-                        title={v.sku ?? undefined}
-                        className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
-                      >
-                        {v.sku ? truncate(v.sku, 20) : "—"}
-                      </span>
-                    </td>
+                        <span
+                          title={v.sku ?? undefined}
+                          className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
+                        >
+                          {v.sku ? truncate(v.sku, 20) : "—"}
+                        </span>
+                      </td>
 
-                    <td className="p-2 pr-4">
-                      {/* A menu, not two visible controls: price, cost
+                      <td className="p-2 pr-4">
+                        {/* A menu, not two visible controls: price, cost
                               and stock are edited in the row now, so what
                               is left here is occasional and does not need
                               to take column width from them. */}
-                      <div className="flex items-center justify-end">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Actions for ${variantLabel(v, groupOptionIndex)}`}
-                              className="size-8 text-muted-foreground hover:text-foreground"
-                            >
-                              <MoreVertical className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-
-                          <DropdownMenuContent align="end" className="w-52">
-                            <DropdownMenuItem onSelect={() => setEditing(v)}>
-                              <Pencil className="size-4" />
-                              Edit details
-                            </DropdownMenuItem>
-
-                            {!hasBarcode ? (
-                              <DropdownMenuItem
-                                disabled={isGenerating}
-                                onSelect={() => handleGenerateOne(v.id)}
+                        <div className="flex items-center justify-end">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Actions for ${variantLabel(v, groupOptionIndex)}`}
+                                className="size-8 text-muted-foreground hover:text-foreground"
                               >
-                                <Barcode className="size-4" />
-                                {isGenerating
-                                  ? "Generating…"
-                                  : "Generate barcode"}
+                                <MoreVertical className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+
+                            <DropdownMenuContent align="end" className="w-52">
+                              <DropdownMenuItem onSelect={() => setEditing(v)}>
+                                <Pencil className="size-4" />
+                                Edit details
                               </DropdownMenuItem>
-                            ) : null}
 
-                            <DropdownMenuSeparator />
+                              {!hasBarcode ? (
+                                <DropdownMenuItem
+                                  disabled={isGenerating}
+                                  onSelect={() => handleGenerateOne(v.id)}
+                                >
+                                  <Barcode className="size-4" />
+                                  {isGenerating
+                                    ? "Generating…"
+                                    : "Generate barcode"}
+                                </DropdownMenuItem>
+                              ) : null}
 
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onSelect={() => setDeleting(v)}
-                            >
-                              <Trash2 className="size-4" />
-                              Delete variant
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                              <DropdownMenuSeparator />
+
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => setDeleting(v)}
+                              >
+                                <Trash2 className="size-4" />
+                                Delete variant
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <AlertDialog
