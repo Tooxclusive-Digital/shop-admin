@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
@@ -88,13 +89,12 @@ export function BulkAssignImageDialog({
   const [colorValue, setColorValue] = useState<string>(
     initialColorValue ?? colorValues[0] ?? "",
   );
-  const [selectedImageId, setSelectedImageId] = useState<string | null>(
-    () =>
-      currentImageIdForColor(
-        variants,
-        colorOptionIndex,
-        initialColorValue ?? colorValues[0] ?? "",
-      ),
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(() =>
+    currentImageIdForColor(
+      variants,
+      colorOptionIndex,
+      initialColorValue ?? colorValues[0] ?? "",
+    ),
   );
 
   // Re-derive the current assignment whenever the merchant switches colour
@@ -131,7 +131,12 @@ export function BulkAssignImageDialog({
     >
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Assign photo to a colour</DialogTitle>
+          <DialogTitle>Set colour thumbnail</DialogTitle>
+          <DialogDescription>
+            One photo, applied to every variant of this colour — Navy / S, Navy
+            / M and Navy / L all get it. This is the photo shown on the variant
+            row and in the colour swatch.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -203,7 +208,9 @@ export function BulkAssignImageDialog({
           <Button
             type="button"
             onClick={handleAssign}
-            disabled={!colorValue || !selectedImageId || bulkAssignImage.isPending}
+            disabled={
+              !colorValue || !selectedImageId || bulkAssignImage.isPending
+            }
           >
             {bulkAssignImage.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
