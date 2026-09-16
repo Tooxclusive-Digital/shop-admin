@@ -102,6 +102,27 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     onConfirm: () => void;
   } | null>(null);
 
+  // A no-show where money was taken is not a confirm — it is a choice
+  // between two different outcomes for that money, and the backend
+  // refuses the transition without an answer. Its own dialog rather than
+  // a third button bolted onto the shared confirm, which exists to ask
+  // "are you sure" and means something else.
+  const [noShowOpen, setNoShowOpen] = useState(false);
+  const paidMinor =
+    appointment?.paymentStatus === "succeeded"
+      ? (appointment?.depositMinor ?? 0)
+      : 0;
+  const noShowNeedsRefundAnswer = paidMinor > 0;
+
+  // What completing will record as collected. The appointment price is
+  // the whole service; anything already paid is the deposit. Addons are
+  // not counted here — they are order lines the backend knows about and
+  // this is only the confirm copy, so the backend's own figure governs.
+  const outstandingMinor = Math.max(
+    (appointment?.priceMinor ?? 0) - paidMinor,
+    0,
+  );
+
   if (!appointment) {
     return (
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
@@ -142,9 +163,14 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const act = async (
     status: "confirmed" | "cancelled" | "completed" | "no_show",
     reason?: string,
+    depositRefunded?: boolean,
   ) => {
     setIsSubmitting(true);
-    await updateStatus({ status, cancellationReason: reason });
+    await updateStatus({
+      status,
+      cancellationReason: reason,
+      depositRefunded,
+    });
     setIsSubmitting(false);
     setCancelReason("");
     if (
@@ -362,8 +388,15 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
               onClick={() =>
                 askConfirm({
                   title: "Mark this appointment completed?",
-                  description: `${appointment.guestName}'s appointment will be marked as completed.`,
-                  confirmLabel: "Yes, mark completed",
+                  // Says what it will do to the money, because it does
+                  // something to the money: the balance is recorded as
+                  // collected and the order closed out.
+                  description: outstandingMinor
+                    ? `The remaining ${symbol}${(outstandingMinor / 100).toLocaleString()} will be recorded as collected, and the order marked fulfilled.`
+                    : `${appointment.guestName}'s appointment will be marked as completed and the order fulfilled.`,
+                  confirmLabel: outstandingMinor
+                    ? "Completed and paid"
+                    : "Yes, mark completed",
                   onConfirm: () => act("completed"),
                 })
               }
@@ -375,14 +408,20 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           {canNoShow && (
             <Button
               variant="outline"
-              onClick={() =>
+              onClick={() => {
+                // Only asks about the money when there is money to ask
+                // about — an unpaid no-show is just a confirm.
+                if (noShowNeedsRefundAnswer) {
+                  setNoShowOpen(true);
+                  return;
+                }
                 askConfirm({
                   title: "Mark this appointment as no-show?",
                   description: `${appointment.guestName} will be marked as a no-show for this appointment.`,
                   confirmLabel: "Yes, mark no-show",
                   onConfirm: () => act("no_show"),
-                })
-              }
+                });
+              }}
               disabled={isSubmitting}
             >
               Mark no-show
@@ -440,6 +479,45 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             >
               {pendingAction?.confirmLabel}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={noShowOpen}
+        onOpenChange={(next) => !next && setNoShowOpen(false)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {appointment.guestName} didn&apos;t attend
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              They paid {symbol}
+              {(paidMinor / 100).toLocaleString()}. Did you give it back?
+              Keeping it records the booking as earned; refunding it closes
+              the order out.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel className="mt-0">Go back</AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setNoShowOpen(false);
+                void act("no_show", undefined, true);
+              }}
+            >
+              I refunded it
+            </Button>
+            <Button
+              onClick={() => {
+                setNoShowOpen(false);
+                void act("no_show", undefined, false);
+              }}
+            >
+              I kept it
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
