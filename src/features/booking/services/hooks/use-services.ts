@@ -77,7 +77,12 @@ export function useCreateService() {
   return useCreateMutation<CreateServicePayload>({
     endpoint: "/api/booking/services",
     successMessage: "Service created",
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["booking-services"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-services"] });
+      // Creating a service completes the services_added onboarding step on
+      // the backend, so the cached checklist is stale until it refetches.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
