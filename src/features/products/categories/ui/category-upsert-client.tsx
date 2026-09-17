@@ -27,6 +27,7 @@ import Image from "next/image";
 import { UploadCloud, ImageIcon, X } from "lucide-react";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { toWebP } from "@/lib/to-webp";
 import { slugify } from "@/shared/utils/slugify";
 import axios from "axios";
 
@@ -249,8 +250,8 @@ export function CategoryUpsertClient({
   // upload on drop (presign -> PUT)
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
-      const file = acceptedFiles?.[0];
-      if (!file) return;
+      const dropped = acceptedFiles?.[0];
+      if (!dropped) return;
 
       if (!activeStoreId) {
         setSubmitError("No active store selected");
@@ -259,8 +260,14 @@ export function CategoryUpsertClient({
 
       setSubmitError(null);
 
-      const fileName = file.name || `upload-${Date.now()}.jpg`;
-      const mimeType = file.type || "image/jpeg";
+      // Convert BEFORE presigning: the presign request carries the
+      // fileName and mimeType that the S3 PUT must match, so converting
+      // afterwards would sign a .jpg URL and upload WebP bytes to it.
+      // Matches add-product, which this path skipped.
+      const file = await toWebP(dropped);
+
+      const fileName = file.name || `upload-${Date.now()}.webp`;
+      const mimeType = file.type || "image/webp";
 
       setImageFileName(fileName);
       setImageMimeType(mimeType);
