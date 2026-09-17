@@ -40,8 +40,12 @@ export function useSetWeeklyHours(resourceId: string) {
   return useCreateMutation<SetWeeklyHoursPayload>({
     endpoint: `/api/booking/resources/${resourceId}/weekly-hours`,
     successMessage: "Working hours saved",
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["booking-weekly-hours", resourceId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-weekly-hours", resourceId] });
+      // Saving hours completes the availability_set onboarding step on the
+      // backend, so the cached checklist is stale until it refetches.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
