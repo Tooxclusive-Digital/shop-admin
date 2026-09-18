@@ -1,7 +1,26 @@
-export async function toWebP(file: File, quality = 0.82): Promise<File> {
-  // Skip if already WebP
-  if (file.type === "image/webp") return file;
+/**
+ * Formats that must pass through untouched.
+ *
+ * SVG is vector — rasterising it to WebP fixes it at one size and loses
+ * the reason to use it. GIF may be animated, and createImageBitmap
+ * keeps only the first frame, so converting silently drops the
+ * animation. Neither is worth the bytes saved.
+ */
+const PASS_THROUGH = ["image/webp", "image/svg+xml", "image/gif"];
 
+export async function toWebP(file: File, quality = 0.82): Promise<File> {
+  if (PASS_THROUGH.includes(file.type)) return file;
+
+  // A conversion failure must not block the upload — better a JPEG than
+  // a dropped image. Callers treat the return as "the file to upload".
+  try {
+    return await convert(file, quality);
+  } catch {
+    return file;
+  }
+}
+
+async function convert(file: File, quality: number): Promise<File> {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
