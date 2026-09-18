@@ -4,7 +4,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Mail, Compass, ExternalLink, Settings } from "lucide-react";
+import {
+  Mail,
+  Compass,
+  ExternalLink,
+  Settings,
+  ShoppingBag,
+  X,
+} from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
@@ -16,6 +23,7 @@ import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-con
 import { NotificationBell } from "@/features/notifications/ui/notification-bell";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductTour } from "@/features/product-tour/hooks/use-product-tour";
+import { useSalesView } from "../hooks/use-sales-view";
 import {
   OVERVIEW_TOUR_ID,
   adminTourSteps,
@@ -26,6 +34,8 @@ export function AdminTopNav() {
   const { data: session } = useSession();
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
+
+  const { salesView, toggleSalesView } = useSalesView();
 
   const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -111,6 +121,30 @@ export function AdminTopNav() {
             Take a tour
           </button>
         )}
+
+        {/* Always offered, never hidden behind a permission: the nav it
+            controls is already permission-filtered, so this can only
+            narrow what someone could reach anyway. Reads "Exit sales
+            view" while active — the way out has to be as obvious as the
+            way in, or someone is stranded in a nav with no Settings. */}
+        <button
+          type="button"
+          onClick={toggleSalesView}
+          aria-pressed={salesView}
+          title={
+            salesView
+              ? "Show the full admin navigation again"
+              : "Show only the screens needed to serve a customer"
+          }
+          className={
+            salesView
+              ? "flex cursor-pointer items-center gap-1.5 rounded-md border border-foreground/30 bg-foreground px-3 py-1.5 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
+              : "hidden cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-foreground/30 hover:text-foreground sm:flex"
+          }
+        >
+          {salesView ? <X size={16} /> : <ShoppingBag size={16} />}
+          {salesView ? "Exit sales view" : "Sales view"}
+        </button>
 
         {storefrontDomain && (
           <a
