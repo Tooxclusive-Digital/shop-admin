@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ReportDetail } from "@/features/reports/ui/report-detail";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 
@@ -10,7 +11,12 @@ const page = async ({
 
   return (
     <PlanGate feature="revenueReports" featureName="Reports">
-      <ReportDetail reportKey={reportKey} />
+      {/* ReportDetail reads ?from to decide where its back button goes,
+          and useSearchParams needs a Suspense boundary above it or the
+          whole route opts out of static rendering. */}
+      <Suspense>
+        <ReportDetail reportKey={reportKey} />
+      </Suspense>
     </PlanGate>
   );
 };

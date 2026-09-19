@@ -486,13 +486,17 @@ export const main: readonly MenuItem[] = [
   },
   // Sits beside Analytics deliberately: the two answer different
   // questions from the same place. Analytics is for reading on screen,
-  // Reports is for producing a file to send on or file away.
+  // Reports is for producing a file to send on or file away — a desk
+  // task for a finance team, which is why the hub is Enterprise. The
+  // three finance reports everyone wants (Profit & Loss and the expense
+  // breakdowns) are offered as a tab on Expenses instead, so a merchant
+  // without the hub still reaches them. See expense-reports-tab.tsx.
   {
     title: "Reports",
     icon: <PiChartLine size={18} />,
     link: "/reports",
     permissions: ["reports.read"],
-    planFeature: "revenueReports",
+    planFeature: "comprehensiveReports",
   },
 
   {

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo } from "react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useReportCatalogue } from "../hooks/use-reports";
@@ -8,11 +7,10 @@ import {
   REPORT_GROUP_BLURBS,
   REPORT_GROUP_LABELS,
   REPORT_GROUP_ORDER,
-  reportIcon,
-  reportSlug,
   type ReportDefinition,
   type ReportGroup,
 } from "../types/report.type";
+import { ReportCard } from "./report-card";
 
 /**
  * The reports hub: every report as a card, grouped by what it is for.
@@ -76,61 +74,9 @@ export function ReportsHub() {
               <p className="mt-0.5 text-sm text-muted-foreground">{blurb}</p>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map((r) => {
-                  const Icon = reportIcon(r.group);
-                  // Defined but not built. Rendered as a plain div rather
-                  // than a link, so the roadmap stays visible without
-                  // offering a page that cannot run anything.
-                  const ready = r.available !== false;
-
-                  const inner = (
-                    <>
-                      <span
-                        className={`mt-0.5 shrink-0 ${
-                          ready ? "text-foreground" : "text-muted-foreground/50"
-                        }`}
-                      >
-                        <Icon className="size-5" aria-hidden />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex items-center gap-2">
-                          <span
-                            className={`text-sm font-medium ${
-                              ready ? "" : "text-muted-foreground/60"
-                            }`}
-                          >
-                            {r.title}
-                          </span>
-                          {!ready ? (
-                            <span className="shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                              Soon
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                          {r.description}
-                        </span>
-                      </span>
-                    </>
-                  );
-
-                  return ready ? (
-                    <Link
-                      key={r.key}
-                      href={`/reports/${reportSlug(r.key)}`}
-                      className="flex gap-3 rounded-lg border p-4 transition-colors hover:border-foreground/30 hover:bg-muted/40"
-                    >
-                      {inner}
-                    </Link>
-                  ) : (
-                    <div
-                      key={r.key}
-                      className="flex cursor-not-allowed gap-3 rounded-lg border border-dashed p-4"
-                    >
-                      {inner}
-                    </div>
-                  );
-                })}
+                {items.map((r) => (
+                  <ReportCard key={r.key} report={r} />
+                ))}
               </div>
             </section>
           ))}

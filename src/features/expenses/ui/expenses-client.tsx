@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { LuImport } from "react-icons/lu";
+import { PiChartLine, PiReceipt } from "react-icons/pi";
 
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
@@ -16,7 +17,14 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { useSession } from "next-auth/react";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+
 import { useExpenses } from "../hooks/use-expenses";
+import { ExpenseReportsTab } from "./expense-reports-tab";
 import { ExpenseBulkUploadModal } from "./expense-bulk-upload-modal";
 import type { Expense } from "../types/expense.type";
 import { expenseColumns } from "./expense-columns";
@@ -42,6 +50,14 @@ export function ExpensesClient() {
 
   const router = useRouter();
   const { money } = useFormatMoney();
+
+  // Enterprise has the reports hub in the sidebar, so a second door to
+  // three of its cards would be clutter. Everyone else has no hub at
+  // all — this tab is the only way they reach Profit & Loss.
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { data: subscription } = useGetMySubscription(session, axios);
+  const showReportsTab = !isEnterprisePlan(subscription?.plan?.name);
   const { activeStoreId } = useStoreScope();
   const [range] = useState(thisMonth);
   const [importOpen, setImportOpen] = useState(false);
@@ -77,27 +93,8 @@ export function ExpensesClient() {
 
   if (isLoading) return <Loading />;
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Expenses"
-        description="What the business spends, so profit is what you actually made."
-        tooltip="Recorded against a category and, optionally, a supplier. Attach a receipt and it stays private to your account."
-      >
-        {canCreate ? (
-          <>
-            <Button variant="outline" onClick={() => setImportOpen(true)}>
-              <LuImport size={16} />
-              Import
-            </Button>
-            <Button onClick={openNew}>
-              <Plus className="size-4" />
-              Record expense
-            </Button>
-          </>
-        ) : null}
-      </PageHeader>
-
+  const listBody = (
+    <>
       {total === 0 ? (
         <EmptyState
           illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
@@ -144,6 +141,56 @@ export function ExpensesClient() {
             }}
           />
         </>
+      )}
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Expenses"
+        description="What the business spends, so profit is what you actually made."
+        tooltip="Recorded against a category and, optionally, a supplier. Attach a receipt and it stays private to your account."
+      >
+        {canCreate ? (
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <LuImport size={16} />
+              Import
+            </Button>
+            <Button onClick={openNew}>
+              <Plus className="size-4" />
+              Record expense
+            </Button>
+          </>
+        ) : null}
+      </PageHeader>
+
+      {showReportsTab ? (
+        <Tabs defaultValue="list">
+          <TabsList>
+            {/* Icons rather than labels alone: the two tabs are the same
+                data seen two ways — the ledger and the summary of it —
+                and a receipt against a chart says that faster than the
+                words do. */}
+            <TabsTrigger value="list" className="gap-2">
+              <PiReceipt className="size-4" aria-hidden />
+              Expenses
+            </TabsTrigger>
+            <TabsTrigger value="reports" className="gap-2">
+              <PiChartLine className="size-4" aria-hidden />
+              Reports
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="list" className="mt-4 space-y-4">
+            {listBody}
+          </TabsContent>
+          <TabsContent value="reports" className="mt-4">
+            <ExpenseReportsTab />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        listBody
       )}
       <ExpenseBulkUploadModal
         isOpen={importOpen}
