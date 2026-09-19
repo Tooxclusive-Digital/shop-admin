@@ -370,6 +370,7 @@ export function useAdminNavMenu() {
     "Payment Links": "payment_links",
     Campaigns: "campaigns",
     "Blog posts": "blog",
+    Invoices: "invoicing",
   };
 
   const menuForCompany = useMemo(() => {
