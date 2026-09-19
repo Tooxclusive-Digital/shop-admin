@@ -334,6 +334,13 @@ export function useAdminNavMenu() {
   // Products itself is deliberately absent: it is the door, and hiding
   // it would leave no way to add the first product and so no way for
   // these to ever come back.
+  //
+  // Distinct from the plugin check below, and both apply: this asks
+  // whether a feature can hold anything yet, and resolves itself the
+  // moment a first product exists. A plugin asks whether the merchant
+  // wants the feature at all, and only they can answer it. Bundles is
+  // in both lists for that reason — nothing to bundle, or no interest
+  // in bundling, and either is enough to hide it.
   const STOCK_DEPENDENT = [
     "Collections",
     "Bundles",
