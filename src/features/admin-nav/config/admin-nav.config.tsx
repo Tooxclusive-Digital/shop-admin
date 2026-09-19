@@ -457,14 +457,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["credits.read"],
         planFeature: "emailCampaigns",
       },
-      // Was a standalone Settings page item — moved here since it's
-      // campaign-branding config a merchant reaches for alongside
-      // Campaigns, not account-level configuration.
-      {
-        title: "Email Configuration",
-        link: "/settings/email-configuration",
-        icon: <PiEnvelopeOpen size={18} />,
-      },
     ],
   },
   {
@@ -581,6 +573,17 @@ export const main: readonly MenuItem[] = [
         icon: <PiPercent size={18} />,
         permissions: ["billing.taxes.read", "settings.manage_tax"],
         planFeature: "taxSettings",
+      },
+      // Sat under Marketing for a while on the grounds that it is
+      // campaign-branding a merchant reaches for beside Campaigns. It
+      // reads better here: the sender address and signature go on every
+      // transactional email too — orders, invoices, booking
+      // confirmations — not only campaigns, and the page has always
+      // lived at /settings/email-configuration.
+      {
+        title: "Email Configuration",
+        link: "/settings/email-configuration",
+        icon: <PiEnvelopeOpen size={18} />,
       },
     ],
   },
