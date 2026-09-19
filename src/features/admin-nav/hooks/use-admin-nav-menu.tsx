@@ -355,8 +355,9 @@ export function useAdminNavMenu() {
   const PRODUCT_SIDE = [
     "Bundles",
     "Inventory",
-    // A cart is abandoned by a shopper buying products.
-    "Abandoned Carts",
+    // Abandoned Carts is deliberately absent: it is a plugin now, and a
+    // merchant who has not turned recovery on never accumulates carts to
+    // look at, so the stock check would only ever agree with it.
     // product_reviews.product_id is notNull — a review cannot exist
     // without a product to attach it to.
     "Reviews",
@@ -385,6 +386,7 @@ export function useAdminNavMenu() {
     Campaigns: "campaigns",
     "Blog posts": "blog",
     Invoices: "invoicing",
+    "Abandoned Carts": "abandoned_carts",
   };
 
   const menuForCompany = useMemo(() => {
