@@ -14,6 +14,8 @@ import {
   type NavItem,
 } from "../config/admin-nav.config";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGetPlugins } from "@/features/settings/plugins/hooks/use-plugins";
+import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
@@ -355,12 +357,37 @@ export function useAdminNavMenu() {
   // "show" so nothing flickers away on load.
   const hasProducts = subscription?.hasProducts !== false;
 
+  // Features a merchant opts into rather than ones we assume — a shop
+  // selling handmade goods never prints a barcode, a consultant taking
+  // appointments never sends a campaign. Like bookings above this is a
+  // hide rather than a plan-style "locked" state: it is the merchant's
+  // own choice, not a purchase, and it is reversible from Settings →
+  // Features. Titles must match admin-nav.config.tsx exactly.
+  const { data: plugins } = useGetPlugins(session, axios);
+  const PLUGIN_TITLES: Record<string, PluginKey> = {
+    Bundles: "bundles",
+    Loyalty: "loyalty",
+    "Payment Links": "payment_links",
+    Campaigns: "campaigns",
+    "Blog posts": "blog",
+  };
+
   const menuForCompany = useMemo(() => {
     const keep = (title: string) => {
       if (!bookingsEnabled && title === "Bookings") return false;
       if (bookingsEnabled && BOOKINGS_INCOMPATIBLE.includes(title))
         return false;
       if (!hasProducts && STOCK_DEPENDENT.includes(title)) return false;
+
+      // Undefined while the request is in flight, which keeps the entry
+      // visible — a nav item that vanishes a beat after load is worse
+      // than one that appears a beat late.
+      const pluginKey = PLUGIN_TITLES[title];
+      if (pluginKey && plugins) {
+        if (plugins.find((p) => p.key === pluginKey)?.enabled === false)
+          return false;
+      }
+
       return true;
     };
 
@@ -376,8 +403,11 @@ export function useAdminNavMenu() {
           ? item
           : { ...item, subItems };
       });
+    // PLUGIN_TITLES and the two title lists are module-level constants
+    // in all but name — recreated each render, but never changing — so
+    // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hasProducts]);
+  }, [bookingsEnabled, hasProducts, plugins]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first

@@ -12,6 +12,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ProductImportModal } from "./product-import-modal";
 import { BarcodesModal } from "@/features/products/barcodes/ui/barcodes-modal";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import { useSession } from "next-auth/react";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { usePlugin } from "@/features/settings/plugins/hooks/use-plugins";
 
 export function ProductTableActions() {
   const { permissions } = useAuthPermissions();
@@ -27,6 +30,15 @@ export function ProductTableActions() {
   // otherwise removing the page would hand the feature to everyone.
   const { hasAccess: canUseBarcodes } = usePlanFeature("barcodes");
 
+  // Two different questions, and both have to be yes: the plan says
+  // whether barcodes are available to buy into, the plugin says whether
+  // this merchant actually uses them. Barcodes is the one plugin with no
+  // sidebar entry to hide — this button is its only door, so the check
+  // belongs here.
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { enabled: barcodesPluginOn } = usePlugin("barcodes", session, axios);
+
   // Imported products land straight in the list behind this header, so the
   // cached page would otherwise still show the pre-import catalogue.
   const handleImported = () => {
@@ -41,7 +53,7 @@ export function ProductTableActions() {
           reaches for, and they stay side by side. Barcodes — an
           occasional housekeeping run — sits to their left rather than
           wedged between them. */}
-      {activeStoreId && canUseBarcodes && (
+      {activeStoreId && canUseBarcodes && barcodesPluginOn && (
         <Button variant="outline" onClick={() => setBarcodesOpen(true)}>
           <Barcode className="size-4" />
           Barcodes
