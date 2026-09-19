@@ -57,6 +57,8 @@ export type CompanySubscription = {
   /** Whether the company has any product. Hides the stock-dependent
    *  sidebar sections for a services-only merchant. */
   hasProducts?: boolean;
+  /** Whether there is more than one place stock could move between. */
+  hasMultipleLocations?: boolean;
   createdAt: string;
   updatedAt: string;
   plan: SubscriptionPlan;

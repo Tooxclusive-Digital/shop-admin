@@ -372,6 +372,12 @@ export function useAdminNavMenu() {
   const hasProducts = subscription?.hasProducts !== false;
   const hidesProductSide = bookingsEnabled && !hasProducts;
 
+  // Transfers move stock between locations, so one location means an
+  // empty form. The plan gate (multiLocation) only says the feature is
+  // available — a different question from whether it can do anything.
+  // Same "undefined counts as show" rule as above.
+  const hidesTransfers = subscription?.hasMultipleLocations === false;
+
   // Features a merchant opts into rather than ones we assume — a shop
   // selling handmade goods never prints a barcode, a consultant taking
   // appointments never sends a campaign. Like bookings above this is a
@@ -393,6 +399,7 @@ export function useAdminNavMenu() {
     const keep = (title: string) => {
       if (!bookingsEnabled && title === "Bookings") return false;
       if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
+      if (hidesTransfers && title === "Transfers") return false;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
@@ -422,7 +429,7 @@ export function useAdminNavMenu() {
     // in all but name — recreated each render, but never changing — so
     // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hidesProductSide, plugins]);
+  }, [bookingsEnabled, hidesProductSide, hidesTransfers, plugins]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first

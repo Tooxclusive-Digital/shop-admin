@@ -64,6 +64,7 @@ import {
   planHasFeature,
   isSubscriptionUsable,
 } from "@/features/subscription/config/plan-features.map";
+import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
 
 /** -----------------------------
  * Types
@@ -145,10 +146,20 @@ export function filterMenu(
         }
 
         if (!planOk) {
+          const requiredPlan = FEATURE_MIN_PLAN[item.planFeature];
+
+          // Enterprise is negotiated, not bought from a sidebar click.
+          // Leaving the row as a mailto: advertised something the
+          // merchant could not act on and pushed the screens they do
+          // use further down — so it is dropped rather than locked.
+          // Every other tier is still shown locked: those ARE a
+          // purchase, and seeing what the next plan adds is the point.
+          if (requiredPlan === ENTERPRISE_PLAN_NAME) return null;
+
           return {
             ...item,
             locked: true,
-            requiredPlan: FEATURE_MIN_PLAN[item.planFeature],
+            requiredPlan,
             lockReason: "plan",
           };
         }
