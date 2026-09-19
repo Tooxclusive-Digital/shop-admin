@@ -330,39 +330,46 @@ export function useAdminNavMenu() {
   // it isn't a purchase a merchant can make from here.
   const bookingsEnabled = subscription?.bookingsEnabled === true;
 
-  // Sections that only mean something once the company sells something.
-  // Products itself is deliberately absent: it is the door, and hiding
-  // it would leave no way to add the first product and so no way for
-  // these to ever come back.
+  // The product side of the app, hidden for a merchant who has no use
+  // for it: a consultant taking appointments should not wade past
+  // Inventory, Reviews and Abandoned Carts to reach their calendar.
   //
-  // Distinct from the plugin check below, and both apply: this asks
-  // whether a feature can hold anything yet, and resolves itself the
-  // moment a first product exists. A plugin asks whether the merchant
-  // wants the feature at all, and only they can answer it. Bundles is
-  // in both lists for that reason — nothing to bundle, or no interest
-  // in bundling, and either is enough to hide it.
-  const STOCK_DEPENDENT = [
-    "Collections",
+  // Both conditions, not either. Bookings alone is too blunt — a salon
+  // selling shampoo has bookings AND products, and hiding its stock
+  // would be worse than showing it. A product count alone is too blunt
+  // the other way — a retail merchant on day one has no products yet,
+  // and that is exactly when they need Inventory to set the shop up. Only the overlap, a bookings merchant with nothing to
+  // sell, is reliably clutter; it un-hides itself the moment they add a
+  // first product.
+  //
+  // Products itself is deliberately absent: it is the door, and hiding
+  // it would leave no way to add that first product.
+  //
+  // Distinct from the plugin check below, and both apply. This asks
+  // whether a feature has any use for this merchant today. A plugin
+  // asks whether they want it at all, and only they can answer that.
+  //
+  // Collections is deliberately absent: a merchant can group things
+  // before there is anything to group, and it reads as part of setting
+  // the shop up rather than as reporting on stock that does not exist.
+  const PRODUCT_SIDE = [
     "Bundles",
     "Inventory",
-    // A cart is abandoned by a shopper buying products. A bookings
-    // merchant has no carts to recover.
+    // A cart is abandoned by a shopper buying products.
     "Abandoned Carts",
     // product_reviews.product_id is notNull — a review cannot exist
     // without a product to attach it to.
     "Reviews",
+    // A payment link is for selling something ad hoc, where a booking is
+    // paid against an appointment.
+    "Payment Links",
   ];
-
-  // Not stock-dependent but bookings-incompatible: a payment link is for
-  // selling something ad hoc, where a booking is paid against an
-  // appointment. Hidden outright for a bookings company rather than
-  // waiting on a product count.
-  const BOOKINGS_INCOMPATIBLE = ["Payment Links"];
 
   // From /subscriptions/me, which the nav already waits on — no request
   // of its own. Undefined while that call is in flight, and treated as
-  // "show" so nothing flickers away on load.
+  // "has products" so nothing flickers away on load.
   const hasProducts = subscription?.hasProducts !== false;
+  const hidesProductSide = bookingsEnabled && !hasProducts;
 
   // Features a merchant opts into rather than ones we assume — a shop
   // selling handmade goods never prints a barcode, a consultant taking
@@ -383,9 +390,7 @@ export function useAdminNavMenu() {
   const menuForCompany = useMemo(() => {
     const keep = (title: string) => {
       if (!bookingsEnabled && title === "Bookings") return false;
-      if (bookingsEnabled && BOOKINGS_INCOMPATIBLE.includes(title))
-        return false;
-      if (!hasProducts && STOCK_DEPENDENT.includes(title)) return false;
+      if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
@@ -415,7 +420,7 @@ export function useAdminNavMenu() {
     // in all but name — recreated each render, but never changing — so
     // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hasProducts, plugins]);
+  }, [bookingsEnabled, hidesProductSide, plugins]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first
