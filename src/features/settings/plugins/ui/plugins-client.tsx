@@ -139,12 +139,11 @@ function PluginsHero() {
   return (
     // Solid, matching the cards below rather than a white panel with
     // soft blurred colour bled in from the corners — that read as the
-    // same washed-out look as the cards' first pass. Deliberately a
-    // near-black neutral, not one of the eight plugin hues: the hero
-    // introduces the whole set rather than belonging to any one of
-    // them, and every hue below is already claimed — reusing one here
-    // would make that card look paired with the intro for no reason.
-    <div className="relative overflow-hidden rounded-2xl bg-[color-mix(in_oklch,var(--foreground)_92%,black)] p-6 sm:p-8">
+    // same washed-out look as the cards' first pass. The app's own
+    // primary rather than a neutral: this is chrome for the whole
+    // page, not one plugin among the eight below, and primary is what
+    // says "this app" everywhere else in the admin.
+    <div className="relative overflow-hidden rounded-2xl bg-primary p-6 sm:p-8">
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
           <PiPuzzlePiece className="size-7" aria-hidden />
