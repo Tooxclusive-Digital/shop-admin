@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
@@ -12,6 +13,32 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
 import { PLUGIN_DISPLAY } from "../config/plugin-display";
 import type { PluginRow } from "../types/plugin.type";
+
+/**
+ * First sentence, and the rest.
+ *
+ * The registry descriptions are full paragraphs — there is no second
+ * "Learn more" page behind a card, so the fuller copy has to live
+ * somewhere. But eight full paragraphs on screen at once read as a wall
+ * of text before anyone has decided which plugin they care about. This
+ * keeps the card to one scannable line and puts the rest behind a
+ * toggle, so a merchant chooses to read more rather than having to.
+ *
+ * Split on ". " rather than a sentence-parsing library: registry copy
+ * is written prose, not user input, so a naive split is fine and a
+ * dependency is not needed for one page.
+ */
+function splitDescription(description: string): {
+  lead: string;
+  rest: string | null;
+} {
+  const splitAt = description.indexOf(". ");
+  if (splitAt === -1) return { lead: description, rest: null };
+  return {
+    lead: description.slice(0, splitAt + 1),
+    rest: description.slice(splitAt + 2),
+  };
+}
 
 /**
  * Turn plugins on and off.
@@ -39,6 +66,8 @@ function PluginCard({
   const display = PLUGIN_DISPLAY[plugin.key];
   const Icon = display.icon;
   const locked = plugin.enabled && !plugin.canDisable;
+  const { lead, rest } = splitDescription(plugin.description);
+  const [expanded, setExpanded] = useState(false);
 
   const card = (
     <div className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md">
@@ -98,9 +127,24 @@ function PluginCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {plugin.description}
-        </p>
+        <p className="text-sm leading-relaxed text-foreground/80">{lead}</p>
+
+        {rest ? (
+          <>
+            {expanded ? (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {rest}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              className="w-fit text-sm font-medium text-primary hover:underline"
+            >
+              {expanded ? "Show less" : "Show more"}
+            </button>
+          </>
+        ) : null}
 
         {/* Why the switch is disabled, in place rather than only in a
             tooltip — a merchant on a touch screen has no hover. */}
