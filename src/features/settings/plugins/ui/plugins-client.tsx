@@ -49,22 +49,24 @@ function PluginCard({
           appearing and disappearing — every plugin starts off, and
           hiding the colour then left a new merchant looking at a wall of
           grey on the one page meant to make these look worth having. */}
+      {/* Solid, not a gradient over a pale wash: the pale version only
+          ever showed on an OFF card (every plugin starts off), and at
+          low saturation next to a same-hue icon it read as soft rather
+          than as a feature worth having. Both states are now a solid
+          dark fill — the plugin's own colour, darkened toward black, on;
+          a neutral charcoal off — with a white icon throughout, so the
+          band reads with the same weight in either state and only the
+          hue carries the "which plugin is this" information. */}
       <div
         className="relative flex h-24 items-center justify-between px-5"
         style={{
           background: plugin.enabled
-            ? `linear-gradient(135deg, ${display.accent}, color-mix(in oklch, ${display.accent} 72%, black))`
-            : `color-mix(in oklch, ${display.accent} 16%, var(--card))`,
+            ? `color-mix(in oklch, ${display.accent} 78%, black)`
+            : "color-mix(in oklch, var(--foreground) 85%, transparent)",
         }}
       >
         <span
-          className="flex size-12 items-center justify-center rounded-full transition-colors"
-          style={{
-            backgroundColor: plugin.enabled
-              ? "color-mix(in oklch, white 22%, transparent)"
-              : "color-mix(in oklch, white 70%, transparent)",
-            color: plugin.enabled ? "white" : display.accent,
-          }}
+          className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white transition-colors"
         >
           <Icon className="size-6" aria-hidden />
         </span>
@@ -74,6 +76,10 @@ function PluginCard({
           disabled={isPending || locked}
           onCheckedChange={onToggle}
           aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
+          // The default unchecked track is light grey, built for a
+          // white card — invisible against this dark band. Overridden
+          // for this one instance rather than in the shared component.
+          className="data-[state=unchecked]:bg-white/25"
         />
       </div>
 
