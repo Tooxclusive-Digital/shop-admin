@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
-import { PiPuzzlePiece } from "react-icons/pi";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Switch } from "@/shared/ui/switch";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import Modal from "@/shared/ui/modal";
+import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
 import { PLUGIN_DISPLAY } from "../config/plugin-display";
@@ -68,8 +68,15 @@ function PluginCard({
   const locked = plugin.enabled && !plugin.canDisable;
   const { lead, rest } = splitDescription(plugin.description);
   const [expanded, setExpanded] = useState(false);
+  // Why the switch can't be turned off used to sit permanently in the
+  // card body — every locked card carrying its own paragraph made an
+  // already-busy grid heavier still, for a fact most people only need
+  // once, at the moment they try the switch and find it won't move. A
+  // modal keeps the card to the same shape as an unlocked one and
+  // answers the question only when it's actually asked.
+  const [reasonOpen, setReasonOpen] = useState(false);
 
-  const card = (
+  return (
     <div className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-all hover:-translate-y-0.5 hover:shadow-md">
       {/* A coloured band, not a tinted card: it gives each plugin a face
           you can pick out of the grid at a glance, while the body stays
@@ -109,21 +116,58 @@ function PluginCard({
           <h3 className="flex items-center gap-1.5 truncate text-base font-semibold text-white">
             {plugin.label}
             {locked ? (
-              <Lock className="size-3 shrink-0 text-white/60" aria-hidden />
+              <button
+                type="button"
+                onClick={() => setReasonOpen(true)}
+                aria-label={`Why ${plugin.label} can't be turned off`}
+                className="shrink-0 cursor-pointer text-white/60 hover:text-white"
+              >
+                <Lock className="size-3" aria-hidden />
+              </button>
             ) : null}
           </h3>
         </div>
 
-        <Switch
-          checked={plugin.enabled}
-          disabled={isPending || locked}
-          onCheckedChange={onToggle}
-          aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
-          // The default unchecked track is light grey, built for a
-          // white card — invisible against this dark band. Overridden
-          // for this one instance rather than in the shared component.
-          className="shrink-0 data-[state=unchecked]:bg-white/25"
-        />
+        {/* A disabled Switch eats its own pointer events, so a click
+            aimed at the greyed-out toggle would otherwise do nothing at
+            all rather than explain why. A <span> wrapper catches that
+            click instead of a <button> — Switch renders its own
+            role="switch" <button> internally, and nesting a button
+            inside a button is invalid HTML that React (correctly)
+            errors on. The span is still keyboard/AT reachable via
+            aria-label + role="button" so the affordance isn't lost. */}
+        {locked ? (
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={() => setReasonOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setReasonOpen(true);
+              }
+            }}
+            aria-label={`Why ${plugin.label} can't be turned off`}
+            className="shrink-0 cursor-pointer"
+          >
+            <Switch
+              checked={plugin.enabled}
+              disabled
+              className="pointer-events-none shrink-0 data-[state=unchecked]:bg-white/25"
+            />
+          </span>
+        ) : (
+          <Switch
+            checked={plugin.enabled}
+            disabled={isPending}
+            onCheckedChange={onToggle}
+            aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
+            // The default unchecked track is light grey, built for a
+            // white card — invisible against this dark band. Overridden
+            // for this one instance rather than in the shared component.
+            className="shrink-0 data-[state=unchecked]:bg-white/25"
+          />
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
@@ -145,27 +189,30 @@ function PluginCard({
             </button>
           </>
         ) : null}
-
-        {/* Why the switch is disabled, in place rather than only in a
-            tooltip — a merchant on a touch screen has no hover. */}
-        {locked && plugin.inUseReason ? (
-          <p className="mt-auto rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
-            {plugin.inUseReason}
-          </p>
-        ) : null}
       </div>
+
+      {locked ? (
+        // No onConfirm: this is "here's why", not a decision to make.
+        // The shared Modal always renders a Cancel button in its
+        // footer, which reads oddly alone here ("Cancel" cancels
+        // what?) but matching the app's one modal component beats
+        // adding a second, bespoke one for a single paragraph of text.
+        <Modal
+          isOpen={reasonOpen}
+          onClose={() => setReasonOpen(false)}
+          title={`${plugin.label} can't be turned off`}
+          cancelText="Got it"
+        >
+          <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
+            <Lock
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              aria-hidden
+            />
+            {plugin.inUseReason ?? "In use — cannot be turned off."}
+          </p>
+        </Modal>
+      ) : null}
     </div>
-  );
-
-  if (!locked) return card;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{card}</TooltipTrigger>
-      <TooltipContent side="top">
-        {plugin.inUseReason ?? "In use — cannot be turned off."}
-      </TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -179,49 +226,41 @@ function PluginCard({
  * the part that makes the switches safe to touch: nothing here is a
  * purchase, and turning something on is never destructive.
  */
-function PluginsHero() {
+function PluginsHero({ plugins }: { plugins: PluginRow[] }) {
+  const PLUGIN_ICON_ORDER = [
+    "invoicing",
+    "barcodes",
+    "loyalty",
+    "bundles",
+    "payment_links",
+    "campaigns",
+    "blog",
+    "abandoned_carts",
+  ] as const;
+
+  const icons: HeroIconSpec[] = PLUGIN_ICON_ORDER.map((key) => {
+    const display = PLUGIN_DISPLAY[key];
+    const plugin = plugins.find((p) => p.key === key);
+    return {
+      key,
+      icon: display.icon,
+      accent: display.accent,
+      active: plugin?.enabled ?? false,
+    };
+  });
+
   return (
-    // Solid, matching the cards below rather than a white panel with
-    // soft blurred colour bled in from the corners — that read as the
-    // same washed-out look as the cards' first pass. The app's own
-    // primary rather than a neutral: this is chrome for the whole
-    // page, not one plugin among the eight below, and primary is what
-    // says "this app" everywhere else in the admin.
-    <div className="relative overflow-hidden rounded-2xl bg-primary p-6 sm:p-8">
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
-          <PiPuzzlePiece className="size-7" aria-hidden />
-        </span>
-
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-semibold tracking-tight text-white">
-              Plugins
-            </h1>
-            <p className="text-base font-medium text-white/70">
-              Your shop, only the parts you need.
-            </p>
-          </div>
-
-          <p className="max-w-2xl text-base leading-relaxed text-white/80">
-            Every business runs differently. A salon never prints a
-            barcode; a warehouse never writes a blog post. Rather than
-            show you all of it and leave you to work out what to ignore,
-            everything starts off — switch on what you use and it appears
-            across your admin, ready to go.
-          </p>
-
-          <p className="max-w-2xl text-base leading-relaxed text-white/80">
-            <span className="font-medium text-white">
-              Nothing here costs extra.
-            </span>{" "}
-            These are already part of your plan. Turning one on is always
-            safe; turning one off is only blocked while a customer still
-            depends on it.
-          </p>
-        </div>
-      </div>
-    </div>
+    <SettingsHero
+      title="Plugins"
+      tagline="Your shop, only the parts you need."
+      icons={icons}
+    >
+      <p className="text-base leading-relaxed text-foreground/80">
+        Every plugin starts off, so your admin only shows what you actually use
+        — switch one on and it appears in your sidebar. Turning one off is only
+        blocked while a customer still depends on it.
+      </p>
+    </SettingsHero>
   );
 }
 
@@ -229,16 +268,17 @@ export function PluginsClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { data: plugins, isLoading } = useGetPlugins(session, axios);
-  const { mutate: setPlugin, isPending, variables } = useSetPlugin(
-    session,
-    axios,
-  );
+  const {
+    mutate: setPlugin,
+    isPending,
+    variables,
+  } = useSetPlugin(session, axios);
 
   return (
     <div className="space-y-6">
       {/* No PageHeader: the hero carries the title, and a heading above
           it would say "Plugins" twice. */}
-      <PluginsHero />
+      <PluginsHero plugins={plugins ?? []} />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -4,6 +4,7 @@ import { Eye, Users, Layers, CornerDownLeft } from "lucide-react";
 import type { DashboardOverview } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { TrendBadge } from "@/shared/ui/trend-badge";
+import { statCardAccent, statCardBg } from "@/shared/lib/stat-card-accent";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -56,6 +57,7 @@ function Stat({
   label,
   value,
   icon,
+  iconColor,
   deltaPct,
   invertDeltaGood,
   isLoading,
@@ -64,18 +66,36 @@ function Stat({
   label: string;
   value: string;
   icon: React.ReactNode;
+  iconColor: string;
   deltaPct: number | null;
   invertDeltaGood?: boolean;
   isLoading?: boolean;
   spark?: number[];
 }) {
+  // Same tinted-wash structure as the Sales tab's cards
+  // (CommerceGrossSalesCards / ExtendedSalesCards) via the shared
+  // stat-card-accent helpers, so the two tabs read as one system
+  // instead of Website looking like a leftover earlier design. The icon
+  // tile itself stays plain white rather than taking statCardIconTile's
+  // accent tint — on this card's lighter wash a coloured icon reads
+  // clearly against white, and a second layer of tinting behind it
+  // muddied the icon rather than framing it.
+  const accent = statCardAccent(iconColor);
+
   return (
-    <div className="flex h-[110px] flex-col justify-between rounded-xl border bg-card p-4">
+    <div
+      className="flex min-h-[110px] flex-col justify-between rounded-xl border p-4"
+      style={statCardBg(accent)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        <span className="text-muted-foreground">{icon}</span>
+        <span
+          className={`flex h-9 w-9 items-center justify-center rounded-full bg-white ${iconColor}`}
+        >
+          {icon}
+        </span>
       </div>
 
       <div className="flex items-end justify-between gap-3">
@@ -125,6 +145,7 @@ export function AnalyticsOverviewCards({
         label="Page views"
         value={pageViews}
         icon={<Eye className="h-3.5 w-3.5" />}
+        iconColor="text-indigo-500"
         deltaPct={deltas?.pageViews?.changePct ?? null}
         isLoading={isLoading}
         spark={ts.map((p) => p.pageViews)}
@@ -133,6 +154,7 @@ export function AnalyticsOverviewCards({
         label="Visits"
         value={visits}
         icon={<Users className="h-3.5 w-3.5" />}
+        iconColor="text-violet-500"
         deltaPct={deltas?.visits?.changePct ?? null}
         isLoading={isLoading}
         spark={ts.map((p) => p.visits)}
@@ -141,6 +163,7 @@ export function AnalyticsOverviewCards({
         label="Pages / visit"
         value={pagesPerVisit}
         icon={<Layers className="h-3.5 w-3.5" />}
+        iconColor="text-cyan-500"
         deltaPct={deltas?.pagesPerVisit?.changePct ?? null}
         isLoading={isLoading}
         spark={ts.map((p) => (p.visits > 0 ? p.pageViews / p.visits : 0))}
@@ -149,6 +172,7 @@ export function AnalyticsOverviewCards({
         label="Bounce rate"
         value={bounceRate}
         icon={<CornerDownLeft className="h-3.5 w-3.5" />}
+        iconColor="text-amber-500"
         deltaPct={deltas?.bounceRate?.changePct ?? null}
         invertDeltaGood
         isLoading={isLoading}

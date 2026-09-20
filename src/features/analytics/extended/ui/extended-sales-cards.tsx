@@ -54,7 +54,7 @@ function Card({
           {label}
         </span>
         <span
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
           style={statCardIconTile(accent)}
         >
           {icon}

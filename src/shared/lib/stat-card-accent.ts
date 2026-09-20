@@ -36,10 +36,18 @@ export function statCardBg(accent: string): React.CSSProperties {
   return { backgroundColor: `color-mix(in oklch, ${accent} 6%, var(--card))` };
 }
 
-/** Icon tile: a stronger tint behind the icon, icon itself in the accent. */
+/**
+ * Icon tile: plain white behind the icon, icon itself in the accent.
+ *
+ * Was a tinted tile (accent mixed into white) layered on top of the
+ * card's own tinted wash from statCardBg — two stacked tints muddied the
+ * icon instead of framing it. White reads cleanly against the faint
+ * wash and keeps the accent colour as the one thing carrying "which
+ * metric is this", rather than splitting that job between the tile and
+ * the icon. Still takes accent (for the icon's own colour) so every
+ * existing call site — five stat-card components — keeps working
+ * unchanged.
+ */
 export function statCardIconTile(accent: string): React.CSSProperties {
-  return {
-    backgroundColor: `color-mix(in oklch, ${accent} 22%, white)`,
-    color: accent,
-  };
+  return { backgroundColor: "white", color: accent };
 }

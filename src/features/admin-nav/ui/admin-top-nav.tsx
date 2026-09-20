@@ -28,6 +28,7 @@ import {
   OVERVIEW_TOUR_ID,
   adminTourSteps,
 } from "@/features/product-tour/config/overview-tour.config";
+import { Button } from "@/shared/ui/button";
 
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -127,8 +128,9 @@ export function AdminTopNav() {
             narrow what someone could reach anyway. Reads "Exit sales
             view" while active — the way out has to be as obvious as the
             way in, or someone is stranded in a nav with no Settings. */}
-        <button
+        <Button
           type="button"
+          variant={salesView ? "black" : "outline"}
           onClick={toggleSalesView}
           aria-pressed={salesView}
           title={
@@ -136,26 +138,22 @@ export function AdminTopNav() {
               ? "Show the full admin navigation again"
               : "Show only the screens needed to serve a customer"
           }
-          className={
-            salesView
-              ? "flex cursor-pointer items-center gap-1.5 rounded-md border border-foreground/30 bg-foreground px-3 py-1.5 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
-              : "hidden cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-foreground/30 hover:text-foreground sm:flex"
-          }
         >
           {salesView ? <X size={16} /> : <ShoppingBag size={16} />}
           {salesView ? "Exit sales view" : "Sales view"}
-        </button>
+        </Button>
 
         {storefrontDomain && (
-          <a
+          <Link
             href={`https://${storefrontDomain}`}
             target="_blank"
             rel="noreferrer"
-            className="hidden cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-foreground/30 hover:text-foreground sm:flex"
           >
-            <ExternalLink size={16} />
-            View store
-          </a>
+            <Button>
+              <ExternalLink size={16} />
+              View store
+            </Button>
+          </Link>
         )}
 
         {canReadContactEmails && (

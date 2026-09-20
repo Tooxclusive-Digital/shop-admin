@@ -43,7 +43,7 @@ function Stat({
           {label}
         </span>
         <span
-          className="flex h-6 w-6 items-center justify-center rounded-full"
+          className="flex h-9 w-9 items-center justify-center rounded-full"
           style={statCardIconTile(accent)}
         >
           {icon}
@@ -103,7 +103,10 @@ export function CommerceGrossSalesCards({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Stat
         label="Gross sales"
-        value={compactFromMinor((d.grossSalesMinor ?? 0) as number, d.currency ?? undefined)}
+        value={compactFromMinor(
+          (d.grossSalesMinor ?? 0) as number,
+          d.currency ?? undefined,
+        )}
         icon={<Target className="h-4 w-4" />}
         iconColor="text-emerald-500"
         deltaPct={d.deltas?.grossSalesMinor?.changePct ?? null}

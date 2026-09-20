@@ -42,15 +42,13 @@ function Stat({
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        {/* A light per-metric tint, not the neutral grey every stat used
-            to share — enough to give each card a face to pick out at a
-            glance without the icon outweighing the number below it. */}
+        {/* Plain white tile, icon in the accent — not a tinted tile on
+            top of the card's own tinted wash below, which muddied the
+            icon instead of framing it. Matches every other stat-card
+            component in Analytics/Overview (see statCardIconTile). */}
         <span
-          className="flex h-6 w-6 items-center justify-center rounded-full"
-          style={{
-            backgroundColor: `color-mix(in oklch, ${accent} 22%, white)`,
-            color: accent,
-          }}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+          style={{ color: accent }}
         >
           {icon}
         </span>

@@ -86,15 +86,22 @@ const MORE_OPEN_KEY = "admin-nav:more-open";
  * level deeper. Nothing changes parent, so anything a merchant has
  * already learned the location of is still where they left it.
  */
+// Membership only — this list decides WHICH sections move under More,
+// not the order they render in once there. That order follows
+// admin-nav.config.tsx's own array order, same as the rest of the nav.
 const OCCASIONAL = [
-  // Editing the storefront, not visiting it — "View store" is already in
-  // the top nav, so the frequent case has its own door and this is the
-  // occasional one.
-  "Storefront",
+  // Account-wide file storage — real, but reached far less than
+  // Orders/Products, so it does not deserve a permanent top-level row
+  // beside them.
+  "Files",
   // Quick doors into the Settings pages worth reaching without going
   // through the Settings page. Occasional by definition — the reason
   // they are here and not given top-level rows.
   "Team",
+  // Editing the storefront, not visiting it — "View store" is already in
+  // the top nav, so the frequent case has its own door and this is the
+  // occasional one.
+  "Storefront",
   "Store Setup",
   "Developer",
   // Developer's other child (API & Webhooks) is Enterprise-only, so for

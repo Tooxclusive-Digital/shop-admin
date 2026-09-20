@@ -102,7 +102,7 @@ export function NewVsReturningChart({
                 {s.label}
               </span>
               <span
-                className="flex h-6 w-6 items-center justify-center rounded-full"
+                className="flex h-9 w-9 items-center justify-center rounded-full"
                 style={statCardIconTile(statCardAccent(s.iconColor))}
               >
                 {s.icon}

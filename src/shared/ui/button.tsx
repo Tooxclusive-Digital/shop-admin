@@ -20,6 +20,7 @@ const buttonVariants = cva(
         ghost: "bg-transparent hover:bg-muted hover:text-accent-foreground",
         link: "text-primary text-sm underline-offset-4 hover:underline font-semibold",
         clean: "bg-transparent border border-border hover:bg-muted",
+        black: "bg-black text-white shadow-sm hover:bg-gray-800 font-semibold",
       },
       size: {
         default: "h-12 px-6 py-2",

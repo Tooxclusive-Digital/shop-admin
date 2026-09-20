@@ -474,16 +474,23 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
+  // Own top-level row, not nested under Content — it holds every file
+  // uploaded to the account (the API is /api/media, not scoped to
+  // content), not just blog/page images. Content's own permission
+  // (blog.posts.read) gated the whole group including this, which was
+  // never right for an account-wide library; gated here on media.upload
+  // instead, the one permission that already exists for it.
+  {
+    title: "Files",
+    link: "/content/files",
+    icon: <PiFiles size={22} />,
+    permissions: ["media.upload"],
+  },
   {
     title: "Content",
     icon: <PiFolderSimple size={22} />,
     permissions: ["blog.posts.read"],
     subItems: [
-      {
-        title: "Files",
-        link: "/content/files",
-        icon: <PiFiles size={22} />,
-      },
       {
         title: "Blog posts",
         link: "/content/blog",
@@ -525,6 +532,30 @@ export const main: readonly MenuItem[] = [
     permissions: ["settings.read", "settings.manage_general"],
   },
 
+  // Was reachable only from the account popup at the bottom of the
+  // sidebar (SidebarUserMenu) — easy to miss entirely. Surfaced here too
+  // as the conventional last item; links to the existing /settings hub
+  // page, which already fans out into every category (payments, tax,
+  // domains, staff, ...) with its own permission/plan filtering, so this
+  // doesn't need to duplicate that structure in the nav tree.
+  // Settings itself is not a sidebar row — it lives in the top nav as a
+  // cog, since it is somewhere a merchant goes to change one thing and
+  // leave. These two groups are the exceptions: the pages inside them
+  // are returned to often enough that going Settings → category → page
+  // every time is a tax, so they get a direct door while the rest of
+  // Settings stays behind the cog.
+  // The one Organization page that is recurring work rather than set
+  // once: staff get added and permissions change as a business grows.
+  // Business Details, Stores and Audit Logs stay behind the cog.
+  //
+  // Ordered before Storefront under More: Files, Team, Storefront.
+  {
+    title: "Team",
+    link: "/settings/access-control",
+    icon: <PiUserGear size={22} />,
+    permissions: ["users.read", "roles.read", "permissions.read"],
+  },
+
   {
     title: "Storefront",
     icon: <PiGlobe size={22} />,
@@ -545,28 +576,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["stores.read"],
       },
     ],
-  },
-
-  // Was reachable only from the account popup at the bottom of the
-  // sidebar (SidebarUserMenu) — easy to miss entirely. Surfaced here too
-  // as the conventional last item; links to the existing /settings hub
-  // page, which already fans out into every category (payments, tax,
-  // domains, staff, ...) with its own permission/plan filtering, so this
-  // doesn't need to duplicate that structure in the nav tree.
-  // Settings itself is not a sidebar row — it lives in the top nav as a
-  // cog, since it is somewhere a merchant goes to change one thing and
-  // leave. These two groups are the exceptions: the pages inside them
-  // are returned to often enough that going Settings → category → page
-  // every time is a tax, so they get a direct door while the rest of
-  // Settings stays behind the cog.
-  // The one Organization page that is recurring work rather than set
-  // once: staff get added and permissions change as a business grows.
-  // Business Details, Stores and Audit Logs stay behind the cog.
-  {
-    title: "Team",
-    link: "/settings/access-control",
-    icon: <PiUserGear size={22} />,
-    permissions: ["users.read", "roles.read", "permissions.read"],
   },
   {
     title: "Store Setup",
