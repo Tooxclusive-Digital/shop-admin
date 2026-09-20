@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
+import { useBackTarget } from "@/shared/lib/back-target";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ExportMenu } from "@/shared/ui/export-menu";
 import { Button } from "@/shared/ui/button";
@@ -82,6 +83,16 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
 
   const reportData = useReportData(reportKey, appliedWithStore);
 
+  // Where back goes. /reports for a merchant who came from the hub, but
+  // the finance reports are also reached from a tab on Expenses by
+  // merchants who have no hub at all — dropping them on a page they
+  // cannot otherwise open would strand them. The referring page says
+  // where it was via ?from, and useBackTarget validates it.
+  const backTarget = useBackTarget({
+    href: "/reports",
+    label: report ? REPORT_GROUP_LABELS[report.group] : "Reports",
+  });
+
   if (isLoading) {
     return (
       <div className="w-full">
@@ -98,7 +109,7 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
   if (!report || report.available === false) {
     return (
       <div className="w-full">
-        <BackButton href="/reports" label="Reports" />
+        <BackButton href={backTarget.href} label={backTarget.label} />
         <div className="mt-10 rounded-lg border border-dashed p-10 text-center">
           <h1 className="text-lg font-medium">
             {report ? `${report.title} isn't ready yet` : "Report not found"}
@@ -109,7 +120,7 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
               : "That report doesn't exist. It may have been renamed."}
           </p>
           <Button asChild variant="outline" className="mt-6">
-            <Link href="/reports">Back to reports</Link>
+            <Link href={backTarget.href}>Back</Link>
           </Button>
         </div>
       </div>
@@ -133,8 +144,8 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
           back to. It replaces the eyebrow that used to sit above the
           title repeating the same word. */}
       <BackButton
-        href="/reports"
-        label={REPORT_GROUP_LABELS[report.group]}
+        href={backTarget.href}
+        label={backTarget.label}
         className="mb-2"
       />
 

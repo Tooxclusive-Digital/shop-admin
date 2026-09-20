@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { BookOpen, Zap, Star } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { statCardIconTile } from "@/shared/lib/stat-card-accent";
 
 type ContentTipCategory = "how_to" | "feature_update" | "testimonial";
 
@@ -33,24 +34,29 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-// One neutral badge treatment for every category, matching the rest of
-// the homepage — the label text (not an icon color) is what tells them
-// apart.
+// A light per-category tint on the badge icon, matching the stat-tile
+// treatment used across Overview and Analytics — continuing that pass
+// onto the one place on this page still using a flat neutral icon.
+// Each card already carries real photography, so the tint stays small
+// (the badge only) rather than washing the whole card.
 const CATEGORY_META: Record<
   ContentTipCategory,
-  { label: string; icon: React.ReactNode }
+  { label: string; icon: React.ReactNode; accent: string }
 > = {
   how_to: {
     label: "How-to",
     icon: <BookOpen className="h-3.5 w-3.5" />,
+    accent: "var(--chart-1)",
   },
   feature_update: {
     label: "What's new",
     icon: <Zap className="h-3.5 w-3.5" />,
+    accent: "var(--chart-2)",
   },
   testimonial: {
     label: "Success story",
     icon: <Star className="h-3.5 w-3.5" />,
+    accent: "var(--chart-4)",
   },
 };
 
@@ -114,7 +120,10 @@ export function TipsCarousel() {
               )}
               <div className="space-y-2 p-3.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded-full"
+                    style={statCardIconTile(meta.accent)}
+                  >
                     {meta.icon}
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">

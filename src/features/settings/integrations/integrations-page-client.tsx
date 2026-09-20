@@ -6,17 +6,92 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { MdErrorOutline } from "react-icons/md";
+import { MdErrorOutline, MdBarChart } from "react-icons/md";
+import { FaFacebook } from "react-icons/fa";
+import { SiGooglecalendar, SiZoho } from "react-icons/si";
 import { IntegrationRow } from "./analytics/types/analytics.types";
 import { ZohoRow } from "./zoho/types/types";
 import { GoogleCalendarRow } from "./google-calendar/types/types";
 import { AnalyticsIntegrationsPanel } from "./analytics/ui/analytics-integrations-panel";
 import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
 import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
-import PageHeader from "@/shared/ui/page-header";
+import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 import Loading from "@/shared/ui/loading";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+
+/**
+ * Why this page exists, before the list of connections — the same job
+ * PluginsHero does for Plugins, since the two pages answer the same
+ * underlying question. Reproduced as its own icon spec here rather than
+ * pulled from INTEGRATIONS (which only covers the two analytics
+ * providers): Google Calendar and Zoho are configured through their own
+ * panels below, not that config array, so their icons/brand colours are
+ * listed directly.
+ */
+function IntegrationsHero({
+  analyticsRows,
+  googleCalendarConnected,
+  zohoConnected,
+  hasZohoAccess,
+}: {
+  analyticsRows: IntegrationRow[];
+  googleCalendarConnected: boolean;
+  zohoConnected: boolean;
+  /** Zoho is Enterprise-only — omitted from the cluster entirely for a
+   * self-serve plan rather than shown dimmed, matching how the panel
+   * itself is hidden below (see the PlanGate around ZohoIntegrationPanel). */
+  hasZohoAccess: boolean;
+}) {
+  const isProviderEnabled = (provider: string) =>
+    analyticsRows.some((r) => r.provider === provider && r.enabled);
+
+  const icons: HeroIconSpec[] = [
+    {
+      key: "ga4",
+      icon: MdBarChart,
+      accent: "#F9AB00",
+      active: isProviderEnabled("ga4"),
+    },
+    {
+      key: "meta_pixel",
+      icon: FaFacebook,
+      accent: "#1877F2",
+      active: isProviderEnabled("meta_pixel"),
+    },
+    {
+      key: "google_calendar",
+      icon: SiGooglecalendar,
+      accent: "#4285F4",
+      active: googleCalendarConnected,
+    },
+    ...(hasZohoAccess
+      ? [
+          {
+            key: "zoho",
+            icon: SiZoho,
+            accent: "#C8202F",
+            active: zohoConnected,
+          } satisfies HeroIconSpec,
+        ]
+      : []),
+  ];
+
+  return (
+    <SettingsHero
+      title="Integrations"
+      tagline="Connect the tools you already use."
+      icons={icons}
+    >
+      <p className="text-base leading-relaxed text-foreground/80">
+        Send storefront traffic to the analytics you already read, sync bookings
+        to a calendar your team checks, or connect Zoho Books — each one is
+        opt-in, and nothing here changes how your store works until you turn it
+        on.
+      </p>
+    </SettingsHero>
+  );
+}
 
 export function IntegrationsPageClient() {
   const axios = useAxiosAuth();
@@ -50,11 +125,18 @@ export function IntegrationsPageClient() {
     queryKey: analyticsQueryKey,
     enabled,
     queryFn: async () => {
-      const res = await axios.get<IntegrationRow[]>(
-        `/api/integrations/analytics/admin`,
-        { params: { storeId: activeStoreId } },
-      );
-      return res.data ?? [];
+      const res = await axios.get(`/api/integrations/analytics/admin`, {
+        params: { storeId: activeStoreId },
+      });
+      // ResponseInterceptor wraps every response as { status, data },
+      // so the array is res.data.data, not res.data — res.data ?? []
+      // returned the envelope object itself, which has no .some/.map.
+      // Falls back to res.data if a caller ever hits an unwrapped
+      // endpoint, so this doesn't silently swallow a real array either.
+      const body = res.data;
+      return (
+        Array.isArray(body) ? body : (body?.data ?? [])
+      ) as IntegrationRow[];
     },
   });
 
@@ -194,9 +276,13 @@ export function IntegrationsPageClient() {
 
   return (
     <div className="mx-auto space-y-10">
-      <PageHeader
-        title="Integrations"
-        description="Connect third-party services to your store to automate tasks and enhance functionality."
+      <IntegrationsHero
+        analyticsRows={analyticsQuery.data ?? []}
+        googleCalendarConnected={
+          !googleCalendarIsNotConnected && !!googleCalendarQuery.data?.isActive
+        }
+        zohoConnected={!zohoIsNotConnected && !!zohoQuery.data?.isActive}
+        hasZohoAccess={hasZohoAccess}
       />
       <AnalyticsIntegrationsPanel
         rows={analyticsQuery.data ?? []}
@@ -207,7 +293,9 @@ export function IntegrationsPageClient() {
 
       <GoogleCalendarIntegrationPanel
         row={
-          googleCalendarIsNotConnected ? null : (googleCalendarQuery.data ?? null)
+          googleCalendarIsNotConnected
+            ? null
+            : (googleCalendarQuery.data ?? null)
         }
         activeStoreId={activeStoreId}
         accessToken={accessToken}

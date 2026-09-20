@@ -31,6 +31,7 @@ export type PlanFeatureKey =
   | "pos"
   | "productReviews"
   | "revenueReports"
+  | "comprehensiveReports"
   | "sms"
   | "staffActivityLogs"
   | "subscriberManagement"
@@ -76,6 +77,11 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   pos: "Starter",
   productReviews: "Starter",
   revenueReports: "Starter",
+  // The reports hub itself: receivables, tax and payment reconciliation
+  // are desk work for a finance team. Distinct from revenueReports,
+  // which still gates the individual report pages at Starter so the
+  // finance three stay reachable from the Expenses tab.
+  comprehensiveReports: "Enterprise",
   sms: "Starter",
   abandonedCarts: "Starter",
   blogPosts: "Starter",

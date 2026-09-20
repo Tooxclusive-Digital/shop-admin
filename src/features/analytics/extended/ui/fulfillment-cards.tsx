@@ -3,6 +3,11 @@
 import { Clock, CheckCircle2, Package } from "lucide-react";
 import type { Delta, FulfillmentStats } from "../types/extended-analytics.type";
 import { TrendBadge } from "@/shared/ui/trend-badge";
+import {
+  statCardAccent,
+  statCardBg,
+  statCardIconTile,
+} from "@/shared/lib/stat-card-accent";
 
 function DeltaBadge({
   delta,
@@ -31,13 +36,23 @@ function StatCard({
   iconColor: string;
   invertGood?: boolean;
 }) {
+  const accent = statCardAccent(iconColor);
+
   return (
-    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
+    <div
+      className="rounded-xl border p-4 min-h-[110px] flex flex-col justify-between"
+      style={statCardBg(accent)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        <span className={iconColor}>{icon}</span>
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-full"
+          style={statCardIconTile(accent)}
+        >
+          {icon}
+        </span>
       </div>
       <div className="flex items-end justify-between">
         <div>

@@ -13,6 +13,7 @@ function Stat({
   label,
   value,
   icon,
+  accent,
   deltaPct,
   isLoading,
   isEmpty,
@@ -20,6 +21,10 @@ function Stat({
   label: string;
   value: string;
   icon: React.ReactNode;
+  /** A chart token, e.g. "var(--chart-1)". Tints the icon tile only — a
+   * light wash, not the solid fill Plugins uses, since these cards are
+   * dense with numbers already and a loud icon would compete with them. */
+  accent: string;
   deltaPct: number | null;
   isLoading?: boolean;
   /** No data for this metric in range — shows a quiet dash instead of a
@@ -27,14 +32,24 @@ function Stat({
   isEmpty?: boolean;
 }) {
   return (
-    <div className="flex h-[110px] flex-col justify-between rounded-xl border bg-card p-4 transition-colors hover:border-foreground/20">
+    <div
+      className="flex h-[110px] flex-col justify-between rounded-xl border p-4 transition-colors hover:border-foreground/20"
+      style={{
+        backgroundColor: `color-mix(in oklch, ${accent} 6%, var(--card))`,
+      }}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        {/* One neutral icon treatment across every stat — the number and
-            its trend badge carry the meaning, not five competing hues. */}
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        {/* Plain white tile, icon in the accent — not a tinted tile on
+            top of the card's own tinted wash below, which muddied the
+            icon instead of framing it. Matches every other stat-card
+            component in Analytics/Overview (see statCardIconTile). */}
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
+          style={{ color: accent }}
+        >
           {icon}
         </span>
       </div>
@@ -97,6 +112,7 @@ export function OverviewSummaryCards({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <Stat
         label="Gross sales"
+        accent="var(--chart-4)"
         value={compactFromMinor(grossSalesMinor ?? 0, currency ?? undefined)}
         icon={<Banknote className="h-3.5 w-3.5" />}
         deltaPct={grossSalesDeltaPct ?? null}
@@ -105,6 +121,7 @@ export function OverviewSummaryCards({
       />
       <Stat
         label="Page views"
+        accent="var(--chart-1)"
         value={fmtInt(pageViews ?? 0)}
         icon={<Eye className="h-3.5 w-3.5" />}
         deltaPct={pageViewsDeltaPct ?? null}
@@ -113,6 +130,7 @@ export function OverviewSummaryCards({
       />
       <Stat
         label="Visits"
+        accent="var(--chart-3)"
         value={fmtInt(visits ?? 0)}
         icon={<Users className="h-3.5 w-3.5" />}
         deltaPct={visitsDeltaPct ?? null}
@@ -121,6 +139,7 @@ export function OverviewSummaryCards({
       />
       <Stat
         label="Avg. order value"
+        accent="var(--chart-2)"
         value={compactFromMinor(aovMinor ?? 0, currency ?? undefined)}
         icon={<Receipt className="h-3.5 w-3.5" />}
         deltaPct={aovDeltaPct ?? null}
@@ -129,6 +148,7 @@ export function OverviewSummaryCards({
       />
       <Stat
         label="Orders fulfilled"
+        accent="oklch(0.68 0.14 300)"
         value={fmtInt(fulfilledOrders ?? 0)}
         icon={<PackageCheck className="h-3.5 w-3.5" />}
         deltaPct={fulfilledOrdersDeltaPct ?? null}

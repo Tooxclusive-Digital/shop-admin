@@ -177,9 +177,15 @@ export function NavMenuList({
               item.locked
                 ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
                 : `cursor-pointer ${
-                    isActiveTopLevel || isActiveParent
-                      ? "text-primary font-extrabold"
-                      : "hover:bg-muted font-semibold text-gray-500"
+                    isActiveTopLevel
+                      ? "text-primary font-extrabold bg-primary/15"
+                      : isActiveParent
+                        ? // Has children, one of which is active: the bg now
+                          // lives on that child row, so the parent stays
+                          // text-only here — a filled parent AND a filled
+                          // child made two rows look "active" at once.
+                          "text-primary font-extrabold"
+                        : "hover:bg-muted font-semibold text-gray-500"
                   }`
             }`;
 
@@ -198,23 +204,34 @@ export function NavMenuList({
         ) : (
           <div className={topLevelClassName}>
             {item.icon}
+            {/* Badge moved out of the title span and into this trailing
+                slot, alongside the chevron/lock — flush against the
+                row's right edge rather than crowding the label, to
+                match the rest of the app's list rows (see the sidebar
+                store switcher / notification patterns). */}
             <span className="flex items-center justify-between w-full text-[14px]">
+              <span className="flex items-center gap-2">{item.title}</span>
               <span className="flex items-center gap-2">
-                {item.title}
                 {topBadge && !item.locked ? (
-                  <Badge className="h-5 px-2 text-xs">{topBadge}</Badge>
+                  // rounded-md, not the shared Badge's default pill —
+                  // matches the boxy count shown in the reference image
+                  // rather than the rest of the app's status pills,
+                  // which this isn't (it's a count, not a state).
+                  <Badge className="h-5 min-w-5 justify-center rounded-md px-1.5 text-xs">
+                    {topBadge}
+                  </Badge>
+                ) : null}
+                {isPlanLocked ? (
+                  <Lock size={12} className="text-muted-foreground/50" />
+                ) : hasSub ? (
+                  <ChevronDown
+                    size={14}
+                    className={`text-muted-foreground/50 transition-transform ${
+                      isSectionOpen ? "rotate-180" : ""
+                    }`}
+                  />
                 ) : null}
               </span>
-              {isPlanLocked ? (
-                <Lock size={12} className="text-muted-foreground/50" />
-              ) : hasSub ? (
-                <ChevronDown
-                  size={14}
-                  className={`text-muted-foreground/50 transition-transform ${
-                    isSectionOpen ? "rotate-180" : ""
-                  }`}
-                />
-              ) : null}
             </span>
           </div>
         );
@@ -366,18 +383,21 @@ export function NavMenuList({
                                 onClick={onNavigate}
                                 className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
                                   isActiveSub
-                                    ? "text-primary font-bold bg-primary/5"
+                                    ? "text-primary font-bold bg-primary/15"
                                     : "hover:bg-muted text-black/70 font-medium"
                                 }`}
                               >
-                                <span className="flex items-center gap-2">
-                                  {sub.title}
-                                  {subBadge ? (
-                                    <Badge className="h-5 px-2 text-xs">
-                                      {subBadge}
-                                    </Badge>
-                                  ) : null}
-                                </span>
+                                <span>{sub.title}</span>
+                                {/* Trailing slot, matching the top-level
+                                    row above — the count sits flush at
+                                    the row's right edge via the Link's
+                                    own justify-between instead of
+                                    crowding the label. */}
+                                {subBadge ? (
+                                  <Badge className="h-5 min-w-5 justify-center rounded-md px-1.5 text-xs">
+                                    {subBadge}
+                                  </Badge>
+                                ) : null}
                               </Link>
                             )}
                           </motion.li>
