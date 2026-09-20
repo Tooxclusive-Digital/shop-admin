@@ -9,6 +9,11 @@ import {
 } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Skeleton } from "@/shared/ui/skeleton";
+import {
+  statCardAccent,
+  statCardBg,
+  statCardIconTile,
+} from "@/shared/lib/stat-card-accent";
 import type { VatSummary } from "../../overview/types/commerce-analytics.type";
 
 function fmtPct(p: number | null) {
@@ -100,13 +105,19 @@ export function VatSummaryCards({
         {cards.map((c) => (
           <div
             key={c.label}
-            className="flex min-h-[110px] flex-col justify-between rounded-xl border bg-card p-4"
+            className="flex min-h-[110px] flex-col justify-between rounded-xl border p-4"
+            style={statCardBg(statCardAccent(c.iconColor))}
           >
             <div className="flex items-center justify-between">
               <span className="truncate pr-2 text-[11px] font-medium text-muted-foreground">
                 {c.label}
               </span>
-              <span className={`${c.iconColor} shrink-0`}>{c.icon}</span>
+              <span
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                style={statCardIconTile(statCardAccent(c.iconColor))}
+              >
+                {c.icon}
+              </span>
             </div>
             <div>
               <div className="flex items-end justify-between gap-1">

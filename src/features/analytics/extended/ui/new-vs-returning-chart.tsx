@@ -12,6 +12,11 @@ import {
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { UserPlus, Users, Banknote } from "lucide-react";
+import {
+  statCardAccent,
+  statCardBg,
+  statCardIconTile,
+} from "@/shared/lib/stat-card-accent";
 
 const chartConfig = {
   newCustomers: { label: "New", color: "var(--chart-1)" },
@@ -89,13 +94,19 @@ export function NewVsReturningChart({
         {cards.map((s) => (
           <div
             key={s.label}
-            className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between"
+            className="rounded-xl border p-4 min-h-[110px] flex flex-col justify-between"
+            style={statCardBg(statCardAccent(s.iconColor))}
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-medium text-muted-foreground">
                 {s.label}
               </span>
-              <span className={s.iconColor}>{s.icon}</span>
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-full"
+                style={statCardIconTile(statCardAccent(s.iconColor))}
+              >
+                {s.icon}
+              </span>
             </div>
             <div className="text-base font-bold text-foreground">{s.value}</div>
           </div>

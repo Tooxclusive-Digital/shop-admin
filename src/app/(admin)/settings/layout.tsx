@@ -43,6 +43,7 @@ const RELOCATED = new Set([
   "integrations",
   "developers",
   "access-control",
+  "email-configuration",
 ]);
 
 export default function SettingsLayout({

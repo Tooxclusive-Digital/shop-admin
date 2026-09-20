@@ -1,17 +1,13 @@
-import PageHeader from "@/shared/ui/page-header";
-import { CategoriesClient } from "@/features/products/categories/ui/category-client";
-import { NewCollectionButton } from "@/features/products/categories/ui/new-collection-button";
+import { Suspense } from "react";
+import { CatalogSetupClient } from "@/features/products/categories/ui/catalog-setup-client";
 
 const page = () => (
-  <>
-    <PageHeader
-      title="Collections"
-      description="Organise your products into collections for easier browsing."
-    >
-      <NewCollectionButton />
-    </PageHeader>
-    <CategoriesClient />
-  </>
+  // CatalogSetupClient reads ?tab to decide which tab is active, and
+  // useSearchParams needs a Suspense boundary above it or the route
+  // opts out of static rendering.
+  <Suspense>
+    <CatalogSetupClient />
+  </Suspense>
 );
 
 export default page;

@@ -14,11 +14,12 @@ import {
   type NavItem,
 } from "../config/admin-nav.config";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { useNavContext } from "./use-nav-context";
 import {
   describeRequiredPlan,
   type PlanName,
@@ -85,17 +86,30 @@ const MORE_OPEN_KEY = "admin-nav:more-open";
  * level deeper. Nothing changes parent, so anything a merchant has
  * already learned the location of is still where they left it.
  */
+// Membership only — this list decides WHICH sections move under More,
+// not the order they render in once there. That order follows
+// admin-nav.config.tsx's own array order, same as the rest of the nav.
 const OCCASIONAL = [
-  // Editing the storefront, not visiting it — "View store" is already in
-  // the top nav, so the frequent case has its own door and this is the
-  // occasional one.
-  "Storefront",
+  // Account-wide file storage — real, but reached far less than
+  // Orders/Products, so it does not deserve a permanent top-level row
+  // beside them.
+  "Files",
   // Quick doors into the Settings pages worth reaching without going
   // through the Settings page. Occasional by definition — the reason
   // they are here and not given top-level rows.
   "Team",
+  // Editing the storefront, not visiting it — "View store" is already in
+  // the top nav, so the frequent case has its own door and this is the
+  // occasional one.
+  "Storefront",
   "Store Setup",
   "Developer",
+  // Developer's other child (API & Webhooks) is Enterprise-only, so for
+  // everyone else the section flattens to this single row — and matched
+  // by title, "Developer" no longer does. Both names are listed rather
+  // than suppressing the flatten: a lone Integrations row reads better
+  // than a section header over one item.
+  "Integrations",
 ];
 
 /**
@@ -315,52 +329,98 @@ export function useAdminNavMenu() {
     activeStoreId,
     canReadInventory,
   );
-  const { data: subscription } = useGetMySubscription(session, axios);
+  // One call for plan, bookings, plugins and capabilities — see
+  // use-nav-context.ts for why these used to be four.
+  const { data: nav } = useNavContext(session, axios);
 
   const planName =
-    subscription?.status === "trialing"
-      ? "Pro"
-      : (subscription?.plan.name ?? "Free");
+    nav?.plan.status === "trialing" ? "Pro" : (nav?.plan.name ?? "Free");
 
   // Bookings is a per-company entitlement on top of the plan tier, not tied
   // to the storefront theme — hide the nav entry point until it's turned on
   // for this company. This is a hide, not a plan-style "locked" state, since
   // it isn't a purchase a merchant can make from here.
-  const bookingsEnabled = subscription?.bookingsEnabled === true;
+  const bookingsEnabled = nav?.bookingsEnabled === true;
 
-  // Sections that only mean something once the company sells something.
+  // The product side of the app, hidden for a merchant who has no use
+  // for it: a consultant taking appointments should not wade past
+  // Inventory, Reviews and Abandoned Carts to reach their calendar.
+  //
+  // Both conditions, not either. Bookings alone is too blunt — a salon
+  // selling shampoo has bookings AND products, and hiding its stock
+  // would be worse than showing it. A product count alone is too blunt
+  // the other way — a retail merchant on day one has no products yet,
+  // and that is exactly when they need Inventory to set the shop up. Only the overlap, a bookings merchant with nothing to
+  // sell, is reliably clutter; it un-hides itself the moment they add a
+  // first product.
+  //
   // Products itself is deliberately absent: it is the door, and hiding
-  // it would leave no way to add the first product and so no way for
-  // these to ever come back.
-  const STOCK_DEPENDENT = [
-    "Collections",
+  // it would leave no way to add that first product.
+  //
+  // Distinct from the plugin check below, and both apply. This asks
+  // whether a feature has any use for this merchant today. A plugin
+  // asks whether they want it at all, and only they can answer that.
+  //
+  // Collections is deliberately absent: a merchant can group things
+  // before there is anything to group, and it reads as part of setting
+  // the shop up rather than as reporting on stock that does not exist.
+  const PRODUCT_SIDE = [
     "Bundles",
     "Inventory",
-    // A cart is abandoned by a shopper buying products. A bookings
-    // merchant has no carts to recover.
-    "Abandoned Carts",
+    // Abandoned Carts is deliberately absent: it is a plugin now, and a
+    // merchant who has not turned recovery on never accumulates carts to
+    // look at, so the stock check would only ever agree with it.
     // product_reviews.product_id is notNull — a review cannot exist
     // without a product to attach it to.
     "Reviews",
+    // A payment link is for selling something ad hoc, where a booking is
+    // paid against an appointment.
+    "Payment Links",
   ];
-
-  // Not stock-dependent but bookings-incompatible: a payment link is for
-  // selling something ad hoc, where a booking is paid against an
-  // appointment. Hidden outright for a bookings company rather than
-  // waiting on a product count.
-  const BOOKINGS_INCOMPATIBLE = ["Payment Links"];
 
   // From /subscriptions/me, which the nav already waits on — no request
   // of its own. Undefined while that call is in flight, and treated as
-  // "show" so nothing flickers away on load.
-  const hasProducts = subscription?.hasProducts !== false;
+  // "has products" so nothing flickers away on load.
+  const hasProducts = nav?.capabilities.hasProducts !== false;
+  const hidesProductSide = bookingsEnabled && !hasProducts;
+
+  // Transfers move stock between locations, so one location means an
+  // empty form. The plan gate (multiLocation) only says the feature is
+  // available — a different question from whether it can do anything.
+  // Same "undefined counts as show" rule as above.
+  const hidesTransfers = nav?.capabilities.hasMultipleLocations === false;
+
+  // Features a merchant opts into rather than ones we assume — a shop
+  // selling handmade goods never prints a barcode, a consultant taking
+  // appointments never sends a campaign. Like bookings above this is a
+  // hide rather than a plan-style "locked" state: it is the merchant's
+  // own choice, not a purchase, and it is reversible from Settings →
+  // Features. Titles must match admin-nav.config.tsx exactly.
+  const plugins = nav?.plugins;
+  const PLUGIN_TITLES: Record<string, PluginKey> = {
+    Bundles: "bundles",
+    Loyalty: "loyalty",
+    "Payment Links": "payment_links",
+    Campaigns: "campaigns",
+    "Blog posts": "blog",
+    Invoices: "invoicing",
+    "Abandoned Carts": "abandoned_carts",
+  };
 
   const menuForCompany = useMemo(() => {
     const keep = (title: string) => {
       if (!bookingsEnabled && title === "Bookings") return false;
-      if (bookingsEnabled && BOOKINGS_INCOMPATIBLE.includes(title))
-        return false;
-      if (!hasProducts && STOCK_DEPENDENT.includes(title)) return false;
+      if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
+      if (hidesTransfers && title === "Transfers") return false;
+
+      // Undefined while the request is in flight, which keeps the entry
+      // visible — a nav item that vanishes a beat after load is worse
+      // than one that appears a beat late.
+      const pluginKey = PLUGIN_TITLES[title];
+      if (pluginKey && plugins) {
+        if (plugins[pluginKey] === false) return false;
+      }
+
       return true;
     };
 
@@ -376,8 +436,11 @@ export function useAdminNavMenu() {
           ? item
           : { ...item, subItems };
       });
+    // PLUGIN_TITLES and the two title lists are module-level constants
+    // in all but name — recreated each render, but never changing — so
+    // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hasProducts]);
+  }, [bookingsEnabled, hidesProductSide, hidesTransfers, plugins]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first
@@ -401,7 +464,14 @@ export function useAdminNavMenu() {
                 menuForCompany,
                 userPermissions,
                 planName,
-                subscription,
+                // filterMenu only reads what isSubscriptionUsable needs.
+                nav
+                  ? {
+                      status: nav.plan.status ?? "",
+                      currentPeriodEnd: nav.plan.currentPeriodEnd,
+                      trialEndsAt: nav.plan.trialEndsAt,
+                    }
+                  : null,
               ),
             ),
             bookingsEnabled,
@@ -413,7 +483,7 @@ export function useAdminNavMenu() {
       menuForCompany,
       userPermissions,
       planName,
-      subscription,
+      nav,
       bookingsEnabled,
       salesViewOn,
     ],
