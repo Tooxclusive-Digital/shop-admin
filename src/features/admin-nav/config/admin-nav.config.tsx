@@ -111,7 +111,16 @@ export function filterMenu(
   menu: readonly MenuItem[],
   userPermissions: readonly string[],
   userPlanName?: string,
-  subscription?: { status: string; currentPeriodEnd: string | null } | null,
+  // trialEndsAt included because isSubscriptionUsable reads it — it
+  // distinguishes a lapsed paid subscription, which gets a grace
+  // window, from a trial that ran out and was never converted, which
+  // does not. Omitting it here silently handed the grace period to
+  // expired trials.
+  subscription?: {
+    status: string;
+    currentPeriodEnd: string | null;
+    trialEndsAt?: string | null;
+  } | null,
 ): MenuItem[] {
   const subscriptionUsable = isSubscriptionUsable(subscription);
 

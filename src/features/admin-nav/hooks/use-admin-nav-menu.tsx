@@ -14,13 +14,12 @@ import {
   type NavItem,
 } from "../config/admin-nav.config";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useGetPlugins } from "@/features/settings/plugins/hooks/use-plugins";
 import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { useNavContext } from "./use-nav-context";
 import {
   describeRequiredPlan,
   type PlanName,
@@ -317,18 +316,18 @@ export function useAdminNavMenu() {
     activeStoreId,
     canReadInventory,
   );
-  const { data: subscription } = useGetMySubscription(session, axios);
+  // One call for plan, bookings, plugins and capabilities — see
+  // use-nav-context.ts for why these used to be four.
+  const { data: nav } = useNavContext(session, axios);
 
   const planName =
-    subscription?.status === "trialing"
-      ? "Pro"
-      : (subscription?.plan.name ?? "Free");
+    nav?.plan.status === "trialing" ? "Pro" : (nav?.plan.name ?? "Free");
 
   // Bookings is a per-company entitlement on top of the plan tier, not tied
   // to the storefront theme — hide the nav entry point until it's turned on
   // for this company. This is a hide, not a plan-style "locked" state, since
   // it isn't a purchase a merchant can make from here.
-  const bookingsEnabled = subscription?.bookingsEnabled === true;
+  const bookingsEnabled = nav?.bookingsEnabled === true;
 
   // The product side of the app, hidden for a merchant who has no use
   // for it: a consultant taking appointments should not wade past
@@ -369,14 +368,14 @@ export function useAdminNavMenu() {
   // From /subscriptions/me, which the nav already waits on — no request
   // of its own. Undefined while that call is in flight, and treated as
   // "has products" so nothing flickers away on load.
-  const hasProducts = subscription?.hasProducts !== false;
+  const hasProducts = nav?.capabilities.hasProducts !== false;
   const hidesProductSide = bookingsEnabled && !hasProducts;
 
   // Transfers move stock between locations, so one location means an
   // empty form. The plan gate (multiLocation) only says the feature is
   // available — a different question from whether it can do anything.
   // Same "undefined counts as show" rule as above.
-  const hidesTransfers = subscription?.hasMultipleLocations === false;
+  const hidesTransfers = nav?.capabilities.hasMultipleLocations === false;
 
   // Features a merchant opts into rather than ones we assume — a shop
   // selling handmade goods never prints a barcode, a consultant taking
@@ -384,7 +383,7 @@ export function useAdminNavMenu() {
   // hide rather than a plan-style "locked" state: it is the merchant's
   // own choice, not a purchase, and it is reversible from Settings →
   // Features. Titles must match admin-nav.config.tsx exactly.
-  const { data: plugins } = useGetPlugins(session, axios);
+  const plugins = nav?.plugins;
   const PLUGIN_TITLES: Record<string, PluginKey> = {
     Bundles: "bundles",
     Loyalty: "loyalty",
@@ -406,8 +405,7 @@ export function useAdminNavMenu() {
       // than one that appears a beat late.
       const pluginKey = PLUGIN_TITLES[title];
       if (pluginKey && plugins) {
-        if (plugins.find((p) => p.key === pluginKey)?.enabled === false)
-          return false;
+        if (plugins[pluginKey] === false) return false;
       }
 
       return true;
@@ -453,7 +451,14 @@ export function useAdminNavMenu() {
                 menuForCompany,
                 userPermissions,
                 planName,
-                subscription,
+                // filterMenu only reads what isSubscriptionUsable needs.
+                nav
+                  ? {
+                      status: nav.plan.status ?? "",
+                      currentPeriodEnd: nav.plan.currentPeriodEnd,
+                      trialEndsAt: nav.plan.trialEndsAt,
+                    }
+                  : null,
               ),
             ),
             bookingsEnabled,
@@ -465,7 +470,7 @@ export function useAdminNavMenu() {
       menuForCompany,
       userPermissions,
       planName,
-      subscription,
+      nav,
       bookingsEnabled,
       salesViewOn,
     ],

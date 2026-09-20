@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type { PluginKey, PluginRow } from "../types/plugin.type";
+import { useNavContext, NAV_CONTEXT_KEY } from "@/features/admin-nav/hooks/use-nav-context";
 
 const PLUGINS_KEY = ["company-settings", "plugins"] as const;
 
@@ -42,14 +43,15 @@ export function usePlugin(
   session: Session | null,
   axios: AxiosInstance,
 ) {
-  const { data, isLoading } = useGetPlugins(session, axios);
+  // Reads the nav context rather than the plugins list: the sidebar
+  // already fetches it on every page, so gating a button costs nothing
+  // extra. useGetPlugins stays for the Features screen, which needs the
+  // in-use counts this does not carry.
+  const { data, isLoading } = useNavContext(session, axios);
 
   if (isLoading || !data) return { enabled: true, isLoading };
 
-  return {
-    enabled: data.find((p) => p.key === key)?.enabled === true,
-    isLoading,
-  };
+  return { enabled: data.plugins[key] === true, isLoading };
 }
 
 export function useSetPlugin(session: Session | null, axios: AxiosInstance) {
@@ -65,9 +67,12 @@ export function useSetPlugin(session: Session | null, axios: AxiosInstance) {
     }) => {
       await axios.patch("/api/company-settings/plugins", { key, enabled });
     },
-    // The in-use counts move with the state, and the nav reads the same
-    // query — so one invalidation updates the Features screen and the
-    // sidebar together.
-    onSuccess: () => qc.invalidateQueries({ queryKey: PLUGINS_KEY }),
+    // Both keys: the Features screen reads PLUGINS_KEY for its in-use
+    // counts, and the sidebar reads the nav context to decide what to
+    // render — a toggle has to move both or the nav lags a page behind.
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: PLUGINS_KEY });
+      void qc.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
+    },
   });
 }
