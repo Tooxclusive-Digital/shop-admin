@@ -57,8 +57,12 @@ function PluginCard({
           a neutral charcoal off — with a white icon throughout, so the
           band reads with the same weight in either state and only the
           hue carries the "which plugin is this" information. */}
+      {/* Icon and title share the band, not icon above / title below in
+          the white body — the icon IS the plugin's identity, so it reads
+          as a label for the name beside it rather than as decoration
+          sitting apart from what it is labelling. */}
       <div
-        className="relative flex h-24 items-center justify-between px-5"
+        className="relative flex items-center justify-between gap-3 px-5 py-4"
         style={{
           // Same hue on and off, just darker further toward black when
           // off — desaturating to a shared grey erased the whole reason
@@ -69,11 +73,17 @@ function PluginCard({
           }, black)`,
         }}
       >
-        <span
-          className="flex size-12 items-center justify-center rounded-full bg-white/15 text-white transition-colors"
-        >
-          <Icon className="size-6" aria-hidden />
-        </span>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <h3 className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+            {plugin.label}
+            {locked ? (
+              <Lock className="size-3 shrink-0 text-white/60" aria-hidden />
+            ) : null}
+          </h3>
+        </div>
 
         <Switch
           checked={plugin.enabled}
@@ -83,17 +93,11 @@ function PluginCard({
           // The default unchecked track is light grey, built for a
           // white card — invisible against this dark band. Overridden
           // for this one instance rather than in the shared component.
-          className="data-[state=unchecked]:bg-white/25"
+          className="shrink-0 data-[state=unchecked]:bg-white/25"
         />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          {plugin.label}
-          {locked ? (
-            <Lock className="size-3 text-muted-foreground/60" aria-hidden />
-          ) : null}
-        </h3>
         <p className="text-xs leading-relaxed text-muted-foreground">
           {plugin.description}
         </p>
