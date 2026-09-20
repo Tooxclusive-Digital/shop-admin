@@ -97,6 +97,12 @@ const OCCASIONAL = [
   "Team",
   "Store Setup",
   "Developer",
+  // Developer's other child (API & Webhooks) is Enterprise-only, so for
+  // everyone else the section flattens to this single row — and matched
+  // by title, "Developer" no longer does. Both names are listed rather
+  // than suppressing the flatten: a lone Integrations row reads better
+  // than a section header over one item.
+  "Integrations",
 ];
 
 /**
