@@ -33,7 +33,6 @@ import {
   PiNote,
   PiPackage,
   PiPaintBrush,
-  PiPalette,
   PiPercent,
   PiPlugsConnected,
   PiPlusCircle,
@@ -277,22 +276,17 @@ export const main: readonly MenuItem[] = [
         permissions: ["products.catalog.read"],
         exact: true,
       },
+      // One row for both: neither is opened often, and each used to
+      // cost its own line for a screen that is mostly "set once, forget
+      // it exists". The page itself is tabs — see
+      // catalog-setup-client.tsx. Gated on Collections' permission,
+      // since that is the tab it opens on; Colours' own permissions.read
+      // check still applies once that tab is reached.
       {
-        title: "Collections",
+        title: "Collections & Colours",
         link: "/collections",
         icon: <PiFolders size={18} />,
         permissions: ["categories.catalog.read"],
-      },
-      // Under Products, not Storefront where it used to sit in Settings:
-      // this is the merchant's own colour palette, the one variant
-      // swatches are built from. It shapes what the storefront renders,
-      // but it is catalogue data, and it is looked for beside the
-      // products that use it.
-      {
-        title: "Colours",
-        link: "/settings/colours",
-        icon: <PiPalette size={18} />,
-        permissions: ["products.read"],
       },
       {
         title: "Bundles",
