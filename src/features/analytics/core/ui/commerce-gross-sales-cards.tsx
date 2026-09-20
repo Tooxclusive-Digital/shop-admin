@@ -4,6 +4,11 @@ import * as React from "react";
 import { Target, ShoppingCart, Truck, PauseCircle } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { TrendBadge } from "@/shared/ui/trend-badge";
+import {
+  statCardAccent,
+  statCardBg,
+  statCardIconTile,
+} from "@/shared/lib/stat-card-accent";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -26,13 +31,23 @@ function Stat({
   invertDeltaGood?: boolean;
   isLoading?: boolean;
 }) {
+  const accent = statCardAccent(iconColor);
+
   return (
-    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
+    <div
+      className="rounded-xl border p-4 min-h-[110px] flex flex-col justify-between"
+      style={statCardBg(accent)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground">
           {label}
         </span>
-        <span className={iconColor}>{icon}</span>
+        <span
+          className="flex h-6 w-6 items-center justify-center rounded-full"
+          style={statCardIconTile(accent)}
+        >
+          {icon}
+        </span>
       </div>
       <div className="flex items-end justify-between">
         <div className="text-lg font-bold text-foreground">

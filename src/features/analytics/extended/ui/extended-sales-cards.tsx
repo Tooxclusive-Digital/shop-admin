@@ -3,6 +3,11 @@
 import { Banknote, Percent, Tag, AlertCircle, ShoppingBag } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { TrendBadge } from "@/shared/ui/trend-badge";
+import {
+  statCardAccent,
+  statCardBg,
+  statCardIconTile,
+} from "@/shared/lib/stat-card-accent";
 import type {
   Delta,
   ExtendedSalesCards,
@@ -37,13 +42,23 @@ function Card({
   invertGood,
   prevLabel,
 }: CardConfig) {
+  const accent = statCardAccent(iconColor);
+
   return (
-    <div className="rounded-xl border bg-card p-4 min-h-[110px] flex flex-col justify-between">
+    <div
+      className="rounded-xl border p-4 min-h-[110px] flex flex-col justify-between"
+      style={statCardBg(accent)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-muted-foreground truncate pr-2">
           {label}
         </span>
-        <span className={`${iconColor} shrink-0`}>{icon}</span>
+        <span
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+          style={statCardIconTile(accent)}
+        >
+          {icon}
+        </span>
       </div>
       <div>
         <div className="flex items-end justify-between gap-1">
