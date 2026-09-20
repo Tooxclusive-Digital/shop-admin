@@ -177,9 +177,15 @@ export function NavMenuList({
               item.locked
                 ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
                 : `cursor-pointer ${
-                    isActiveTopLevel || isActiveParent
+                    isActiveTopLevel
                       ? "text-primary font-extrabold bg-primary/15"
-                      : "hover:bg-muted font-semibold text-gray-500"
+                      : isActiveParent
+                        // Has children, one of which is active: the bg now
+                        // lives on that child row, so the parent stays
+                        // text-only here — a filled parent AND a filled
+                        // child made two rows look "active" at once.
+                        ? "text-primary font-extrabold"
+                        : "hover:bg-muted font-semibold text-gray-500"
                   }`
             }`;
 
