@@ -77,7 +77,7 @@ function PluginCard({
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors">
             <Icon className="size-5" aria-hidden />
           </span>
-          <h3 className="flex items-center gap-1.5 truncate text-sm font-semibold text-white">
+          <h3 className="flex items-center gap-1.5 truncate text-base font-semibold text-white">
             {plugin.label}
             {locked ? (
               <Lock className="size-3 shrink-0 text-white/60" aria-hidden />
@@ -98,14 +98,14 @@ function PluginCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {plugin.description}
         </p>
 
         {/* Why the switch is disabled, in place rather than only in a
             tooltip — a merchant on a touch screen has no hover. */}
         {locked && plugin.inUseReason ? (
-          <p className="mt-auto rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <p className="mt-auto rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
             {plugin.inUseReason}
           </p>
         ) : null}
@@ -151,15 +151,15 @@ function PluginsHero() {
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
+            <h1 className="text-3xl font-semibold tracking-tight text-white">
               Plugins
             </h1>
-            <p className="text-sm font-medium text-white/70">
+            <p className="text-base font-medium text-white/70">
               Your shop, only the parts you need.
             </p>
           </div>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-white/80">
+          <p className="max-w-2xl text-base leading-relaxed text-white/80">
             Every business runs differently. A salon never prints a
             barcode; a warehouse never writes a blog post. Rather than
             show you all of it and leave you to work out what to ignore,
@@ -167,7 +167,7 @@ function PluginsHero() {
             across your admin, ready to go.
           </p>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-white/80">
+          <p className="max-w-2xl text-base leading-relaxed text-white/80">
             <span className="font-medium text-white">
               Nothing here costs extra.
             </span>{" "}
