@@ -60,9 +60,13 @@ function PluginCard({
       <div
         className="relative flex h-24 items-center justify-between px-5"
         style={{
-          background: plugin.enabled
-            ? `color-mix(in oklch, ${display.accent} 78%, black)`
-            : "color-mix(in oklch, var(--foreground) 85%, transparent)",
+          // Same hue on and off, just darker further toward black when
+          // off — desaturating to a shared grey erased the whole reason
+          // for colour-coding by category in the first place, which was
+          // to tell the cards apart at a glance.
+          background: `color-mix(in oklch, ${display.accent} ${
+            plugin.enabled ? "78%" : "45%"
+          }, black)`,
         }}
       >
         <span
@@ -129,47 +133,30 @@ function PluginCard({
  */
 function PluginsHero() {
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card p-6 sm:p-8">
-      {/* Two soft washes bled in from the corners rather than a flat
-          tint: the page below is a grid of coloured cards, and a hero
-          that picked one colour would look like it belonged to that
-          plugin. These are the same chart tokens the cards draw from,
-          faint enough to read as light rather than as a panel. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full blur-3xl"
-        style={{
-          background: "color-mix(in oklch, var(--chart-1) 22%, transparent)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 -right-16 size-72 rounded-full blur-3xl"
-        style={{
-          background: "color-mix(in oklch, var(--chart-2) 18%, transparent)",
-        }}
-      />
-
+    // Solid, matching the cards below rather than a white panel with
+    // soft blurred colour bled in from the corners — that read as the
+    // same washed-out look as the cards' first pass. Deliberately a
+    // near-black neutral, not one of the eight plugin hues: the hero
+    // introduces the whole set rather than belonging to any one of
+    // them, and every hue below is already claimed — reusing one here
+    // would make that card look paired with the intro for no reason.
+    <div className="relative overflow-hidden rounded-2xl bg-[color-mix(in_oklch,var(--foreground)_92%,black)] p-6 sm:p-8">
       <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-        <span
-          className="flex size-14 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-          style={{
-            background:
-              "linear-gradient(135deg, var(--chart-1), color-mix(in oklch, var(--chart-1) 70%, black))",
-          }}
-        >
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white">
           <PiPuzzlePiece className="size-7" aria-hidden />
         </span>
 
         <div className="space-y-3">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Plugins</h1>
-            <p className="text-sm font-medium text-muted-foreground">
+            <h1 className="text-2xl font-semibold tracking-tight text-white">
+              Plugins
+            </h1>
+            <p className="text-sm font-medium text-white/70">
               Your shop, only the parts you need.
             </p>
           </div>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="max-w-2xl text-sm leading-relaxed text-white/80">
             Every business runs differently. A salon never prints a
             barcode; a warehouse never writes a blog post. Rather than
             show you all of it and leave you to work out what to ignore,
@@ -177,8 +164,8 @@ function PluginsHero() {
             across your admin, ready to go.
           </p>
 
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">
+          <p className="max-w-2xl text-sm leading-relaxed text-white/80">
+            <span className="font-medium text-white">
               Nothing here costs extra.
             </span>{" "}
             These are already part of your plan. Turning one on is always
