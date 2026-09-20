@@ -1,7 +1,6 @@
 import {
   FaClipboardCheck,
   FaBuilding,
-  FaPuzzlePiece,
   FaStore,
   FaFileInvoiceDollar,
   FaReceipt,
@@ -41,19 +40,6 @@ export type SettingsItem = {
  */
 export const settingsItems: readonly SettingsItem[] = [
   // ── Organization ─────────────────────────────────────────
-  // First tile deliberately: a merchant who just signed up sees an
-  // admin trimmed to almost nothing, and this is where the rest of it
-  // is. Nothing here is a purchase — it is what they already have,
-  // turned on when they want it.
-  {
-    category: "Organization",
-    title: "Features",
-    description:
-      "Turn on what your business uses — barcodes, loyalty, campaigns and more.",
-    link: "/settings/features",
-    icon: <FaPuzzlePiece size={20} />,
-    permissions: ["settings.read", "settings.manage_general"],
-  },
   // Profile lives at /profile (outside Settings) and is reached via the
   // avatar menu — it isn't org-wide configuration, so it has no tile here.
   {

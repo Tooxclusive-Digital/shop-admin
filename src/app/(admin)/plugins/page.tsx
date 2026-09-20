@@ -1,7 +1,7 @@
 import { PluginsClient } from "@/features/settings/plugins/ui/plugins-client";
 
-export const metadata = { title: "Features" };
+export const metadata = { title: "Plugins" };
 
-export default function FeaturesPage() {
+export default function PluginsPage() {
   return <PluginsClient />;
 }

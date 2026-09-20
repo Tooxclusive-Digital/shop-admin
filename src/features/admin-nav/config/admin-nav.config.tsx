@@ -43,6 +43,7 @@ import {
   PiShoppingCart,
   PiShoppingCartSimple,
   PiSlidersHorizontal,
+  PiPuzzlePiece,
   PiSparkle,
   PiSquaresFour,
   PiStack,
@@ -517,6 +518,17 @@ export const main: readonly MenuItem[] = [
     link: "/reports",
     permissions: ["reports.read"],
     planFeature: "comprehensiveReports",
+  },
+
+  // Last row above More, not inside it: a merchant who just signed up
+  // sees an admin trimmed to almost nothing, and this is the page that
+  // explains why and gives the rest back. Buried in a collapsed section
+  // they might never find it.
+  {
+    title: "Plugins",
+    icon: <PiPuzzlePiece size={18} />,
+    link: "/plugins",
+    permissions: ["settings.read", "settings.manage_general"],
   },
 
   {
