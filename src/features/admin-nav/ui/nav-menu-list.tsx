@@ -178,7 +178,7 @@ export function NavMenuList({
                 ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
                 : `cursor-pointer ${
                     isActiveTopLevel || isActiveParent
-                      ? "text-primary font-extrabold"
+                      ? "text-primary font-extrabold bg-primary/15"
                       : "hover:bg-muted font-semibold text-gray-500"
                   }`
             }`;
@@ -366,7 +366,7 @@ export function NavMenuList({
                                 onClick={onNavigate}
                                 className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
                                   isActiveSub
-                                    ? "text-primary font-bold bg-primary/5"
+                                    ? "text-primary font-bold bg-primary/15"
                                     : "hover:bg-muted text-black/70 font-medium"
                                 }`}
                               >
