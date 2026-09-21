@@ -1,0 +1,36 @@
+"use client";
+
+import { useSalesView } from "../hooks/use-sales-view";
+import {
+  SIDEBAR_WIDTH_PX,
+  SIDEBAR_WIDTH_ICON_ONLY_PX,
+} from "../config/sales-view";
+
+/**
+ * The content area's own left margin has to track AdminSidebar's actual
+ * width, which now varies (full nav vs. sales view's icon-only rail) —
+ * previously a static md:ml-[255px] in the (admin) layout, which was
+ * fine while the sidebar was always 255px, but would either overlap the
+ * narrower rail or leave the freed-up space unused otherwise. Mobile
+ * never shows the fixed sidebar at all (see AdminSidebar's own
+ * md:flex/hidden), so the margin is zeroed below the md breakpoint via
+ * a plain media query rather than Tailwind's md: prefix, since this
+ * value comes from JS, not a class.
+ */
+export function AdminMain({ children }: { children: React.ReactNode }) {
+  const { salesView } = useSalesView();
+  const width = salesView ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
+
+  return (
+    <div
+      className="admin-main pt-20 w-full transition-[margin,width] duration-150"
+      style={
+        {
+          "--admin-main-ml": `${width}px`,
+        } as React.CSSProperties
+      }
+    >
+      {children}
+    </div>
+  );
+}

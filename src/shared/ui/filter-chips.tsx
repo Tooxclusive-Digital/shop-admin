@@ -73,7 +73,7 @@ export function FilterChips<T extends string>({
                     "rounded-full px-4 py-1.5 text-sm cursor-pointer select-none",
                     active
                       ? "bg-primary text-white border-primary font-semibold"
-                      : "bg-transparent border text-muted-foreground",
+                      : "bg-muted border text-muted-foreground",
                   )}
                 >
                   {c.label}

@@ -1,7 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { SALES_VIEW_KEY } from "../config/sales-view";
+
+/** Where turning sales view ON drops the merchant — the fast-checkout
+ * screen the whole mode exists for, not wherever they happened to be
+ * standing when they tapped the toggle. Turning it OFF stays a pure
+ * flag flip: there's no equally obvious "go back to" screen, so nothing
+ * is navigated on exit. */
+const SALES_VIEW_ENTRY_ROUTE = "/sales/transaction";
 
 /**
  * Read and flip sales view from anywhere.
@@ -16,6 +24,14 @@ import { SALES_VIEW_KEY } from "../config/sales-view";
  * needed, and it stays consistent across tabs through the storage event.
  */
 export function useSalesView() {
+  const router = useRouter();
   const [salesView, setSalesView] = usePersistedState(SALES_VIEW_KEY, false);
-  return { salesView, toggleSalesView: () => setSalesView(!salesView) };
+
+  const toggleSalesView = () => {
+    const next = !salesView;
+    setSalesView(next);
+    if (next) router.push(SALES_VIEW_ENTRY_ROUTE);
+  };
+
+  return { salesView, toggleSalesView };
 }

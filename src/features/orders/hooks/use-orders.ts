@@ -508,6 +508,47 @@ export function useCancelOrderWithRefund(
   });
 }
 
+// Placeholder ahead of the full Returns/Exchanges feature — whole-order
+// only, tags the order as refunded and returns stock to inventory.
+export function useRefundFulfilledOrder(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      note,
+    }: {
+      orderId: string;
+      note?: string;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${orderId}/refund`, {
+          note,
+        });
+        return res.data.data;
+      } catch (err) {
+        const e = err as AxiosError<any>;
+        console.error("Refund order error", e.response?.data?.error?.message);
+        const msg = e.response?.data?.error?.message;
+        throw new Error(msg);
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+    onError: (err) => {
+      const e = err as AxiosError<any>;
+      const msg =
+        e.response?.data?.error?.message ??
+        e.response?.data?.message ??
+        e.message;
+      toast.error(msg);
+    },
+  });
+}
+
 export function useDeleteManualOrder(
   session: Session | null,
   axios: AxiosInstance,

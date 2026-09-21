@@ -36,10 +36,15 @@ export type CreatedCustomerResponse = {
   customer: {
     id: string;
     companyId: string;
-    email: string;
+    displayName: string | null;
+    // The row returned by adminCreateCustomer selects billingEmail, not
+    // email — matched here to the real backend shape (see
+    // admin-customers.service.ts's adminCreateCustomer return).
+    billingEmail: string | null;
     firstName: string | null;
     lastName: string | null;
   };
+  inviteToken: string;
 };
 
 export function useCreateCustomer() {

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { MessageCircle } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
@@ -10,18 +11,24 @@ import { useZuriPanel } from "../context/zuri-panel-provider";
 
 /**
  * Mirrors the mobile Expo app's ZuriFab (features/zuri/ui/zuri-fab.tsx in
- * app/) — a floating round chat button, shown app-wide (desktop and
- * mobile alike) as the single entry point into Zuri. Opens the same
- * shared ZuriPanel via context, not a second chat instance. On mobile it
- * sits above the bottom tab bar; on desktop, bottom-right with normal
- * page-corner clearance.
+ * app/) — a floating round chat button, opening the same shared ZuriPanel
+ * via context, not a second chat instance. On mobile it sits above the
+ * bottom tab bar; on desktop, bottom-right with normal page-corner
+ * clearance.
+ *
+ * Restricted to Overview (/dashboard) rather than shown app-wide: it was
+ * overlapping other floating chrome (e.g. the POS cart panel) on
+ * screens that need that corner for their own UI.
  */
 export function ZuriFab() {
+  const pathname = usePathname();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
   const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
   const { setOpen } = useZuriPanel();
+
+  if (pathname !== "/dashboard") return null;
 
   return (
     <button
