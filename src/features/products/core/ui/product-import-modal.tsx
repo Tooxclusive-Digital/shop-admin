@@ -25,13 +25,15 @@ function errorMessage(err: unknown, fallback: string): string {
 
 type PlanEntry = {
   handle: string;
-  title: string;
-  status: "draft" | "active";
+  name: string;
+  category: string;
+  subcategory?: string;
+  matchedCategoryNames: string[];
+  unmatchedCategoryNames: string[];
   variantCount: number;
-  optionNames: string[];
 };
 
-type Skip = { handle: string; title: string; reason: string };
+type Skip = { handle: string; name: string; reason: string };
 
 type Warning = {
   handle: string;
@@ -49,7 +51,7 @@ type ImportPlan = {
     productsToImport: number;
     variantsToImport: number;
     productsSkipped: number;
-    imageOnlyRowsIgnored: number;
+    categoriesUnmatched: number;
   };
 };
 
@@ -65,10 +67,8 @@ type Step = "upload" | "review";
 
 const WARNING_LABELS: Record<string, string> = {
   "zero-price": "Priced at zero",
-  "mojibake-title": "Title repaired",
-  "option-name-drift": "Inconsistent option name",
-  "no-variants": "No variants found",
-  "missing-title": "No title",
+  "no-category": "No category found",
+  "duplicate-name": "Repeated product name",
 };
 
 export function ProductImportModal({
@@ -99,10 +99,11 @@ export function ProductImportModal({
   };
 
   /**
-   * The file is sent as-is rather than parsed here: the backend needs
-   * Shopify's original columns to rebuild products from the repeated
-   * Handle rows, so re-shaping it client-side would throw away the very
-   * structure the importer reads.
+   * The file is sent as-is rather than parsed here: the backend needs the
+   * original columns (PRODUCT NAME, CATEGORY, SUBCATEGORY, SIZE, COLOURS,
+   * REGULAR PRICE, …) to rebuild products from the repeated-name rows, so
+   * re-shaping it client-side would throw away the very structure the
+   * importer reads.
    */
   const send = useCallback(
     async (target: File, dryRun: boolean) => {
@@ -122,52 +123,43 @@ export function ProductImportModal({
   /**
    * A file in the shape the importer reads.
    *
-   * Two products, one of them with variants, because the structure people
-   * get wrong is the repeated Handle: a variable product is several rows
-   * sharing a handle, with the title and option *names* only on the first
-   * and the option *values* on every one. A single-row example would
+   * Two products, one of them with size/colour variants, because the
+   * structure people get wrong is the repeated PRODUCT NAME: a variable
+   * product is several rows sharing one name left blank after the first,
+   * with SIZE and COLOURS varying row to row. A single-row example would
    * teach the wrong thing.
    */
   const downloadTemplate = () => {
     const rows = [
       {
-        Handle: "ankara-tote-bag",
-        Title: "Ankara Tote Bag",
-        Vendor: "House of Ada",
-        Published: "TRUE",
-        "Option1 Name": "Colour",
-        "Option1 Value": "Indigo",
-        "Variant SKU": "TOTE-IND",
-        "Variant Price": "18500",
-        "Variant Grams": "400",
-        "Variant Taxable": "TRUE",
-        "Variant Requires Shipping": "TRUE",
+        "PRODUCT NAME": "Ankara Tote Bag",
+        CATEGORY: "Accessories",
+        SUBCATEGORY: "Bags",
+        SIZE: "",
+        COLOURS: "Indigo",
+        "REGULAR PRICE": "18,500",
+        "SALE PRICE": "",
+        "WEIGHT (KG)": "0.4",
       },
       {
-        Handle: "ankara-tote-bag",
-        Title: "",
-        Vendor: "",
-        Published: "",
-        "Option1 Name": "",
-        "Option1 Value": "Rust",
-        "Variant SKU": "TOTE-RST",
-        "Variant Price": "18500",
-        "Variant Grams": "400",
-        "Variant Taxable": "TRUE",
-        "Variant Requires Shipping": "TRUE",
+        "PRODUCT NAME": "",
+        CATEGORY: "",
+        SUBCATEGORY: "",
+        SIZE: "",
+        COLOURS: "Rust",
+        "REGULAR PRICE": "",
+        "SALE PRICE": "",
+        "WEIGHT (KG)": "",
       },
       {
-        Handle: "leather-belt",
-        Title: "Leather Belt",
-        Vendor: "House of Ada",
-        Published: "TRUE",
-        "Option1 Name": "Title",
-        "Option1 Value": "Default Title",
-        "Variant SKU": "BELT-01",
-        "Variant Price": "16500",
-        "Variant Grams": "200",
-        "Variant Taxable": "TRUE",
-        "Variant Requires Shipping": "TRUE",
+        "PRODUCT NAME": "Leather Belt",
+        CATEGORY: "Accessories",
+        SUBCATEGORY: "Belts",
+        SIZE: "",
+        COLOURS: "",
+        "REGULAR PRICE": "16,500",
+        "SALE PRICE": "",
+        "WEIGHT (KG)": "0.2",
       },
     ];
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -192,7 +184,7 @@ export function ProductImportModal({
 
         if (!parsed?.totals?.productsInFile) {
           setError(
-            "No products found in this file. Export your products from Shopify as CSV and try again.",
+            "No products found in this file. Download the template below to see the expected columns and try again.",
           );
           setFile(null);
           return;
@@ -255,7 +247,7 @@ export function ProductImportModal({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Import products"
+      title="Import products from CSV"
       confirmText="Import"
       cancelText="Cancel"
       onConfirm={step === "review" ? handleImport : undefined}
@@ -274,8 +266,9 @@ export function ProductImportModal({
       {step === "upload" && (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Upload a Shopify product export (CSV). Products, variants and prices
-            come across — images and stock levels are added afterwards.
+            Upload your product catalogue (CSV or XLSX). Products, variants,
+            prices and categories come across — images and stock levels are
+            added afterwards.
           </p>
 
           <div
@@ -300,10 +293,9 @@ export function ProductImportModal({
             <p className="text-xs text-muted-foreground">CSV or XLSX</p>
           </div>
 
-          {/* Not everyone importing has a Shopify export to hand — a
-              merchant typing their catalogue needs to know the shape,
-              and the repeated-Handle structure is hard to describe in a
-              sentence. */}
+          {/* A merchant typing their catalogue from scratch needs to know
+              the column shape, and the repeated-name / blank-continuation
+              structure is hard to describe in a sentence. */}
           <Button
             type="button"
             variant="outline"
@@ -335,9 +327,9 @@ export function ProductImportModal({
             </Button>
           </div>
 
-          {/* Counts first: the row count of a Shopify export is never the
+          {/* Counts first: the row count of a catalogue file is never the
               number of products, so this is the number that matters. */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-4 gap-3">
             <Stat
               value={plan.totals.productsToImport}
               label="Products"
@@ -345,7 +337,18 @@ export function ProductImportModal({
             />
             <Stat value={plan.totals.variantsToImport} label="Variants" />
             <Stat value={plan.totals.productsSkipped} label="Skipped" />
+            <Stat
+              value={plan.totals.categoriesUnmatched}
+              label="Uncategorised"
+            />
           </div>
+
+          {/* Every imported product comes in as a draft — nothing goes
+              live from a bulk import without a deliberate publish step. */}
+          <p className="text-xs text-muted-foreground">
+            Imported products come in as drafts, so nothing goes live
+            automatically.
+          </p>
 
           {plan.willImport.length > 0 && (
             <section className="space-y-2">
@@ -356,25 +359,30 @@ export function ProductImportModal({
                     key={p.handle}
                     className="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm last:border-b-0"
                   >
-                    <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {p.variantCount}{" "}
                       {p.variantCount === 1 ? "variant" : "variants"}
                     </span>
                     <Badge
-                      variant={p.status === "active" ? "default" : "secondary"}
+                      variant={
+                        p.unmatchedCategoryNames.length ? "secondary" : "default"
+                      }
                       className="shrink-0"
                     >
-                      {p.status === "active" ? "Published" : "Draft"}
+                      {p.unmatchedCategoryNames.length
+                        ? "Uncategorised"
+                        : (p.subcategory ?? p.category)}
                     </Badge>
                   </div>
                 ))}
               </div>
-              {/* Explains the Draft badges above, which would otherwise look
-                  like a mistake on products that are active in Shopify. */}
+              {/* Explains the "Uncategorised" badges above, which would
+                  otherwise look like a bug rather than a missing category. */}
               <p className="text-xs text-muted-foreground">
-                Products hidden from your Shopify storefront come in as drafts,
-                so nothing goes live that was not already live.
+                A product is marked uncategorised when its CATEGORY or
+                SUBCATEGORY column has no match in your store&apos;s
+                categories — it still imports, just without one assigned.
               </p>
             </section>
           )}
@@ -391,7 +399,7 @@ export function ProductImportModal({
                     className="flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs last:border-b-0"
                   >
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                      {s.title || s.handle}
+                      {s.name || s.handle}
                     </span>
                     <span className="shrink-0 text-muted-foreground">
                       {s.reason}
