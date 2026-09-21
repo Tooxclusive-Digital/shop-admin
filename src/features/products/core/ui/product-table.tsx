@@ -124,7 +124,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
           secondaryAction={
             canCreate && activeStoreId
               ? {
-                  label: "Import from Shopify",
+                  label: "Import from CSV",
                   onClick: () => setImportOpen(true),
                 }
               : undefined
