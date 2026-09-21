@@ -6,7 +6,12 @@ import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
+import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
+import {
+  SIDEBAR_WIDTH_PX,
+  SIDEBAR_WIDTH_ICON_ONLY_PX,
+} from "../config/sales-view";
 
 export default function AdminSidebar() {
   const { data: session } = useSession();
@@ -19,6 +24,7 @@ export default function AdminSidebar() {
     sectionRefs,
     showMore,
     toggleMore,
+    salesView,
   } = useAdminNavMenu();
 
   // Fade at the top/bottom edge only shows while there's actually more
@@ -45,28 +51,47 @@ export default function AdminSidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showMore]);
 
+  const width = salesView ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
+
   return (
     <aside
       data-tour="admin-sidebar"
-      className="md:fixed hidden left-0 top-0 z-40 bg-white border-r p-2 md:flex flex-col overflow-hidden w-[255px] h-dvh"
+      className="md:fixed hidden left-0 top-0 z-40 bg-white border-r p-2 md:flex flex-col overflow-hidden h-dvh transition-[width] duration-150"
       style={{
+        width,
         WebkitOverflowScrolling: "touch",
         overscrollBehavior: "contain",
       }}
     >
       {/* Logo — sits at the very top of the sidebar now, rather than in a
           separate full-width top bar. The store switcher itself lives in
-          the top nav (single switcher, not duplicated here). */}
+          the top nav (single switcher, not duplicated here). Sales view
+          swaps in the square icon mark (logo.png) instead of squeezing
+          the full wordmark into the narrow rail. */}
       <div className="shrink-0 pb-3">
-        <div className="flex items-center justify-between gap-2 px-2 py-3">
+        <div
+          className={`flex items-center gap-2 px-2 py-3 ${
+            salesView ? "justify-center" : "justify-between"
+          }`}
+        >
           <Link href="/dashboard" className="flex items-center gap-2">
-            <Image
-              src="/images/salescenta-logo.png"
-              alt="SalesCenta"
-              width={140}
-              height={28}
-              priority
-            />
+            {salesView ? (
+              <Image
+                src="/images/logo.png"
+                alt="SalesCenta"
+                width={32}
+                height={32}
+                priority
+              />
+            ) : (
+              <Image
+                src="/images/salescenta-logo.png"
+                alt="SalesCenta"
+                width={140}
+                height={28}
+                priority
+              />
+            )}
           </Link>
         </div>
 
@@ -97,16 +122,24 @@ export default function AdminSidebar() {
           })`,
         }}
       >
-        <NavMenuList
-          filteredMenu={filteredMenu}
-          pathname={pathname}
-          getItemBadge={getItemBadge}
-          openSection={openSection}
-          toggleSection={toggleSection}
-          sectionRefs={sectionRefs}
-          showMore={showMore}
-          toggleMore={toggleMore}
-        />
+        {salesView ? (
+          <NavIconRail
+            filteredMenu={filteredMenu}
+            pathname={pathname}
+            getItemBadge={getItemBadge}
+          />
+        ) : (
+          <NavMenuList
+            filteredMenu={filteredMenu}
+            pathname={pathname}
+            getItemBadge={getItemBadge}
+            openSection={openSection}
+            toggleSection={toggleSection}
+            sectionRefs={sectionRefs}
+            showMore={showMore}
+            toggleMore={toggleMore}
+          />
+        )}
       </nav>
 
       {/* Fixed footer — outside the scrollable nav so it always stays put
@@ -116,6 +149,7 @@ export default function AdminSidebar() {
           name={session?.user?.firstName}
           email={session?.user?.email}
           avatar={session?.user?.avatar || ""}
+          iconOnly={salesView}
         />
       </div>
     </aside>

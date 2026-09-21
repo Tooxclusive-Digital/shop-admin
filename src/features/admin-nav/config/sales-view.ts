@@ -9,3 +9,10 @@
  * pulling in the nav hook (and with it every badge-count query).
  */
 export const SALES_VIEW_KEY = "admin-nav:sales-view";
+
+/** Sidebar width in each mode — shared between AdminSidebar (which
+ * renders at this width) and the layout's own content margin (which
+ * must match it exactly, or the content area either overlaps the
+ * sidebar or leaves a dead gap where it used to be). */
+export const SIDEBAR_WIDTH_PX = 255;
+export const SIDEBAR_WIDTH_ICON_ONLY_PX = 72;

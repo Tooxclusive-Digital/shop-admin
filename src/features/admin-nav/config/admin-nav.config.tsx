@@ -8,6 +8,7 @@ import {
   PiBank,
   PiCalendarBlank,
   PiCalendarCheck,
+  PiCashRegister,
   PiChartBar,
   PiChartLine,
   PiClipboardText,
@@ -309,6 +310,18 @@ export const main: readonly MenuItem[] = [
     icon: <PiShoppingCart size={22} />,
     link: "/sales/orders",
     subItems: [
+      // Leads the group, not alphabetical/creation order — this is the
+      // screen a merchant opens to ring up a sale in person, and it's
+      // also what turning on Sales view now jumps straight into (see
+      // useSalesView.toggleSalesView). Same "orders" permission as the
+      // Orders row: POS is a POS-channel order, not a separate resource.
+      {
+        title: "POS",
+        link: "/sales/transaction",
+        icon: <PiCashRegister size={22} />,
+        permissions: ["orders.read"],
+        planFeature: "pos",
+      },
       {
         title: "Orders",
         link: "/sales/orders",

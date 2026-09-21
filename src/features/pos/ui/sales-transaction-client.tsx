@@ -1,0 +1,980 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import { Button } from "@/shared/ui/button";
+import { ScrollArea } from "@/shared/ui/scroll-area";
+import { FilterChips } from "@/shared/ui/filter-chips";
+import {
+  CustomItemModal,
+  CustomItemValue,
+} from "@/shared/ui/custom-item-modal";
+import {
+  DiscountAmountModal,
+  DiscountValue,
+} from "@/shared/ui/discount-amount-modal";
+import { ShippingFeeModal } from "@/shared/ui/shipping-fee-modal";
+import { EditPriceModal } from "@/shared/ui/edit-price-modal";
+import { ReviewOrderSheet } from "./review-order-sheet";
+import { CompleteOrderModal } from "./complete-order-modal";
+import { PosSearchInput } from "./pos-search-input";
+import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { toast } from "sonner";
+import {
+  PiClipboardText,
+  PiMinus,
+  PiPencilSimple,
+  PiPlus,
+  PiTag,
+  PiTrash,
+  PiTruck,
+  PiX,
+} from "react-icons/pi";
+import { cn } from "@/lib/utils";
+import { usePOSVariants } from "../hooks/use-pos-variants";
+import { usePOSCategories } from "../hooks/use-pos-categories";
+import { usePOSCheckout } from "../hooks/use-pos-checkout";
+import { usePOSTax } from "../hooks/use-pos-tax";
+import { posVariantTitle, posVariantSubtitle } from "../utils/pos-variant-label";
+import type {
+  POSCartLine,
+  POSCustomItem,
+  POSDiscount,
+  POSOrder,
+  POSPaymentMethod,
+  POSVariant,
+} from "../types/pos.type";
+
+const PAYMENT_METHOD_LABELS: Record<POSPaymentMethod, string> = {
+  cash: "Cash",
+  pos_machine: "Card (POS Machine)",
+  bank_transfer: "Bank Transfer",
+};
+
+export function SalesTransactionClient() {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
+
+  const { stores } = useStores();
+  const activeStore = stores.find((s) => s.id === activeStoreId);
+  const currency = activeStore?.defaultCurrency ?? "NGN";
+
+  const { data: subscription } = useGetMySubscription(session, axios);
+  const isCustomPlan = isEnterprisePlan(subscription?.plan.name);
+
+  const { data: locations = [], isLoading: locationsLoading } =
+    useGetStoreLocations(activeStoreId, session, axios);
+
+  const [locationId, setLocationId] = useState<string>("");
+  const effectiveLocationId = locationId || locations[0]?.locationId || "";
+
+  const {
+    variants,
+    isLoading: variantsLoading,
+    search,
+    setSearch,
+  } = usePOSVariants(activeStoreId, effectiveLocationId || null);
+  const { categories } = usePOSCategories(activeStoreId);
+  const { tax: posTax, rate: taxRate } = usePOSTax(activeStoreId);
+
+  const [activeCategoryId, setActiveCategoryId] = useState<string | "all">(
+    "all",
+  );
+
+  const filteredVariants = useMemo(() => {
+    if (activeCategoryId === "all") return variants;
+    return variants.filter((v) => v.categoryIds.includes(activeCategoryId));
+  }, [variants, activeCategoryId]);
+
+  // Tab counts computed from the variants already on hand rather than
+  // categories' own productCount — that field only comes back non-zero
+  // from the /admin category-list endpoint (a heavier, differently-
+  // scoped response), so every tab here read "0 items" regardless of
+  // real content. This also matches what "All Product" already shows:
+  // how many variants are actually sellable at this location, not how
+  // many products the category has store-wide.
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const v of variants) {
+      for (const categoryId of v.categoryIds) {
+        counts.set(categoryId, (counts.get(categoryId) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [variants]);
+
+  const [cart, setCart] = useState<POSCartLine[]>([]);
+  const [customItems, setCustomItems] = useState<POSCustomItem[]>([]);
+  const [discounts, setDiscounts] = useState<POSDiscount[]>([]);
+  const [shippingFee, setShippingFee] = useState(0);
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  // Collapsed to a one-line "Customer: <name>" row plus a small Change
+  // button once someone's picked — the full combobox stayed expanded
+  // permanently before, which was the tallest thing in the panel for a
+  // field most sales don't even use (walk-in is the common case).
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<POSPaymentMethod>("cash");
+  const [applyVat, setApplyVat] = useState(false);
+  const [fulfillmentModel, setFulfillmentModel] = useState<
+    "stock_first" | "payment_first"
+  >("stock_first");
+  // Both default to a real value (false / stock_first) for checkout's
+  // sake, so the select can't just infer "unselected" from the value
+  // itself the way Location can (empty string with nothing chosen yet).
+  // These track whether the cashier has actually touched the control —
+  // until they have, the trigger shows its label ("Add Tax"/"Order
+  // Type") as a placeholder instead of the untouched default value,
+  // which otherwise looked like the actual choice.
+  const [taxTouched, setTaxTouched] = useState(false);
+  const [fulfillmentTouched, setFulfillmentTouched] = useState(false);
+  // Stays false until the merchant actually tries to check out without
+  // picking an order type — only then does the Order Type select show
+  // any error styling. Flagging it red from the moment the panel loads
+  // reads as something already being wrong before they've done anything.
+  const [orderTypeAttempted, setOrderTypeAttempted] = useState(false);
+
+  // Custom item / discount / shipping all use the same shared modals the
+  // standalone order page uses (CustomItemModal, DiscountAmountModal,
+  // ShippingFeeModal) — with local, not-yet-submitted state here instead
+  // of an orderId to PATCH/POST against, since the till has no order
+  // until checkout.
+  const [customItemOpen, setCustomItemOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [shippingOpen, setShippingOpen] = useState(false);
+  // Which cart line's price is being edited — same shared EditPriceModal
+  // the standalone order's line-item editor uses (edit-order-item-price-
+  // modal.tsx), but writing to unitPriceOverride on the local cart line
+  // instead of PATCHing an order item that doesn't exist yet.
+  const [editPriceVariantId, setEditPriceVariantId] = useState<string | null>(
+    null,
+  );
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
+
+  const checkout = usePOSCheckout();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Switching store or location mid-sale invalidates everything already
+  // rung up — the cart holds variant/location-specific stock and
+  // pricing that no longer applies once either changes, and silently
+  // carrying it over risks checking out against the wrong store's
+  // inventory. Reset during render rather than in an effect (React's own
+  // recommended pattern for "adjust state when a prop/derived value
+  // changes" — see https://react.dev/learn/you-might-not-need-an-effect),
+  // tracked in state rather than a ref since this project's lint config
+  // forbids reading/writing refs during render. Skipped on the very
+  // first render (prevScope starts null) so mounting with a location
+  // already selected doesn't wipe an empty cart for no reason.
+  const [prevScope, setPrevScope] = useState<{
+    storeId: string | null;
+    locationId: string;
+  } | null>(null);
+  const scopeChanged =
+    !!prevScope &&
+    (prevScope.storeId !== (activeStoreId ?? null) ||
+      prevScope.locationId !== effectiveLocationId);
+
+  if (scopeChanged) {
+    setCart([]);
+    setCustomItems([]);
+    setDiscounts([]);
+    setShippingFee(0);
+    setCustomerId(null);
+    setCustomerPickerOpen(false);
+  }
+
+  if (
+    !prevScope ||
+    prevScope.storeId !== (activeStoreId ?? null) ||
+    prevScope.locationId !== effectiveLocationId
+  ) {
+    setPrevScope({
+      storeId: activeStoreId ?? null,
+      locationId: effectiveLocationId,
+    });
+  }
+
+  useEffect(() => {
+    if (scopeChanged) {
+      toast.info("Cart cleared — store or location changed");
+    }
+  }, [scopeChanged]);
+
+  const addToCart = (variant: POSVariant) => {
+    setCart((prev) => {
+      const existing = prev.find((l) => l.variantId === variant.id);
+      if (existing) {
+        return prev.map((l) =>
+          l.variantId === variant.id ? { ...l, quantity: l.quantity + 1 } : l,
+        );
+      }
+      return [
+        {
+          variantId: variant.id,
+          variant,
+          quantity: 1,
+          unitPriceOverride: null,
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  const updateQuantity = (variantId: string, quantity: number) => {
+    setCart((prev) =>
+      quantity <= 0
+        ? prev.filter((l) => l.variantId !== variantId)
+        : prev.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)),
+    );
+  };
+
+  const removeLine = (variantId: string) =>
+    setCart((prev) => prev.filter((l) => l.variantId !== variantId));
+
+  const updateLinePrice = (variantId: string, unitPrice: number) =>
+    setCart((prev) =>
+      prev.map((l) =>
+        l.variantId === variantId ? { ...l, unitPriceOverride: unitPrice } : l,
+      ),
+    );
+
+  const lineTotal = (line: POSCartLine) =>
+    (line.unitPriceOverride ?? line.variant.suggestedUnitPrice ?? 0) *
+    line.quantity;
+
+  const editPriceLine = editPriceVariantId
+    ? (cart.find((l) => l.variantId === editPriceVariantId) ?? null)
+    : null;
+
+  const handleAddCustomItem = (item: CustomItemValue) => {
+    setCustomItems((prev) => [...prev, item]);
+  };
+
+  const removeCustomItem = (index: number) =>
+    setCustomItems((prev) => prev.filter((_, i) => i !== index));
+
+  // POSDiscountDto is flat-amount-only (see pos.service.ts) — the shared
+  // DiscountAmountModal also offers percent for parity with the
+  // standalone order's discount editor, so a percent choice here is
+  // converted to its flat amount against the current subtotal before
+  // being stored, rather than threading a percent type through the
+  // checkout payload the backend doesn't support.
+  const handleAddDiscount = (discount: DiscountValue) => {
+    const amount =
+      discount.type === "percent"
+        ? subtotal * (discount.value / 100)
+        : discount.value;
+    const label =
+      discount.type === "percent"
+        ? `Discount (${discount.value}%)`
+        : "Discount";
+    setDiscounts((prev) => [...prev, { label, amount }]);
+  };
+
+  const removeDiscountAt = (index: number) =>
+    setDiscounts((prev) => prev.filter((_, i) => i !== index));
+
+  const itemsSubtotal = useMemo(
+    () => cart.reduce((sum, l) => sum + lineTotal(l), 0),
+    [cart],
+  );
+  const customItemsSubtotal = useMemo(
+    () => customItems.reduce((sum, c) => sum + c.unitPrice * c.quantity, 0),
+    [customItems],
+  );
+  const discountTotal = useMemo(
+    () => discounts.reduce((sum, d) => sum + d.amount, 0),
+    [discounts],
+  );
+  const subtotal = itemsSubtotal + customItemsSubtotal;
+  const tax = applyVat ? subtotal * taxRate : 0;
+  const total = Math.max(subtotal + tax + shippingFee - discountTotal, 0);
+  const totalLineCount = cart.length + customItems.length;
+
+  // Non-Enterprise plans never see the Order Type picker at all — their
+  // effective model is always stock_first (see createManualOrder's own
+  // Enterprise-only gate on the backend), so the checkout button always
+  // reads as the immediate-fulfillment case for them. Enterprise must
+  // actually pick a type before checkout is even allowed, since the two
+  // options behave differently enough (fulfilled now vs. sent to
+  // invoice with stock deferred to a later dispatch) that letting an
+  // untouched default silently decide would be picking one for them.
+  const orderTypeReady = !isCustomPlan || fulfillmentTouched;
+  const isPaymentFirst = isCustomPlan && fulfillmentModel === "payment_first";
+  const completeButtonLabel = isPaymentFirst
+    ? "Confirm Order"
+    : "Complete Order";
+
+  // Only for the review modal's summary line — the combobox itself only
+  // needs the id, so this fetch is scoped to just when there's someone
+  // to look up, reusing the same cached detail query the manual-order
+  // form already hits for the selected customer's addresses.
+  const { data: customerDetail } = useAdminCustomerDetail(
+    customerId,
+    session,
+    axios,
+  );
+  const customerLabel = customerId
+    ? [customerDetail?.firstName, customerDetail?.lastName]
+        .filter(Boolean)
+        .join(" ") ||
+      customerDetail?.email ||
+      null
+    : null;
+  const paymentMethodLabel =
+    PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod;
+
+  const handleMakeOrder = async () => {
+    if (!activeStoreId || !effectiveLocationId) {
+      setError("Select a store and location before confirming payment");
+      return;
+    }
+    if (!orderTypeReady) {
+      setError("Select an order type before confirming payment");
+      return;
+    }
+    setIsSubmitting(true);
+    setError(null);
+
+    const created = await checkout(
+      {
+        storeId: activeStoreId,
+        originInventoryLocationId: effectiveLocationId,
+        currency,
+        applyVat,
+        items: cart.map((l) => ({
+          variantId: l.variantId,
+          quantity: l.quantity,
+          unitPrice: l.unitPriceOverride,
+        })),
+        customItems,
+        discounts,
+        shippingFee: shippingFee > 0 ? shippingFee : undefined,
+        paymentMethod,
+        customerId,
+        fulfillmentModel: isCustomPlan ? fulfillmentModel : undefined,
+      },
+      setError,
+    );
+
+    setIsSubmitting(false);
+    if (created) {
+      const order = created as POSOrder;
+      setCart([]);
+      setCustomItems([]);
+      setDiscounts([]);
+      setShippingFee(0);
+      setCustomerId(null);
+      setCustomerPickerOpen(false);
+      setCompleteOpen(false);
+
+      // payment_first never opens a "paid" confirmation — nothing was
+      // actually paid at the counter, it's an invoice waiting on the
+      // customer. Sending the cashier straight to it is the real next
+      // step, not a success toast implying the sale is finished.
+      if (order.fulfillmentModel === "payment_first") {
+        toast.success("Order sent to invoice");
+        router.push(`/sales/invoices/${order.invoiceId}`);
+      } else {
+        toast.success("Order placed");
+      }
+    } else if (error) {
+      toast.error(error);
+    }
+  };
+
+  return (
+    <div className="flex h-[calc(100vh-9rem)] gap-4 sm:h-[calc(100vh-7.5rem)]">
+      {/* Product grid */}
+      <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+        <div className="flex items-end gap-3">
+          <div className="flex-1">
+            <PosSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search products, SKU or barcode"
+            />
+          </div>
+          <Select
+            value={effectiveLocationId}
+            onValueChange={setLocationId}
+            disabled={locationsLoading}
+          >
+            <SelectTrigger className="w-44">
+              <SelectValue
+                placeholder={
+                  locationsLoading ? "Loading locations..." : "Location"
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {locations.map((loc) => (
+                <SelectItem key={loc.locationId} value={loc.locationId}>
+                  {loc.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={taxTouched ? (applyVat ? "apply" : "none") : undefined}
+            onValueChange={(v) => {
+              setApplyVat(v === "apply");
+              setTaxTouched(true);
+            }}
+            disabled={!posTax}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder={posTax ? "Add Tax" : "No tax set up"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No tax</SelectItem>
+              {posTax && (
+                <SelectItem value="apply">
+                  Apply {posTax.name} ({(posTax.rateBps / 100).toFixed(2)}%)
+                </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+          {isCustomPlan && (
+            <Select
+              value={fulfillmentTouched ? fulfillmentModel : undefined}
+              onValueChange={(v) => {
+                setFulfillmentModel(v as "stock_first" | "payment_first");
+                setFulfillmentTouched(true);
+                setOrderTypeAttempted(false);
+              }}
+            >
+              <SelectTrigger
+                className={cn(
+                  "w-40",
+                  orderTypeAttempted &&
+                    !fulfillmentTouched &&
+                    "border-destructive",
+                )}
+              >
+                <SelectValue placeholder="Order Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="stock_first">Stock First</SelectItem>
+                <SelectItem value="payment_first">Payment First</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
+        <FilterChips
+          value={activeCategoryId}
+          onChange={setActiveCategoryId}
+          scrollable
+          chips={[
+            { value: "all", label: "All Product", count: variants.length },
+            ...categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+              count: categoryCounts.get(c.id) ?? 0,
+            })),
+          ]}
+        />
+
+        <ScrollArea className="min-h-0 flex-1 overflow-hidden rounded-lg">
+          {!effectiveLocationId ? (
+            <p className="p-8 text-center text-sm text-muted-foreground">
+              Select a location to see what&apos;s sellable there.
+            </p>
+          ) : variantsLoading ? (
+            <p className="p-8 text-center text-sm text-muted-foreground">
+              Loading products…
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 pb-4 pr-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {/* First tile is always the custom-item add action, mirroring
+                  the reference's "Add New Product" slot — an off-catalog
+                  line (a service fee, a one-off item) belongs at the start
+                  of the grid, not buried in the cart panel where it'd read
+                  as a product-grid action in disguise. Opens the same
+                  shared CustomItemModal the standalone order page uses,
+                  not a sheet. Discount/shipping live next to the Detail
+                  Order panel's own header instead — see below. */}
+              <button
+                type="button"
+                onClick={() => setCustomItemOpen(true)}
+                className="flex h-full min-h-38 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+              >
+                <PiPlus size={22} />
+                <span className="text-xs font-semibold">Add Custom Item</span>
+              </button>
+
+              {filteredVariants.length === 0 && (
+                <p className="col-span-full flex items-center justify-center py-8 text-sm text-muted-foreground">
+                  No products found.
+                </p>
+              )}
+
+              {filteredVariants.map((v) => {
+                const outOfStock = v.available <= 0;
+                // Only actually blocks adding the item when the sale
+                // would need stock confirmed upfront — non-Enterprise
+                // plans are always stock_first, and Enterprise itself is
+                // blocked unless they've switched to payment_first,
+                // which defers the stock check to dispatch instead (see
+                // order-dispatch.service.ts on the backend).
+                const blocked =
+                  outOfStock &&
+                  (!isCustomPlan || fulfillmentModel === "stock_first");
+
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => addToCart(v)}
+                    disabled={blocked}
+                    className={cn(
+                      "flex flex-col overflow-hidden rounded-lg border text-left transition-colors hover:border-primary",
+                      blocked && "opacity-50 cursor-not-allowed",
+                    )}
+                  >
+                    <div className="relative h-32 w-full shrink-0 overflow-hidden bg-muted">
+                      {v.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={v.imageUrl}
+                          alt={v.productName ?? v.title ?? ""}
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
+                          No image
+                        </span>
+                      )}
+                      {outOfStock && (
+                        <span className="absolute right-1.5 top-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-semibold text-destructive-foreground">
+                          Out of stock
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-2">
+                      <p className="truncate text-sm font-semibold">
+                        {posVariantTitle(v)}
+                      </p>
+                      {posVariantSubtitle(v) && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          {posVariantSubtitle(v)}
+                        </p>
+                      )}
+                      <p
+                        className={cn(
+                          "text-xs",
+                          outOfStock
+                            ? "font-semibold text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {outOfStock
+                          ? "Out of stock"
+                          : `${v.available} in stock`}
+                      </p>
+                      <p className="mt-0.5 text-xs font-bold text-primary">
+                        {money(v.suggestedUnitPrice ?? 0, currency)}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
+      </div>
+
+      {/* Cart panel — a plain bordered column, not the shared Card
+          primitive: Card bakes in py-6/gap-6 meant for dashboard-style
+          content blocks, which just wastes width/height here that this
+          till layout needs for the product grid instead. No title row —
+          the cart itself is what this panel obviously is, so a "Detail
+          Order" heading was just repeating the panel's own purpose. */}
+      <div className="flex h-full min-h-0 w-96 shrink-0 flex-col overflow-hidden">
+        <div className="border-b px-3 pb-3">
+          {customerId && !customerPickerOpen ? (
+            <div className="flex w-full items-center justify-between gap-2 text-sm">
+              <span>
+                <span className="text-muted-foreground">Customer: </span>
+                <span className="font-medium">{customerLabel ?? "…"}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setCustomerPickerOpen(true)}
+                className="text-xs font-medium text-primary"
+              >
+                Change
+              </button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              className="w-full"
+              onClick={() => setCustomerPickerOpen(true)}
+            >
+              <PiPlus size={14} className="mr-1.5" />
+              Add Customer
+            </Button>
+          )}
+        </div>
+
+        {customerPickerOpen && (
+          <div className="px-3 pt-2.5">
+            <AdminCustomerCombobox
+              storeId={activeStoreId}
+              value={customerId ?? ""}
+              onChange={(id) => {
+                setCustomerId(id || null);
+                if (id) setCustomerPickerOpen(false);
+              }}
+              placeholder="Type or Select Customer"
+              allowAddNew
+            />
+          </div>
+        )}
+
+        <ScrollArea className="min-h-0 flex-1 bg-muted/60 px-3 pt-3">
+          {cart.length === 0 && customItems.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No items yet. Tap a product to add it.
+            </p>
+          ) : (
+            <div className="space-y-2 pb-4">
+              {customItems.map((item, index) => (
+                <div
+                  key={`custom-${index}`}
+                  className="flex items-center gap-3 rounded-lg bg-white p-2 shadow-sm"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted">
+                    <PiTag size={16} className="text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {money(item.unitPrice, currency)} × {item.quantity}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeCustomItem(index)}
+                    className="text-destructive"
+                  >
+                    <PiTrash size={16} />
+                  </button>
+                </div>
+              ))}
+              {cart.map((line) => (
+                <div
+                  key={line.variantId}
+                  className="flex items-center gap-3 rounded-lg bg-white p-2 shadow-sm"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">
+                      {posVariantTitle(line.variant)}
+                    </p>
+                    {posVariantSubtitle(line.variant) && (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {posVariantSubtitle(line.variant)}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {money(
+                        line.unitPriceOverride ??
+                          line.variant.suggestedUnitPrice ??
+                          0,
+                        currency,
+                      )}
+                    </p>
+                  </div>
+                  {/* Qty stepper on top, edit/remove actions stacked
+                      underneath — keeps both action pairs in one column
+                      on the card's right edge instead of spreading them
+                      across separate trailing slots. */}
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(line.variantId, line.quantity - 1)
+                        }
+                        className="flex h-6 w-6 items-center justify-center rounded-full border hover:bg-muted"
+                      >
+                        <PiMinus size={12} />
+                      </button>
+                      <span className="w-6 text-center text-sm font-semibold">
+                        {line.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateQuantity(line.variantId, line.quantity + 1)
+                        }
+                        className="flex h-6 w-6 items-center justify-center rounded-full border hover:bg-muted"
+                      >
+                        <PiPlus size={12} />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditPriceVariantId(line.variantId)}
+                        aria-label="Edit price"
+                        className="text-muted-foreground hover:text-primary"
+                      >
+                        <PiPencilSimple size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeLine(line.variantId)}
+                        aria-label="Remove item"
+                        className="text-destructive"
+                      >
+                        <PiTrash size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+
+        <div className="space-y-2 border-t p-3">
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 flex-1 px-2 text-xs"
+              onClick={() => setDiscountOpen(true)}
+            >
+              <PiTag size={12} className="mr-1" />
+              Discount
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 flex-1 px-2 text-xs"
+              onClick={() => setShippingOpen(true)}
+            >
+              <PiTruck size={12} className="mr-1" />
+              Shipping
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span className="font-semibold">{money(subtotal, currency)}</span>
+          </div>
+
+          {applyVat && posTax && (
+            <div className="flex w-full items-center justify-between text-xs">
+              <span className="text-muted-foreground">
+                {posTax.name} ({(posTax.rateBps / 100).toFixed(2)}%)
+              </span>
+              <span className="font-semibold">{money(tax, currency)}</span>
+            </div>
+          )}
+
+          {discounts.map((d, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between text-xs"
+            >
+              <span className="flex items-center gap-1 text-muted-foreground">
+                {d.label}
+                <button
+                  type="button"
+                  onClick={() => removeDiscountAt(index)}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <PiX size={12} />
+                </button>
+              </span>
+              <span className="font-semibold text-destructive">
+                -{money(d.amount, currency)}
+              </span>
+            </div>
+          ))}
+
+          {shippingFee > 0 && (
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1 text-muted-foreground">
+                Shipping
+                <button
+                  type="button"
+                  onClick={() => setShippingFee(0)}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <PiX size={12} />
+                </button>
+              </span>
+              <span className="font-semibold">
+                {money(shippingFee, currency)}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span>Total</span>
+            <span className="flex items-center justify-between text-sm font-bold">
+              {money(total, currency)}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-3 pb-3">
+          {error && (
+            <p className="mb-2 flex items-center gap-1 text-xs text-destructive">
+              <PiX size={12} /> {error}
+            </p>
+          )}
+          {orderTypeAttempted && !orderTypeReady && (
+            <p className="mb-2 flex items-center gap-1 text-xs text-destructive">
+              <PiX size={12} /> Select an order type above before checking
+              out.
+            </p>
+          )}
+
+          <div className="flex gap-2">
+            {/* All 5 or fewer lines are already fully visible in the cart
+                panel without scrolling, so a separate review step is
+                redundant until there's more than that to check. */}
+            {totalLineCount > 5 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-1/3"
+                onClick={() => setReviewOpen(true)}
+              >
+                <PiClipboardText size={16} className="mr-1.5" />
+                Review
+              </Button>
+            )}
+            <Button
+              className="flex-1"
+              size="lg"
+              disabled={
+                (cart.length === 0 && customItems.length === 0) ||
+                isSubmitting
+              }
+              isLoading={isSubmitting && isPaymentFirst}
+              onClick={() => {
+                if (!orderTypeReady) {
+                  setOrderTypeAttempted(true);
+                  return;
+                }
+                // payment_first has nothing to pick here — no payment is
+                // taken at the counter, so a payment-method modal would
+                // be asking for something the checkout doesn't act on.
+                // It goes straight to invoice instead.
+                if (isPaymentFirst) {
+                  handleMakeOrder();
+                  return;
+                }
+                setCompleteOpen(true);
+              }}
+            >
+              {isSubmitting && isPaymentFirst
+                ? "Processing…"
+                : completeButtonLabel}
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <CustomItemModal
+        open={customItemOpen}
+        onClose={() => setCustomItemOpen(false)}
+        currency={currency}
+        onSubmit={handleAddCustomItem}
+      />
+      <DiscountAmountModal
+        open={discountOpen}
+        onClose={() => setDiscountOpen(false)}
+        currency={currency}
+        onSubmit={handleAddDiscount}
+      />
+      <ShippingFeeModal
+        open={shippingOpen}
+        onClose={() => setShippingOpen(false)}
+        currency={currency}
+        currentShipping={shippingFee}
+        onSubmit={setShippingFee}
+      />
+      {editPriceLine && (
+        <EditPriceModal
+          open={!!editPriceVariantId}
+          onClose={() => setEditPriceVariantId(null)}
+          itemName={posVariantTitle(editPriceLine.variant)}
+          currentUnitPrice={
+            editPriceLine.unitPriceOverride ??
+            editPriceLine.variant.suggestedUnitPrice ??
+            0
+          }
+          currency={currency}
+          onSubmit={(unitPrice) =>
+            updateLinePrice(editPriceLine.variantId, unitPrice)
+          }
+        />
+      )}
+      <ReviewOrderSheet
+        open={reviewOpen}
+        onClose={() => setReviewOpen(false)}
+        currency={currency}
+        cart={cart}
+        customItems={customItems}
+        discounts={discounts}
+        shippingFee={shippingFee}
+        applyVat={applyVat}
+        taxLabel={
+          posTax
+            ? `${posTax.name} (${(posTax.rateBps / 100).toFixed(2)}%)`
+            : "Tax"
+        }
+        subtotal={subtotal}
+        tax={tax}
+        total={total}
+        customerLabel={customerLabel}
+        paymentMethodLabel={paymentMethodLabel}
+      />
+      <CompleteOrderModal
+        open={completeOpen}
+        onClose={() => setCompleteOpen(false)}
+        currency={currency}
+        total={total}
+        paymentMethod={paymentMethod}
+        onPaymentMethodChange={setPaymentMethod}
+        onConfirm={handleMakeOrder}
+        isSubmitting={isSubmitting}
+        error={error}
+      />
+    </div>
+  );
+}

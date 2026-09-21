@@ -3,8 +3,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
   Command,
   CommandEmpty,
@@ -12,7 +14,7 @@ import {
   CommandInput,
   CommandItem,
 } from "@/shared/ui/command";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -29,6 +31,11 @@ type Props = {
   onSelectCustomer?: (customer: AdminCustomerRow | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Shows a "+" (with a tooltip) next to the search box that links out
+   * to the full new-customer page (/customers/new) — this combobox
+   * stays read/select-only, no inline create form here. Off by default
+   * since most call sites don't want a way out of their own flow. */
+  allowAddNew?: boolean;
 };
 
 export function AdminCustomerCombobox({
@@ -38,6 +45,7 @@ export function AdminCustomerCombobox({
   onSelectCustomer,
   placeholder = "Select a customer",
   disabled,
+  allowAddNew = false,
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -100,11 +108,27 @@ export function AdminCustomerCombobox({
         align="start"
       >
         <Command>
-          <CommandInput
-            placeholder="Search customers…"
-            value={search}
-            onValueChange={setSearch}
-          />
+          <div className="relative">
+            <CommandInput
+              placeholder="Search customers…"
+              value={search}
+              onValueChange={setSearch}
+              className={allowAddNew ? "pr-9" : undefined}
+            />
+            {allowAddNew && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/customers/new"
+                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Add new customer</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
 
           <CommandEmpty>
             {isLoading ? "Loading..." : "No customers found."}

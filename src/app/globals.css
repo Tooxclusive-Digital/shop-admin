@@ -342,3 +342,37 @@
   border-radius: var(--radius, 0.5rem) !important;
   font-size: 1rem !important;
 }
+
+/* Keeps a row scrollable by drag/wheel/touch without showing the native
+   scrollbar track — used for chrome like the POS category tab row, where
+   a visible scrollbar under a row of pill buttons reads as a layout bug
+   rather than an affordance. */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* AdminMain's content margin — tracks AdminSidebar's actual width
+   (--admin-main-ml, set from JS since it varies between the full nav and
+   sales view's icon-only rail). Zero below md: the fixed sidebar itself
+   is md:flex/hidden, so there's nothing to clear on mobile. */
+@media (min-width: 768px) {
+  .admin-main {
+    margin-left: var(--admin-main-ml, 255px);
+    width: calc(100% - var(--admin-main-ml, 255px));
+  }
+}
+
+/* AdminTopNav's left offset — same source width as .admin-main above,
+   same reasoning: the bar starts where the sidebar ends, so it must
+   track the rail narrowing in sales view or leave a dead gap between
+   the rail and the account pill (the bug this fixes). */
+@media (min-width: 768px) {
+  .admin-top-nav {
+    left: var(--admin-top-nav-left, 255px);
+  }
+}
+
