@@ -5,7 +5,7 @@ import {
   FaAmazon,
   FaGlobe,
 } from "react-icons/fa6";
-import { MdStorefront, MdPointOfSale } from "react-icons/md";
+import { MdStorefront } from "react-icons/md";
 import type { IconType } from "react-icons";
 
 export type ChannelOption =
@@ -33,7 +33,13 @@ export const MANUAL_ORDER_CHANNEL_OPTIONS: ChannelOption[] = [
 // manually-pickable ones above.
 export const CHANNEL_DISPLAY_OPTIONS: ChannelOption[] = [
   { value: "online", label: "Online", type: "icon", Icon: FaGlobe, color: "#00626F" },
-  { value: "pos", label: "POS", type: "icon", Icon: MdPointOfSale, color: "#0ea5e9" },
+  // Same label AND icon as "manual" — a POS-till sale is a walk-in
+  // customer at the counter, same as one rung up through the
+  // manual-order form, and having two different icons for one label
+  // read as two different channels. The underlying value stays 'pos'
+  // (backend still distinguishes the two channels), this is a
+  // display-only relabel.
+  { value: "pos", label: "Walk-in", type: "icon", Icon: MdStorefront, color: "#6366f1" },
   ...MANUAL_ORDER_CHANNEL_OPTIONS,
 ];
 

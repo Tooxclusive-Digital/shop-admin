@@ -13,6 +13,7 @@ import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
 import { OrderAddressCard } from "./order-address-card";
+import { OrderCustomerCard } from "./order-customer-card";
 import { OrderActionsCard } from "./order-actions-card";
 import { OrderAuditCard } from "./order-audit-card";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -62,7 +63,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
   const { data, isLoading } = useGetOrder(session, axios, orderId);
 
-  const { canRead, canUpdate } = useOrderPermissions(permissions);
+  const { canRead, canUpdate, canRefund } = useOrderPermissions(permissions);
 
   // Derive canCheckStock safely — data may still be undefined here,
   // so we use optional chaining. The hook itself gates on the boolean.
@@ -289,8 +290,20 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             </CardContent>
           </Card>
 
-          {/* Counter sales have no addresses — the customer was right there */}
-          {order.channel !== "pos" && (
+          {/* Counter sales don't collect a shipping/billing address on
+              the order itself — the customer was right there — but the
+              customer picked at the till may still have one on file, so
+              OrderCustomerCard renders the same Shipping/Billing
+              address grid, sourced from the customer record instead of
+              the order. */}
+          {order.channel === "pos" ? (
+            order.customerId && (
+              <OrderCustomerCard
+                customerId={order.customerId}
+                canUpdate={canUpdate}
+              />
+            )
+          ) : (
             <div className="grid gap-6 md:grid-cols-2">
               <OrderAddressCard
                 title="Shipping address"
@@ -323,12 +336,13 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             insufficientItems={insufficientItems}
             fulfillmentModel={stockCheck.data?.fulfillmentModel}
           />
-          {!isLocked && (
+          {(!isLocked || order.status === "fulfilled") && (
             <OrderActionsCard
               order={order}
               session={session}
               axios={axios}
               canUpdate={canUpdate}
+              canRefund={canRefund}
               storeId={activeStoreId as string}
             />
           )}

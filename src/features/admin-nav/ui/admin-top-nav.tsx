@@ -25,6 +25,10 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductTour } from "@/features/product-tour/hooks/use-product-tour";
 import { useSalesView } from "../hooks/use-sales-view";
 import {
+  SIDEBAR_WIDTH_PX,
+  SIDEBAR_WIDTH_ICON_ONLY_PX,
+} from "../config/sales-view";
+import {
   OVERVIEW_TOUR_ID,
   adminTourSteps,
 } from "@/features/product-tour/config/overview-tour.config";
@@ -78,8 +82,19 @@ export function AdminTopNav() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const sidebarWidth = salesView
+    ? SIDEBAR_WIDTH_ICON_ONLY_PX
+    : SIDEBAR_WIDTH_PX;
+
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-white h-16 sm:pr-6 md:left-[255px]">
+    <div
+      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-white h-16 sm:pr-6 transition-[left] duration-150"
+      style={
+        {
+          "--admin-top-nav-left": `${sidebarWidth}px`,
+        } as React.CSSProperties
+      }
+    >
       {/* Logo — mobile only, where the sidebar (which owns the logo on
           desktop, at its own top) is hidden. */}
       <Link href="/dashboard" className="shrink-0 md:hidden">

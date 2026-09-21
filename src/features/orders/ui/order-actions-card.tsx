@@ -30,6 +30,7 @@ import {
   useConfirmDispatch,
   useCancelDispatch,
   useCancelOrderWithRefund,
+  useRefundFulfilledOrder,
   useDeleteManualOrder,
   useFulfillOrder,
   useRecordOrderPayment,
@@ -191,17 +192,20 @@ export function OrderActionsCard({
   session,
   axios,
   canUpdate = false,
+  canRefund = false,
   storeId,
 }: {
   order: OrderWithItems;
   session: Session | null;
   axios: AxiosInstance;
   canUpdate?: boolean;
+  canRefund?: boolean;
   storeId: string;
 }) {
   const payMut = usePayOrder(session, axios);
   const recordPaymentMut = useRecordOrderPayment(session, axios);
   const cancelMut = useCancelOrderWithRefund(session, axios);
+  const refundFulfilledMut = useRefundFulfilledOrder(session, axios);
   const layBuyMut = useConvertToLayBuy(session, axios);
   const requestDispatchMut = useRequestDispatch(session, axios);
   const confirmDispatchMut = useConfirmDispatch(session, axios);
@@ -228,6 +232,7 @@ export function OrderActionsCard({
   const [openCancelDispatch, setOpenCancelDispatch] = useState(false);
   const [openCancel, setOpenCancel] = useState(false);
   const [openLayBuy, setOpenLayBuy] = useState(false);
+  const [openRefundFulfilled, setOpenRefundFulfilled] = useState(false);
 
   const [openRecordPayment, setOpenRecordPayment] = useState(false);
 
@@ -235,6 +240,7 @@ export function OrderActionsCard({
     payMut.isPending ||
     recordPaymentMut.isPending ||
     cancelMut.isPending ||
+    refundFulfilledMut.isPending ||
     layBuyMut.isPending ||
     requestDispatchMut.isPending ||
     cancelDispatchMut.isPending ||
@@ -248,6 +254,7 @@ export function OrderActionsCard({
   const isPendingPayment = status === "pending_payment";
   const isPendingWhatsapp = status === "pending_whatsapp";
   const isDraft = status === "draft";
+  const isFulfilled = status === "fulfilled";
 
   const canRequestDispatch = isPaid || isLayBuy;
   const canCancelDispatch = isAwaitingDispatch;
@@ -259,6 +266,10 @@ export function OrderActionsCard({
     isPaid ||
     isAwaitingDispatch;
   const canDelete = isDraft;
+  // Placeholder ahead of the full Returns/Exchanges feature (see
+  // scoping notes) — whole-order only, tags status as refunded and
+  // returns stock to inventory. Nothing here moves money.
+  const canRefundFulfilled = isFulfilled && canRefund;
 
   const cancelTitle = isPaid
     ? "Cancel & process refund?"
@@ -359,6 +370,17 @@ export function OrderActionsCard({
             onClick={() => setOpenCancel(true)}
           >
             {isPaid ? "Cancel & Refund" : "Cancel Order"}
+          </Button>
+        )}
+
+        {canRefundFulfilled && (
+          <Button
+            className="w-full"
+            variant="destructive"
+            disabled={isMutating}
+            onClick={() => setOpenRefundFulfilled(true)}
+          >
+            Return &amp; Refund
           </Button>
         )}
 
@@ -477,6 +499,37 @@ export function OrderActionsCard({
               onSuccess: () => {
                 setOpenCancel(false);
                 cancelMut.reset();
+              },
+            },
+          )
+        }
+      />
+
+      <ConfirmOrderActionDialog
+        open={openRefundFulfilled}
+        onOpenChange={(open) => {
+          setOpenRefundFulfilled(open);
+          if (!open) refundFulfilledMut.reset();
+        }}
+        title="Return & refund this order?"
+        description="This tags the order as refunded and returns its items to inventory at the original fulfillment location. It does not move any money — you'll need to refund the customer manually outside the system."
+        confirmLabel="Yes, return & mark as refunded"
+        confirmVariant="destructive"
+        requireText={order.orderNumber}
+        isLoading={refundFulfilledMut.isPending}
+        error={
+          refundFulfilledMut.isError
+            ? ((refundFulfilledMut.error as Error)?.message ??
+              "Unable to refund order")
+            : null
+        }
+        onConfirm={() =>
+          refundFulfilledMut.mutate(
+            { orderId: order.id },
+            {
+              onSuccess: () => {
+                setOpenRefundFulfilled(false);
+                refundFulfilledMut.reset();
               },
             },
           )

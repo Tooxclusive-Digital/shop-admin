@@ -64,42 +64,48 @@ export function ConfirmOrderActionDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription className="space-y-3">
-            <span className="block">{description}</span>
-
-            {needsText && (
-              <div>
-                <span className="text-sm ">
-                  Type <span className="font-mono">{requireText}</span> to
-                  confirm.
-                </span>
-                <Input
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  placeholder={requireText}
-                  className="mt-2"
-                />
-              </div>
-            )}
-            {error && (
-              error.includes(" | ") ? (
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 space-y-1.5">
-                  <p className="text-xs font-semibold text-destructive">Insufficient stock:</p>
-                  <ul className="space-y-1">
-                    {error.split(" | ").map((line, i) => (
-                      <li key={i} className="flex gap-2 text-xs text-destructive">
-                        <span className="shrink-0 mt-0.5">•</span>
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-sm text-destructive">{error}</p>
-              )
-            )}
-          </AlertDialogDescription>
+          {/* AlertDialogDescription renders a <p> (Radix's
+              DialogDescription is always Primitive.p) — kept text-only
+              here. The Input/error blocks below are block-level markup
+              that can't legally nest inside a <p>, which was causing a
+              hydration mismatch; they're a sibling of the description
+              instead, not inside it. */}
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+
+        <div className="space-y-3">
+          {needsText && (
+            <div>
+              <span className="text-sm ">
+                Type <span className="font-mono">{requireText}</span> to
+                confirm.
+              </span>
+              <Input
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder={requireText}
+                className="mt-2"
+              />
+            </div>
+          )}
+          {error && (
+            error.includes(" | ") ? (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 space-y-1.5">
+                <p className="text-xs font-semibold text-destructive">Insufficient stock:</p>
+                <ul className="space-y-1">
+                  {error.split(" | ").map((line, i) => (
+                    <li key={i} className="flex gap-2 text-xs text-destructive">
+                      <span className="shrink-0 mt-0.5">•</span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-sm text-destructive">{error}</p>
+            )
+          )}
+        </div>
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>

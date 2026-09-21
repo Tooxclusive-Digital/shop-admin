@@ -13,6 +13,12 @@ type SidebarUserMenuProps = {
   name?: string | null;
   email?: string | null;
   avatar?: string | null;
+  /** Sales view's narrow rail has no room for the name/email column —
+   * the trigger shrinks to just the avatar circle, centered. The popup
+   * panel itself is unaffected: it's portaled to document.body and
+   * already shows the full name/email/actions regardless of trigger
+   * width. */
+  iconOnly?: boolean;
 };
 
 function initialsFor(name?: string | null) {
@@ -37,7 +43,12 @@ function initialsFor(name?: string | null) {
  * a node inside it), opening to the right of the trigger and bottom-
  * aligned with it. Closed on outside click, Escape, or scroll/resize.
  */
-export function SidebarUserMenu({ name, email, avatar }: SidebarUserMenuProps) {
+export function SidebarUserMenu({
+  name,
+  email,
+  avatar,
+  iconOnly,
+}: SidebarUserMenuProps) {
   const { permissions } = useAuthPermissions();
   const canReadBilling = permissions.includes("subscription.read");
 
@@ -117,7 +128,9 @@ export function SidebarUserMenu({ name, email, avatar }: SidebarUserMenuProps) {
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted"
+        className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted ${
+          iconOnly ? "w-full justify-center" : "w-full"
+        }`}
         aria-label="Open account menu"
         aria-expanded={open}
       >
@@ -136,16 +149,18 @@ export function SidebarUserMenu({ name, email, avatar }: SidebarUserMenuProps) {
           )}
         </div>
 
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-sm font-medium">
-            {name ?? "Account"}
-          </div>
-          {email ? (
-            <div className="truncate text-[11px] text-muted-foreground">
-              {email}
+        {!iconOnly && (
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate text-sm font-medium">
+              {name ?? "Account"}
             </div>
-          ) : null}
-        </div>
+            {email ? (
+              <div className="truncate text-[11px] text-muted-foreground">
+                {email}
+              </div>
+            ) : null}
+          </div>
+        )}
       </button>
 
       {mounted &&

@@ -140,6 +140,11 @@ const OCCASIONAL = [
  */
 const SALES_VIEW_ITEMS = [
   "Overview",
+  // The screen sales view now opens straight into — see
+  // toggleSalesView below. Kept in the allowlist (not just the
+  // redirect target) so it still shows as a real row once someone is
+  // in sales view and navigates elsewhere.
+  "POS",
   "Orders",
   "Quotes",
   "Invoices",
@@ -164,8 +169,29 @@ const SALES_VIEW_LINKS: Record<string, string> = {
   "/inventory": "Inventory",
 };
 
+/** Title of the row that only ever makes sense inside sales view — the
+ * config lists it under Sales alongside Orders/Quotes because that's
+ * where a merchant would look for it, but it isn't a screen someone
+ * navigates to outside the till flow the way those are. Stripped from
+ * the ordinary (sales view off) menu below rather than left to render
+ * as a dead-end row, and kept in SALES_VIEW_ITEMS so it still shows up
+ * once sales view is actually on. */
+const POS_TITLE = "POS";
+
+function stripPOS(menu: MenuItem[]): MenuItem[] {
+  return menu.map((item) => {
+    if (isDivider(item) || !item.subItems?.length) return item;
+    return {
+      ...item,
+      subItems: item.subItems.filter(
+        (sub) => isDivider(sub) || sub.title !== POS_TITLE,
+      ),
+    };
+  });
+}
+
 function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
-  if (!enabled) return menu;
+  if (!enabled) return stripPOS(menu);
 
   // Returns the row to show, renamed where a lifted title would be
   // ambiguous on its own, or null to drop it.

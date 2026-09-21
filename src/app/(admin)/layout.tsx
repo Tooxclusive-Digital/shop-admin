@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import AdminSidebar from "@/features/admin-nav/ui/admin-sidebar";
+import { AdminMain } from "@/features/admin-nav/ui/admin-main";
 import { AdminTopNav } from "@/features/admin-nav/ui/admin-top-nav";
 import ScrollToTop from "@/shared/ui/scroll-to-top";
 import { MobileAppNav } from "@/features/admin-nav/ui/mobile-app-nav";
@@ -24,7 +25,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
         <AdminTopNav />
         <AdminSidebar />
 
-        <div className="pt-20 w-full md:ml-[255px] md:w-[calc(100%-255px)]">
+        <AdminMain>
           <main className="min-h-[calc(100vh-5rem)]">
             <ScrollToTop />
 
@@ -49,7 +50,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
 
             <MobileAppNav />
           </main>
-        </div>
+        </AdminMain>
 
         <ZuriFab />
         <ZuriPanel />
