@@ -90,6 +90,10 @@ const MORE_OPEN_KEY = "admin-nav:more-open";
 // not the order they render in once there. That order follows
 // admin-nav.config.tsx's own array order, same as the rest of the nav.
 const OCCASIONAL = [
+  // A marketing-send credit balance, topped up occasionally and mostly
+  // left alone between sends — not a screen worked in daily the way
+  // Discounts/Loyalty/Campaigns (its old Marketing siblings) are.
+  "Credits",
   // Account-wide file storage — real, but reached far less than
   // Orders/Products, so it does not deserve a permanent top-level row
   // beside them.
