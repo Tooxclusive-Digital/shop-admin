@@ -36,7 +36,6 @@ import {
   PiPaintBrush,
   PiPercent,
   PiPlugsConnected,
-  PiPlusCircle,
   PiReceipt,
   PiReceiptX,
   PiShoppingBag,
@@ -478,14 +477,20 @@ export const main: readonly MenuItem[] = [
         permissions: ["campaigns.read"],
         planFeature: "emailCampaigns",
       },
-      {
-        title: "Credits",
-        link: "/marketing/credits",
-        icon: <PiPlusCircle size={22} />,
-        permissions: ["credits.read"],
-        planFeature: "emailCampaigns",
-      },
     ],
+  },
+  // Own top-level row rather than nested under Marketing: it used to sit
+  // there next to Discounts/Loyalty/Campaigns, but a marketing-send
+  // credit balance isn't a marketing *tool* the way those are, and "Wallet"
+  // is kept free of this name for a future real-money balance/withdrawal
+  // feature — so this stays "Credits", promoted here purely so it can move
+  // under More via OCCASIONAL in use-admin-nav-menu.tsx.
+  {
+    title: "Credits",
+    link: "/marketing/credits",
+    icon: <PiCoins size={22} />,
+    permissions: ["credits.read"],
+    planFeature: "emailCampaigns",
   },
   // Own top-level row, not nested under Content — it holds every file
   // uploaded to the account (the API is /api/media, not scoped to
