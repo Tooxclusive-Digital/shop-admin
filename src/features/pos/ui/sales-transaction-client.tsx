@@ -26,6 +26,7 @@ import { ShippingFeeModal } from "@/shared/ui/shipping-fee-modal";
 import { EditPriceModal } from "@/shared/ui/edit-price-modal";
 import { ReviewOrderSheet } from "./review-order-sheet";
 import { CompleteOrderModal } from "./complete-order-modal";
+import { SaleCompleteModal } from "./sale-complete-modal";
 import { PosSearchInput } from "./pos-search-input";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
 import {
@@ -169,6 +170,7 @@ export function SalesTransactionClient() {
   );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState<POSOrder | null>(null);
 
   const checkout = usePOSCheckout();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -379,7 +381,15 @@ export function SalesTransactionClient() {
 
     setIsSubmitting(false);
     if (created) {
-      const order = created as POSOrder;
+      // useCreateMutation returns res.data as-is, which is the backend's
+      // { status, data } envelope (ResponseInterceptor), not the
+      // unwrapped order — without this, order.fulfillmentModel and every
+      // other field read undefined (see the now-fixed empty-modal bug
+      // this caused). Falls back to `created` itself in case a caller
+      // ever gets an already-unwrapped shape, same pattern used
+      // elsewhere in admin (tips-carousel.tsx) for this same hook.
+      const order = ((created as { data?: POSOrder })?.data ??
+        created) as POSOrder;
       setCart([]);
       setCustomItems([]);
       setDiscounts([]);
@@ -391,12 +401,12 @@ export function SalesTransactionClient() {
       // payment_first never opens a "paid" confirmation — nothing was
       // actually paid at the counter, it's an invoice waiting on the
       // customer. Sending the cashier straight to it is the real next
-      // step, not a success toast implying the sale is finished.
+      // step, not a success modal implying the sale is finished.
       if (order.fulfillmentModel === "payment_first") {
         toast.success("Order sent to invoice");
         router.push(`/sales/invoices/${order.invoiceId}`);
       } else {
-        toast.success("Order placed");
+        setCompletedOrder(order);
       }
     } else if (error) {
       toast.error(error);
@@ -974,6 +984,11 @@ export function SalesTransactionClient() {
         onConfirm={handleMakeOrder}
         isSubmitting={isSubmitting}
         error={error}
+      />
+      <SaleCompleteModal
+        open={!!completedOrder}
+        onClose={() => setCompletedOrder(null)}
+        order={completedOrder}
       />
     </div>
   );
