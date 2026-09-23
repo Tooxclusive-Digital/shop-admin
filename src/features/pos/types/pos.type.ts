@@ -69,7 +69,8 @@ export type POSTax = {
 export type POSOrder = {
   orderId: string;
   orderNumber: string;
-  invoiceId: string;
+  // Null when the Invoicing plugin is off — no invoice is created.
+  invoiceId: string | null;
   paymentId: string | null;
   receiptId: string | null;
   receiptNumber: string | null;
