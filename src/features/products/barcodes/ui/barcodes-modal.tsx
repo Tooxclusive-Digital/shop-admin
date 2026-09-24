@@ -12,9 +12,11 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 import {
   useBulkGenerateForStore,
   useGenerateLabelsPdf,
+  type LabelSheetLayout,
 } from "../hooks/use-barcodes";
 
 type RunResult = {
@@ -22,6 +24,7 @@ type RunResult = {
   skipped: number;
   results: { variantId: string }[];
   errors?: { variantId: string; error: string }[];
+  allVariantIds: string[];
 };
 
 /**
@@ -46,6 +49,7 @@ export function BarcodesModal({
 
   const [lastResult, setLastResult] = useState<RunResult | null>(null);
   const [confirmingRegen, setConfirmingRegen] = useState(false);
+  const [labelLayout, setLabelLayout] = useState<LabelSheetLayout>("a4_sheet");
 
   const busy = bulkGenerate.isPending || generatePdf.isPending;
 
@@ -78,10 +82,12 @@ export function BarcodesModal({
   };
 
   const printAll = async () => {
-    if (!lastResult?.results?.length) return;
+    if (!lastResult?.allVariantIds?.length) return;
     try {
-      const variantIds = lastResult.results.map((r) => r.variantId);
-      const pdf = await generatePdf.mutateAsync({ variantIds });
+      const pdf = await generatePdf.mutateAsync({
+        variantIds: lastResult.allVariantIds,
+        layout: labelLayout,
+      });
       // Popup blockers drop window.open once it lands after an await.
       if (!window.open(pdf.pdfUrl, "_blank")) {
         toast.error("Allow pop-ups to open the labels PDF.");
@@ -174,7 +180,7 @@ export function BarcodesModal({
                 <Button
                   variant="outline"
                   onClick={printAll}
-                  disabled={busy || !lastResult?.results?.length}
+                  disabled={busy || !lastResult?.allVariantIds?.length}
                   isLoading={generatePdf.isPending}
                   className="w-full"
                 >
@@ -182,12 +188,45 @@ export function BarcodesModal({
                   Print all
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  {lastResult?.results?.length
-                    ? `Labels for the last run (${lastResult.succeeded}).`
+                  {lastResult?.allVariantIds?.length
+                    ? `Labels for all ${lastResult.allVariantIds.length} with a barcode.`
                     : "Generate barcodes first."}
                 </p>
               </div>
             </div>
+
+            {/* Two physically different outputs — a sheet you cut by
+                hand, or single labels sized for a thermal roll printer
+                (Zebra/TSC/Xprinter). Only worth showing once there's
+                something to print. */}
+            {!!lastResult?.allVariantIds?.length && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-foreground">
+                  Label format
+                </p>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={labelLayout}
+                  onValueChange={(v) => {
+                    if (v) setLabelLayout(v as LabelSheetLayout);
+                  }}
+                  className="w-full"
+                >
+                  <ToggleGroupItem value="a4_sheet" className="flex-1">
+                    A4 sheet
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="thermal_40x30" className="flex-1">
+                    Thermal roll (40×30mm)
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                <p className="text-xs text-muted-foreground">
+                  {labelLayout === "a4_sheet"
+                    ? "Prints on a regular printer — cut labels apart by hand."
+                    : "One label per page, sized for a thermal label printer (Zebra, TSC, Xprinter)."}
+                </p>
+              </div>
+            )}
 
             {/* Result of the last run, including anything that failed —
                 a partial success should say which variants did not get

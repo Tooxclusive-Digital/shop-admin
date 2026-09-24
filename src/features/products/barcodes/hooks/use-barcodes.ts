@@ -19,6 +19,11 @@ export type BulkGenerateResult = {
   failed: number;
   results: GenerateBarcodeResult[];
   errors: { variantId: string; error: string }[];
+  // Every variant that has a barcode after this run — newly generated
+  // plus ones that already had one. Unlike `results`, this doesn't drop
+  // pre-existing variants, so "print all" can cover the whole store even
+  // on a run that generated nothing.
+  allVariantIds: string[];
 };
 
 export type LabelsPdfResult = {
@@ -26,6 +31,12 @@ export type LabelsPdfResult = {
   storageKey: string;
   count: number;
 };
+
+// 'a4_sheet': grid of labels on a regular A4 page — print on any office
+// printer, cut apart by hand (or onto blank adhesive A4 sticker stock).
+// 'thermal_40x30': one label per page sized to a 40x30mm direct-thermal
+// roll (Zebra/TSC/Xprinter), fed straight to a thermal label printer.
+export type LabelSheetLayout = "a4_sheet" | "thermal_40x30";
 
 export type BarcodeLookupResult = {
   id: string;
@@ -141,13 +152,16 @@ export function useGenerateLabelsPdf() {
     mutationFn: async ({
       variantIds,
       format = "code128",
+      layout = "a4_sheet",
     }: {
       variantIds: string[];
       format?: BarcodeFormat;
+      layout?: LabelSheetLayout;
     }): Promise<LabelsPdfResult> => {
       const res = await axios.post(`/api/catalog/barcodes/labels/pdf`, {
         variantIds,
         format,
+        layout,
       });
       return res.data.data ?? res.data;
     },
