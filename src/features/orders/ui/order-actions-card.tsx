@@ -194,6 +194,8 @@ export function OrderActionsCard({
   canUpdate = false,
   canRefund = false,
   storeId,
+  onStartReturn,
+  hasOpenReturn = false,
 }: {
   order: OrderWithItems;
   session: Session | null;
@@ -201,6 +203,15 @@ export function OrderActionsCard({
   canUpdate?: boolean;
   canRefund?: boolean;
   storeId: string;
+  /** Opens StartReturnSheet — owned by order-details-client.tsx since
+   * it needs order.items, which this card doesn't otherwise use. */
+  onStartReturn?: () => void;
+  /** A return already requested/open for this order — both Return and
+   * Refund are hidden while one is in flight, since starting a second
+   * return or a whole-order refund on top of an unprocessed one is
+   * exactly the state confusion the two-button split was meant to
+   * prevent. Resolve the open return first (see OrderReturnsCard). */
+  hasOpenReturn?: boolean;
 }) {
   const payMut = usePayOrder(session, axios);
   const recordPaymentMut = useRecordOrderPayment(session, axios);
@@ -255,6 +266,12 @@ export function OrderActionsCard({
   const isPendingWhatsapp = status === "pending_whatsapp";
   const isDraft = status === "draft";
   const isFulfilled = status === "fulfilled";
+  // A partially refunded order still has un-refunded/un-returned lines
+  // by definition — Return/Refund need to stay available on it the
+  // same as a plain fulfilled order, or there's no way to act on what's
+  // left after the first return (see the "On hold" state after
+  // processing one — this is the fix for that dead end).
+  const isPartiallyRefunded = status === "partially_refunded";
 
   const canRequestDispatch = isPaid || isLayBuy;
   const canCancelDispatch = isAwaitingDispatch;
@@ -266,10 +283,14 @@ export function OrderActionsCard({
     isPaid ||
     isAwaitingDispatch;
   const canDelete = isDraft;
-  // Placeholder ahead of the full Returns/Exchanges feature (see
-  // scoping notes) — whole-order only, tags status as refunded and
-  // returns stock to inventory. Nothing here moves money.
-  const canRefundFulfilled = isFulfilled && canRefund;
+  // Return stays available on a partially refunded order — it still
+  // has un-returned lines by definition. Refund (the whole-order
+  // shortcut) does not: the backend only accepts it on a plain
+  // 'fulfilled' order (refundFulfilledOrder has no notion of what's
+  // already been refunded line-by-line), so offering it here would
+  // just surface a 400 after the fact.
+  const canReturnOrRefund = (isFulfilled || isPartiallyRefunded) && canRefund;
+  const canWholeOrderRefund = isFulfilled && canRefund;
 
   const cancelTitle = isPaid
     ? "Cancel & process refund?"
@@ -373,15 +394,57 @@ export function OrderActionsCard({
           </Button>
         )}
 
-        {canRefundFulfilled && (
-          <Button
-            className="w-full"
-            variant="destructive"
-            disabled={isMutating}
-            onClick={() => setOpenRefundFulfilled(true)}
-          >
-            Return &amp; Refund
-          </Button>
+        {/* Matches Shopify's own order-page convention — "Return" and
+            "Refund" as two plain, adjacent buttons side by side, not one
+            nested inside the other or qualified with extra words.
+            Return = items coming back, decided later (restock/refund/
+            exchange per line). Refund = money going back now, no return
+            record. Both disabled (not hidden) while a return is
+            already open — starting a second one is the state confusion
+            the split was meant to prevent, but the buttons stay
+            visible so it's clear the actions exist and why they're
+            blocked. Refund also stays disabled on a partially refunded
+            order even with no open return, since the backend's
+            whole-order shortcut only understands a plain 'fulfilled'
+            order — Return remains the only path once any line has
+            already been touched. */}
+        {canReturnOrRefund && (
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              {onStartReturn && (
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  disabled={isMutating || hasOpenReturn}
+                  onClick={onStartReturn}
+                >
+                  Return
+                </Button>
+              )}
+
+              <Button
+                className="w-full"
+                variant="destructive"
+                disabled={
+                  isMutating || hasOpenReturn || !canWholeOrderRefund
+                }
+                onClick={() => setOpenRefundFulfilled(true)}
+              >
+                Refund
+              </Button>
+            </div>
+            {hasOpenReturn ? (
+              <p className="text-xs text-muted-foreground">
+                A return is already in progress — process it below before
+                starting another.
+              </p>
+            ) : !canWholeOrderRefund ? (
+              <p className="text-xs text-muted-foreground">
+                This order has already been partially refunded — use
+                Return for what&apos;s left.
+              </p>
+            ) : null}
+          </div>
         )}
 
         <p className="text-xs text-muted-foreground">
@@ -511,9 +574,9 @@ export function OrderActionsCard({
           setOpenRefundFulfilled(open);
           if (!open) refundFulfilledMut.reset();
         }}
-        title="Return & refund this order?"
-        description="This tags the order as refunded and returns its items to inventory at the original fulfillment location. It does not move any money — you'll need to refund the customer manually outside the system."
-        confirmLabel="Yes, return & mark as refunded"
+        title="Refund the whole order?"
+        description="Use this only when every item is coming back with no line-by-line detail needed. It tags the order as refunded and returns everything to inventory at the original fulfillment location. It does not move any money — you'll need to refund the customer manually outside the system. For anything partial, or to exchange an item, use Return instead."
+        confirmLabel="Yes, refund the whole order"
         confirmVariant="destructive"
         requireText={order.orderNumber}
         isLoading={refundFulfilledMut.isPending}
