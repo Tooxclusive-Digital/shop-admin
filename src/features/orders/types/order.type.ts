@@ -9,7 +9,10 @@ export type OrderStatus =
   | "draft"
   | "lay_buy"
   | "awaiting_dispatch"
-  | "refunded";
+  | "refunded"
+  // Set by RefundsService/ReturnsService when some but not all of an
+  // order's lines have been refunded — see docs/pos-gaps/refund-plan.md.
+  | "partially_refunded";
 
 export type OrderChannel = "online" | "pos" | string;
 
@@ -75,6 +78,14 @@ export type OrderItem = {
   unitPrice: any;
   lineTotal: any;
   metadata?: any;
+  isCustom?: boolean;
+
+  // How much of this line has been refunded / claimed by a return —
+  // used to compute what's still returnable (see start-return-sheet.tsx).
+  // Returned ≠ refunded: a returned unit can be exchanged instead.
+  refundedQuantity?: number;
+  refundedAmountMinor?: number;
+  returnedQuantity?: number;
 };
 
 export type OrderWithItems = Order & {

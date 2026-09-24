@@ -33,6 +33,10 @@ import { EditOriginLocationModal } from "./edit-origin-location-modal";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { OrderPaymentsCard } from "./order-payments-card";
+import { OrderReturnsCard } from "./order-returns-card";
+import { StartReturnSheet } from "./start-return-sheet";
+import { useGetReturns, useGetOrderRefunds } from "../hooks/use-returns";
+import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import { LoyaltyOrderCard } from "./loyalty-order-card";
 import { ChannelBadge } from "./order-channel-badge";
 import {
@@ -59,11 +63,41 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
     useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
+  const [startReturnOpen, setStartReturnOpen] = useState(false);
   const { money } = useFormatMoney();
 
   const { data, isLoading } = useGetOrder(session, axios, orderId);
 
   const { canRead, canUpdate, canRefund } = useOrderPermissions(permissions);
+
+  // Lifted here (rather than fetched inside OrderReturnsCard alone) so
+  // OrderActionsCard can also see whether a return is already open —
+  // both Return and Refund need to hide while one is in flight.
+  const { data: returns = [] } = useGetReturns(
+    session,
+    axios,
+    canRefund ? orderId : undefined,
+  );
+  const hasOpenReturn = returns.some(
+    (r) => r.status === "requested" || r.status === "open",
+  );
+
+  // order.total is never adjusted by a refund or an exchange — Refunds/
+  // ReturnsService deliberately leave it as the original sale amount
+  // (see docs/pos-gaps/refund-plan.md) and only move status. Computed
+  // here from the refund records themselves so the summary card can
+  // show what's actually still owed/received, not just what was
+  // originally sold.
+  const { data: refunds = [] } = useGetOrderRefunds(
+    session,
+    axios,
+    canRefund ? orderId : undefined,
+  );
+  const totalRefundedMinor = refunds.reduce(
+    (sum, r) => sum + (r.amountMinor ?? 0),
+    0,
+  );
+  const totalRefunded = Number(minorToMajor(totalRefundedMinor));
 
   // Derive canCheckStock safely — data may still be undefined here,
   // so we use optional chaining. The hook itself gates on the boolean.
@@ -102,9 +136,18 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
 
-  const isLocked = ["fulfilled", "cancelled", "refunded"].includes(
-    order.status,
-  );
+  // partially_refunded behaves like fulfilled/refunded for editing
+  // purposes (no adding items, changing addresses, etc. on an order
+  // that's already had a return processed) — but, like fulfilled, it
+  // still needs OrderActionsCard mounted so a second return/refund on
+  // whatever's left is possible. See the special-case in that card's
+  // own mount condition below.
+  const isLocked = [
+    "fulfilled",
+    "cancelled",
+    "refunded",
+    "partially_refunded",
+  ].includes(order.status);
   // Dispatch pending confirmation at the current location — changing it
   // now would desync the dispatch record from where goods are picked.
   const canChangeOriginLocation =
@@ -287,6 +330,32 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                   {money(order.total, order.currency)}
                 </span>
               </div>
+
+              {/* Only shown once something's actually been refunded —
+                  order.total itself never changes (see the comment on
+                  totalRefundedMinor above), so this is the only place
+                  on the page that reflects it. */}
+              {totalRefundedMinor > 0 && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-destructive">
+                      Refunded
+                    </span>
+                    <span className="text-sm text-destructive">
+                      −{money(totalRefunded, order.currency)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Net</span>
+                    <span className="text-base font-semibold">
+                      {money(
+                        Number(order.total ?? 0) - totalRefunded,
+                        order.currency,
+                      )}
+                    </span>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -336,7 +405,9 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             insufficientItems={insufficientItems}
             fulfillmentModel={stockCheck.data?.fulfillmentModel}
           />
-          {(!isLocked || order.status === "fulfilled") && (
+          {(!isLocked ||
+            order.status === "fulfilled" ||
+            order.status === "partially_refunded") && (
             <OrderActionsCard
               order={order}
               session={session}
@@ -344,7 +415,18 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               canUpdate={canUpdate}
               canRefund={canRefund}
               storeId={activeStoreId as string}
+              onStartReturn={
+                canRefund ? () => setStartReturnOpen(true) : undefined
+              }
+              hasOpenReturn={hasOpenReturn}
             />
+          )}
+          {/* Right under Actions, not after Payments — an open return
+              with a Process button waiting on it is the most actionable
+              thing on this page while one exists, not something to
+              bury below the fold. */}
+          {canRefund && (
+            <OrderReturnsCard orderId={order.id} returns={returns} />
           )}
           {!isLocked && order.customerId && (
             <LoyaltyOrderCard
@@ -404,6 +486,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         orderId={order.id}
         currentLocationId={order.originInventoryLocationId}
         currentLocationName={order.originLocationName}
+      />
+
+      <StartReturnSheet
+        open={startReturnOpen}
+        onClose={() => setStartReturnOpen(false)}
+        orderId={order.id}
+        items={order.items ?? []}
+        currency={order.currency}
       />
     </section>
   );

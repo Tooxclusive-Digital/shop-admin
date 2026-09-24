@@ -29,7 +29,10 @@ export function SettingsHero({
   children,
   icons,
 }: {
-  title: string;
+  /** A plain string for every existing caller (Plugins, Integrations).
+   * Accepts a node too — Process Return puts its status badge right
+   * beside the heading rather than finding it another slot. */
+  title: React.ReactNode;
   tagline: string;
   /** Body paragraphs — kept as freeform children rather than a single
    * `description` string since Plugins uses two paragraphs with an

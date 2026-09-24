@@ -3,10 +3,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useMemo, useState } from "react";
-import { ImagePlus, Images, Loader2, Printer } from "lucide-react";
+import { ChevronDown, ImagePlus, Images, Loader2, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
 import { BulkAssignImageDialog } from "./bulk-assign-image-dialog";
@@ -15,6 +21,7 @@ import InfoTooltip from "@/shared/ui/info-tool-tip";
 import {
   useBulkGenerateForProduct,
   useGenerateLabelsPdf,
+  type LabelSheetLayout,
 } from "../../barcodes/hooks/use-barcodes";
 
 /**
@@ -52,10 +59,11 @@ export function VariantToolbar({ productId }: { productId: string }) {
     }
   };
 
-  const handlePrintLabels = async () => {
+  const handlePrintLabels = async (layout: LabelSheetLayout) => {
     try {
       const result = await generatePdf.mutateAsync({
         variantIds: variants.map((v) => v.id),
+        layout,
       });
       window.open(result.pdfUrl, "_blank");
     } catch (e: any) {
@@ -66,22 +74,42 @@ export function VariantToolbar({ productId }: { productId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handlePrintLabels}
-          disabled={generatePdf.isPending}
-        >
-          {generatePdf.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <Printer className="size-3.5" />
-          )}
-          Print labels
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={generatePdf.isPending}
+            >
+              {generatePdf.isPending ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Printer className="size-3.5" />
+              )}
+              Print labels
+              <ChevronDown className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => handlePrintLabels("a4_sheet")}>
+              A4 sheet
+              <span className="ml-auto text-xs text-muted-foreground">
+                Cut by hand
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => handlePrintLabels("thermal_40x30")}
+            >
+              Thermal roll
+              <span className="ml-auto text-xs text-muted-foreground">
+                40×30mm
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <span className="absolute -right-1.5 -top-1.5 z-10 [&_svg]:ml-0 [&_svg]:rounded-full [&_svg]:bg-background">
-          <InfoTooltip content="Opens a printable PDF with a barcode label for every variant of this product — one per variant, ready to stick on stock. The barcodes are drawn as the PDF is made, so you can print labels whether or not you have generated barcodes first." />
+          <InfoTooltip content="Opens a printable PDF with a barcode label for every variant of this product — one per variant, ready to stick on stock. Choose an A4 sheet to cut by hand, or a thermal-roll layout for a Zebra/TSC/Xprinter label printer. The barcodes are drawn as the PDF is made, so you can print labels whether or not you have generated barcodes first." />
         </span>
       </div>
 

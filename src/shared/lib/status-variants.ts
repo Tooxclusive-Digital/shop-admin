@@ -22,6 +22,7 @@ export const ORDER_STATUS_VARIANT = buildMap({
   draft: "muted",
   refunded: "danger",
   cancelled: "danger",
+  partially_refunded: "warning",
 });
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
@@ -34,6 +35,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   draft: "Draft",
   refunded: "Refunded",
   cancelled: "Cancelled",
+  partially_refunded: "Partially refunded",
 };
 
 export function getOrderStatusVariant(status: string): BadgeVariant {
@@ -42,6 +44,31 @@ export function getOrderStatusVariant(status: string): BadgeVariant {
 
 export function getOrderStatusLabel(status: string): string {
   return ORDER_STATUS_LABEL[status] ?? "On hold";
+}
+
+// Returns — used by order-returns-card, process-return-sheet
+export const RETURN_STATUS_VARIANT = buildMap({
+  requested: "warning",
+  open: "warning",
+  closed: "success",
+  declined: "danger",
+  cancelled: "muted",
+});
+
+export const RETURN_STATUS_LABEL: Record<string, string> = {
+  requested: "Requested",
+  open: "Requested",
+  closed: "Processed",
+  declined: "Declined",
+  cancelled: "Cancelled",
+};
+
+export function getReturnStatusVariant(status: string): BadgeVariant {
+  return RETURN_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getReturnStatusLabel(status: string): string {
+  return RETURN_STATUS_LABEL[status] ?? status;
 }
 
 // Invoices — used by invoice-columns, invoices-mobile-row
