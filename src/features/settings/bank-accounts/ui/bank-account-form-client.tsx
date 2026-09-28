@@ -23,6 +23,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { BankCombobox } from "./bank-combobox";
 
@@ -218,6 +219,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
 
   return (
     <div className="mx-auto space-y-6">
+      <BackButton href="/settings/bank-accounts" label="Back to bank accounts" />
       <PageHeader
         title={isEdit ? "Edit bank account" : "Add bank account"}
         description="Where customers send payments"
