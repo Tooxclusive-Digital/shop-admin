@@ -10,6 +10,7 @@ import { Form } from "@/shared/ui/form";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { codeify } from "@/shared/utils/codeify";
@@ -145,6 +146,7 @@ export function InventoryLocationFormClient({
 
   return (
     <div className="mx-auto space-y-6">
+      <BackButton href="/settings/locations" label="Back to locations" />
       <PageHeader
         title={isEdit ? "Edit location" : "New location"}
         description="Warehouses and store locations where stock is held and tracked."
