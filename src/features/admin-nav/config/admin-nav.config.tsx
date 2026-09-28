@@ -479,6 +479,82 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
+  // Storefront and Store Setup lead the More section: they are the setup
+  // pages a merchant comes back to most (store design, shipping, payment
+  // methods), so they sit first and second once More is opened rather
+  // than below Credits, Files and Team. More renders in this file's array
+  // order (see OCCASIONAL in use-admin-nav-menu.tsx), which is why they
+  // are placed here, ahead of Credits, and not beside Team further down.
+  {
+    title: "Storefront",
+    icon: <PiGlobe size={22} />,
+    subItems: [
+      {
+        title: "Design",
+        link: "/online-store",
+        icon: <PiPaintBrush size={22} />,
+        permissions: ["stores.read"],
+      },
+      // With the storefront rather than in Settings: the address
+      // customers reach the store at is part of the storefront, not
+      // configuration of the business behind it.
+      {
+        title: "Domains",
+        link: "/settings/domains",
+        icon: <PiGlobeHemisphereWest size={22} />,
+        permissions: ["stores.read"],
+      },
+    ],
+  },
+  {
+    title: "Store Setup",
+    icon: <PiSlidersHorizontal size={22} />,
+    subItems: [
+      {
+        title: "Shipping",
+        link: "/settings/shipping",
+        icon: <PiTruck size={22} />,
+        permissions: ["shipping.zones.read"],
+      },
+      {
+        title: "Locations",
+        link: "/settings/locations",
+        icon: <PiMapPinArea size={22} />,
+        permissions: ["locations.read"],
+        planFeature: "multiLocation",
+      },
+      {
+        title: "Payment Methods",
+        link: "/settings/payment-methods",
+        icon: <PiCreditCard size={22} />,
+        permissions: ["payments.read"],
+      },
+      {
+        title: "Bank Accounts",
+        link: "/settings/bank-accounts",
+        icon: <PiBank size={22} />,
+        permissions: ["payments.read"],
+      },
+      {
+        title: "Tax Settings",
+        link: "/settings/tax-settings",
+        icon: <PiPercent size={22} />,
+        permissions: ["billing.taxes.read", "settings.manage_tax"],
+        planFeature: "taxSettings",
+      },
+      // Sat under Marketing for a while on the grounds that it is
+      // campaign-branding a merchant reaches for beside Campaigns. It
+      // reads better here: the sender address and signature go on every
+      // transactional email too — orders, invoices, booking
+      // confirmations — not only campaigns, and the page has always
+      // lived at /settings/email-configuration.
+      {
+        title: "Email Configuration",
+        link: "/settings/email-configuration",
+        icon: <PiEnvelopeOpen size={22} />,
+      },
+    ],
+  },
   // Own top-level row rather than nested under Marketing: it used to sit
   // there next to Discounts/Loyalty/Campaigns, but a marketing-send
   // credit balance isn't a marketing *tool* the way those are, and "Wallet"
@@ -566,7 +642,8 @@ export const main: readonly MenuItem[] = [
   // once: staff get added and permissions change as a business grows.
   // Business Details, Stores and Audit Logs stay behind the cog.
   //
-  // Ordered before Storefront under More: Files, Team, Storefront.
+  // Order under More: Storefront, Store Setup, Credits, Files, Team,
+  // Developer.
   {
     title: "Team",
     link: "/settings/access-control",
@@ -574,76 +651,6 @@ export const main: readonly MenuItem[] = [
     permissions: ["users.read", "roles.read", "permissions.read"],
   },
 
-  {
-    title: "Storefront",
-    icon: <PiGlobe size={22} />,
-    subItems: [
-      {
-        title: "Design",
-        link: "/online-store",
-        icon: <PiPaintBrush size={22} />,
-        permissions: ["stores.read"],
-      },
-      // With the storefront rather than in Settings: the address
-      // customers reach the store at is part of the storefront, not
-      // configuration of the business behind it.
-      {
-        title: "Domains",
-        link: "/settings/domains",
-        icon: <PiGlobeHemisphereWest size={22} />,
-        permissions: ["stores.read"],
-      },
-    ],
-  },
-  {
-    title: "Store Setup",
-    icon: <PiSlidersHorizontal size={22} />,
-    subItems: [
-      {
-        title: "Shipping",
-        link: "/settings/shipping",
-        icon: <PiTruck size={22} />,
-        permissions: ["shipping.zones.read"],
-      },
-      {
-        title: "Locations",
-        link: "/settings/locations",
-        icon: <PiMapPinArea size={22} />,
-        permissions: ["locations.read"],
-        planFeature: "multiLocation",
-      },
-      {
-        title: "Payment Methods",
-        link: "/settings/payment-methods",
-        icon: <PiCreditCard size={22} />,
-        permissions: ["payments.read"],
-      },
-      {
-        title: "Bank Accounts",
-        link: "/settings/bank-accounts",
-        icon: <PiBank size={22} />,
-        permissions: ["payments.read"],
-      },
-      {
-        title: "Tax Settings",
-        link: "/settings/tax-settings",
-        icon: <PiPercent size={22} />,
-        permissions: ["billing.taxes.read", "settings.manage_tax"],
-        planFeature: "taxSettings",
-      },
-      // Sat under Marketing for a while on the grounds that it is
-      // campaign-branding a merchant reaches for beside Campaigns. It
-      // reads better here: the sender address and signature go on every
-      // transactional email too — orders, invoices, booking
-      // confirmations — not only campaigns, and the page has always
-      // lived at /settings/email-configuration.
-      {
-        title: "Email Configuration",
-        link: "/settings/email-configuration",
-        icon: <PiEnvelopeOpen size={22} />,
-      },
-    ],
-  },
   {
     title: "Developer",
     icon: <PiCode size={22} />,
