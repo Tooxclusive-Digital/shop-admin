@@ -1,13 +1,14 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
-import { Country } from "country-state-city";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FaPen, FaTrash } from "react-icons/fa6";
 import type { ShippingOption } from "../hooks/use-shipping-options";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
+import { ShippingFeeSummary } from "./shipping-fee-summary";
+import { shippingCoverageLabel } from "./shipping-coverage";
 
 export function ShippingOptionMobileRow({
   row,
@@ -21,23 +22,6 @@ export function ShippingOptionMobileRow({
     onToggle?: (row: ShippingOption) => void;
     canUpdate?: boolean;
     canDelete?: boolean;
-  };
-
-  const coverageLabel = () => {
-    const country = opt.countryCode
-      ? Country.getCountryByCode(opt.countryCode)
-      : null;
-    const countryLabel = country ? `${country.flag} ${country.name}` : null;
-
-    if (opt.states.length === 0) {
-      return countryLabel ? `All of ${countryLabel}` : "Any country";
-    }
-    const statesLabel = opt.area
-      ? `${opt.states[0]} · ${opt.area}`
-      : opt.states.length <= 3
-        ? opt.states.join(", ")
-        : `${opt.states.slice(0, 3).join(", ")} +${opt.states.length - 3} more`;
-    return countryLabel ? `${countryLabel} — ${statesLabel}` : statesLabel;
   };
 
   return (
@@ -70,7 +54,9 @@ export function ShippingOptionMobileRow({
                   </Badge>
                 )}
                 <span className="text-muted-foreground/60">•</span>
-                <span className="truncate">{coverageLabel()}</span>
+                <span className="truncate">
+                  {shippingCoverageLabel(opt, 3)}
+                </span>
               </div>
             </div>
 
@@ -105,7 +91,7 @@ export function ShippingOptionMobileRow({
           <div className="mt-3 flex items-center justify-between gap-3 text-xs">
             <span className="text-muted-foreground">Fee</span>
             <span className="font-medium text-foreground">
-              {money(opt.price)}
+              <ShippingFeeSummary opt={opt} money={money} align="end" />
             </span>
           </div>
         </div>
