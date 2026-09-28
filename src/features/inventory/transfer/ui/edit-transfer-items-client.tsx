@@ -42,6 +42,10 @@ type Line = {
   isNew?: boolean;
 };
 
+// A fixed destination, not router.back(): opened from a link or a new
+// tab, history back would leave the admin entirely.
+const TRANSFERS_HREF = "/inventory/transfers";
+
 type Props = {
   transferId: string;
 };
@@ -160,7 +164,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
       toast.success("Transfer items updated successfully.");
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       queryClient.invalidateQueries({ queryKey: ["transfers"] });
-      router.back();
+      router.push(TRANSFERS_HREF);
     } catch (err: any) {
       const data = err?.response?.data;
       const errors = data?.errors;
@@ -200,7 +204,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <BackButton label="Back" />
+      <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
 
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -393,7 +397,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.back()}
+            onClick={() => router.push(TRANSFERS_HREF)}
             disabled={isSubmitting}
           >
             Cancel

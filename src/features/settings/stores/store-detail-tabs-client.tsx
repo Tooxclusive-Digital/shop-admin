@@ -1,6 +1,7 @@
 "use client";
 
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import StoreGeneralClient from "./core/ui/store-general-client";
 
 // Domains moved to its own top-level Settings page (see
@@ -16,6 +17,7 @@ export default function StoreDetailTabsClient({
 }) {
   return (
     <section className="space-y-6">
+      <BackButton href="/settings/stores" label="Back to stores" />
       <PageHeader
         title="Store settings"
         description="Manage your online store configuration."

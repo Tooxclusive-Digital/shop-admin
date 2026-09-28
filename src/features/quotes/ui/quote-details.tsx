@@ -8,6 +8,7 @@ import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaFileAlt } from "react-icons/fa";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
 import { Textarea } from "@/shared/ui/textarea";
@@ -153,6 +154,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
 
   return (
     <section className="space-y-8">
+      <BackButton href="/sales/rfqs" label="Back to quotes" />
       <PageHeader
         title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}
         description="Quote request details and actions."

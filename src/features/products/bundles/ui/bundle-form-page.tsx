@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import Loading from "@/shared/ui/loading";
 import {
   Form,
@@ -212,6 +213,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   return (
     <>
       <section className="space-y-6">
+        <BackButton href="/products/bundles" label="Back to bundles" />
         <PageHeader
           title={mode === "create" ? "New bundle" : "Edit bundle"}
           description="Sell a curated set of products together — the customer picks their own variant for each item, with one combined price."
