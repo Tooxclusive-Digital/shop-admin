@@ -31,6 +31,10 @@ import {
 
 import { FiSettings } from "react-icons/fi";
 import { MdErrorOutline, MdCheckCircle } from "react-icons/md";
+import { FaCreditCard, FaMoneyBillWave, FaUniversity } from "react-icons/fa";
+import { FaWhatsapp } from "react-icons/fa6";
+import { SiStripe } from "react-icons/si";
+import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 
 import { PAYMENT_METHODS } from "../config/payment-methods.config";
 import { StorePaymentMethodRow } from "../types/payment-methods.type";
@@ -342,6 +346,56 @@ function PaymentMethodCard(props: {
 }
 
 // -----------------------------
+// hero
+// -----------------------------
+
+/**
+ * Same header as Plugins and Integrations: this page asks the same
+ * question — which ways can customers pay me, and is it safe to switch
+ * them on — so it gets the same explainer. Icons dim until a method is on.
+ */
+function PaymentMethodsHero({
+  enabledByKey,
+  rowByKey,
+}: {
+  enabledByKey: Record<string, boolean>;
+  rowByKey: Record<string, StorePaymentMethodRow | null>;
+}) {
+  // Stripe counts as on only once its account can take charges — the
+  // same test checkout uses. A row switched on under the old API-key
+  // setup has no connected account and isn't live.
+  const stripeConfig = rowByKey["gateway:stripe"]?.config;
+  const isActive = (key: string) =>
+    key === "gateway:stripe"
+      ? !!enabledByKey[key] &&
+        !!stripeConfig?.accountId &&
+        stripeConfig?.chargesEnabled !== false
+      : !!enabledByKey[key];
+
+  // No Paystack mark in react-icons, so a card in Paystack's blue.
+  const icons: HeroIconSpec[] = [
+    { key: "bank_transfer", icon: FaUniversity, accent: "#2563EB" },
+    { key: "cash", icon: FaMoneyBillWave, accent: "#16A34A" },
+    { key: "whatsapp", icon: FaWhatsapp, accent: "#25D366" },
+    { key: "gateway:stripe", icon: SiStripe, accent: "#635BFF" },
+    { key: "gateway:paystack", icon: FaCreditCard, accent: "#0BA4DB" },
+  ].map((spec) => ({ ...spec, active: isActive(spec.key) }));
+
+  return (
+    <SettingsHero
+      title="Payment methods"
+      tagline="Choose how customers pay you."
+      icons={icons}
+    >
+      <p className="text-base leading-relaxed text-foreground/80">
+        Bank transfer, WhatsApp and cash need nothing but your details — start
+        selling today. Add card payments whenever you&apos;re ready.
+      </p>
+    </SettingsHero>
+  );
+}
+
+// -----------------------------
 // main component
 // -----------------------------
 export function PaymentMethodsClient() {
@@ -600,13 +654,7 @@ export function PaymentMethodsClient() {
 
   return (
     <div className="mx-auto space-y-6 ">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-semibold">Payment methods</h1>
-        <p className="text-sm text-muted-foreground">
-          Bank transfer, WhatsApp and cash need nothing but your details —
-          start selling today. Add card payments whenever you&apos;re ready.
-        </p>
-      </header>
+      <PaymentMethodsHero enabledByKey={enabledByKey} rowByKey={rowByKey} />
 
       {/* Manual leads: it needs only a bank account or phone number, so a
           merchant can trade the same day. Tabs match the mobile app's

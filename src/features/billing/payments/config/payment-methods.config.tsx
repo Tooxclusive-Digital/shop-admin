@@ -10,47 +10,6 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
   // ONLINE (Gateway)
   // --------------------
   {
-    key: "whatsapp",
-    category: "online",
-    method: "whatsapp",
-    title: "WhatsApp",
-    description: "Let customers check out via WhatsApp — you confirm payment manually.",
-    icon: <FaWhatsapp size={30} color="#25d366" />,
-    fields: [
-      {
-        key: "phoneNumber",
-        label: "WhatsApp number",
-        placeholder: "+2348012345678",
-        required: true,
-        type: "phone",
-        help: "Include country code, e.g. +234...",
-      },
-    ],
-    fromConfig: (row) => ({
-      phoneNumber: row?.config?.phoneNumber ?? "",
-    }),
-    toConfig: (values) => ({
-      phoneNumber: String(values.phoneNumber ?? "").trim(),
-    }),
-    requiresValidSavedConfig: (row) =>
-      isValidPhoneNumber(row?.config?.phoneNumber ?? ""),
-    testAction: (row) => {
-      const phone = row?.config?.phoneNumber ?? "";
-      if (!isValidPhoneNumber(phone)) return null;
-      return {
-        label: "Test number",
-        href: `https://wa.me/${phone.replace(/[^0-9]/g, "")}`,
-      };
-    },
-    enableWarning: {
-      title: "WhatsApp number required",
-      description:
-        "Save a valid WhatsApp number (with country code) before enabling this payment method.",
-      confirmText: "Configure WhatsApp",
-    },
-  },
-
-  {
     key: "gateway:paystack",
     category: "online",
     method: "gateway",
@@ -152,5 +111,49 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     fields: [],
     fromConfig: () => ({}),
     toConfig: () => ({}),
+  },
+
+  // Manual, not online: no money moves through a gateway — the merchant
+  // confirms payment themselves. Storefront checkout files it under
+  // Manual too, and the two used to disagree.
+  {
+    key: "whatsapp",
+    category: "manual",
+    method: "whatsapp",
+    title: "WhatsApp",
+    description: "Let customers check out via WhatsApp — you confirm payment manually.",
+    icon: <FaWhatsapp size={30} color="#25d366" />,
+    fields: [
+      {
+        key: "phoneNumber",
+        label: "WhatsApp number",
+        placeholder: "+2348012345678",
+        required: true,
+        type: "phone",
+        help: "Include country code, e.g. +234...",
+      },
+    ],
+    fromConfig: (row) => ({
+      phoneNumber: row?.config?.phoneNumber ?? "",
+    }),
+    toConfig: (values) => ({
+      phoneNumber: String(values.phoneNumber ?? "").trim(),
+    }),
+    requiresValidSavedConfig: (row) =>
+      isValidPhoneNumber(row?.config?.phoneNumber ?? ""),
+    testAction: (row) => {
+      const phone = row?.config?.phoneNumber ?? "";
+      if (!isValidPhoneNumber(phone)) return null;
+      return {
+        label: "Test number",
+        href: `https://wa.me/${phone.replace(/[^0-9]/g, "")}`,
+      };
+    },
+    enableWarning: {
+      title: "WhatsApp number required",
+      description:
+        "Save a valid WhatsApp number (with country code) before enabling this payment method.",
+      confirmText: "Configure WhatsApp",
+    },
   },
 ];
