@@ -18,6 +18,13 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 
 import {
   Dialog,
@@ -229,7 +236,8 @@ function PaymentMethodCard(props: {
               <DialogHeader>
                 <DialogTitle>{cfg.title} settings</DialogTitle>
                 <DialogDescription>
-                  Add the required configuration for this payment method.
+                  {cfg.settingsDescription ??
+                    "Add the required configuration for this payment method."}
                 </DialogDescription>
               </DialogHeader>
 
@@ -238,6 +246,7 @@ function PaymentMethodCard(props: {
                   const v = String(values[f.key] ?? "");
                   const isTextarea = f.type === "textarea";
                   const isPhone = f.type === "phone";
+                  const isSelect = f.type === "select";
 
                   return (
                     <div key={f.key} className="space-y-1">
@@ -246,7 +255,25 @@ function PaymentMethodCard(props: {
                         {f.required ? " *" : ""}
                       </Label>
 
-                      {isTextarea ? (
+                      {isSelect ? (
+                        <Select
+                          value={v}
+                          onValueChange={(next) => setField(key, f.key, next)}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder={f.placeholder} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(f.options ?? []).map(
+                              (o: { value: string; label: string }) => (
+                                <SelectItem key={o.value} value={o.value}>
+                                  {o.label}
+                                </SelectItem>
+                              ),
+                            )}
+                          </SelectContent>
+                        </Select>
+                      ) : isTextarea ? (
                         <Textarea
                           value={v}
                           placeholder={f.placeholder}
@@ -508,9 +535,11 @@ export function PaymentMethodsClient() {
           enabled: enabledByKey[key],
         });
       } else if (cfg.method === "bank_transfer") {
+        // Only the hold time — bank details live under Bank accounts, and
+        // the backend keeps the rest of the saved config as it is.
         await upsertBank.mutateAsync({
           storeId: activeStoreId!,
-          config: config.bankDetails,
+          holdHours: config.holdHours,
           enabled: enabledByKey[key],
         });
       } else if (cfg.method === "whatsapp") {

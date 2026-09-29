@@ -75,8 +75,10 @@ export function useUpsertBankTransferConfig(axios: AxiosInstance) {
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
-      config: Record<string, any>; // { bankDetails: {...} }
-      enabled?: boolean;
+      config?: Record<string, any>;
+      // Hours an unpaid order keeps its stock; 0 = until cancelled.
+      holdHours?: number;
+      enabled: boolean;
     }) => {
       const res = await axios.post(
         "/api/payments/admin/stores/payment-methods/bank-transfer",

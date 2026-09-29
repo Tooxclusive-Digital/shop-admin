@@ -79,10 +79,16 @@ export type PaymentIntegrationCard = {
     label: string;
     placeholder?: string;
     required?: boolean;
-    type: "text" | "textarea" | "phone";
+    type: "text" | "textarea" | "phone" | "select";
     secret?: boolean;
     help?: string;
+    /** Choices for a `select` field. Values are strings; toConfig converts. */
+    options?: Array<{ value: string; label: string }>;
   }>;
+
+  /** Subtitle of the settings dialog. Defaults to a generic credentials line,
+   * which reads wrong on a method whose settings aren't credentials. */
+  settingsDescription?: string;
 
   fromConfig: (row: any) => Record<string, any>;
   toConfig: (values: Record<string, any>) => Record<string, any>;

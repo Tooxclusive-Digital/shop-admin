@@ -20,6 +20,9 @@ function formatEventType(type: string) {
       return "Fulfilled";
     case "cancelled":
       return "Cancelled";
+    // A cancelled order whose payment arrived after its stock hold ran out.
+    case "reinstated":
+      return "Reinstated";
     default:
       return type.replaceAll("_", " ");
   }
