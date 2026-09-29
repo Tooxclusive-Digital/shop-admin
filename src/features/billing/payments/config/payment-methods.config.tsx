@@ -86,13 +86,36 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     description:
       "Let customers pay by bank transfer and upload evidence. The account they see is managed under Settings → Bank accounts.",
     icon: <FaUniversity size={30} color="green" />,
-    // No settings form: the account shown at checkout comes from
-    // bank_accounts now, not from a copy stored here. Two places to edit the
+    // No bank details here: the account shown at checkout comes from
+    // bank_accounts, not from a copy stored here. Two places to edit the
     // same numbers is exactly what let them drift — a merchant could update
     // one and leave customers being told to pay into the other.
-    fields: [],
-    fromConfig: () => ({}),
-    toConfig: () => ({}),
+    //
+    // The one setting is how long an unpaid order keeps its stock. The
+    // backend defaults to 48 hours when none is saved, and 0 means no
+    // deadline — the stock stays held until the order is cancelled.
+    settingsDescription:
+      "Choose how long an unpaid order keeps its items set aside.",
+    fields: [
+      {
+        key: "holdHours",
+        label: "Keep items for",
+        type: "select",
+        options: [
+          { value: "24", label: "24 hours" },
+          { value: "48", label: "48 hours (recommended)" },
+          { value: "72", label: "72 hours" },
+          { value: "0", label: "Until I cancel the order" },
+        ],
+        help: "Nobody else can buy these items while the customer pays. If they haven't paid by then, the order is cancelled and the items go back on sale. If they pay later, the order comes back.",
+      },
+    ],
+    fromConfig: (row) => ({
+      holdHours: String(row?.config?.holdHours ?? 48),
+    }),
+    toConfig: (values) => ({
+      holdHours: Number(values.holdHours ?? 48),
+    }),
     enableWarning: {
       title: "Bank Transfer requires manual confirmation",
       description:

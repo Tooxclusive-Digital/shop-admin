@@ -25,7 +25,10 @@ export function notificationRoute(
     case "payment_received":
     case "order_cancelled":
     case "order_fulfilled":
-    case "dispatch_requested": {
+    case "dispatch_requested":
+    // Sent when an order is paid or synced with less stock than it needs —
+    // the order is where the merchant restocks or refunds.
+    case "stock_oversold": {
       const orderId = data.orderId as string | undefined;
       return orderId ? `/sales/orders/${orderId}` : null;
     }
