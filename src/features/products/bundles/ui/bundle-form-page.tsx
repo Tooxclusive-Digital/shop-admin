@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import PageHeader from "@/shared/ui/page-header";
@@ -23,6 +23,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { SectionHeading } from "@/shared/ui/section-heading";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { Package, Plus, X } from "lucide-react";
 import { ProductPickerSheet } from "@/shared/ui/product-picker-sheet";
@@ -37,6 +38,15 @@ import {
   useUpdateBundleComponents,
 } from "../hooks/use-bundles";
 import { useGetProduct } from "@/features/products/core/hooks/use-product";
+import { useGenerateProductContent } from "@/features/products/core/hooks/use-generate-product-content";
+import { GenerateProductContentButton } from "@/features/products/core/ui/generate-product-content-button";
+import {
+  useProductImageEditor,
+  type SavedProductImage,
+} from "@/features/products/core/hooks/use-product-image-editor";
+import { ProductImagesCard } from "@/features/products/core/ui/product-images-card";
+import { ViewLiveProductButton } from "@/features/products/core/ui/view-live-product-button";
+import { MediaLibrary } from "@/features/content/files/ui/media-library";
 import type { BundleComponentProduct } from "../types/bundle.type";
 import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
 import { toast } from "sonner";
@@ -48,6 +58,11 @@ type ComponentRow = {
   slug: string;
   imageUrl: string | null;
 };
+
+// Same limit as a simple product — the backend caps every non-variable
+// product at 9.
+const MAX_BUNDLE_IMAGES = 9;
+const NO_IMAGES: SavedProductImage[] = [];
 
 function detailToRows(items: BundleComponentProduct[]): ComponentRow[] {
   return items.map((i) => ({
@@ -76,7 +91,27 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   const createBundle = useCreateBundle(axios);
   const updateBundle = useUpdateBundle(axios);
   const updateBundleComponents = useUpdateBundleComponents(axios);
-  const { createCategory } = useCategories(session, axios, activeStoreId);
+  const { createCategory, categories } = useCategories(
+    session,
+    axios,
+    activeStoreId,
+  );
+  const queryClient = useQueryClient();
+  const { generate: generateContent, isGenerating: isGeneratingContent } =
+    useGenerateProductContent(axios);
+
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const images = useProductImageEditor({
+    savedImages: (bundleProduct as any)?.images ?? NO_IMAGES,
+    savedDefaultIndex: (bundleProduct as any)?.defaultImageIndex ?? 0,
+    maxImages: MAX_BUNDLE_IMAGES,
+    storeId: activeStoreId,
+    productId: bundleId,
+    axios,
+    onSavedImageDeleted: () =>
+      queryClient.invalidateQueries({ queryKey: ["product", bundleId] }),
+  });
 
   const form = useForm<BundleFormValues>({
     resolver: zodResolver(BundleSchema),
@@ -118,6 +153,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   }, [mode, componentsDetail, bundleProduct, hydrated, form]);
 
   const isSubmitting =
+    isUploading ||
     createBundle.isPending ||
     updateBundle.isPending ||
     updateBundleComponents.isPending;
@@ -129,6 +165,43 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   };
 
   const goBack = () => router.push("/products/bundles");
+
+  const handleGenerateContent = async () => {
+    if (!activeStoreId) return;
+    const name = form.getValues("name");
+    if (!name?.trim()) {
+      toast.error("Add a bundle name first");
+      return;
+    }
+    const categoryIds = form.getValues("categoryIds") ?? [];
+
+    const result = await generateContent({
+      storeId: activeStoreId,
+      name,
+      description: form.getValues("description") || undefined,
+      categoryNames: categories
+        .filter((c) => categoryIds.includes(c.id))
+        .map((c) => c.name),
+      // What's inside is what a bundle's copy is about — without it the
+      // generator only has the bundle's name to go on.
+      bundleItems: components.map((c) =>
+        c.quantity > 1 ? `${c.productName} x${c.quantity}` : c.productName,
+      ),
+    });
+
+    if (!result) {
+      toast.error("Failed to generate bundle content");
+      return;
+    }
+    form.setValue("description", result.description, { shouldDirty: true });
+    form.setValue("details", result.details, { shouldDirty: true });
+    form.setValue("howItFeelsAndLooks", result.howItFeelsAndLooks, {
+      shouldDirty: true,
+    });
+    form.setValue("whyYouWillLoveIt", result.whyYouWillLoveIt, {
+      shouldDirty: true,
+    });
+  };
 
   const handleSubmit = async (values: BundleFormValues) => {
     setFormError(null);
@@ -155,11 +228,27 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     });
 
     try {
+      if (!activeStoreId) {
+        setFormError("Select a store first");
+        return;
+      }
+
+      // Uploads new pictures first; undefined when none were added, which
+      // leaves the saved set alone.
+      setIsUploading(true);
+      let imagesDto;
+      try {
+        imagesDto = await images.resolveImagesDto(values.name.trim());
+      } finally {
+        setIsUploading(false);
+      }
+      const imageFields = imagesDto
+        ? { images: imagesDto, defaultImageIndex: images.defaultIndex }
+        : images.defaultChanged
+          ? { defaultImageIndex: images.defaultIndex }
+          : {};
+
       if (mode === "create") {
-        if (!activeStoreId) {
-          setFormError("Select a store first");
-          return;
-        }
         const created = await createBundle.mutateAsync({
           storeId: activeStoreId,
           productType: "bundle",
@@ -168,6 +257,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           description: values.description?.trim() || null,
           metadata,
           categoryIds: values.categoryIds ?? [],
+          ...imageFields,
         });
         await updateBundleComponents.mutateAsync({
           bundleId: created.id,
@@ -176,10 +266,6 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         });
         toast.success("Bundle created");
       } else if (bundleId) {
-        if (!activeStoreId) {
-          setFormError("Select a store first");
-          return;
-        }
         await updateBundle.mutateAsync({
           bundleId,
           input: {
@@ -188,6 +274,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
             description: values.description?.trim() || null,
             metadata,
             categoryIds: values.categoryIds ?? [],
+            ...imageFields,
           },
         });
         await updateBundleComponents.mutateAsync({
@@ -197,9 +284,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         });
         toast.success("Bundle updated");
       }
+      images.reset();
       goBack();
     } catch (err: any) {
-      const message = err?.response?.data?.message ?? "Failed to save bundle";
+      const message =
+        err?.response?.data?.message ?? err?.message ?? "Failed to save bundle";
       setFormError(Array.isArray(message) ? message.join(", ") : message);
     }
   };
@@ -217,140 +306,159 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         <PageHeader
           title={mode === "create" ? "New bundle" : "Edit bundle"}
           description="Sell a curated set of products together — the customer picks their own variant for each item, with one combined price."
-        />
+        >
+          {mode === "edit" && (
+            <ViewLiveProductButton
+              storeId={activeStoreId}
+              product={bundleProduct as any}
+            />
+          )}
+        </PageHeader>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
+            className="space-y-6"
           >
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left: bundle details */}
-              <div className="space-y-4 lg:col-span-7">
-                <FormField
-                  name="name"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel required>Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Starter Kit" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="space-y-6 lg:col-span-8">
+                <div className="rounded-lg border p-4 space-y-4">
+                  <SectionHeading>Basic information</SectionHeading>
 
-                <FormField
-                  name="description"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea rows={3} className="resize-none" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    name="name"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel required>Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g. Starter Kit" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  name="discountPercent"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel required>Bundle discount (%)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="1"
-                          {...field}
-                        />
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground">
-                        The bundle price is the sum of whatever variants the
-                        customer picks for each component, minus this discount —
-                        not a fixed price.
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  {/* Rich text, like a product's: the storefront renders the
+                      description as HTML, and generated copy arrives as HTML. */}
+                  <FormField
+                    name="description"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <TiptapEditor
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            placeholder="Describe the bundle…"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <div className="rounded-lg border p-4 space-y-2">
-                  <Label>Categories</Label>
-                  <CategoryCheckboxPicker
-                    name="categoryIds"
-                    onCreateCategory={async (payload, setError) => {
-                      return createCategory(payload, setError);
-                    }}
+                  <FormField
+                    name="discountPercent"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel required>Bundle discount (%)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            {...field}
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">
+                          The bundle price is the sum of whatever variants the
+                          customer picks for each component, minus this
+                          discount — not a fixed price.
+                        </p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
                 </div>
 
-                <FormField
-                  name="whyYouWillLoveIt"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Why you will love it</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Key benefits, reasons to buy, unique selling points..."
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          name={field.name}
-                          ref={field.ref}
-                          className="h-32 resize-none"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="rounded-lg border p-4 space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <SectionHeading className="flex-1">
+                      Bundle details
+                    </SectionHeading>
+                    <GenerateProductContentButton
+                      onGenerate={handleGenerateContent}
+                      isGenerating={isGeneratingContent}
+                    />
+                  </div>
 
-                <FormField
-                  name="howItFeelsAndLooks"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>How it feels and looks</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Write how the bundle feels, looks, fit, texture..."
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          onBlur={field.onBlur}
-                          name={field.name}
-                          ref={field.ref}
-                          className="h-32 resize-none"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    name="whyYouWillLoveIt"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Why you will love it</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Key benefits, reasons to buy, unique selling points..."
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            name={field.name}
+                            ref={field.ref}
+                            className="h-32 resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  name="details"
-                  control={form.control}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Details</FormLabel>
-                      <FormControl>
-                        <TiptapEditor
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          placeholder="Write your post…"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    name="howItFeelsAndLooks"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>How it feels and looks</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Write how the bundle feels, looks, fit, texture..."
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            name={field.name}
+                            ref={field.ref}
+                            className="h-32 resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    name="details"
+                    control={form.control}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Details</FormLabel>
+                        <FormControl>
+                          <TiptapEditor
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            placeholder="Materials, sizes, care…"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                 {formError && (
                   <p className="text-sm text-destructive">{formError}</p>
@@ -374,7 +482,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
               </div>
 
               {/* Right: components + running summary */}
-              <div className="space-y-4 lg:col-span-5">
+              <div className="space-y-6 lg:col-span-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label className="mt-2 mb-1.5 inline-block">
@@ -466,11 +574,38 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     </div>
                   </div>
                 )}
+
+                {/* The default is the bundle's photo in the cart, on
+                    collection cards and in search results. */}
+                <ProductImagesCard
+                  images={images}
+                  onOpenLibrary={() => setLibraryOpen(true)}
+                />
+
+                <div className="rounded-lg border p-4 space-y-2">
+                  <SectionHeading>Categories</SectionHeading>
+                  <CategoryCheckboxPicker
+                    name="categoryIds"
+                    onCreateCategory={async (payload, setError) => {
+                      return createCategory(payload, setError);
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </form>
         </Form>
       </section>
+
+      <MediaLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={images.addFromLibrary}
+        companyId={session?.user?.companyId ?? ""}
+        multiple
+        accept="images"
+        session={session}
+      />
 
       <ProductPickerSheet
         storeId={activeStoreId}

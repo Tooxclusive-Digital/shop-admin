@@ -46,9 +46,6 @@ import { toWebP } from "@/lib/to-webp";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useLiveStoreUrl } from "@/features/online-store/customiser/hooks/use-live-store-url";
-import { ExternalLink } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
   MediaLibrary,
   type MediaItem,
@@ -56,6 +53,7 @@ import {
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { useGenerateProductContent } from "../hooks/use-generate-product-content";
 import { GenerateProductContentButton } from "./generate-product-content-button";
+import { ViewLiveProductButton } from "./view-live-product-button";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
 import {
@@ -98,7 +96,6 @@ export function EditProduct({ productId }: Props) {
   const { data: session, status } = useSession();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: product, isLoading } = useGetProduct(productId, session);
-  const { url: liveStoreUrl } = useLiveStoreUrl(activeStoreId);
   const [isEditingStatus, setIsEditingStatus] = useState(false);
   const { createCategory, categories } = useCategories(
     session,
@@ -646,53 +643,7 @@ export function EditProduct({ productId }: Props) {
         description="Update product details, categories and linked products."
       >
         <div className="flex items-center gap-2">
-          {liveStoreUrl &&
-            product?.slug &&
-            (() => {
-              const notSellableReason =
-                product.status !== "active"
-                  ? product.status === "draft"
-                    ? "Draft — not published yet."
-                    : "Archived — not visible to customers."
-                  : !product.channels?.includes("storefront")
-                    ? "Hidden from the storefront channel."
-                    : null;
-
-              if (notSellableReason) {
-                return (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      {/* disabled buttons don't fire hover events, so the
-                        tooltip trigger needs to live on a wrapping span */}
-                      <span className="inline-block cursor-not-allowed">
-                        <Button
-                          variant="outline"
-                          disabled
-                          className="pointer-events-none"
-                        >
-                          <ExternalLink className="mr-1.5 h-4 w-4" />
-                          View live product
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>{notSellableReason}</TooltipContent>
-                  </Tooltip>
-                );
-              }
-
-              return (
-                <Button variant="outline" asChild>
-                  <a
-                    href={`${liveStoreUrl}/products/${product.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="mr-1.5 h-4 w-4" />
-                    View live product
-                  </a>
-                </Button>
-              );
-            })()}
+          <ViewLiveProductButton storeId={activeStoreId} product={product} />
         </div>
       </PageHeader>
 
