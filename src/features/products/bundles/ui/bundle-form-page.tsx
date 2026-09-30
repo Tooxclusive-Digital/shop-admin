@@ -45,6 +45,7 @@ import {
   type SavedProductImage,
 } from "@/features/products/core/hooks/use-product-image-editor";
 import { ProductImagesCard } from "@/features/products/core/ui/product-images-card";
+import { ViewLiveProductButton } from "@/features/products/core/ui/view-live-product-button";
 import { MediaLibrary } from "@/features/content/files/ui/media-library";
 import type { BundleComponentProduct } from "../types/bundle.type";
 import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
@@ -305,16 +306,23 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         <PageHeader
           title={mode === "create" ? "New bundle" : "Edit bundle"}
           description="Sell a curated set of products together — the customer picks their own variant for each item, with one combined price."
-        />
+        >
+          {mode === "edit" && (
+            <ViewLiveProductButton
+              storeId={activeStoreId}
+              product={bundleProduct as any}
+            />
+          )}
+        </PageHeader>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
+            className="space-y-6"
           >
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left: bundle details */}
-              <div className="space-y-4 lg:col-span-7">
+              <div className="space-y-6 lg:col-span-8">
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>Basic information</SectionHeading>
 
@@ -474,7 +482,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
               </div>
 
               {/* Right: components + running summary */}
-              <div className="space-y-4 lg:col-span-5">
+              <div className="space-y-6 lg:col-span-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label className="mt-2 mb-1.5 inline-block">
