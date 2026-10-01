@@ -2,14 +2,19 @@
 
 import { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { PiFolders, PiPalette } from "react-icons/pi";
 import PageHeader from "@/shared/ui/page-header";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/ui/tabs";
+import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { CategoriesClient } from "./category-client";
 import { NewCollectionButton } from "./new-collection-button";
 import { ColourPaletteClient } from "@/features/products/colors/ui/colour-palette-client";
+import { NewColourButton } from "@/features/products/colors/ui/new-colour-button";
 
 type Tab = "collections" | "colours";
+
+const TABS: FilterChip<Tab>[] = [
+  { value: "collections", label: "Collections" },
+  { value: "colours", label: "Colours" },
+];
 
 /**
  * Collections and Colours, one page behind tabs.
@@ -27,11 +32,12 @@ type Tab = "collections" | "colours";
 export function CatalogSetupClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initial = searchParams.get("tab") === "colours" ? "colours" : "collections";
+  const initial =
+    searchParams.get("tab") === "colours" ? "colours" : "collections";
   const [tab, setTab] = useState<Tab>(initial);
 
-  const onTabChange = (value: string) => {
-    setTab(value as Tab);
+  const onTabChange = (value: Tab) => {
+    setTab(value);
     router.replace(`/collections?tab=${value}`, { scroll: false });
   };
 
@@ -41,28 +47,14 @@ export function CatalogSetupClient() {
         title="Collections & Colours"
         description="Group your products for browsing, and set the palette your colour variants pick from."
       >
-        {tab === "collections" ? <NewCollectionButton /> : null}
+        {/* Each tab's create action lives up here, so it sits in the
+            same spot whichever tab is open. */}
+        {tab === "collections" ? <NewCollectionButton /> : <NewColourButton />}
       </PageHeader>
 
-      <Tabs value={tab} onValueChange={onTabChange}>
-        <TabsList>
-          <TabsTrigger value="collections" className="gap-2">
-            <PiFolders className="size-4" aria-hidden />
-            Collections
-          </TabsTrigger>
-          <TabsTrigger value="colours" className="gap-2">
-            <PiPalette className="size-4" aria-hidden />
-            Colours
-          </TabsTrigger>
-        </TabsList>
+      <FilterChips<Tab> value={tab} onChange={onTabChange} chips={TABS} />
 
-        <TabsContent value="collections" className="mt-4">
-          <CategoriesClient />
-        </TabsContent>
-        <TabsContent value="colours" className="mt-4">
-          <ColourPaletteClient />
-        </TabsContent>
-      </Tabs>
+      {tab === "collections" ? <CategoriesClient /> : <ColourPaletteClient />}
     </div>
   );
 }
