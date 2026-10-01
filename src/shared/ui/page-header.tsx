@@ -9,6 +9,12 @@ interface PageHeaderProps {
   tooltip?: string;
 }
 
+/**
+ * The title block at the top of an admin page: title, optional info tip
+ * and description on the left, the page's actions on the right (below
+ * on phones). An icon, where a page passes one, sits in a brand-tint
+ * tile beside the whole block rather than inline with the title.
+ */
 const PageHeader = ({
   title,
   description,
@@ -17,23 +23,38 @@ const PageHeader = ({
   tooltip,
 }: PageHeaderProps) => {
   return (
-    <div className="md:flex justify-between items-start mb-4">
-      <div>
-        <div className="flex gap-3">
-          {icon && <div className="flex items-center">{icon}</div>}
-          <h1 className="text-2xl font-bold text-textPrimary capitalize">
-            {title}
-          </h1>
-          {tooltip && <InfoTooltip content={tooltip} />}
-        </div>
-
-        {description && (
-          <p className="text-md text-textSecondary max-w-3xl mt-1">
-            {description}
-          </p>
+    <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {icon && (
+          // Sizes the icon itself, so pages passing 20px, 24px or a
+          // size prop all come out the same.
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:size-5">
+            {icon}
+          </div>
         )}
+        <div className="min-w-0">
+          {/* Titles show as written: CSS capitalize turned "Team and
+              security" into "Team And Security" and a category called
+              "iPhone cases" into "IPhone Cases". */}
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+              {title}
+            </h1>
+            {tooltip && <InfoTooltip content={tooltip} />}
+          </div>
+
+          {description && (
+            <p className="mt-1 max-w-2xl text-[15px] text-pretty text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3 mt-4 md:mt-0 md:flex-nowrap md:space-x-6 md:gap-0">
+
+      {/* empty:hidden, not a check on children: an action that renders
+          nothing (a create button the user lacks permission for) still
+          counts as a child, and would leave a gap on phones. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
         {children}
       </div>
     </div>
