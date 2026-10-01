@@ -20,10 +20,14 @@ export function TrendBadge({
   pct,
   invertGood,
   size = "md",
+  onColor,
 }: {
   pct: number | null;
   invertGood?: boolean;
   size?: "sm" | "md";
+  /** On a coloured surface (e.g. a brand-blue card), where emerald and
+   * grey both lose contrast: a light pill instead, the same either way. */
+  onColor?: boolean;
 }) {
   if (pct === null) {
     return <span className="text-xs text-muted-foreground" />;
@@ -31,8 +35,11 @@ export function TrendBadge({
 
   const good = invertGood ? pct < 0 : pct > 0;
   const isZero = pct === 0;
-  const cls =
-    isZero || !good ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-400";
+  const cls = onColor
+    ? "rounded-full bg-white/15 px-2 py-0.5 text-white"
+    : isZero || !good
+      ? "text-muted-foreground"
+      : "text-emerald-600 dark:text-emerald-400";
 
   const iconClass = size === "sm" ? "h-3 w-3" : "h-4 w-4";
   const textClass = size === "sm" ? "text-[10px]" : "text-xs";
