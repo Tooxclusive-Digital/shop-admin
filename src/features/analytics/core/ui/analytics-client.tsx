@@ -8,7 +8,6 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   OverviewDateRangePicker,
   OverviewPresetDropdown,
-  overviewRangeLabel,
 } from "@/shared/ui/overview-date-range-picker";
 import {
   Preset,
@@ -31,6 +30,7 @@ import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/com
 import { AnalyticsOverviewFeature } from "@/features/analytics/core/ui/anaytics-overview-feature";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
+import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 
 type AnalyticsSection =
   "sales" | "website" | "products" | "customers" | "fulfillment";
@@ -42,28 +42,6 @@ const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "customers", label: "Customers" },
   { value: "fulfillment", label: "Fulfillment" },
 ];
-
-function Section({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
-      {description ? (
-        <p className="mb-4 text-xs text-muted-foreground">{description}</p>
-      ) : (
-        <div className="mb-4" />
-      )}
-      {children}
-    </section>
-  );
-}
 
 export function AnalyticsClient() {
   const { data: session } = useSession();
@@ -110,135 +88,113 @@ export function AnalyticsClient() {
   const newVsRet = useNewVsReturning({ ...baseParams, bucket: "day" }, session);
   const fulfillment = useFulfillmentStats(baseParams, session);
 
-  const rangeLabel = overviewRangeLabel(extRange);
-
   return (
-    <div className="space-y-8">
-      {/* ── Header ── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <PageHeader
-          title="Analytics Overview"
-          description="Overview of your store's performance"
-          tooltip="Sales, orders, customers and fulfilment for the date range you choose with the picker on the right."
+    <div className="space-y-6">
+      <PageHeader
+        title="Analytics Overview"
+        description="Overview of your store's performance"
+        tooltip="Sales, orders, customers and fulfilment for the date range you choose with the picker on the right."
+      >
+        <OverviewPresetDropdown
+          preset={preset}
+          onPresetChange={setPreset}
+          onRequestCalendar={() => setCalendarOpen(true)}
         />
-        <div className="flex flex-wrap items-center gap-2">
-          <OverviewPresetDropdown
-            preset={preset}
-            onPresetChange={setPreset}
-            onRequestCalendar={() => setCalendarOpen(true)}
-          />
-          <OverviewDateRangePicker
-            preset={preset}
-            onPresetChange={setPreset}
-            customRange={customRange}
-            onCustomRangeChange={setCustomRange}
-            resolvedRange={extRange}
-            open={calendarOpen}
-            onOpenChange={setCalendarOpen}
-          />
-        </div>
-      </div>
+        <OverviewDateRangePicker
+          preset={preset}
+          onPresetChange={setPreset}
+          customRange={customRange}
+          onCustomRangeChange={setCustomRange}
+          resolvedRange={extRange}
+          open={calendarOpen}
+          onOpenChange={setCalendarOpen}
+        />
+      </PageHeader>
 
-      {/* ── Section tabs ── */}
-      <div className="-mx-1 px-1">
+      {/* The section switch, with the period every figure below covers.
+          Each section used to repeat its own name as a heading under the
+          switch that had just named it. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <FilterChips<AnalyticsSection>
           value={activeSection}
           onChange={setActiveSection}
           chips={SECTIONS}
-          wrap
+          scrollable
         />
+        {/* The dates are already in the picker; this says what the
+            trend figures are measured against. */}
+        <p className="hidden text-[13px] text-muted-foreground sm:block">
+          Trends compare with the period before
+        </p>
       </div>
 
-      <div>
-        {activeSection === "sales" && (
-          <Section title="Sales">
-            <div className="space-y-6">
-              <ExtendedSalesCards
-                data={salesCards.data}
-                isLoading={salesCards.isLoading}
-              />
-
-              <SalesAnalyticsClient
+      {activeSection === "sales" && (
+        <div className="space-y-6">
+          <ExtendedSalesCards
+            data={salesCards.data}
+            isLoading={salesCards.isLoading}
+          />
+          <SalesAnalyticsClient
+            range={commerceRange}
+            showSummary={false}
+            showChartAndBreakdowns
+            channelPie={
+              <CommerceOrdersByChannelPie
+                session={session}
+                activeStoreId={activeStoreId}
                 range={commerceRange}
-                showSummary={false}
-                showChartAndBreakdowns
-                channelPie={
-                  <CommerceOrdersByChannelPie
-                    session={session}
-                    activeStoreId={activeStoreId}
-                    range={commerceRange}
-                  />
-                }
-                recentOrdersLimit={9}
               />
-            </div>
-          </Section>
-        )}
+            }
+            recentOrdersLimit={5}
+          />
+        </div>
+      )}
 
-        {activeSection === "website" && (
-          <Section
-            title="Website"
-            description={`Storefront traffic, conversion, and top pages for ${rangeLabel}`}
+      {activeSection === "website" && (
+        <AnalyticsOverviewFeature range={commerceRange} />
+      )}
+
+      {activeSection === "products" && (
+        <div className="space-y-6">
+          <AnalyticsPanel
+            title="ABC classification"
+            description="A = the products bringing in the top 70% of revenue · B = the next 20% · C = the last 10%"
+            flush
           >
-            <AnalyticsOverviewFeature range={commerceRange} />
-          </Section>
-        )}
-
-        {activeSection === "products" && (
-          <Section title="Products">
-            <div className="space-y-6">
-              <div>
-                <h4 className="mb-1 text-sm font-semibold">
-                  ABC Classification
-                </h4>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  A = top 70% revenue · B = next 20% · C = bottom 10%
-                </p>
-                <AbcClassificationTable
-                  data={abc.data}
-                  isLoading={abc.isLoading}
-                />
-              </div>
-              <div>
-                <h4 className="mb-1 text-sm font-semibold">
-                  Sell-Through Rate
-                </h4>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  Units sold ÷ (units sold + units available) for {rangeLabel}
-                </p>
-                <SellThroughTable
-                  data={sellThrough.data}
-                  isLoading={sellThrough.isLoading}
-                />
-              </div>
-            </div>
-          </Section>
-        )}
-
-        {activeSection === "customers" && (
-          <Section
-            title="Customers"
-            description={`Customer acquisition and retention for ${rangeLabel}`}
+            <AbcClassificationTable data={abc.data} isLoading={abc.isLoading} />
+          </AnalyticsPanel>
+          <AnalyticsPanel
+            title="Sell-through rate"
+            description="Units sold ÷ (units sold + units still in stock)"
+            flush
           >
-            <NewVsReturningChart
-              data={newVsRet.data}
-              isLoading={newVsRet.isLoading}
+            <SellThroughTable
+              data={sellThrough.data}
+              isLoading={sellThrough.isLoading}
             />
-          </Section>
-        )}
+          </AnalyticsPanel>
+        </div>
+      )}
 
-        {activeSection === "fulfillment" && (
-          <Section
-            title="Fulfillment"
-            description={`Based on time between order placed and status reaching fulfilled for ${rangeLabel}`}
-          >
-            <FulfillmentCards
-              data={fulfillment.data}
-              isLoading={fulfillment.isLoading}
-            />
-          </Section>
-        )}
-      </div>
+      {activeSection === "customers" && (
+        <NewVsReturningChart
+          data={newVsRet.data}
+          isLoading={newVsRet.isLoading}
+        />
+      )}
+
+      {activeSection === "fulfillment" && (
+        <div className="space-y-3">
+          <FulfillmentCards
+            data={fulfillment.data}
+            isLoading={fulfillment.isLoading}
+          />
+          <p className="text-[13px] text-muted-foreground">
+            Measured from when an order is placed to when it&apos;s marked
+            fulfilled.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

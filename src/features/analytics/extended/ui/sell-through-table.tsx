@@ -32,7 +32,7 @@ export function SellThroughTable({
 }) {
   if (isLoading) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 p-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-10 rounded-lg bg-muted/30 animate-pulse" />
         ))}
@@ -42,30 +42,31 @@ export function SellThroughTable({
 
   if (!data?.length) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
         No inventory data for this period.
       </p>
     );
   }
 
   return (
-    <div className="rounded-xl border overflow-hidden">
+    // Sits flush inside an AnalyticsPanel, which draws the border.
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/30">
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               Product
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               SKU
             </th>
-            <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
               Sold
             </th>
-            <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
               Available
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               Sell-through
             </th>
           </tr>
@@ -73,7 +74,7 @@ export function SellThroughTable({
         <tbody className="divide-y">
           {data.map((r, i) => (
             <tr key={`${r.variantId}-${i}`} className="hover:bg-muted/20">
-              <td className="px-4 py-2.5">
+              <td className="px-5 py-2.5">
                 <div className="font-medium truncate max-w-[180px]">
                   {r.productName ?? "—"}
                 </div>
@@ -83,16 +84,16 @@ export function SellThroughTable({
                   </div>
                 )}
               </td>
-              <td className="px-4 py-2.5 text-xs text-muted-foreground">
+              <td className="px-5 py-2.5 text-xs text-muted-foreground">
                 {r.sku ?? "—"}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-5 py-2.5 text-right tabular-nums">
                 {new Intl.NumberFormat().format(r.unitsSold)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-5 py-2.5 text-right tabular-nums">
                 {new Intl.NumberFormat().format(r.unitsAvailable)}
               </td>
-              <td className="px-4 py-2.5">
+              <td className="px-5 py-2.5">
                 <SellThroughBar rate={r.sellThroughRate} />
               </td>
             </tr>

@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 
 import { CommerceTopProductRow } from "../../overview/types/commerce-analytics.type";
 
@@ -38,36 +39,22 @@ export function TopProductsCard({
   }, [rows]);
 
   return (
-    <div className="rounded-xl border p-4">
-      {/* Header */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={{
-            pathname: "/analytics/pages",
-            query: { tab: "top-products" },
-          }}
-          className="group block rounded-md"
-        >
-          <div className="mb-3 flex items-center justify-between px-2 py-1 gap-10">
-            <div className="text-sm font-semibold text-muted-foreground">
-              Top products
-            </div>
-
-            <span className="text-xs text-muted-foreground">View all →</span>
-          </div>
-
-          {/* Optional hover affordance */}
-          <div className="h-px bg-muted/40 group-hover:bg-muted transition-colors" />
-        </Link>
-      </div>
-
+    <AnalyticsPanel
+      title="Top products"
+      description="By revenue"
+      action={{
+        href: { pathname: "/analytics/pages", query: { tab: "top-products" } },
+      }}
+      flush
+      className="h-full"
+    >
       {/* Body */}
       {isLoading ? (
-        <Skeleton className="h-72 w-full rounded-xl" />
-      ) : !sortedRows.length ? (
-        <div className="py-10 text-center text-sm text-muted-foreground">
-          No top products
+        <div className="p-5">
+          <Skeleton className="h-64 w-full rounded-lg" />
         </div>
+      ) : !sortedRows.length ? (
+        <PanelEmpty>No products sold in this period yet.</PanelEmpty>
       ) : (
         <div className="divide-y">
           {sortedRows.map((r) => {
@@ -80,7 +67,7 @@ export function TopProductsCard({
             return (
               <div
                 key={`${r.productId ?? "p"}-${r.variantId ?? "v"}-${name}`}
-                className="grid grid-cols-[minmax(0,1fr)_80px] items-center gap-6 py-3 text-sm"
+                className="grid grid-cols-[minmax(0,1fr)_80px] items-center gap-6 px-5 py-3 text-sm"
               >
                 {/* LEFT: product */}
                 <div className="flex min-w-0 items-center gap-3">
@@ -154,6 +141,6 @@ export function TopProductsCard({
           })}
         </div>
       )}
-    </div>
+    </AnalyticsPanel>
   );
 }

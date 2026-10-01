@@ -1,169 +1,73 @@
 "use client";
 
-import { Banknote, Percent, Tag, AlertCircle, ShoppingBag } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { TrendBadge } from "@/shared/ui/trend-badge";
-import {
-  statCardAccent,
-  statCardBg,
-  statCardIconTile,
-} from "@/shared/lib/stat-card-accent";
-import type {
-  Delta,
-  ExtendedSalesCards,
-} from "../types/extended-analytics.type";
+import { MetricStrip } from "@/features/analytics/core/ui/metric-strip";
+import type { ExtendedSalesCards as ExtendedSalesCardsData } from "../types/extended-analytics.type";
 
-function DeltaBadge({
-  delta,
-  invertGood,
-}: {
-  delta: Delta;
-  invertGood?: boolean;
-}) {
-  return <TrendBadge pct={delta.changePct} invertGood={invertGood} size="sm" />;
-}
+const fmtInt = (n: number) => new Intl.NumberFormat().format(n);
+const fmtPct = (n01: number) => `${(n01 * 100).toFixed(1)}%`;
 
-type CardConfig = {
-  label: string;
-  value: string;
-  delta: Delta;
-  icon: React.ReactNode;
-  iconColor: string;
-  invertGood?: boolean;
-  prevLabel: string;
-};
-
-function Card({
-  label,
-  value,
-  delta,
-  icon,
-  iconColor,
-  invertGood,
-  prevLabel,
-}: CardConfig) {
-  const accent = statCardAccent(iconColor);
-
-  return (
-    <div
-      className="rounded-xl border p-4 min-h-[110px] flex flex-col justify-between"
-      style={statCardBg(accent)}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-muted-foreground truncate pr-2">
-          {label}
-        </span>
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-          style={statCardIconTile(accent)}
-        >
-          {icon}
-        </span>
-      </div>
-      <div>
-        <div className="flex items-end justify-between gap-1">
-          <span
-            className="min-w-0 text-[16px] font-bold truncate text-foreground"
-            title={value}
-          >
-            {value}
-          </span>
-          <DeltaBadge delta={delta} invertGood={invertGood} />
-        </div>
-        <div
-          className="text-[10px] text-muted-foreground mt-1 truncate"
-          title={`vs ${prevLabel} prev period`}
-        >
-          vs {prevLabel} prev period
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * The Sales section's headline numbers: gross sales leads in brand blue,
+ * the rest share one card. Refunded orders is folded into the refund
+ * rate's line rather than given a cell of its own, the two being one
+ * story.
+ */
 export function ExtendedSalesCards({
   data,
   isLoading,
 }: {
-  data?: ExtendedSalesCards;
+  data?: ExtendedSalesCardsData;
   isLoading: boolean;
 }) {
   const { compactFromMinor } = useFormatMoney();
-
-  if (isLoading || !data) {
-    return (
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="min-h-[110px] rounded-xl border bg-card animate-pulse"
-          />
-        ))}
-      </div>
-    );
-  }
-
-  const cards: CardConfig[] = [
-    {
-      label: "Gross Sales",
-      value: compactFromMinor(data.grossSalesMinor.current),
-      delta: data.grossSalesMinor,
-      icon: <Banknote className="h-4 w-4" />,
-      iconColor: "text-violet-500",
-      prevLabel: compactFromMinor(data.grossSalesMinor.previous),
-    },
-    {
-      label: "Net Sales",
-      value: compactFromMinor(data.netSalesMinor.current),
-      delta: data.netSalesMinor,
-      icon: <ShoppingBag className="h-4 w-4" />,
-      iconColor: "text-blue-500",
-      prevLabel: compactFromMinor(data.netSalesMinor.previous),
-    },
-    {
-      label: "Avg Order Value",
-      value: compactFromMinor(data.aov.current),
-      delta: data.aov,
-      icon: <Banknote className="h-4 w-4" />,
-      iconColor: "text-cyan-500",
-      prevLabel: compactFromMinor(data.aov.previous),
-    },
-    {
-      label: "Discounts",
-      value: compactFromMinor(data.discountTotalMinor.current),
-      delta: data.discountTotalMinor,
-      icon: <Tag className="h-4 w-4" />,
-      iconColor: "text-amber-500",
-      invertGood: true,
-      prevLabel: compactFromMinor(data.discountTotalMinor.previous),
-    },
-    {
-      label: "Refunded Orders",
-      value: new Intl.NumberFormat().format(data.refundedOrdersCount.current),
-      delta: data.refundedOrdersCount,
-      icon: <AlertCircle className="h-4 w-4" />,
-      iconColor: "text-rose-500",
-      invertGood: true,
-      prevLabel: new Intl.NumberFormat().format(
-        data.refundedOrdersCount.previous,
-      ),
-    },
-    {
-      label: "Refund Rate",
-      value: `${(data.refundRate.current * 100).toFixed(1)}%`,
-      delta: data.refundRate,
-      icon: <Percent className="h-4 w-4" />,
-      iconColor: "text-pink-500",
-      invertGood: true,
-      prevLabel: `${(data.refundRate.previous * 100).toFixed(1)}%`,
-    },
-  ];
+  const ready = !isLoading && !!data;
+  const before = (s: string) => `${s} previous period`;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-      {cards.map((c) => (
-        <Card key={c.label} {...c} />
-      ))}
-    </div>
+    <MetricStrip
+      isLoading={!ready}
+      lead={{
+        label: "Gross sales",
+        value: ready ? compactFromMinor(data.grossSalesMinor.current) : "",
+        money: true,
+        deltaPct: data?.grossSalesMinor.changePct ?? null,
+        hint: ready
+          ? before(compactFromMinor(data.grossSalesMinor.previous))
+          : undefined,
+      }}
+      metrics={[
+        {
+          label: "Net sales",
+          value: ready ? compactFromMinor(data.netSalesMinor.current) : "",
+          money: true,
+          deltaPct: data?.netSalesMinor.changePct ?? null,
+        },
+        {
+          label: "Avg. order value",
+          value: ready ? compactFromMinor(data.aov.current) : "",
+          money: true,
+          deltaPct: data?.aov.changePct ?? null,
+        },
+        {
+          label: "Discounts given",
+          value: ready ? compactFromMinor(data.discountTotalMinor.current) : "",
+          money: true,
+          deltaPct: data?.discountTotalMinor.changePct ?? null,
+          invertGood: true,
+        },
+        {
+          label: "Refund rate",
+          value: ready ? fmtPct(data.refundRate.current) : "",
+          deltaPct: data?.refundRate.changePct ?? null,
+          invertGood: true,
+          hint: ready
+            ? `${fmtInt(data.refundedOrdersCount.current)} refunded ${
+                data.refundedOrdersCount.current === 1 ? "order" : "orders"
+              }`
+            : undefined,
+        },
+      ]}
+    />
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { AnalyticsPanel } from "./analytics-panel";
 import {
   ChartContainer,
   ChartTooltip,
@@ -80,62 +80,59 @@ export function InvoicesStatusChart({
   const hasData = chartData.some((d) => d.count > 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Invoices</CardTitle>
-        <CardDescription>
-          {compact(totalOutstanding / 100)} owed to you
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {hasData ? (
-          <>
-            <ChartContainer config={chartConfig} className="h-[140px] w-full">
-              <BarChart
-                accessibilityLayer
-                data={chartData}
-                layout="vertical"
-                margin={{ left: 0 }}
-                onClick={(state) => {
-                  const key = state?.activePayload?.[0]?.payload?.key;
-                  if (key && HREF_BY_KEY[key]) router.push(HREF_BY_KEY[key]);
-                }}
-              >
-                <YAxis dataKey="key" type="category" hide />
-                <XAxis dataKey="count" type="number" hide />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
-                <Bar dataKey="count" radius={5} className="cursor-pointer" />
-              </BarChart>
-            </ChartContainer>
+    <AnalyticsPanel
+      title="Invoices"
+      description={`${compact(totalOutstanding / 100)} owed to you`}
+      action={{ href: "/sales/invoices" }}
+      className="h-full"
+    >
+      {hasData ? (
+        <>
+          <ChartContainer config={chartConfig} className="h-[140px] w-full">
+            <BarChart
+              accessibilityLayer
+              data={chartData}
+              layout="vertical"
+              margin={{ left: 0 }}
+              onClick={(state) => {
+                const key = state?.activePayload?.[0]?.payload?.key;
+                if (key && HREF_BY_KEY[key]) router.push(HREF_BY_KEY[key]);
+              }}
+            >
+              <YAxis dataKey="key" type="category" hide />
+              <XAxis dataKey="count" type="number" hide />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent hideLabel />}
+              />
+              <Bar dataKey="count" radius={5} className="cursor-pointer" />
+            </BarChart>
+          </ChartContainer>
 
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-              {chartData.map((d) => (
-                <Link
-                  key={d.key}
-                  href={HREF_BY_KEY[d.key]}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: legendColor(d.key) }}
-                  />
-                  {legendLabel(d.key)}
-                </Link>
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="flex h-[180px] flex-col items-center justify-center gap-1 text-center">
-            <div className="text-sm font-semibold">All invoices settled</div>
-            <p className="text-xs text-muted-foreground">
-              Nothing outstanding right now.
-            </p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+            {chartData.map((d) => (
+              <Link
+                key={d.key}
+                href={HREF_BY_KEY[d.key]}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: legendColor(d.key) }}
+                />
+                {legendLabel(d.key)}
+              </Link>
+            ))}
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </>
+      ) : (
+        <div className="flex h-[180px] flex-col items-center justify-center gap-1 text-center">
+          <div className="text-sm font-semibold">All invoices settled</div>
+          <p className="text-xs text-muted-foreground">
+            Nothing outstanding right now.
+          </p>
+        </div>
+      )}
+    </AnalyticsPanel>
   );
 }

@@ -52,7 +52,7 @@ export function AbcClassificationTable({
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 p-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-10 rounded-lg bg-muted/30 animate-pulse" />
         ))}
@@ -62,30 +62,31 @@ export function AbcClassificationTable({
 
   if (!data?.length) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
         No product data for this period.
       </p>
     );
   }
 
   return (
-    <div className="rounded-xl border overflow-hidden">
+    // Sits flush inside an AnalyticsPanel, which draws the border.
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/30">
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               Tier
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               Product
             </th>
-            <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
               Units
             </th>
-            <th className="px-4 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
               Revenue
             </th>
-            <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
               Share
             </th>
           </tr>
@@ -96,10 +97,10 @@ export function AbcClassificationTable({
               key={`${r.productId}-${r.variantId}-${i}`}
               className="hover:bg-muted/20"
             >
-              <td className="px-4 py-2.5">
+              <td className="px-5 py-2.5">
                 <TierBadge tier={r.tier} />
               </td>
-              <td className="px-4 py-2.5">
+              <td className="px-5 py-2.5">
                 <div className="font-medium truncate max-w-[200px]">
                   {r.productName ?? "—"}
                 </div>
@@ -109,13 +110,13 @@ export function AbcClassificationTable({
                   </div>
                 )}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums">
+              <td className="px-5 py-2.5 text-right tabular-nums">
                 {new Intl.NumberFormat().format(r.quantity)}
               </td>
-              <td className="px-4 py-2.5 text-right tabular-nums font-medium">
+              <td className="px-5 py-2.5 text-right tabular-nums font-medium">
                 {money(r.revenueMinor)}
               </td>
-              <td className="px-4 py-2.5">
+              <td className="px-5 py-2.5">
                 <RevenueBar share={r.revenueShare} />
               </td>
             </tr>

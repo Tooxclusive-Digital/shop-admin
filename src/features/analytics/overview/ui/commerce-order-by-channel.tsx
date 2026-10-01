@@ -7,7 +7,7 @@ import Image from "next/image";
 import { Pie, PieChart, Sector, Label } from "recharts";
 import type { PieSectorDataItem } from "recharts/types/polar/Pie";
 
-import { Card, CardDescription, CardTitle } from "@/shared/ui/card";
+import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 import {
   ChartContainer,
   ChartTooltip,
@@ -106,16 +106,12 @@ export function CommerceOrdersByChannelPie({
   }, [range.from, range.to, activeStoreId]);
 
   return (
-    <Card className="px-3">
-      <div className="flex items-center gap-2 py-3 space-y-0 sm:flex-row">
-        <div className="grid flex-1 gap-1">
-          <CardTitle>Sales by channel</CardTitle>
-          <div className="my-1.5 h-px w-full bg-border" />
-          <CardDescription>{desc}</CardDescription>
-        </div>
-      </div>
-
-      <div className="pt-4 sm:pt-6">
+    <AnalyticsPanel
+      title="Sales by channel"
+      description={desc}
+      className="h-full"
+    >
+      <div>
         <ChartContainer
           config={chartConfig}
           className="mx-auto aspect-square max-h-[260px]"
@@ -178,7 +174,7 @@ export function CommerceOrdersByChannelPie({
                         y={cy + 18}
                         className="text-xs fill-muted-foreground"
                       >
-                        Total sales
+                        {totalOrders === 1 ? "order" : "orders"}
                       </tspan>
                     </text>
                   );
@@ -231,7 +227,8 @@ export function CommerceOrdersByChannelPie({
                     {money(Number(r.value) / 100)}
                   </span>
                   <span className="w-12 text-xs text-right text-muted-foreground">
-                    {pct.toFixed(0)}%
+                    {/* pct is a 0–1 share: shown raw, 62% read as "1%". */}
+                    {(pct * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>
@@ -246,6 +243,6 @@ export function CommerceOrdersByChannelPie({
           <div className="mt-3 text-xs text-muted-foreground">No data yet.</div>
         ) : null}
       </div>
-    </Card>
+    </AnalyticsPanel>
   );
 }
