@@ -40,6 +40,7 @@ export function AnalyticsTopPagesTable() {
       <PageHeader
         title="Top pages"
         description="View the most visited pages on your site and their performance metrics."
+        tooltip="Your most viewed pages for the range you pick. A view counts every time a page loads, so one shopper can add several."
       >
         <Select value={preset} onValueChange={(v) => setChartPreset(v as ChartPreset)}>
           <SelectTrigger

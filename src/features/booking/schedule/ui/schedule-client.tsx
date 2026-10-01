@@ -13,6 +13,7 @@ export function ScheduleClient() {
       <PageHeader
         title="Schedule"
         description="Working hours, closures, and appointments at a glance."
+        tooltip="Bookings confirm automatically unless you turn on Require approval, which lets you accept or decline each request before the guest pays. Staff working hours and closures are managed here too."
       >
         <MerchantApprovalToggle />
         {/* Set once and rarely revisited, so it lives on its own page

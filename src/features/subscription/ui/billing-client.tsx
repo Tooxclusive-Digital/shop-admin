@@ -98,6 +98,7 @@ export default function BillingClient() {
       <PageHeader
         title="Billing"
         description="Manage your subscription and payment history."
+        tooltip="Your current plan, what it includes (team members, stores and monthly credits) and every payment you've made."
       />
 
       {subscription ? (

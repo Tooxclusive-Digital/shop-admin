@@ -80,7 +80,11 @@ export function ServicesClient() {
       onValueChange={(v) => setTab(v as ServicesTabKey)}
       className="mt-0 w-full"
     >
-      <PageHeader title="Services" description={DESCRIPTIONS[tab]}>
+      <PageHeader
+        title="Services"
+        description={DESCRIPTIONS[tab]}
+        tooltip="Services are what clients book. Categories group them on your storefront, add-ons are optional extras on any booking, and staff are the people who perform them."
+      >
         {/* One button, always present — only its action changes with the
             tab. An action that appears and disappears makes the header
             jump, and leaves two tabs with no obvious way to add

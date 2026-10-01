@@ -45,6 +45,7 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={category.name}
         description="Groups services on your storefront."
+        tooltip="Categories group related services on your storefront, like Bridal or Editorial. Each service sits in one category, or none."
       />
 
       <ServiceCategoryForm category={category} storeId={activeStoreId} />

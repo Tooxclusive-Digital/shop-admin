@@ -84,6 +84,7 @@ export function RecentOrdersTable() {
       <PageHeader
         title="Recent Orders"
         description="Latest orders placed in your store"
+        tooltip="The latest orders from every channel. Filter by status or channel to narrow the list."
       >
         <div className="flex flex-wrap items-center gap-2">
           <Select value={status} onValueChange={setStatus}>
