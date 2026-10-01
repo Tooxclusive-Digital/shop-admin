@@ -30,12 +30,17 @@ function splitCurrency(formatted: string) {
     : { symbol: "", amount: formatted };
 }
 
-function Money({ value }: { value: string }) {
+function Money({ value, onColor }: { value: string; onColor?: boolean }) {
   const { symbol, amount } = splitCurrency(value);
   return (
     <>
       {symbol && (
-        <span className="mr-0.5 align-[0.18em] text-[0.55em] font-medium text-muted-foreground">
+        <span
+          className={cn(
+            "mr-0.5 align-[0.18em] text-[0.55em] font-medium",
+            onColor ? "text-primary-foreground/70" : "text-muted-foreground",
+          )}
+        >
           {symbol}
         </span>
       )}
@@ -56,25 +61,31 @@ type Metric = {
 function MetricValue({
   metric,
   isLoading,
+  onColor,
   className,
 }: {
   metric: Metric;
   isLoading?: boolean;
+  /** Sitting on the brand-blue card: light tints instead of greys. */
+  onColor?: boolean;
   className?: string;
 }) {
-  if (isLoading) return <Skeleton className="h-7 w-24" />;
+  if (isLoading) {
+    return <Skeleton className={cn("h-7 w-24", onColor && "bg-white/20")} />;
+  }
   return (
     <div
       className={cn(
         "font-semibold tabular-nums tracking-tight",
-        metric.isEmpty && "text-muted-foreground/50",
+        metric.isEmpty &&
+          (onColor ? "text-primary-foreground/50" : "text-muted-foreground/50"),
         className,
       )}
     >
       {metric.isEmpty ? (
         "—"
       ) : metric.isMoney ? (
-        <Money value={metric.value} />
+        <Money value={metric.value} onColor={onColor} />
       ) : (
         metric.value
       )}
@@ -167,25 +178,33 @@ export function OverviewSummaryCards({
     // element can't query its own size, hence the wrapper.)
     <div className="@container/summary">
       <div className="grid gap-3 @4xl/summary:grid-cols-3">
-        <Card className="gap-3 bg-card py-4">
+        {/* The one bold element on the page: gross sales in the brand
+            colour, so the dashboard reads as SalesCenta and the eye lands
+            on the number that matters first. Everything else stays
+            neutral. In dark mode the brand blue is mixed into the card
+            colour: dark theme's primary is a lighter blue made for
+            buttons, which glares as a whole card and costs the white text
+            its contrast. */}
+        <Card className="gap-3 border-transparent bg-primary py-4 text-primary-foreground dark:bg-[color-mix(in_oklch,var(--primary)_45%,var(--card))]">
           <CardHeader className="px-4">
-            <CardDescription className="text-[13px]">
+            <CardDescription className="text-[13px] text-primary-foreground/75">
               {grossSales.label}
             </CardDescription>
             <CardTitle>
               <MetricValue
                 metric={grossSales}
                 isLoading={isLoading}
+                onColor
                 className="text-[1.75rem]"
               />
             </CardTitle>
             {!isLoading && !grossSales.isEmpty && (
               <CardAction>
-                <TrendBadge pct={grossSales.deltaPct} />
+                <TrendBadge pct={grossSales.deltaPct} onColor />
               </CardAction>
             )}
           </CardHeader>
-          <CardFooter className="mt-auto px-4 py-0 text-xs text-muted-foreground">
+          <CardFooter className="mt-auto px-4 py-0 text-xs text-primary-foreground/75">
             {isLoading
               ? " "
               : grossSales.isEmpty
