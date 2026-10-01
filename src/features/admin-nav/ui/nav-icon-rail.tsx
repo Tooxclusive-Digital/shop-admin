@@ -41,10 +41,10 @@ export function NavIconRail({
                 href={item.link ?? "#"}
                 aria-label={item.title}
                 className={cn(
-                  "relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
+                  "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-5",
                   isActive
-                    ? "bg-primary/15 text-primary"
-                    : "text-gray-500 hover:bg-muted hover:text-foreground",
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
                 )}
               >
                 {item.icon}

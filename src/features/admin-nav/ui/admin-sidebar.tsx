@@ -27,6 +27,58 @@ export default function AdminSidebar() {
     salesView,
   } = useAdminNavMenu();
 
+  return (
+    <AdminSidebarView
+      pathname={pathname}
+      filteredMenu={filteredMenu}
+      getItemBadge={getItemBadge}
+      openSection={openSection}
+      toggleSection={toggleSection}
+      sectionRefs={sectionRefs}
+      showMore={showMore}
+      toggleMore={toggleMore}
+      salesView={salesView}
+      user={{
+        name: session?.user?.firstName,
+        email: session?.user?.email,
+        avatar: session?.user?.avatar || "",
+      }}
+    />
+  );
+}
+
+type AdminSidebarViewProps = Pick<
+  ReturnType<typeof useAdminNavMenu>,
+  | "pathname"
+  | "filteredMenu"
+  | "getItemBadge"
+  | "openSection"
+  | "toggleSection"
+  | "sectionRefs"
+  | "showMore"
+  | "toggleMore"
+  | "salesView"
+> & {
+  user: { name?: string | null; email?: string | null; avatar: string };
+};
+
+/**
+ * The sidebar's markup, free of the session and nav queries — AdminSidebar
+ * supplies the menu and user, so this can also be rendered with a known
+ * menu (a design preview, a test) without signing in.
+ */
+export function AdminSidebarView({
+  pathname,
+  filteredMenu,
+  getItemBadge,
+  openSection,
+  toggleSection,
+  sectionRefs,
+  showMore,
+  toggleMore,
+  salesView,
+  user,
+}: AdminSidebarViewProps) {
   // Fade at the top/bottom edge only shows while there's actually more
   // content to scroll toward in that direction — same behavior a
   // scroll-shadow package gives you, done here with a scroll listener
@@ -56,7 +108,7 @@ export default function AdminSidebar() {
   return (
     <aside
       data-tour="admin-sidebar"
-      className="md:fixed hidden left-0 top-0 z-40 bg-white border-r p-2 md:flex flex-col overflow-hidden h-dvh transition-[width] duration-150"
+      className="md:fixed hidden left-0 top-0 z-40 h-dvh flex-col overflow-hidden border-r border-sidebar-border bg-white text-sidebar-foreground transition-[width] duration-150 md:flex"
       style={{
         width,
         WebkitOverflowScrolling: "touch",
@@ -68,10 +120,12 @@ export default function AdminSidebar() {
           the top nav (single switcher, not duplicated here). Sales view
           swaps in the square icon mark (logo.png) instead of squeezing
           the full wordmark into the narrow rail. */}
-      <div className="shrink-0 pb-3">
+      {/* Exactly the top nav's height (h-20), so this header's bottom
+          border and the top nav's run on as one line across the screen. */}
+      <div className="shrink-0">
         <div
-          className={`flex items-center gap-2 px-2 py-3 ${
-            salesView ? "justify-center" : "justify-between"
+          className={`flex h-20 items-center gap-2 border-b border-sidebar-border ${
+            salesView ? "justify-center px-2" : "justify-between px-6"
           }`}
         >
           <Link href="/dashboard" className="flex items-center gap-2">
@@ -94,14 +148,14 @@ export default function AdminSidebar() {
             )}
           </Link>
         </div>
-
-        <div className="mt-3 h-px bg-border" />
       </div>
 
       <nav
         ref={navRef}
         onScroll={updateScrollShadows}
-        className="flex-1 min-h-0 mt-2 space-y-1 overflow-y-auto no-scrollbar pb-8"
+        className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-4 pb-8 ${
+          salesView ? "px-2" : "px-3"
+        }`}
         style={{
           // Fades the edge toward transparent only while there's actually
           // more content to scroll toward in that direction — mirrors
@@ -144,11 +198,11 @@ export default function AdminSidebar() {
 
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
-      <div className="shrink-0 border-t pt-1">
+      <div className="shrink-0 border-t border-sidebar-border p-3">
         <SidebarUserMenu
-          name={session?.user?.firstName}
-          email={session?.user?.email}
-          avatar={session?.user?.avatar || ""}
+          name={user.name}
+          email={user.email}
+          avatar={user.avatar}
           iconOnly={salesView}
         />
       </div>
