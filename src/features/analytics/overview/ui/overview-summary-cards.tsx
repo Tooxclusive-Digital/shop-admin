@@ -1,83 +1,95 @@
 "use client";
 
-import { Banknote, Eye, Users, PackageCheck, Receipt } from "lucide-react";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { useFormatMoney } from "@/shared/utils/format-money";
 import { TrendBadge } from "@/shared/ui/trend-badge";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { cn } from "@/lib/utils";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
 }
 
-function Stat({
-  label,
-  value,
-  icon,
-  accent,
-  deltaPct,
-  isLoading,
-  isEmpty,
-}: {
+/**
+ * "₦3.11M" → symbol and amount, so the symbol can be set smaller and
+ * quieter and the figure itself leads. Also handles code prefixes
+ * ("NGN 3.11M") and falls back to the whole string.
+ */
+function splitCurrency(formatted: string) {
+  const match = formatted.match(/^([^\d\s.,-]+)\s?(.+)$/);
+  return match
+    ? { symbol: match[1], amount: match[2] }
+    : { symbol: "", amount: formatted };
+}
+
+function Money({ value }: { value: string }) {
+  const { symbol, amount } = splitCurrency(value);
+  return (
+    <>
+      {symbol && (
+        <span className="mr-0.5 align-[0.18em] text-[0.55em] font-medium text-muted-foreground">
+          {symbol}
+        </span>
+      )}
+      {amount}
+    </>
+  );
+}
+
+type Metric = {
   label: string;
   value: string;
-  icon: React.ReactNode;
-  /** A chart token, e.g. "var(--chart-1)". Tints the icon tile only — a
-   * light wash, not the solid fill Plugins uses, since these cards are
-   * dense with numbers already and a loud icon would compete with them. */
-  accent: string;
+  isMoney?: boolean;
   deltaPct: number | null;
+  /** No data in range — a quiet dash rather than a literal 0, and no trend. */
+  isEmpty: boolean;
+};
+
+function MetricValue({
+  metric,
+  isLoading,
+  className,
+}: {
+  metric: Metric;
   isLoading?: boolean;
-  /** No data for this metric in range — shows a quiet dash instead of a
-   * literal 0/₦0.00, and skips the trend badge (nothing to compare). */
-  isEmpty?: boolean;
+  className?: string;
 }) {
+  if (isLoading) return <Skeleton className="h-7 w-24" />;
   return (
     <div
-      className="flex h-[110px] flex-col justify-between rounded-xl border p-4 transition-colors hover:border-foreground/20"
-      style={{
-        backgroundColor: `color-mix(in oklch, ${accent} 6%, var(--card))`,
-      }}
+      className={cn(
+        "font-semibold tabular-nums tracking-tight",
+        metric.isEmpty && "text-muted-foreground/50",
+        className,
+      )}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {label}
-        </span>
-        {/* Plain white tile, icon in the accent — not a tinted tile on
-            top of the card's own tinted wash below, which muddied the
-            icon instead of framing it. Matches every other stat-card
-            component in Analytics/Overview (see statCardIconTile). */}
-        <span
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white"
-          style={{ color: accent }}
-        >
-          {icon}
-        </span>
-      </div>
-
-      <div className="min-w-0">
-        {isLoading ? (
-          <Skeleton className="h-5 w-24" />
-        ) : isEmpty ? (
-          <div className="text-lg font-bold text-muted-foreground/50">—</div>
-        ) : (
-          <div className="text-lg font-bold tabular-nums text-foreground">
-            {value}
-          </div>
-        )}
-        {!isLoading && !isEmpty && <TrendBadge pct={deltaPct} />}
-      </div>
+      {metric.isEmpty ? (
+        "—"
+      ) : metric.isMoney ? (
+        <Money value={metric.value} />
+      ) : (
+        metric.value
+      )}
     </div>
   );
 }
 
 /**
- * A single merged summary row for the Overview homepage — Gross sales and
- * Orders fulfilled (from the commerce bundle) alongside Page views and
- * Visits (from the website/traffic overview), instead of two separate
- * 4-tile stat grids. Both underlying queries are already fetched by
- * SalesAnalyticsClient / AnalyticsOverviewFeature elsewhere on this page —
- * this component takes the same already-loaded data as props rather than
- * re-fetching, so there's no duplicate network request.
+ * The Overview homepage's numbers. Gross sales leads — it is the figure a
+ * merchant opens the dashboard to see — and the four supporting metrics
+ * share one card, divided by hairlines, instead of five identical tiles
+ * each tinted a different colour, which gave every number the same weight.
+ *
+ * Takes data already loaded by WebsiteOverviewClient (one home-summary
+ * request) rather than fetching its own.
  */
 export function OverviewSummaryCards({
   grossSalesMinor,
@@ -92,6 +104,7 @@ export function OverviewSummaryCards({
   aovDeltaPct,
   isLoading,
   currency,
+  comparisonLabel = "vs the period before",
 }: {
   grossSalesMinor?: number | null;
   grossSalesDeltaPct?: number | null;
@@ -105,56 +118,107 @@ export function OverviewSummaryCards({
   aovDeltaPct?: number | null;
   isLoading?: boolean;
   currency?: string | null;
+  /** What the trends are measured against, e.g. "vs the previous 30 days". */
+  comparisonLabel?: string;
 }) {
   const { compactFromMinor } = useFormatMoney();
+  const money = (minor?: number | null) =>
+    compactFromMinor(minor ?? 0, currency ?? undefined);
+
+  const grossSales: Metric = {
+    label: "Gross sales",
+    value: money(grossSalesMinor),
+    isMoney: true,
+    deltaPct: grossSalesDeltaPct ?? null,
+    isEmpty: !grossSalesMinor,
+  };
+
+  const supporting: Metric[] = [
+    {
+      label: "Orders fulfilled",
+      value: fmtInt(fulfilledOrders ?? 0),
+      deltaPct: fulfilledOrdersDeltaPct ?? null,
+      isEmpty: !fulfilledOrders,
+    },
+    {
+      label: "Avg. order value",
+      value: money(aovMinor),
+      isMoney: true,
+      deltaPct: aovDeltaPct ?? null,
+      isEmpty: !aovMinor,
+    },
+    {
+      label: "Visits",
+      value: fmtInt(visits ?? 0),
+      deltaPct: visitsDeltaPct ?? null,
+      isEmpty: !visits,
+    },
+    {
+      label: "Page views",
+      value: fmtInt(pageViews ?? 0),
+      deltaPct: pageViewsDeltaPct ?? null,
+      isEmpty: !pageViews,
+    },
+  ];
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <Stat
-        label="Gross sales"
-        accent="var(--chart-4)"
-        value={compactFromMinor(grossSalesMinor ?? 0, currency ?? undefined)}
-        icon={<Banknote className="h-3.5 w-3.5" />}
-        deltaPct={grossSalesDeltaPct ?? null}
-        isLoading={isLoading}
-        isEmpty={!grossSalesMinor}
-      />
-      <Stat
-        label="Page views"
-        accent="var(--chart-1)"
-        value={fmtInt(pageViews ?? 0)}
-        icon={<Eye className="h-3.5 w-3.5" />}
-        deltaPct={pageViewsDeltaPct ?? null}
-        isLoading={isLoading}
-        isEmpty={!pageViews}
-      />
-      <Stat
-        label="Visits"
-        accent="var(--chart-3)"
-        value={fmtInt(visits ?? 0)}
-        icon={<Users className="h-3.5 w-3.5" />}
-        deltaPct={visitsDeltaPct ?? null}
-        isLoading={isLoading}
-        isEmpty={!visits}
-      />
-      <Stat
-        label="Avg. order value"
-        accent="var(--chart-2)"
-        value={compactFromMinor(aovMinor ?? 0, currency ?? undefined)}
-        icon={<Receipt className="h-3.5 w-3.5" />}
-        deltaPct={aovDeltaPct ?? null}
-        isLoading={isLoading}
-        isEmpty={!aovMinor}
-      />
-      <Stat
-        label="Orders fulfilled"
-        accent="oklch(0.68 0.14 300)"
-        value={fmtInt(fulfilledOrders ?? 0)}
-        icon={<PackageCheck className="h-3.5 w-3.5" />}
-        deltaPct={fulfilledOrdersDeltaPct ?? null}
-        isLoading={isLoading}
-        isEmpty={!fulfilledOrders}
-      />
+    // Container queries, not breakpoints: what matters is the room the
+    // cards actually get, which shrinks and grows with the sidebar. (An
+    // element can't query its own size, hence the wrapper.)
+    <div className="@container/summary">
+      <div className="grid gap-3 @4xl/summary:grid-cols-3">
+        <Card className="gap-4 bg-card py-5">
+          <CardHeader className="px-5">
+            <CardDescription>{grossSales.label}</CardDescription>
+            <CardTitle>
+              <MetricValue
+                metric={grossSales}
+                isLoading={isLoading}
+                className="text-4xl"
+              />
+            </CardTitle>
+            {!isLoading && !grossSales.isEmpty && (
+              <CardAction>
+                <TrendBadge pct={grossSales.deltaPct} />
+              </CardAction>
+            )}
+          </CardHeader>
+          <CardFooter className="mt-auto px-5 py-0 text-sm text-muted-foreground">
+            {isLoading
+              ? " "
+              : grossSales.isEmpty
+                ? "No sales in this period yet"
+                : comparisonLabel}
+          </CardFooter>
+        </Card>
+
+        {/* One card, four cells divided by hairlines: the 1px gap shows the
+          border colour behind them. 2×2 until there's room for a row. */}
+        <Card className="@container/strip overflow-hidden bg-card py-0 @4xl/summary:col-span-2">
+          <CardContent className="grid h-full grid-cols-2 gap-px bg-border p-0 @lg/strip:grid-cols-4">
+            {supporting.map((metric) => (
+              <div
+                key={metric.label}
+                className="flex min-w-0 flex-col justify-between gap-3 bg-card p-5"
+              >
+                <div className="text-sm text-muted-foreground">
+                  {metric.label}
+                </div>
+                <div className="flex flex-col gap-1">
+                  <MetricValue
+                    metric={metric}
+                    isLoading={isLoading}
+                    className="text-2xl"
+                  />
+                  {!isLoading && !metric.isEmpty && (
+                    <TrendBadge pct={metric.deltaPct} />
+                  )}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
