@@ -41,6 +41,15 @@ const navItemVariants: Variants = {
   }),
 };
 
+// Sub-list branch colours. The grey is opaque, not an alpha, so the
+// trunk and a row's curve don't darken where they overlap; the blue path
+// sits above it.
+const BRANCH_GREY = {
+  bg: "bg-[color-mix(in_srgb,var(--muted-foreground)_30%,white)]",
+  border: "border-[color-mix(in_srgb,var(--muted-foreground)_30%,white)]",
+};
+const BRANCH_BLUE = { bg: "z-[1] bg-primary", border: "z-[1] border-primary" };
+
 const subItemVariants: Variants = {
   hidden: { opacity: 0, x: -4 },
   visible: (i: number) => ({
@@ -149,17 +158,21 @@ export function NavMenuList({
         const isSectionOpen = hasSub && openSection === item.title;
         const isActiveTopLevel =
           !hasSub && isLinkOrDescendant(pathname, item.link, item.exact);
-        const isActiveParent =
-          hasSub &&
-          (item.subItems ?? []).some(
-            (s) =>
-              !isDivider(s) &&
-              isLinkOrDescendant(
-                pathname,
-                (s as NavItem).link,
-                (s as NavItem).exact,
-              ),
-          );
+        // The sub-list's trunk is blue down to the active row and stops
+        // at the last real row.
+        const activeSubIndex = (item.subItems ?? []).findIndex(
+          (s) =>
+            !isDivider(s) &&
+            isLinkOrDescendant(
+              pathname,
+              (s as NavItem).link,
+              (s as NavItem).exact,
+            ),
+        );
+        const lastSubIndex = (item.subItems ?? []).findLastIndex(
+          (s) => !isDivider(s),
+        );
+        const isActiveParent = hasSub && activeSubIndex !== -1;
 
         // Group parents no longer show a combined count — a single
         // number on "Sales" merged orders and quotes into something
@@ -322,18 +335,32 @@ export function NavMenuList({
                   transition={{ duration: 0.22, ease: "easeInOut" }}
                   style={{ overflow: "hidden" }}
                 >
-                  {/* The guide line sits under the parent's icon; the
-                      active child lights its stretch of it in blue. */}
-                  <div className="relative mt-0.5 mb-1 ml-[21px]">
-                    <div className="absolute top-1 bottom-1 left-0 w-px bg-sidebar-border" />
+                  {/* A branching tree under the parent's icon: a trunk
+                      runs down and each row curves off it. The way to the
+                      active page — the trunk above it and its own curve —
+                      is blue, so the path from section to page reads at a
+                      glance. */}
+                  <div className="mt-0.5 mb-1 ml-[21px]">
                     <ul className="flex flex-col gap-0.5">
                       {item.subItems!.map((sub, subIndex) => {
+                        const trunk = (
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "absolute top-0 -bottom-0.5 left-0 w-px",
+                              subIndex < activeSubIndex
+                                ? BRANCH_BLUE.bg
+                                : BRANCH_GREY.bg,
+                            )}
+                          />
+                        );
                         if (isDivider(sub)) {
                           return (
                             <li
                               key={sub.name ?? sub.title}
-                              className="py-3 pl-4 text-xs font-medium text-muted-foreground"
+                              className="relative py-3 pl-4 text-xs font-medium text-muted-foreground"
                             >
+                              {subIndex < lastSubIndex && trunk}
                               {sub.name ?? sub.title}
                             </li>
                           );
@@ -351,12 +378,19 @@ export function NavMenuList({
                             initial="hidden"
                             animate="visible"
                             variants={subItemVariants}
-                            className={cn(
-                              "relative pl-3",
-                              isActiveSub &&
-                                "before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:-translate-x-[0.5px] before:rounded-full before:bg-primary",
-                            )}
+                            className="relative pl-3"
                           >
+                            {/* The last row ends the trunk with a └. */}
+                            {subIndex < lastSubIndex && trunk}
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "absolute top-0 left-0 h-1/2 w-2.5 rounded-bl-lg border-b border-l",
+                                isActiveSub
+                                  ? BRANCH_BLUE.border
+                                  : BRANCH_GREY.border,
+                              )}
+                            />
                             {sub.lockReason === "permission" ? (
                               <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60">
                                 <span>{sub.title}</span>
