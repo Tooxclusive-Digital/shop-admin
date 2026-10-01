@@ -1,45 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { AnalyticsPanel } from "./analytics-panel";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/shared/ui/chart";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { InvoiceStatusBucket } from "../hooks/use-commerce-overview";
 
-const chartConfig = {
-  count: { label: "Invoices" },
-  issued: { label: "Issued", color: "#fdab3d" },
-  partially_paid: { label: "Partially paid", color: "#0050a3" },
-  paid: { label: "Paid", color: "#00c875" },
-} satisfies ChartConfig;
+// Unsettled first: they're what the card is for.
+const ROWS = [
+  { key: "issued", label: "Issued", href: "/sales/invoices?status=issued" },
+  {
+    key: "partially_paid",
+    label: "Partially paid",
+    href: "/sales/invoices?status=partially_paid",
+  },
+  { key: "paid", label: "Paid", href: "/sales/invoices?status=paid" },
+] as const;
 
-const HREF_BY_KEY: Record<string, string> = {
-  issued: "/sales/invoices?status=issued",
-  partially_paid: "/sales/invoices?status=partially_paid",
-  paid: "/sales/invoices?status=paid",
-};
-
-const LEGEND_META: Record<string, { label: string; color: string }> = {
-  issued: { label: "Issued", color: "#fdab3d" },
-  partially_paid: { label: "Partially paid", color: "#0050a3" },
-  paid: { label: "Paid", color: "#00c875" },
-};
-
-function legendLabel(key: string) {
-  return LEGEND_META[key]?.label ?? key;
-}
-
-function legendColor(key: string) {
-  return LEGEND_META[key]?.color ?? "#999";
-}
-
+/**
+ * Invoices by status: how much is owed, then each status as a row with
+ * its count and a thin bar, each linking to that filtered list. It
+ * replaces an unlabelled bar chart in green, orange and blue with a
+ * legend underneath.
+ */
 export function InvoicesStatusChart({
   unpaid,
   byStatus,
@@ -49,84 +32,60 @@ export function InvoicesStatusChart({
   byStatus?: Record<string, InvoiceStatusBucket>;
   isLoading?: boolean;
 }) {
-  const router = useRouter();
   const { compact } = useFormatMoney();
 
   if (isLoading) {
     return (
-      <div className="h-[260px] w-full animate-pulse rounded-xl border bg-card" />
+      <AnalyticsPanel title="Invoices" className="h-full">
+        <Skeleton className="h-40 w-full rounded-lg" />
+      </AnalyticsPanel>
     );
   }
 
-  const chartData = [
-    {
-      key: "paid",
-      count: byStatus?.paid?.count ?? 0,
-      fill: "var(--color-paid)",
-    },
-    {
-      key: "issued",
-      count: byStatus?.issued?.count ?? 0,
-      fill: "var(--color-issued)",
-    },
-    {
-      key: "partially_paid",
-      count: byStatus?.partially_paid?.count ?? 0,
-      fill: "var(--color-partially_paid)",
-    },
-  ];
-
+  const counts = ROWS.map((r) => ({
+    ...r,
+    count: byStatus?.[r.key]?.count ?? 0,
+  }));
+  const total = counts.reduce((sum, r) => sum + r.count, 0);
   const totalOutstanding = unpaid?.outstandingBalanceMinor ?? 0;
-  const hasData = chartData.some((d) => d.count > 0);
 
   return (
     <AnalyticsPanel
       title="Invoices"
-      description={`${compact(totalOutstanding / 100)} owed to you`}
+      description={
+        total ? `${compact(totalOutstanding / 100)} owed to you` : undefined
+      }
       action={{ href: "/sales/invoices" }}
       className="h-full"
     >
-      {hasData ? (
-        <>
-          <ChartContainer config={chartConfig} className="h-[140px] w-full">
-            <BarChart
-              accessibilityLayer
-              data={chartData}
-              layout="vertical"
-              margin={{ left: 0 }}
-              onClick={(state) => {
-                const key = state?.activePayload?.[0]?.payload?.key;
-                if (key && HREF_BY_KEY[key]) router.push(HREF_BY_KEY[key]);
-              }}
-            >
-              <YAxis dataKey="key" type="category" hide />
-              <XAxis dataKey="count" type="number" hide />
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent hideLabel />}
-              />
-              <Bar dataKey="count" radius={5} className="cursor-pointer" />
-            </BarChart>
-          </ChartContainer>
-
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-            {chartData.map((d) => (
+      {total ? (
+        <ul className="space-y-3.5">
+          {counts.map((r) => (
+            <li key={r.key}>
               <Link
-                key={d.key}
-                href={HREF_BY_KEY[d.key]}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                href={r.href}
+                className="group block rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: legendColor(d.key) }}
-                />
-                {legendLabel(d.key)}
+                <div className="flex items-baseline justify-between gap-4 text-sm">
+                  <span className="group-hover:underline">{r.label}</span>
+                  <span className="font-medium tabular-nums">{r.count}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={
+                      r.key === "paid"
+                        ? "h-full rounded-full bg-foreground/25"
+                        : "h-full rounded-full bg-primary/70"
+                    }
+                    style={{ width: `${(r.count / total) * 100}%` }}
+                  />
+                </div>
               </Link>
-            ))}
-          </div>
-        </>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <div className="flex h-[180px] flex-col items-center justify-center gap-1 text-center">
+        <div className="flex h-40 flex-col items-center justify-center gap-1 text-center">
           <div className="text-sm font-semibold">All invoices settled</div>
           <p className="text-xs text-muted-foreground">
             Nothing outstanding right now.

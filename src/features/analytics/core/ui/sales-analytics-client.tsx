@@ -76,16 +76,16 @@ const SalesAnalyticsClient = ({
     return (
       <div className="space-y-6">
         {showSummary || showChart ? (
-          <div className="@container/sales space-y-6">
+          <div className="@container/sales space-y-10">
             {showSummary && <Skeleton className="h-40 w-full rounded-xl" />}
             {showChart && (
-              <div className="grid grid-cols-1 gap-6 @4xl/sales:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
                 <Skeleton className="h-[400px] w-full rounded-xl @4xl/sales:col-span-2" />
                 <Skeleton className="h-[400px] w-full rounded-xl" />
               </div>
             )}
             {showRecentLists && (
-              <div className="grid grid-cols-1 gap-6 @4xl/sales:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
                 <Skeleton className="h-[380px] w-full rounded-xl @4xl/sales:col-span-2" />
                 {showProducts && (
                   <Skeleton className="h-[380px] w-full rounded-xl" />
@@ -154,7 +154,7 @@ const SalesAnalyticsClient = ({
   // apart as their cards grew. Container queries, so the split follows
   // the room the content has beside the sidebar.
   return (
-    <div className="@container/sales space-y-6">
+    <div className="@container/sales space-y-10">
       {showSummary && (
         <CommerceGrossSalesCards
           data={bundle.grossCards}
@@ -164,7 +164,7 @@ const SalesAnalyticsClient = ({
       )}
 
       {showChart && (
-        <div className="grid grid-cols-1 gap-6 @4xl/sales:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
           <div className="@4xl/sales:col-span-2">
             <CommerceSalesChartToday
               range={range}
@@ -178,7 +178,7 @@ const SalesAnalyticsClient = ({
       )}
 
       {(showRecentLists || showProducts) && (
-        <div className="grid grid-cols-1 gap-6 @4xl/sales:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
           {showRecentLists && (
             <div
               className={
@@ -201,7 +201,7 @@ const SalesAnalyticsClient = ({
       )}
 
       {(showPayments || showInvoices) && (
-        <div className="grid grid-cols-1 gap-6 @4xl/sales:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
           {showPayments && (
             <div
               className={

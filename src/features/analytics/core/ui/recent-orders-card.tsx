@@ -2,28 +2,39 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
 
+// Status as a small dot and a word, not a filled pill per row: a list of
+// five orders in blue, yellow and grey pills was the loudest thing on
+// the page. Only Pending gets colour, since it's the one to act on.
 function StatusBadge({ status }: { status: string }) {
   const s = (status ?? "").toLowerCase();
-
-  if (s === "paid" || s === "completed") return <Badge>Paid</Badge>;
-  if (s === "fulfilled")
-    return (
-      <Badge variant="default" className="bg-yellow-400">
-        Shipped
-      </Badge>
-    );
-  if (s === "cancelled" || s === "canceled")
-    return <Badge variant="outline">Cancelled</Badge>;
-  if (s === "pending_payment" || s === "pending")
-    return <Badge variant="secondary">Pending</Badge>;
-
-  return <Badge variant="secondary">{status}</Badge>;
+  const label =
+    s === "paid" || s === "completed"
+      ? "Paid"
+      : s === "fulfilled"
+        ? "Shipped"
+        : s === "cancelled" || s === "canceled"
+          ? "Cancelled"
+          : s === "pending_payment" || s === "pending"
+            ? "Pending"
+            : status.replace(/_/g, " ");
+  const pending = label === "Pending";
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span
+        className={
+          pending
+            ? "size-1.5 rounded-full bg-amber-500"
+            : "size-1.5 rounded-full bg-foreground/30"
+        }
+      />
+      {label}
+    </span>
+  );
 }
 
 function fmtWhen(row: RecentOrderRow) {
@@ -49,11 +60,10 @@ export function RecentOrdersCard({
       action={{
         href: { pathname: "/analytics/pages", query: { tab: "recent-orders" } },
       }}
-      flush
       className="h-full"
     >
       {isLoading ? (
-        <div className="p-5">
+        <div className="py-2">
           <Skeleton className="h-64 w-full rounded-lg" />
         </div>
       ) : !data.length ? (
@@ -66,14 +76,14 @@ export function RecentOrdersCard({
             return (
               <div
                 key={o.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_80px_140px] sm:gap-6"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_80px_140px] sm:gap-6"
               >
                 {/* LEFT: order + items */}
                 <div className="min-w-0">
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/sales/orders/${o.id}`}
-                      className="font-semibold text-primary hover:underline text-xs"
+                      className="text-xs font-semibold text-foreground hover:underline"
                     >
                       {o.orderNumber}
                     </Link>

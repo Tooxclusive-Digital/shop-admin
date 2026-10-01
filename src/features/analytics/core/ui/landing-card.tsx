@@ -19,18 +19,16 @@ export function LandingPagesCard({
   return (
     <AnalyticsPanel
       title="Landing pages"
-      description="Where visits begin"
       action={{
         href: {
           pathname: "/analytics/pages",
           query: { tab: "landing-pages-for-analytics" },
         },
       }}
-      flush
       className="h-full"
     >
       {isLoading ? (
-        <div className="p-5">
+        <div className="py-2">
           <Skeleton className="h-56 w-full rounded-lg" />
         </div>
       ) : !rows?.length ? (
@@ -43,7 +41,7 @@ export function LandingPagesCard({
             return (
               <div
                 key={index}
-                className="flex items-center justify-between gap-4 px-5 py-3"
+                className="flex items-center justify-between gap-4 py-3"
               >
                 {/* Left */}
                 <div className="min-w-0 max-w-sm flex items-center gap-4">

@@ -43,11 +43,7 @@ export function ConversionFunnelCard({
 
   if (isLoading || !visits) {
     return (
-      <AnalyticsPanel
-        title="Conversion funnel"
-        description="From visit to purchase"
-        className="h-full"
-      >
+      <AnalyticsPanel title="Conversion funnel" className="h-full">
         {isLoading ? (
           <Skeleton className="h-64 w-full rounded-lg" />
         ) : (

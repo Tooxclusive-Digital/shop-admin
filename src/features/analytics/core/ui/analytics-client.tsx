@@ -89,10 +89,9 @@ export function AnalyticsClient() {
   const fulfillment = useFulfillmentStats(baseParams, session);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Analytics Overview"
-        description="Overview of your store's performance"
+        title="Analytics"
         tooltip="Sales, orders, customers and fulfilment for the date range you choose with the picker on the right."
       >
         <OverviewPresetDropdown
@@ -111,25 +110,15 @@ export function AnalyticsClient() {
         />
       </PageHeader>
 
-      {/* The section switch, with the period every figure below covers.
-          Each section used to repeat its own name as a heading under the
-          switch that had just named it. */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <FilterChips<AnalyticsSection>
-          value={activeSection}
-          onChange={setActiveSection}
-          chips={SECTIONS}
-          scrollable
-        />
-        {/* The dates are already in the picker; this says what the
-            trend figures are measured against. */}
-        <p className="hidden text-[13px] text-muted-foreground sm:block">
-          Trends compare with the period before
-        </p>
-      </div>
+      <FilterChips<AnalyticsSection>
+        value={activeSection}
+        onChange={setActiveSection}
+        chips={SECTIONS}
+        scrollable
+      />
 
       {activeSection === "sales" && (
-        <div className="space-y-6">
+        <div className="space-y-10">
           <ExtendedSalesCards
             data={salesCards.data}
             isLoading={salesCards.isLoading}
@@ -155,18 +144,16 @@ export function AnalyticsClient() {
       )}
 
       {activeSection === "products" && (
-        <div className="space-y-6">
+        <div className="space-y-10">
           <AnalyticsPanel
             title="ABC classification"
-            description="A = the products bringing in the top 70% of revenue · B = the next 20% · C = the last 10%"
-            flush
+            description="A: top 70% of revenue · B: the next 20% · C: the last 10%"
           >
             <AbcClassificationTable data={abc.data} isLoading={abc.isLoading} />
           </AnalyticsPanel>
           <AnalyticsPanel
             title="Sell-through rate"
-            description="Units sold ÷ (units sold + units still in stock)"
-            flush
+            description="Units sold ÷ (units sold + units in stock)"
           >
             <SellThroughTable
               data={sellThrough.data}

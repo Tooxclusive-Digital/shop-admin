@@ -110,18 +110,7 @@ export function CommerceSalesChartToday({
   const safeData = (data ?? []) as SalesTimeseriesPoint[];
 
   return (
-    <AnalyticsPanel
-      title={title}
-      description={
-        description ??
-        (bucket === "15m"
-          ? "Today, in 15-minute steps"
-          : bucket === "month"
-            ? "By month"
-            : "By day")
-      }
-      className="h-full"
-    >
+    <AnalyticsPanel title={title} description={description} className="h-full">
       <div className="flex flex-col">
         <ChartContainer
           config={chartConfig}
@@ -135,7 +124,7 @@ export function CommerceSalesChartToday({
                 <stop
                   offset="5%"
                   stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.35}
+                  stopOpacity={0.14}
                 />
                 <stop
                   offset="95%"

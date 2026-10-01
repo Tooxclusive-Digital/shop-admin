@@ -3,7 +3,6 @@
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
-import { Badge } from "@/shared/ui/badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
 type PaymentRow = {
@@ -21,12 +20,17 @@ function humanize(value: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+// Status as plain text beside the method, not a pill: nearly every row
+// is "Confirmed", so only the exceptions get colour.
 function StatusBadge({ status }: { status: string }) {
-  if (status === "confirmed") return <Badge variant="success">Confirmed</Badge>;
-  if (status === "paid") return <Badge>Paid</Badge>;
-  if (status === "pending") return <Badge variant="secondary">Pending</Badge>;
-  if (status === "failed") return <Badge variant="destructive">Failed</Badge>;
-  return <Badge variant="outline">{humanize(status)}</Badge>;
+  const label = status === "paid" ? "Paid" : humanize(status);
+  const tone =
+    status === "failed"
+      ? "text-rose-600"
+      : status === "pending"
+        ? "text-amber-600"
+        : "text-muted-foreground";
+  return <span className={`text-xs ${tone}`}>{label}</span>;
 }
 
 export function LatestPaymentsCard({
@@ -44,11 +48,10 @@ export function LatestPaymentsCard({
     <AnalyticsPanel
       title="Latest payments"
       action={{ href: "/sales/payments-received" }}
-      flush
       className="h-full"
     >
       {isLoading ? (
-        <div className="p-5">
+        <div className="py-2">
           <Skeleton className="h-64 w-full rounded-lg" />
         </div>
       ) : !data.length ? (
@@ -58,7 +61,7 @@ export function LatestPaymentsCard({
           {data.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between gap-4 px-5 py-3"
+              className="flex items-center justify-between gap-4 py-3"
             >
               {/* Left */}
               <div className="min-w-0">

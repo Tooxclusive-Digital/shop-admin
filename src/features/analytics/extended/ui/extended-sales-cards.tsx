@@ -22,7 +22,6 @@ export function ExtendedSalesCards({
 }) {
   const { compactFromMinor } = useFormatMoney();
   const ready = !isLoading && !!data;
-  const before = (s: string) => `${s} previous period`;
 
   return (
     <MetricStrip
@@ -32,8 +31,8 @@ export function ExtendedSalesCards({
         value: ready ? compactFromMinor(data.grossSalesMinor.current) : "",
         money: true,
         deltaPct: data?.grossSalesMinor.changePct ?? null,
-        hint: ready
-          ? before(compactFromMinor(data.grossSalesMinor.previous))
+        previous: ready
+          ? compactFromMinor(data.grossSalesMinor.previous)
           : undefined,
       }}
       metrics={[
@@ -42,12 +41,16 @@ export function ExtendedSalesCards({
           value: ready ? compactFromMinor(data.netSalesMinor.current) : "",
           money: true,
           deltaPct: data?.netSalesMinor.changePct ?? null,
+          previous: ready
+            ? compactFromMinor(data.netSalesMinor.previous)
+            : undefined,
         },
         {
           label: "Avg. order value",
           value: ready ? compactFromMinor(data.aov.current) : "",
           money: true,
           deltaPct: data?.aov.changePct ?? null,
+          previous: ready ? compactFromMinor(data.aov.previous) : undefined,
         },
         {
           label: "Discounts given",
@@ -55,6 +58,9 @@ export function ExtendedSalesCards({
           money: true,
           deltaPct: data?.discountTotalMinor.changePct ?? null,
           invertGood: true,
+          previous: ready
+            ? compactFromMinor(data.discountTotalMinor.previous)
+            : undefined,
         },
         {
           label: "Refund rate",
