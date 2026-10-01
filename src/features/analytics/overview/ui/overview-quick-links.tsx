@@ -34,11 +34,11 @@ function AttentionLink({ item }: { item: Item }) {
   return (
     <Link
       href={item.href}
-      className="group flex min-w-0 items-center gap-3 bg-card px-5 py-4 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="group flex min-w-0 items-center gap-3 bg-card px-4 py-3 outline-none transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       <span
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
+          "flex size-8 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4",
           waiting
             ? "bg-primary/10 text-primary"
             : "bg-muted text-muted-foreground",
@@ -49,7 +49,7 @@ function AttentionLink({ item }: { item: Item }) {
       <span
         className={cn(
           // Wraps rather than truncates when four share a row.
-          "min-w-0 flex-1 text-sm leading-snug font-medium",
+          "min-w-0 flex-1 text-[13px] leading-snug font-medium",
           !waiting && "text-muted-foreground",
         )}
       >
@@ -58,7 +58,7 @@ function AttentionLink({ item }: { item: Item }) {
       {waiting ? (
         <Badge className="tabular-nums">{item.count}</Badge>
       ) : (
-        <span className="text-sm text-muted-foreground">None</span>
+        <span className="text-[13px] text-muted-foreground">None</span>
       )}
       <ChevronRight
         aria-hidden
@@ -125,10 +125,12 @@ export function OverviewQuickLinks({
 
   return (
     <Card className="@container/attention gap-0 overflow-hidden bg-card py-0">
-      <CardHeader className="gap-1 px-5 py-4">
-        <CardTitle>Needs your attention</CardTitle>
+      <CardHeader className="gap-1 px-4 py-3">
+        <CardTitle className="text-sm">Needs your attention</CardTitle>
         {allClear && (
-          <CardDescription>You&apos;re all caught up.</CardDescription>
+          <CardDescription className="text-[13px]">
+            You&apos;re all caught up.
+          </CardDescription>
         )}
       </CardHeader>
       <Separator />

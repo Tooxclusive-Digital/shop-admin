@@ -167,14 +167,16 @@ export function OverviewSummaryCards({
     // element can't query its own size, hence the wrapper.)
     <div className="@container/summary">
       <div className="grid gap-3 @4xl/summary:grid-cols-3">
-        <Card className="gap-4 bg-card py-5">
-          <CardHeader className="px-5">
-            <CardDescription>{grossSales.label}</CardDescription>
+        <Card className="gap-3 bg-card py-4">
+          <CardHeader className="px-4">
+            <CardDescription className="text-[13px]">
+              {grossSales.label}
+            </CardDescription>
             <CardTitle>
               <MetricValue
                 metric={grossSales}
                 isLoading={isLoading}
-                className="text-4xl"
+                className="text-[1.75rem]"
               />
             </CardTitle>
             {!isLoading && !grossSales.isEmpty && (
@@ -183,7 +185,7 @@ export function OverviewSummaryCards({
               </CardAction>
             )}
           </CardHeader>
-          <CardFooter className="mt-auto px-5 py-0 text-sm text-muted-foreground">
+          <CardFooter className="mt-auto px-4 py-0 text-xs text-muted-foreground">
             {isLoading
               ? " "
               : grossSales.isEmpty
@@ -199,16 +201,16 @@ export function OverviewSummaryCards({
             {supporting.map((metric) => (
               <div
                 key={metric.label}
-                className="flex min-w-0 flex-col justify-between gap-3 bg-card p-5"
+                className="flex min-w-0 flex-col justify-between gap-2 bg-card p-4"
               >
-                <div className="text-sm text-muted-foreground">
+                <div className="text-[13px] text-muted-foreground">
                   {metric.label}
                 </div>
                 <div className="flex flex-col gap-1">
                   <MetricValue
                     metric={metric}
                     isLoading={isLoading}
-                    className="text-2xl"
+                    className="text-xl"
                   />
                   {!isLoading && !metric.isEmpty && (
                     <TrendBadge pct={metric.deltaPct} />
