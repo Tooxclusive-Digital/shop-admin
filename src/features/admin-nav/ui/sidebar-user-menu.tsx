@@ -128,13 +128,13 @@ export function SidebarUserMenu({
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted ${
+        className={`flex items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring ${
           iconOnly ? "w-full justify-center" : "w-full"
         }`}
         aria-label="Open account menu"
         aria-expanded={open}
       >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -143,7 +143,7 @@ export function SidebarUserMenu({
               className="h-full w-full object-cover"
             />
           ) : initials ? (
-            <span className="text-xs font-medium">{initials}</span>
+            <span className="text-xs font-semibold">{initials}</span>
           ) : (
             <FaUserCircle size={32} className="text-gray-400" />
           )}

@@ -194,7 +194,7 @@ function stripPOS(menu: MenuItem[]): MenuItem[] {
   });
 }
 
-function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
+export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
   if (!enabled) return stripPOS(menu);
 
   // Returns the row to show, renamed where a lifted title would be
@@ -253,7 +253,7 @@ function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
   return result;
 }
 
-function groupOccasional(menu: MenuItem[]): MenuItem[] {
+export function groupOccasional(menu: MenuItem[]): MenuItem[] {
   const moved: MenuItem[] = [];
   const rest: MenuItem[] = [];
 
@@ -296,7 +296,10 @@ function groupOccasional(menu: MenuItem[]): MenuItem[] {
  * the section until a service exists hides the screen needed to create
  * one.
  */
-function promoteBookings(menu: MenuItem[], enabled: boolean): MenuItem[] {
+export function promoteBookings(
+  menu: MenuItem[],
+  enabled: boolean,
+): MenuItem[] {
   if (!enabled) return menu;
 
   const bookingsIndex = menu.findIndex(

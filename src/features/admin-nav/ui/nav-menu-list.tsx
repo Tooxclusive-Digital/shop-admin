@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Badge } from "@/shared/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   isDivider,
   type MenuItem,
@@ -116,11 +117,16 @@ export function NavMenuList({
                 initial="hidden"
                 animate="visible"
                 variants={navItemVariants}
-                className="flex w-full cursor-pointer items-center gap-2 px-2 py-2 mt-3 mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground rounded transition-colors hover:bg-muted hover:text-foreground"
+                className="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-lg border-t border-sidebar-border px-3 pt-3 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground"
               >
-                <span className="h-px flex-1 bg-border" />
                 <span>{showMore ? "Less" : label}</span>
-                <span className="h-px flex-1 bg-border" />
+                <ChevronDown
+                  size={14}
+                  className={cn(
+                    "ml-auto transition-transform",
+                    showMore && "rotate-180",
+                  )}
+                />
               </motion.button>
             );
           }
@@ -132,7 +138,7 @@ export function NavMenuList({
               initial="hidden"
               animate="visible"
               variants={navItemVariants}
-              className="px-2 pt-4 pb-1 text-[10px] uppercase tracking-wide text-muted-foreground"
+              className="px-3 pt-5 pb-1 text-xs font-medium text-muted-foreground"
             >
               {label}
             </motion.div>
@@ -171,27 +177,36 @@ export function NavMenuList({
         // row, since it isn't really "a section" the way Sales or
         // Products is; it's just where these items happen to live while
         // unused/locked.
+        // A soft blue fill marks where you are; the rest stay quiet text. An open parent whose child is active keeps
+        // plain text — the child carries the tab — so only one row ever
+        // looks selected.
         const topLevelClassName = item.isMoreGroup
-          ? "flex items-center justify-between px-2 py-2 cursor-pointer border-b"
-          : `flex items-center gap-2 px-2 py-[8px] rounded transition-colors ${
+          ? "flex cursor-pointer items-center justify-between px-3 py-2"
+          : cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors",
               item.locked
-                ? `text-muted-foreground/60 font-semibold ${isPermissionLocked ? "cursor-not-allowed" : "cursor-pointer"}`
-                : `cursor-pointer ${
-                    isActiveTopLevel
-                      ? "text-primary font-extrabold bg-primary/15"
-                      : isActiveParent
-                        ? // Has children, one of which is active: the bg now
-                          // lives on that child row, so the parent stays
-                          // text-only here — a filled parent AND a filled
-                          // child made two rows look "active" at once.
-                          "text-primary font-extrabold"
-                        : "hover:bg-muted font-semibold text-gray-500"
-                  }`
-            }`;
+                ? cn(
+                    "font-medium text-muted-foreground/60",
+                    isPermissionLocked
+                      ? "cursor-not-allowed"
+                      : "cursor-pointer",
+                  )
+                : isActiveTopLevel
+                  ? "cursor-pointer bg-primary/10 font-semibold text-primary"
+                  : isActiveParent
+                    ? "cursor-pointer font-semibold text-sidebar-foreground"
+                    : "cursor-pointer font-medium text-sidebar-foreground/75 hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
+            );
+
+        const iconClassName = cn(
+          "flex shrink-0 [&_svg]:size-5",
+          isActiveTopLevel ? "text-primary" : "text-muted-foreground",
+          isActiveParent && "text-sidebar-foreground",
+        );
 
         const TopLevelContent = item.isMoreGroup ? (
           <div className={topLevelClassName}>
-            <span className="text-[14px] font-semibold text-gray-500">
+            <span className="text-[13px] font-medium text-muted-foreground">
               {item.title}
             </span>
             <ChevronDown
@@ -203,13 +218,13 @@ export function NavMenuList({
           </div>
         ) : (
           <div className={topLevelClassName}>
-            {item.icon}
+            <span className={iconClassName}>{item.icon}</span>
             {/* Badge moved out of the title span and into this trailing
                 slot, alongside the chevron/lock — flush against the
                 row's right edge rather than crowding the label, to
                 match the rest of the app's list rows (see the sidebar
                 store switcher / notification patterns). */}
-            <span className="flex items-center justify-between w-full text-[14px]">
+            <span className="flex w-full items-center justify-between">
               <span className="flex items-center gap-2">{item.title}</span>
               <span className="flex items-center gap-2">
                 {topBadge && !item.locked ? (
@@ -217,7 +232,7 @@ export function NavMenuList({
                   // matches the boxy count shown in the reference image
                   // rather than the rest of the app's status pills,
                   // which this isn't (it's a count, not a state).
-                  <Badge className="h-5 min-w-5 justify-center rounded-md px-1.5 text-xs">
+                  <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
                     {topBadge}
                   </Badge>
                 ) : null}
@@ -307,15 +322,17 @@ export function NavMenuList({
                   transition={{ duration: 0.22, ease: "easeInOut" }}
                   style={{ overflow: "hidden" }}
                 >
-                  <div className="relative ml-[18px] mt-1 mb-1">
-                    <div className="absolute left-0 w-px top-1 bottom-1 bg-border" />
-                    <ul className="space-y-0.5">
+                  {/* The guide line sits under the parent's icon; the
+                      active child lights its stretch of it in blue. */}
+                  <div className="relative mt-0.5 mb-1 ml-[21px]">
+                    <div className="absolute top-1 bottom-1 left-0 w-px bg-sidebar-border" />
+                    <ul className="flex flex-col gap-0.5">
                       {item.subItems!.map((sub, subIndex) => {
                         if (isDivider(sub)) {
                           return (
                             <li
                               key={sub.name ?? sub.title}
-                              className="pl-4 py-4 text-[10px] uppercase tracking-wide text-muted-foreground"
+                              className="py-3 pl-4 text-xs font-medium text-muted-foreground"
                             >
                               {sub.name ?? sub.title}
                             </li>
@@ -334,10 +351,14 @@ export function NavMenuList({
                             initial="hidden"
                             animate="visible"
                             variants={subItemVariants}
-                            className="pl-3"
+                            className={cn(
+                              "relative pl-3",
+                              isActiveSub &&
+                                "before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:-translate-x-[0.5px] before:rounded-full before:bg-primary",
+                            )}
                           >
                             {sub.lockReason === "permission" ? (
-                              <div className="flex items-center justify-between px-3 py-2 text-sm font-medium rounded cursor-not-allowed text-muted-foreground/60">
+                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60">
                                 <span>{sub.title}</span>
                               </div>
                             ) : sub.locked &&
@@ -346,7 +367,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <a
                                     href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
-                                    className="flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors rounded hover:bg-muted/50 text-muted-foreground/60"
+                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/[0.05]"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -364,7 +385,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <Link
                                     href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                    className="flex items-center justify-between px-3 py-2 text-sm font-medium transition-colors rounded hover:bg-muted/50 text-muted-foreground/60"
+                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/[0.05]"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -381,11 +402,12 @@ export function NavMenuList({
                               <Link
                                 href={sub.link!}
                                 onClick={onNavigate}
-                                className={`flex items-center justify-between px-3 py-2 text-sm rounded transition-colors ${
+                                className={cn(
+                                  "flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] transition-colors",
                                   isActiveSub
-                                    ? "text-primary font-bold bg-primary/15"
-                                    : "hover:bg-muted text-black/70 font-medium"
-                                }`}
+                                    ? "bg-primary/10 font-semibold text-primary"
+                                    : "font-medium text-sidebar-foreground/70 hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
+                                )}
                               >
                                 <span>{sub.title}</span>
                                 {/* Trailing slot, matching the top-level
@@ -394,7 +416,7 @@ export function NavMenuList({
                                     own justify-between instead of
                                     crowding the label. */}
                                 {subBadge ? (
-                                  <Badge className="h-5 min-w-5 justify-center rounded-md px-1.5 text-xs">
+                                  <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
                                     {subBadge}
                                   </Badge>
                                 ) : null}
