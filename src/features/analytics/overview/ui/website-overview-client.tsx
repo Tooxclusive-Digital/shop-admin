@@ -22,6 +22,14 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 
+// The backend compares each range with the window of equal length just
+// before it, so only fixed-length presets can name that window exactly.
+function comparisonLabel(preset: Preset) {
+  if (preset === "7d") return "vs the previous 7 days";
+  if (preset === "30d") return "vs the previous 30 days";
+  return "vs the period before";
+}
+
 function greeting() {
   const hour = new Date().getHours();
   if (hour < 12) return "Good morning!";
@@ -114,6 +122,7 @@ export function WebsiteOverviewClient() {
             aovDeltaPct={summary?.aovDeltaPct}
             currency={summary?.currency}
             isLoading={summaryLoading}
+            comparisonLabel={comparisonLabel(preset)}
           />
         </div>
 
@@ -121,7 +130,7 @@ export function WebsiteOverviewClient() {
           <AskZuriInline />
         </div>
 
-        <div data-tour="overview-quick-links">
+        <div data-tour="overview-quick-links" className="pt-2">
           <OverviewQuickLinks
             recentOrdersCount={summary?.recentOrdersCount ?? 0}
             dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
