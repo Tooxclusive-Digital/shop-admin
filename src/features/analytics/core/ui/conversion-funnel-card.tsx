@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import { MoveRight } from "lucide-react";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import type { ConversionFunnel, FunnelStep } from "../hooks/use-web-insights";
 
 const STEP_LABELS: Record<FunnelStep["step"], string> = {
@@ -37,19 +38,24 @@ export function ConversionFunnelCard({
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
 
-  if (isLoading) {
-    return <Skeleton className="h-80 w-full rounded-xl" />;
-  }
-
   const steps = data?.steps ?? [];
   const visits = steps[0]?.sessions ?? 0;
 
-  if (!visits) {
+  if (isLoading || !visits) {
     return (
-      <div className="rounded-xl border bg-card p-6 text-center text-sm text-muted-foreground">
-        No funnel data yet — the funnel fills in once your storefront receives
-        visits
-      </div>
+      <AnalyticsPanel
+        title="Conversion funnel"
+        description="From visit to purchase"
+        className="h-full"
+      >
+        {isLoading ? (
+          <Skeleton className="h-64 w-full rounded-lg" />
+        ) : (
+          <PanelEmpty>
+            The funnel fills in once your storefront receives visits.
+          </PanelEmpty>
+        )}
+      </AnalyticsPanel>
     );
   }
 
@@ -57,19 +63,18 @@ export function ConversionFunnelCard({
     Math.max((sessions / visits) * PLOT_HEIGHT, MIN_BAR);
 
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="mb-4 flex items-baseline justify-between px-2">
-        <div className="text-sm font-semibold text-muted-foreground">
-          Conversion funnel
-        </div>
-        <div className="text-xs text-muted-foreground">
+    <AnalyticsPanel
+      title="Conversion funnel"
+      description={
+        <>
           <span className="font-semibold tabular-nums text-foreground">
             {fmtPct(data?.overallConversion ?? 0, 2)}
           </span>{" "}
-          overall conversion
-        </div>
-      </div>
-
+          of visits ended in a purchase
+        </>
+      }
+      className="h-full"
+    >
       <div className="flex items-stretch px-2">
         {steps.map((s, i) => (
           <Fragment key={s.step}>
@@ -129,6 +134,6 @@ export function ConversionFunnelCard({
           </Fragment>
         ))}
       </div>
-    </div>
+    </AnalyticsPanel>
   );
 }

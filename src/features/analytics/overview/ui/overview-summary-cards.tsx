@@ -12,41 +12,11 @@ import {
 import { Skeleton } from "@/shared/ui/skeleton";
 import { TrendBadge } from "@/shared/ui/trend-badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { MoneyFigure } from "@/shared/ui/money-figure";
 import { cn } from "@/lib/utils";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
-}
-
-/**
- * "₦3.11M" → symbol and amount, so the symbol can be set smaller and
- * quieter and the figure itself leads. Also handles code prefixes
- * ("NGN 3.11M") and falls back to the whole string.
- */
-function splitCurrency(formatted: string) {
-  const match = formatted.match(/^([^\d\s.,-]+)\s?(.+)$/);
-  return match
-    ? { symbol: match[1], amount: match[2] }
-    : { symbol: "", amount: formatted };
-}
-
-function Money({ value, onColor }: { value: string; onColor?: boolean }) {
-  const { symbol, amount } = splitCurrency(value);
-  return (
-    <>
-      {symbol && (
-        <span
-          className={cn(
-            "mr-0.5 align-[0.18em] text-[0.55em] font-medium",
-            onColor ? "text-primary-foreground/70" : "text-muted-foreground",
-          )}
-        >
-          {symbol}
-        </span>
-      )}
-      {amount}
-    </>
-  );
 }
 
 type Metric = {
@@ -85,7 +55,7 @@ function MetricValue({
       {metric.isEmpty ? (
         "—"
       ) : metric.isMoney ? (
-        <Money value={metric.value} onColor={onColor} />
+        <MoneyFigure value={metric.value} onColor={onColor} />
       ) : (
         metric.value
       )}

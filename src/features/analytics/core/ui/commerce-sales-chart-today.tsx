@@ -1,8 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Area, AreaChart, CartesianGrid, Line, XAxis, YAxis } from "recharts";
-import { Card, CardDescription, CardTitle } from "@/shared/ui/card";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AnalyticsPanel } from "./analytics-panel";
 import {
   ChartContainer,
   ChartLegend,
@@ -100,39 +107,37 @@ export function CommerceSalesChartToday({
   const safeData = (data ?? []) as SalesTimeseriesPoint[];
 
   return (
-    <Card className="px-3">
-      <div className="flex items-center gap-2 space-y-0 py-3 sm:flex-row">
-        <div className="grid flex-1 gap-1.5">
-          <CardTitle>{title}</CardTitle>
-          <div className="my-1.5 h-px w-full bg-border" />
-          <CardDescription>
-            {description ??
-              (bucket === "15m"
-                ? "Today"
-                : bucket === "month"
-                  ? "Last 12 months"
-                  : "Daily")}
-          </CardDescription>
-        </div>
-      </div>
-
+    <AnalyticsPanel
+      title={title}
+      description={
+        description ??
+        (bucket === "15m"
+          ? "Today, in 15-minute steps"
+          : bucket === "month"
+            ? "By month"
+            : "By day")
+      }
+      className="h-full"
+    >
       <div className="flex flex-col">
         <ChartContainer
           config={chartConfig}
           className="aspect-auto h-80 w-full"
         >
-          <AreaChart data={safeData}>
+          {/* ComposedChart, not AreaChart: AreaChart only draws <Area>
+              children, so the orders <Line> never appeared. */}
+          <ComposedChart data={safeData}>
             <defs>
               <linearGradient id="fillSalesFlex" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
                   stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.8}
+                  stopOpacity={0.35}
                 />
                 <stop
                   offset="95%"
                   stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.1}
+                  stopOpacity={0.02}
                 />
               </linearGradient>
             </defs>
@@ -148,7 +153,12 @@ export function CommerceSalesChartToday({
               tickFormatter={(v) => fmtXAxis(String(v), bucket)}
             />
 
+            {/* Orders get their own hidden scale. On the sales axis a
+                count of 12 against sales in the millions drew as a flat
+                line along the bottom. */}
+            <YAxis yAxisId="orders" orientation="right" hide />
             <YAxis
+              yAxisId="sales"
               domain={[0, "dataMax"]}
               tickLine={false}
               axisLine={false}
@@ -174,10 +184,7 @@ export function CommerceSalesChartToday({
                   }
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
-                      return [
-                        fromMinor(Number(value)),
-                        "Revenue",
-                      ];
+                      return [fromMinor(Number(value)), "Revenue"];
                     }
                     if (name === "orders") {
                       return [
@@ -192,6 +199,7 @@ export function CommerceSalesChartToday({
             />
 
             <Area
+              yAxisId="sales"
               dataKey="salesMinor"
               type="monotone"
               fill="url(#fillSalesFlex)"
@@ -200,6 +208,7 @@ export function CommerceSalesChartToday({
             />
 
             <Line
+              yAxisId="orders"
               dataKey="orders"
               type="monotone"
               stroke="var(--color-orders)"
@@ -208,15 +217,17 @@ export function CommerceSalesChartToday({
             />
 
             <ChartLegend content={<ChartLegendContent />} />
-          </AreaChart>
+          </ComposedChart>
         </ChartContainer>
 
         {isLoading ? (
           <div className="mt-3 text-xs text-muted-foreground">Loading…</div>
         ) : !safeData.length ? (
-          <div className="mt-3 text-xs text-muted-foreground">No data yet.</div>
+          <div className="mt-3 text-xs text-muted-foreground">
+            No sales in this period yet.
+          </div>
         ) : null}
       </div>
-    </Card>
+    </AnalyticsPanel>
   );
 }

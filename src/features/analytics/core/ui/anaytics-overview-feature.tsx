@@ -114,13 +114,13 @@ export function AnalyticsOverviewFeature({
 
       {!hasDeepAnalytics ? (
         <PlanGate feature="analyticsDeep" featureName="Deep web insights">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <TopPagesCard rows={null} isLoading={false} />
             <LandingPagesCard rows={null} isLoading={false} />
           </div>
         </PlanGate>
       ) : !isLoadingAny && !hasTraffic ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <RowEmptyState
             illustration={<NoPageViewsIllustration className="h-24 w-32" />}
             title="No page views yet"
@@ -134,7 +134,7 @@ export function AnalyticsOverviewFeature({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
               <TopPagesCard
                 rows={topPages.data ?? null}
@@ -146,7 +146,7 @@ export function AnalyticsOverviewFeature({
               isLoading={landings.isLoading}
             />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <ConversionFunnelCard
               data={funnel.data}
               isLoading={funnel.isLoading}

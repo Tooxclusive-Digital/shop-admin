@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { RecentOrderRow } from "../../overview/types/commerce-analytics.type";
 
@@ -40,121 +41,108 @@ export function RecentOrdersCard({
 }) {
   const { money } = useFormatMoney();
 
-  if (isLoading) return <Skeleton className="h-72 w-full rounded-xl" />;
-
   const data = rows ?? [];
 
-  if (!data.length) {
-    return (
-      <div className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-        No recent orders
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-xl border p-4">
-      <Link
-        href={{
-          pathname: "/analytics/pages",
-          query: { tab: "recent-orders" },
-        }}
-        className="group block rounded-md"
-      >
-        <div className="mb-3 flex items-center justify-between px-2 py-1">
-          <div className="text-sm font-semibold text-muted-foreground">
-            Recent orders
-          </div>
-
-          <span className="text-xs text-muted-foreground">View all →</span>
+    <AnalyticsPanel
+      title="Recent orders"
+      action={{
+        href: { pathname: "/analytics/pages", query: { tab: "recent-orders" } },
+      }}
+      flush
+      className="h-full"
+    >
+      {isLoading ? (
+        <div className="p-5">
+          <Skeleton className="h-64 w-full rounded-lg" />
         </div>
+      ) : !data.length ? (
+        <PanelEmpty>No orders in this period yet.</PanelEmpty>
+      ) : (
+        <div className="divide-y">
+          {data.map((o) => {
+            const items = o.itemsPreview ?? [];
 
-        {/* Optional hover affordance */}
-        <div className="h-px bg-muted/40 group-hover:bg-muted transition-colors" />
-      </Link>
+            return (
+              <div
+                key={o.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_80px_140px] sm:gap-6"
+              >
+                {/* LEFT: order + items */}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href={`/sales/orders/${o.id}`}
+                      className="font-semibold text-primary hover:underline text-xs"
+                    >
+                      {o.orderNumber}
+                    </Link>
+                  </div>
 
-      <div className="divide-y">
-        {data.map((o) => {
-          const items = o.itemsPreview ?? [];
+                  <div className="mt-2 flex items-center gap-2">
+                    {items.length ? (
+                      <>
+                        <div className="flex -space-x-2">
+                          {items.slice(0, 3).map((it, idx) => (
+                            <div
+                              key={`${it.imageUrl ?? "img"}-${idx}`}
+                              className="h-7 w-7 overflow-hidden rounded-full border bg-muted"
+                              title={it.productName ?? undefined}
+                            >
+                              {it.imageUrl ? (
+                                <Image
+                                  src={it.imageUrl}
+                                  alt={it.productName ?? "Product"}
+                                  className="h-full w-full object-cover"
+                                  width={28}
+                                  height={28}
+                                />
+                              ) : null}
+                            </div>
+                          ))}
+                        </div>
 
-          return (
-            <div
-              key={o.id}
-              className="grid grid-cols-[minmax(0,1fr)_80px_140px] items-center gap-6 py-3 text-sm"
-            >
-              {/* LEFT: order + items */}
-              <div className="min-w-0">
-                <div className="flex items-center gap-3">
-                  <Link
-                    href={`/sales/orders/${o.id}`}
-                    className="font-semibold text-primary hover:underline text-xs"
-                  >
-                    {o.orderNumber}
-                  </Link>
-                </div>
-
-                <div className="mt-2 flex items-center gap-2">
-                  {items.length ? (
-                    <>
-                      <div className="flex -space-x-2">
-                        {items.slice(0, 3).map((it, idx) => (
-                          <div
-                            key={`${it.imageUrl ?? "img"}-${idx}`}
-                            className="h-7 w-7 overflow-hidden rounded-full border bg-muted"
-                            title={it.productName ?? undefined}
-                          >
-                            {it.imageUrl ? (
-                              <Image
-                                src={it.imageUrl}
-                                alt={it.productName ?? "Product"}
-                                className="h-full w-full object-cover"
-                                width={28}
-                                height={28}
-                              />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold">
+                            {items[0]?.productName ?? "Item"}
+                            {items.length > 1 ? (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                +{items.length - 1} more
+                              </span>
                             ) : null}
                           </div>
-                        ))}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold">
-                          {items[0]?.productName ?? "Item"}
-                          {items.length > 1 ? (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              +{items.length - 1} more
-                            </span>
-                          ) : null}
+                          <div className="truncate text-xs text-muted-foreground">
+                            {items[0]?.category ?? "—"}
+                          </div>
                         </div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {items[0]?.category ?? "—"}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-xs text-muted-foreground">—</div>
-                  )}
+                      </>
+                    ) : (
+                      <div className="text-xs text-muted-foreground">—</div>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* MIDDLE: status */}
-              <div className="flex">
-                <StatusBadge status={o.status} />
-              </div>
+                {/* MIDDLE: status. Hidden on phones, where three fixed
+                    columns squeezed the product name to a letter. */}
+                <div className="hidden sm:flex">
+                  <StatusBadge status={o.status} />
+                </div>
 
-              {/* RIGHT: total + when */}
-              <div className="text-right">
-                <div className="text-xs font-semibold">
-                  {money(o.totalMinor ?? 0, o.currency)}
-                </div>
-                <div className="text-[10px] text-muted-foreground">
-                  {fmtWhen(o)}
+                {/* RIGHT: total + when */}
+                <div className="text-right">
+                  <div className="text-xs font-semibold">
+                    {money(o.totalMinor ?? 0, o.currency)}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    {fmtWhen(o)}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+            );
+          })}
+        </div>
+      )}
+    </AnalyticsPanel>
   );
 }
