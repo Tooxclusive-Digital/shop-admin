@@ -42,6 +42,7 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={resource.name}
         description="Who performs your bookable services."
+        tooltip="Leave every service unchecked and this person can perform any of them, or tick specific services to limit what they can be booked for. Working hours are set from Schedule."
       />
 
       <ResourceForm resource={resource} storeId={activeStoreId} />

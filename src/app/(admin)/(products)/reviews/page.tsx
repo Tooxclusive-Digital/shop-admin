@@ -7,6 +7,7 @@ const page = () => (
     <PageHeader
       title="Reviews"
       description="Moderate customer product reviews before they appear on your store."
+      tooltip="Pending reviews wait for you. Only the ones you approve show on your storefront."
     />
     <PlanGate feature="productReviews" featureName="Reviews">
       <ReviewsTable />

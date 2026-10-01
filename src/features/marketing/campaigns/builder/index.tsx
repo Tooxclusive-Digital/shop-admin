@@ -46,6 +46,7 @@ export function CampaignBuilder() {
       <PageHeader
         title="New Campaign"
         description="Build and send your email campaign."
+        tooltip="Each email sent uses one credit. Once it's saved, you can send yourself a test from the campaign's page before it goes out."
       >
         <StepIndicator step={step} />
       </PageHeader>

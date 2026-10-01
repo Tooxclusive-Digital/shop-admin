@@ -120,6 +120,7 @@ export function PaymentLinksClient() {
       <PageHeader
         title="Payment Links"
         description="Create shareable links customers can use to pay you directly."
+        tooltip="Share a link on WhatsApp, by email or on social media and the customer pays you online. Add an expiry date for a time-limited offer, and deactivate a link to stop it taking payments."
       >
         <Button
           onClick={() => setCreateOpen(true)}

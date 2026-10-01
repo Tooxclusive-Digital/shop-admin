@@ -49,6 +49,7 @@ export default function PlansClient() {
       <PageHeader
         title="Choose your plan"
         description="Start with a 14-day free trial. No credit card required."
+        tooltip="Choose monthly or yearly billing, then a plan. You can change plan later from Billing."
       />
 
       <PlanPicker />

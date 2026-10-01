@@ -53,6 +53,7 @@ export default function ApiKeysClient() {
         <PageHeader
           title="API Keys"
           description="Create and revoke keys for tenant access."
+          tooltip="Keys let outside tools, like a chat assistant, work with your store. Each key only gets the access you tick, and it's shown once when created, so copy it then."
         />
         {canCreate && (
           <Button onClick={() => setCreateOpen(true)}>Create key</Button>

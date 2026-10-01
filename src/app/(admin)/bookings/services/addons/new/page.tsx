@@ -37,6 +37,7 @@ const Page = () => {
       <PageHeader
         title="New add-on"
         description="An optional charge guests can select when booking any service, e.g. home service fee, transportation."
+        tooltip="Add-ons are offered on every service, and their price is added to the booking. They can ask the guest for extra details, such as an address for home service, or only appear once another add-on is picked."
       />
 
       <ServiceAddonForm

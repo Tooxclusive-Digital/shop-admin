@@ -93,6 +93,7 @@ function QuoteBrandingFormInner({
       <PageHeader
         title="Quote branding"
         description="A wide banner and an optional secondary payment method shown on your quote PDFs — separate from your invoice branding."
+        tooltip="Anything left empty falls back to your invoice branding: no banner uses your invoice logo, and no footer note uses your invoice footer. A secondary payment method, like PayPal, shows beside your bank details."
       />
 
       <Card className="p-4 space-y-4 md:max-w-2xl">

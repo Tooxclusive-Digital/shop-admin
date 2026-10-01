@@ -46,6 +46,11 @@ export function ProductVariants({ productId }: { productId: string }) {
             ? "This is a simple product, so it has one price and one stock count. Switch it to a variable product on the Edit Product tab to add options like size or colour."
             : "Add options to generate variants, then edit prices and stock straight in the table."
         }
+        tooltip={
+          isSimple
+            ? "Its price and stock are edited here like a single variant. You can still generate and print a barcode for it."
+            : "Each combination of options becomes a variant with its own price, stock and SKU. Three colours and two sizes make six."
+        }
       >
         {/* Product-wide: both act on every variant, so they sit with the
             product's own title. Kept for simple products — a single

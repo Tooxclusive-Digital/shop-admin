@@ -220,6 +220,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       <PageHeader
         title="Add blog post"
         description="Create a post and optionally link products. Cover image uploads to S3."
+        tooltip="Posts start as drafts until you publish. The SEO score shows how well the post is set up to be found for its focus keyword."
       />
 
       <Form {...form}>

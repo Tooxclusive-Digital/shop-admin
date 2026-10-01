@@ -44,6 +44,7 @@ export default function InventoryLocationsSection() {
       <PageHeader
         title="Inventory Locations"
         description="Manage warehouses and store locations where stock is held and tracked."
+        tooltip="Each location keeps its own stock count, so you always know what's where. Move stock between them with Transfers."
       />
 
       {!hasLocations ? (

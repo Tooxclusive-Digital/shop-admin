@@ -91,6 +91,7 @@ export function InvoiceTemplateClient() {
       <PageHeader
         title="Invoice Template"
         description="Customize your invoice template"
+        tooltip="Your logo, business details, tax ID and footer note print on every invoice. Quotes can have their own look under Quote branding."
       >
         {!subscriptionLoading && !isEnterprise && (
           <div className="flex items-center gap-2">
