@@ -528,6 +528,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       <PageHeader
         title="Add product"
         description="Create the product shell first. You’ll set options/variants in step 2."
+        tooltip="Choose Simple for one price and stock count, or Variable for options like size and colour, which you add on the next screen. New products are saved as drafts unless you change the status."
       />
 
       <Form {...form}>

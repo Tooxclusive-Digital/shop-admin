@@ -80,6 +80,7 @@ export function PaymentsClient() {
         <PageHeader
           title="Payments"
           description="View payments recorded against invoices and orders."
+          tooltip="Every payment recorded against an invoice or order. Pending bank transfers are ones a customer says they've sent: check your bank, then confirm them."
         />
 
         <EmptyState
@@ -113,6 +114,7 @@ export function PaymentsClient() {
       <PageHeader
         title="Payments"
         description="View payments recorded against invoices and orders."
+        tooltip="Every payment recorded against an invoice or order. Pending bank transfers are ones a customer says they've sent: check your bank, then confirm them."
       />
 
       {hasPendingReview && (

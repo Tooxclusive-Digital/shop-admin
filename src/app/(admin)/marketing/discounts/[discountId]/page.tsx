@@ -50,6 +50,7 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={discount.code}
         description="A code customers enter at checkout for money off."
+        tooltip="Start and end dates are optional: leave them empty and the code has no time limit. Total uses caps redemptions across everyone; uses per customer limits each shopper."
       />
 
       <DiscountForm discount={discount} />

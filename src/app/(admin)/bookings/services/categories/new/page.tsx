@@ -27,6 +27,7 @@ const Page = () => {
       <PageHeader
         title="New category"
         description="Groups services on your storefront."
+        tooltip="Categories group related services on your storefront, like Bridal or Editorial. Each service sits in one category, or none."
       />
 
       <ServiceCategoryForm category={null} storeId={activeStoreId} />

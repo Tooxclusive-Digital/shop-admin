@@ -40,6 +40,7 @@ export function CatalogSetupClient() {
       <PageHeader
         title="Collections & Colours"
         description="Group your products for browsing, and set the palette your colour variants pick from."
+        tooltip="Collections group products for browsing on your storefront. Colours are the named shades your colour options pick from, so shoppers see the exact swatch."
       >
         {tab === "collections" ? <NewCollectionButton /> : null}
       </PageHeader>

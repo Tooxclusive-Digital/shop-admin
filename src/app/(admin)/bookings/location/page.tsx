@@ -8,6 +8,7 @@ const page = () => (
     <PageHeader
       title="Location"
       description="Where your bookings take place. This address appears on the calendar invite clients receive."
+      tooltip="Clients get this address on their calendar invite. Use arrival notes for what the address alone doesn't tell them, like parking or which bell to ring."
     />
     <BookingLocationForm />
   </>

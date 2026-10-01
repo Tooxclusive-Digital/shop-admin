@@ -7,6 +7,7 @@ const page = () => (
     <PageHeader
       title="Transfers"
       description="Move stock between locations with transfer orders."
+      tooltip="Pending = created, not yet sent. In transit = on its way. Completed = arrived at the destination. Cancelled = called off. Each location keeps its own stock count."
     />
     <PlanGate feature="multiLocation" featureName="Transfers">
       <InventoryTransferClient />

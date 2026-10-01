@@ -58,6 +58,7 @@ export function CommerceTopProductsTable() {
           <PageHeader
             title="Top Products"
             description="Overview of top selling products"
+            tooltip="Your best sellers for the period, with units sold and the revenue each brought in."
           />
         </div>
       </div>

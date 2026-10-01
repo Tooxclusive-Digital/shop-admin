@@ -119,6 +119,7 @@ export function AnalyticsClient() {
         <PageHeader
           title="Analytics Overview"
           description="Overview of your store's performance"
+          tooltip="Sales, orders, customers and fulfilment for the date range you choose with the picker on the right."
         />
         <div className="flex flex-wrap items-center gap-2">
           <OverviewPresetDropdown
