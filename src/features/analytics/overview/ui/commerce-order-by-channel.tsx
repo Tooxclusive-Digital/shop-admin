@@ -162,16 +162,18 @@ export function CommerceOrdersByChannelPie({
                       textAnchor="middle"
                       dominantBaseline="middle"
                     >
+                      {/* The pair sits centred on the hole, 24px apart:
+                          at 18px they all but touched. */}
                       <tspan
                         x={cx}
-                        y={cy}
-                        className="text-lg font-semibold fill-foreground"
+                        y={cy - 9}
+                        className="text-xl font-semibold fill-foreground"
                       >
                         {new Intl.NumberFormat().format(totalOrders)}
                       </tspan>
                       <tspan
                         x={cx}
-                        y={cy + 18}
+                        y={cy + 15}
                         className="text-xs fill-muted-foreground"
                       >
                         {totalOrders === 1 ? "order" : "orders"}
