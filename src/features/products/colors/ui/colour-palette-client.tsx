@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -86,29 +86,22 @@ export function ColourPaletteClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           {colors.length} colour{colors.length === 1 ? "" : "s"}. Editing one
           updates every product using it.
         </p>
-        <div className="flex items-center gap-2">
-          {canCreate && colors.length < STARTER_PALETTE.length && (
-            <Button
-              variant="outline"
-              onClick={() => bulkCreate.mutate(STARTER_PALETTE)}
-              disabled={bulkCreate.isPending}
-            >
-              <Sparkles className="size-4" />
-              Add standard colours
-            </Button>
-          )}
-          {canCreate && (
-            <Button onClick={openAdd}>
-              <Plus className="size-4" />
-              Add colour
-            </Button>
-          )}
-        </div>
+        {/* "Add colour" is in the page header (NewColourButton). */}
+        {canCreate && colors.length < STARTER_PALETTE.length && (
+          <Button
+            variant="outline"
+            onClick={() => bulkCreate.mutate(STARTER_PALETTE)}
+            disabled={bulkCreate.isPending}
+          >
+            <Sparkles className="size-4" />
+            Add standard colours
+          </Button>
+        )}
       </div>
 
       {/* A grid rather than a table: colour is the content, and seeing
@@ -134,9 +127,7 @@ export function ColourPaletteClient() {
               </span>
               <span className="block font-mono text-xs text-muted-foreground">
                 {colour.hex}
-                {colour.usageCount > 0 && (
-                  <> · used {colour.usageCount}×</>
-                )}
+                {colour.usageCount > 0 && <> · used {colour.usageCount}×</>}
               </span>
             </button>
 
@@ -166,9 +157,7 @@ export function ColourPaletteClient() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {pendingDelete?.name}?
-            </AlertDialogTitle>
+            <AlertDialogTitle>Delete {pendingDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete?.usageCount
                 ? `${pendingDelete.usageCount} product option${
