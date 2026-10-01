@@ -125,7 +125,12 @@ export function CommerceOrdersByChannelPie({
                   formatter={(_value, _name, item) => {
                     const payload = item?.payload as any;
                     const revenueMinor = Number(payload?.value ?? 0);
-                    return [money(revenueMinor / 100), "Sales"];
+                    // The slice's channel, not a generic "Sales", so the
+                    // tooltip says which part of the ring you're on.
+                    return [
+                      money(revenueMinor / 100),
+                      payload?.label ?? "Sales",
+                    ];
                   }}
                 />
               }

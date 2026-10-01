@@ -187,7 +187,7 @@ export function CommerceSalesChartToday({
                   }
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
-                      return [fromMinor(Number(value)), "Revenue"];
+                      return [fromMinor(Number(value)), "Sales"];
                     }
                     if (name === "orders") {
                       return [
