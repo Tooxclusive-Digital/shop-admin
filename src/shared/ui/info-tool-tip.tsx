@@ -4,15 +4,18 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from "@/shared/ui/tooltip";
-import { FaCircleInfo } from "react-icons/fa6";
+import { Info } from "lucide-react";
 
 const InfoTooltip = ({ content }: { content: string }) => (
   <TooltipProvider>
     <Tooltip>
-      <TooltipTrigger>
-        <span className="text-textSecondary">
-          <FaCircleInfo className="ml-1 h-4 w-4 text-muted-foreground inline cursor-pointer" />
-        </span>
+      {/* An outline icon in a light grey: the filled dark circle it
+          replaced pulled the eye away from the title it sits beside. */}
+      <TooltipTrigger
+        aria-label="More info"
+        className="ml-1 inline-flex cursor-pointer rounded-full text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <Info className="size-4" />
       </TooltipTrigger>
       {/* Larger text and more padding than the base tooltip's text-xs /
           py-1.5: that sizing suits the terse labels tooltips usually

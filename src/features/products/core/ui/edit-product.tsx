@@ -641,6 +641,7 @@ export function EditProduct({ productId }: Props) {
       <PageHeader
         title="Edit product"
         description="Update product details, categories and linked products."
+        tooltip="Only published products show on your storefront. Linked products (related items, upsells and cross-sells) are suggested to shoppers alongside this one."
       >
         <div className="flex items-center gap-2">
           <ViewLiveProductButton storeId={activeStoreId} product={product} />

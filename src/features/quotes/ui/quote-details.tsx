@@ -158,6 +158,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
       <PageHeader
         title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}
         description="Quote request details and actions."
+        tooltip="Move the status along as you work: In progress while you're on it, Converted once it becomes an order or invoice, Archived to tuck it away. Download the PDF to send a formal quote."
       >
         {convertedOrderId ? (
           <div className="flex gap-3">

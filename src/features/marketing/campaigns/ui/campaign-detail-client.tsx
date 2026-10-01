@@ -186,6 +186,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
       <PageHeader
         title={campaign.subject}
         description={`Created ${formattedDate(campaign.createdAt)}`}
+        tooltip="Open rate and click rate show how many recipients opened the email and clicked a link in it. Send yourself a test email to check how it looks before it goes out."
       >
         <Badge variant={getCampaignStatusVariant(campaign.status)}>
           {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}

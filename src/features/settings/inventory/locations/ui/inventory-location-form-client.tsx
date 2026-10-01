@@ -150,6 +150,7 @@ export function InventoryLocationFormClient({
       <PageHeader
         title={isEdit ? "Edit location" : "New location"}
         description="Warehouses and store locations where stock is held and tracked."
+        tooltip="Each location keeps its own stock count, so you always know what's where. Move stock between them with Transfers."
       />
 
       <Form {...form}>

@@ -38,6 +38,7 @@ const Page = ({ params }: PageProps) => {
       <PageHeader
         title={service.name}
         description="Services customers can book directly from your storefront."
+        tooltip="Set the price, duration and any deposit. Time before and after keeps back-to-back bookings apart, and turning off Bookable online shows the service as Enquire Now instead of a live calendar."
       />
       <ServiceForm service={service} storeId={activeStoreId} />
     </>
