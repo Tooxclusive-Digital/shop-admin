@@ -57,8 +57,9 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      {/* Right side: the brand panel — inset, fixed, never scrolls. */}
-      <div className="hidden h-full flex-1 p-3 lg:flex">
+      {/* Right side: the brand panel — full height, edge to edge, so the
+          screen reads as two halves. Fixed, never scrolls. */}
+      <div className="hidden h-full flex-1 lg:flex">
         <AuthMotionPanel />
       </div>
     </div>

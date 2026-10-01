@@ -143,7 +143,7 @@ export function AuthMotionPanel() {
   });
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl bg-primary px-12 pt-12 text-primary-foreground xl:px-16 xl:pt-16">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-primary px-12 pt-12 text-primary-foreground xl:px-16 xl:pt-16">
       <div className="max-w-md">
         <h2 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-5xl">
           Every sale, in one place.
