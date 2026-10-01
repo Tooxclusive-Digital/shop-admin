@@ -144,11 +144,13 @@ export function AuthMotionPanel() {
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-hidden bg-primary px-12 pt-12 text-primary-foreground xl:px-16 xl:pt-16">
-      <div className="max-w-md">
-        <h2 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-5xl">
+      {/* Fills the panel. Only the paragraph keeps a reading-width cap —
+          past ~70 characters a line gets hard to follow. */}
+      <div className="w-full max-w-2xl">
+        <h2 className="text-4xl leading-[1.1] font-semibold tracking-tight text-balance xl:text-6xl">
           Every sale, in one place.
         </h2>
-        <p className="mt-5 text-base text-primary-foreground/75">
+        <p className="mt-5 max-w-xl text-base text-primary-foreground/75 xl:text-lg">
           Orders and payments from your website, WhatsApp, Instagram and your
           shop counter land in SalesCenta as they happen.
         </p>
@@ -159,7 +161,7 @@ export function AuthMotionPanel() {
           going translucent. */}
       <div
         aria-hidden
-        className="relative mt-auto -mb-6 flex w-full max-w-md flex-col gap-3 pt-12 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+        className="relative mt-auto -mb-6 flex w-full max-w-2xl flex-col gap-3 pt-12 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
       >
         <AnimatePresence initial={false} mode="popLayout">
           {stack.map(({ key, alert, age }) => (
