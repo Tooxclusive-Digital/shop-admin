@@ -1,29 +1,15 @@
 "use client";
 
-import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/shared/ui/chart";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TrafficSources } from "../hooks/use-web-insights";
 
-const PALETTE = [
-  "#0050a3",
-  "#fdab3d",
-  "#00c875",
-  "#e2445c",
-  "#8b5cf6",
-  "#0891b2",
-];
-
-function slug(source: string) {
-  return source.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-}
-
+/**
+ * Where visits came from, as a ranked list: each source with its visits,
+ * its share, and one thin bar. It replaces an unlabelled bar chart in six
+ * colours with a legend underneath, which made the reader match colours
+ * to names to learn what a list says directly.
+ */
 export function TrafficSourcesCard({
   data,
   isLoading,
@@ -43,51 +29,38 @@ export function TrafficSourcesCard({
     );
   }
 
-  const chartData = data.sources.map((row, i) => ({
-    key: slug(row.source),
-    label: row.source,
-    visits: row.visits,
-    fill: `var(--color-${slug(row.source)})`,
-    color: PALETTE[i % PALETTE.length],
-  }));
-
-  const chartConfig = chartData.reduce((acc, d) => {
-    acc[d.key] = { label: d.label, color: d.color };
-    return acc;
-  }, {} as ChartConfig) satisfies ChartConfig;
+  const fmt = new Intl.NumberFormat();
 
   return (
     <AnalyticsPanel
       title="Traffic sources"
-      description={`${data.total.toLocaleString()} visits`}
+      description={`${fmt.format(data.total)} visits`}
       className="h-full"
     >
-      <ChartContainer config={chartConfig} className="h-[140px] w-full">
-        <BarChart data={chartData} layout="vertical" margin={{ left: 0 }}>
-          <YAxis dataKey="key" type="category" hide />
-          <XAxis dataKey="visits" type="number" hide />
-          <ChartTooltip
-            cursor={false}
-            content={<ChartTooltipContent hideLabel />}
-          />
-          <Bar dataKey="visits" radius={5} />
-        </BarChart>
-      </ChartContainer>
-
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-        {chartData.map((d) => (
-          <div
-            key={d.key}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: d.color }}
-            />
-            {d.label}
-          </div>
-        ))}
-      </div>
+      <ul className="space-y-3.5">
+        {data.sources.map((row) => {
+          const share = data.total > 0 ? row.visits / data.total : 0;
+          return (
+            <li key={row.source}>
+              <div className="flex items-baseline justify-between gap-4 text-sm">
+                <span className="truncate">{row.source}</span>
+                <span className="shrink-0 tabular-nums">
+                  <span className="font-medium">{fmt.format(row.visits)}</span>
+                  <span className="ml-2 inline-block w-10 text-right text-xs text-muted-foreground">
+                    {(share * 100).toFixed(0)}%
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary/70"
+                  style={{ width: `${Math.min(share * 100, 100)}%` }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </AnalyticsPanel>
   );
 }

@@ -25,8 +25,8 @@ export function FulfillmentCards({
           value: ready ? fmtDuration(data.avgFulfillmentHours.current) : "",
           deltaPct: data?.avgFulfillmentHours.changePct ?? null,
           invertGood: true,
-          hint: ready
-            ? `${fmtDuration(data.avgFulfillmentHours.previous)} previous period`
+          previous: ready
+            ? fmtDuration(data.avgFulfillmentHours.previous)
             : undefined,
         },
         {

@@ -12,18 +12,15 @@ function fmtPct01(n01: number) {
   return `${pct.toFixed(1)}%`;
 }
 
-/** The Website section's headline numbers, each with its trend line. */
+/** The Website section's headline numbers. */
 export function AnalyticsOverviewCards({
   data,
   isLoading,
-  timeseries,
 }: {
   data?: DashboardOverview | null;
   isLoading?: boolean;
-  timeseries?: { pageViews: number; visits: number }[] | null;
 }) {
   const deltas = data?.deltas;
-  const ts = timeseries ?? [];
 
   return (
     <MetricStrip
@@ -33,19 +30,16 @@ export function AnalyticsOverviewCards({
           label: "Page views",
           value: fmtInt(data?.pageViews ?? 0),
           deltaPct: deltas?.pageViews?.changePct ?? null,
-          spark: ts.map((p) => p.pageViews),
         },
         {
           label: "Visits",
           value: fmtInt(data?.visits ?? 0),
           deltaPct: deltas?.visits?.changePct ?? null,
-          spark: ts.map((p) => p.visits),
         },
         {
           label: "Pages per visit",
           value: (data?.pagesPerVisit ?? 0).toFixed(2),
           deltaPct: deltas?.pagesPerVisit?.changePct ?? null,
-          spark: ts.map((p) => (p.visits > 0 ? p.pageViews / p.visits : 0)),
         },
         {
           label: "Bounce rate",

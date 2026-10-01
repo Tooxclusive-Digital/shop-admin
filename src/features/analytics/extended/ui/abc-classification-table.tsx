@@ -1,27 +1,25 @@
 // src/features/analytics/extended/ui/abc-classification-table.tsx
 "use client";
 
-import { Badge } from "@/shared/ui/badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { ProductAbcRow, AbcTier } from "../types/extended-analytics.type";
 
+// The tier as a plain letter, weighted by importance, instead of a
+// green / amber / red pill per row: three extra colours for a column
+// whose meaning is already in its letter.
 function TierBadge({ tier }: { tier: AbcTier }) {
-  if (tier === "A")
-    return (
-      <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
-        A
-      </Badge>
-    );
-  if (tier === "B")
-    return (
-      <Badge className="bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100">
-        B
-      </Badge>
-    );
   return (
-    <Badge className="bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-100">
-      C
-    </Badge>
+    <span
+      className={
+        tier === "A"
+          ? "font-semibold text-foreground"
+          : tier === "B"
+            ? "font-medium text-muted-foreground"
+            : "text-muted-foreground/60"
+      }
+    >
+      {tier}
+    </span>
   );
 }
 
@@ -52,7 +50,7 @@ export function AbcClassificationTable({
 
   if (isLoading) {
     return (
-      <div className="space-y-2 p-5">
+      <div className="space-y-2 py-2">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-10 rounded-lg bg-muted/30 animate-pulse" />
         ))}
@@ -62,7 +60,7 @@ export function AbcClassificationTable({
 
   if (!data?.length) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+      <p className="py-10 text-center text-sm text-muted-foreground">
         No product data for this period.
       </p>
     );
@@ -73,20 +71,20 @@ export function AbcClassificationTable({
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b bg-muted/30">
-            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
+          <tr className="border-b">
+            <th className="px-3 py-2.5 first:pl-0 last:pr-0 text-left text-xs font-medium text-muted-foreground">
               Tier
             </th>
-            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-3 py-2.5 first:pl-0 last:pr-0 text-left text-xs font-medium text-muted-foreground">
               Product
             </th>
-            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-3 py-2.5 first:pl-0 last:pr-0 text-right text-xs font-medium text-muted-foreground">
               Units
             </th>
-            <th className="px-5 py-2.5 text-right text-xs font-medium text-muted-foreground">
+            <th className="px-3 py-2.5 first:pl-0 last:pr-0 text-right text-xs font-medium text-muted-foreground">
               Revenue
             </th>
-            <th className="px-5 py-2.5 text-left text-xs font-medium text-muted-foreground">
+            <th className="px-3 py-2.5 first:pl-0 last:pr-0 text-left text-xs font-medium text-muted-foreground">
               Share
             </th>
           </tr>
@@ -97,10 +95,10 @@ export function AbcClassificationTable({
               key={`${r.productId}-${r.variantId}-${i}`}
               className="hover:bg-muted/20"
             >
-              <td className="px-5 py-2.5">
+              <td className="px-3 py-2.5 first:pl-0 last:pr-0">
                 <TierBadge tier={r.tier} />
               </td>
-              <td className="px-5 py-2.5">
+              <td className="px-3 py-2.5 first:pl-0 last:pr-0">
                 <div className="font-medium truncate max-w-[200px]">
                   {r.productName ?? "—"}
                 </div>
@@ -110,13 +108,13 @@ export function AbcClassificationTable({
                   </div>
                 )}
               </td>
-              <td className="px-5 py-2.5 text-right tabular-nums">
+              <td className="px-3 py-2.5 first:pl-0 last:pr-0 text-right tabular-nums">
                 {new Intl.NumberFormat().format(r.quantity)}
               </td>
-              <td className="px-5 py-2.5 text-right tabular-nums font-medium">
+              <td className="px-3 py-2.5 first:pl-0 last:pr-0 text-right tabular-nums font-medium">
                 {money(r.revenueMinor)}
               </td>
-              <td className="px-5 py-2.5">
+              <td className="px-3 py-2.5 first:pl-0 last:pr-0">
                 <RevenueBar share={r.revenueShare} />
               </td>
             </tr>

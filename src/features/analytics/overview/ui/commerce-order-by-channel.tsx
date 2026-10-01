@@ -3,9 +3,7 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import { Pie, PieChart, Sector, Label } from "recharts";
-import type { PieSectorDataItem } from "recharts/types/polar/Pie";
+import { Pie, PieChart, Label } from "recharts";
 
 import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 import {
@@ -17,7 +15,6 @@ import {
 
 import { useCommerceOrdersByChannel } from "../hooks/use-commerce-overview";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 
 type OrdersByChannelPoint = {
   channel: string; // "online" | "manual" | "pos" | "unknown"
@@ -35,12 +32,21 @@ function channelKey(c: string) {
   return "unknown";
 }
 
+// Shades of the brand blue rather than blue, orange, green and red: the
+// ring compares parts of one whole, which tints say as well as hues do,
+// without adding three more colours to the page.
 const chartConfig = {
   value: { label: "Sales" },
-  online: { label: "Online", color: "var(--chart-1)" },
-  pos: { label: "POS", color: "var(--chart-2)" },
-  manual: { label: "Manual", color: "var(--chart-3)" },
-  unknown: { label: "Unknown", color: "var(--chart-4)" },
+  online: { label: "Online", color: "var(--primary)" },
+  pos: {
+    label: "POS",
+    color: "color-mix(in srgb, var(--primary) 55%, white)",
+  },
+  manual: {
+    label: "Manual",
+    color: "color-mix(in srgb, var(--primary) 28%, white)",
+  },
+  unknown: { label: "Unknown", color: "var(--border)" },
 } satisfies ChartConfig;
 
 export function CommerceOrdersByChannelPie({
@@ -80,15 +86,6 @@ export function CommerceOrdersByChannelPie({
     );
   }, [q.data]);
 
-  const desc = React.useMemo(() => {
-    if (!range.from || !range.to) return "";
-    const from = new Date(range.from);
-    const to = new Date(range.to);
-    const fmt = (d: Date) =>
-      d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `${fmt(from)} – ${fmt(to)}`;
-  }, [range.from, range.to]);
-
   const totalRevenueMinor = React.useMemo(
     () => data.reduce((acc, r) => acc + (Number(r.value) || 0), 0),
     [data],
@@ -99,18 +96,8 @@ export function CommerceOrdersByChannelPie({
     [data],
   );
 
-  const [activeIndex, setActiveIndex] = React.useState(0);
-
-  React.useEffect(() => {
-    setActiveIndex(0);
-  }, [range.from, range.to, activeStoreId]);
-
   return (
-    <AnalyticsPanel
-      title="Sales by channel"
-      description={desc}
-      className="h-full"
-    >
+    <AnalyticsPanel title="Sales by channel" className="h-full">
       <div>
         <ChartContainer
           config={chartConfig}
@@ -141,15 +128,7 @@ export function CommerceOrdersByChannelPie({
               dataKey="value"
               nameKey="label"
               innerRadius={60}
-              strokeWidth={5}
-              activeIndex={Math.min(activeIndex, Math.max(data.length - 1, 0))}
-              onMouseEnter={(_, idx) => setActiveIndex(idx)}
-              activeShape={({
-                outerRadius = 0,
-                ...props
-              }: PieSectorDataItem) => (
-                <Sector {...props} outerRadius={outerRadius + 10} />
-              )}
+              strokeWidth={3}
             >
               <Label
                 position="center"
@@ -196,7 +175,6 @@ export function CommerceOrdersByChannelPie({
           {data.map((r, i) => {
             const pct =
               totalRevenueMinor > 0 ? Number(r.value) / totalRevenueMinor : 0;
-            const option = CHANNEL_OPTIONS_BY_VALUE[r.channel];
 
             return (
               <div
@@ -204,28 +182,18 @@ export function CommerceOrdersByChannelPie({
                 className="flex items-center justify-between text-sm"
               >
                 <div className="flex items-center gap-2">
-                  {option?.type === "icon" ? (
-                    <option.Icon
-                      className="h-3.5 w-3.5"
-                      style={{ color: option.color }}
-                    />
-                  ) : option?.type === "image" ? (
-                    <Image
-                      src={option.src}
-                      alt=""
-                      width={14}
-                      height={14}
-                      className="h-3.5 w-3.5 object-contain"
-                      unoptimized
-                    />
-                  ) : (
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        backgroundColor: `var(--color-${r.channelKey})`,
-                      }}
-                    />
-                  )}
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    // The chart's --color-* variables only exist inside
+                    // ChartContainer, so the key below it reads the config.
+                    style={{
+                      backgroundColor: (
+                        chartConfig[
+                          r.channelKey as keyof typeof chartConfig
+                        ] as { color?: string }
+                      ).color,
+                    }}
+                  />
                   <span className="text-muted-foreground">{r.label}</span>
                 </div>
 

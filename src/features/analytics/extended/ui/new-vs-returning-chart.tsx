@@ -18,9 +18,11 @@ import {
   PanelEmpty,
 } from "@/features/analytics/core/ui/analytics-panel";
 
+// Brand blue for new customers and grey for returning, rather than blue
+// and orange: two series need telling apart, not two loud colours.
 const chartConfig = {
-  newCustomers: { label: "New", color: "var(--chart-1)" },
-  returningCustomers: { label: "Returning", color: "var(--chart-2)" },
+  newCustomers: { label: "New", color: "var(--primary)" },
+  returningCustomers: { label: "Returning", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
 export function NewVsReturningChart({
@@ -33,12 +35,7 @@ export function NewVsReturningChart({
   const { compactFromMinor } = useFormatMoney();
 
   const panel = (body: React.ReactNode) => (
-    <AnalyticsPanel
-      title="New and returning customers"
-      description="Customers placing their first order, and those coming back."
-    >
-      {body}
-    </AnalyticsPanel>
+    <AnalyticsPanel title="New and returning customers">{body}</AnalyticsPanel>
   );
 
   if (isLoading) {
@@ -88,7 +85,7 @@ export function NewVsReturningChart({
                 <stop
                   offset="5%"
                   stopColor="var(--color-newCustomers)"
-                  stopOpacity={0.3}
+                  stopOpacity={0.15}
                 />
                 <stop
                   offset="95%"
@@ -100,7 +97,7 @@ export function NewVsReturningChart({
                 <stop
                   offset="5%"
                   stopColor="var(--color-returningCustomers)"
-                  stopOpacity={0.3}
+                  stopOpacity={0.15}
                 />
                 <stop
                   offset="95%"
