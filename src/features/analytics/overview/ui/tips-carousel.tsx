@@ -3,9 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import { BookOpen, Zap, Star } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { statCardIconTile } from "@/shared/lib/stat-card-accent";
 
 type ContentTipCategory = "how_to" | "feature_update" | "testimonial";
 
@@ -34,30 +32,13 @@ function stripHtml(html: string) {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-// A light per-category tint on the badge icon, matching the stat-tile
-// treatment used across Overview and Analytics — continuing that pass
-// onto the one place on this page still using a flat neutral icon.
-// Each card already carries real photography, so the tint stays small
-// (the badge only) rather than washing the whole card.
-const CATEGORY_META: Record<
-  ContentTipCategory,
-  { label: string; icon: React.ReactNode; accent: string }
-> = {
-  how_to: {
-    label: "How-to",
-    icon: <BookOpen className="h-3.5 w-3.5" />,
-    accent: "var(--chart-1)",
-  },
-  feature_update: {
-    label: "What's new",
-    icon: <Zap className="h-3.5 w-3.5" />,
-    accent: "var(--chart-2)",
-  },
-  testimonial: {
-    label: "Success story",
-    icon: <Star className="h-3.5 w-3.5" />,
-    accent: "var(--chart-4)",
-  },
+// The category as a plain label above the title. It used to sit beside
+// an icon in a tinted circle, a different tint per category, which put a
+// coloured dot on every card for no information the word doesn't give.
+const CATEGORY_LABEL: Record<ContentTipCategory, string> = {
+  how_to: "How-to",
+  feature_update: "What's new",
+  testimonial: "Success story",
 };
 
 // Web equivalent of the mobile app's Tips & Updates carousel — same public
@@ -93,12 +74,11 @@ export function TipsCarousel() {
 
   return (
     <div className="mt-20 space-y-3">
-      <h3 className="text-base font-bold text-foreground">
-        Tips &amp; Updates
+      <h3 className="text-[15px] font-semibold text-foreground">
+        Tips and updates
       </h3>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {tips.map((tip) => {
-          const meta = CATEGORY_META[tip.category];
           return (
             <a
               key={tip.id}
@@ -119,18 +99,10 @@ export function TipsCarousel() {
                 </div>
               )}
               <div className="space-y-2 p-3.5">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="flex h-5 w-5 items-center justify-center rounded-full"
-                    style={statCardIconTile(meta.accent)}
-                  >
-                    {meta.icon}
-                  </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                    {meta.label}
-                  </span>
+                <div className="text-xs text-muted-foreground">
+                  {CATEGORY_LABEL[tip.category]}
                 </div>
-                <div className="line-clamp-2 text-sm font-bold text-foreground">
+                <div className="line-clamp-2 text-sm font-semibold text-foreground">
                   {tip.title}
                 </div>
                 <p className="line-clamp-3 text-xs text-muted-foreground">
