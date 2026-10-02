@@ -2,6 +2,7 @@
 // features/customers/components/admin-customers-client.tsx
 "use client";
 
+import { Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
@@ -126,7 +127,7 @@ export default function AdminCustomersClient() {
           tooltip="Search customers by name, email, phone. View details and manage status."
         />
         <EmptyState
-          illustration={{ src: "/illustrations/loving.svg", alt: "" }}
+          icon={<Users />}
           title="No customers yet"
           description="Customers will appear here once they sign up or place an order."
           primaryAction={{

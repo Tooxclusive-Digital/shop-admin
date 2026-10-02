@@ -1,5 +1,6 @@
 "use client";
 
+import { CirclePlus, Store } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -56,7 +57,7 @@ export function ServiceAddonsTable({
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to manage its booking add-ons."
       />
@@ -67,7 +68,7 @@ export function ServiceAddonsTable({
     <section className="space-y-4">
       {addons.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/plant.svg", alt: "" }}
+          icon={<CirclePlus />}
           title="No add-ons yet"
           description="Optional charges guests can select on any booking, e.g. home service fee, transportation."
           primaryAction={{

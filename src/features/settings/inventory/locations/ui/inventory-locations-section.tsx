@@ -1,5 +1,6 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
@@ -49,7 +50,7 @@ export default function InventoryLocationsSection() {
 
       {!hasLocations ? (
         <EmptyState
-          illustration={{ src: "/illustrations/strolling.svg", alt: "" }}
+          icon={<MapPin />}
           title="No locations yet"
           description="Create a warehouse or store location to start tracking inventory."
           primaryAction={

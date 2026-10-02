@@ -7,7 +7,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Button } from "@/shared/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Layers } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetProducts } from "@/features/products/core/hooks/use-product";
 import { productColumns } from "@/features/products/core/ui/product-columns";
@@ -55,7 +55,7 @@ export function BundlesClient() {
 
       {rows.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/dog-jump.svg", alt: "" }}
+          icon={<Layers />}
           title="No bundles yet"
           description="Group a few of your products into a bundle — like 'Starter Kit' or 'Gift Set' — with a discount off the combined price."
           primaryAction={{

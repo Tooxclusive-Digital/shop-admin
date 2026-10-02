@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { ShoppingCart } from "lucide-react";
 import { useMemo, useState } from "react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
@@ -180,7 +181,7 @@ export default function AbandonedCartsClient() {
         />
 
         <EmptyState
-          illustration={{ src: "/illustrations/rolling.svg", alt: "" }}
+          icon={<ShoppingCart />}
           title="No abandoned carts"
           description="When a customer adds items to their cart and leaves without checking out for over an hour, it'll show up here — and a recovery email goes out automatically."
         />

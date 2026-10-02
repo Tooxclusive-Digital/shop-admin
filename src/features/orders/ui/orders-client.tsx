@@ -1,6 +1,7 @@
 // features/orders/components/orders-client.tsx
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -131,7 +132,7 @@ export default function OrdersClient() {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/running.svg", alt: "" }}
+          icon={<ShoppingBag />}
           title="No orders yet"
           description="Orders will appear here as soon as a customer checks out on your storefront. Selling in person or over chat? You can also create an order manually on their behalf."
         />

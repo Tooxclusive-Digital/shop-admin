@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -23,7 +24,7 @@ export function PendingOrderPaymentsReviewClient() {
   if (rows.length === 0) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/laying.svg", alt: "" }}
+        icon={<CircleCheck />}
         title="All caught up"
         description="No bank transfer proof is waiting on your review right now. New submissions will show up here."
       />

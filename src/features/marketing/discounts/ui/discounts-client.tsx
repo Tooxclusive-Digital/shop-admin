@@ -8,7 +8,7 @@ import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
 import { Button } from "@/shared/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, TicketPercent } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { discountColumns } from "./discount-columns";
@@ -73,7 +73,7 @@ export default function DiscountsClient() {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/float.svg", alt: "" }}
+          icon={<TicketPercent />}
           title="No discount codes yet"
           description="Create a percentage, fixed-amount, or free-shipping code and share it with customers — track redemptions as they come in."
           primaryAction={

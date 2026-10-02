@@ -1,5 +1,6 @@
 "use client";
 
+import { ConciergeBell, Store } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -46,7 +47,7 @@ export function ServicesTable() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to manage its services."
       />
@@ -57,7 +58,7 @@ export function ServicesTable() {
     <section className="space-y-4">
       {services.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
+          icon={<ConciergeBell />}
           title="No services yet"
           description="Add a service so customers can view pricing and book appointments from your storefront."
           primaryAction={{

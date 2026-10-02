@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Inbox } from "lucide-react";
 import { Button } from "./button";
 import { cn } from "@/lib/utils";
 
@@ -13,9 +14,9 @@ type Action =
 type EmptyStateProps = {
   title: React.ReactNode;
   description?: React.ReactNode;
+  /** The page's own icon (a bag for orders, a box for products). Falls
+   * back to an inbox. */
   icon?: React.ReactNode;
-  /** A full illustration (e.g. an Open Doodles SVG) shown instead of the small icon circle. */
-  illustration?: { src: string; alt: string };
   primaryAction?: Action;
   secondaryAction?: Action;
   className?: string;
@@ -27,11 +28,16 @@ function normalizePath(p: string) {
   return clean !== "/" ? clean.replace(/\/$/, "") : clean;
 }
 
+/**
+ * "Nothing here yet": the page's icon in a small outlined tile (the same
+ * tile the Plugins, Integrations and Payment method cards use), a title,
+ * a sentence, and up to two actions. It replaced Open Doodles
+ * illustrations, a different character per page.
+ */
 export function EmptyState({
   title,
   description,
   icon,
-  illustration,
   primaryAction,
   secondaryAction,
   className,
@@ -47,40 +53,41 @@ export function EmptyState({
         className,
       )}
     >
-      {illustration ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={illustration.src}
-          alt={illustration.alt}
-          className="object-contain w-64 mb-6 h-54 sm:h-65 sm:w-80"
-        />
-      ) : (
-        icon && (
-          <div className="flex items-center justify-center w-24 h-24 mb-4 border rounded-full bg-muted/40">
-            <span className="[&_svg]:h-12 [&_svg]:w-12">{icon}</span>
-          </div>
-        )
-      )}
+      <span
+        aria-hidden
+        className="flex size-12 shrink-0 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs [&_svg]:size-6"
+      >
+        {icon ?? <Inbox />}
+      </span>
 
-      <h3 className="text-xl font-semibold">{title}</h3>
+      <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
 
       {description && (
-        <p className="max-w-lg mt-3 text-base text-muted-foreground">
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       )}
 
       {(primaryAction || secondaryAction) && (
-        <div className="flex flex-wrap justify-center gap-2 mt-6">
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           {primaryAction && <ActionButton action={primaryAction} />}
-          {secondaryAction && <ActionButton action={secondaryAction} />}
+          {secondaryAction && (
+            <ActionButton action={secondaryAction} variant="outline" />
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function ActionButton({ action }: { action: Action }) {
+function ActionButton({
+  action,
+  variant = "default",
+}: {
+  action: Action;
+  /** The second action is outlined, so the first one leads. */
+  variant?: "default" | "outline";
+}) {
   const pathname = usePathname();
 
   if ("href" in action) {
@@ -90,7 +97,7 @@ function ActionButton({ action }: { action: Action }) {
     if (target === current) {
       return (
         <Button
-          variant="default"
+          variant={variant}
           onClick={() => {
             // ✅ hard reload when linking to same page
             if (action.href) {
@@ -105,13 +112,13 @@ function ActionButton({ action }: { action: Action }) {
 
     return (
       <Link href={action.href || "#"}>
-        <Button variant="default">{action.label}</Button>
+        <Button variant={variant}>{action.label}</Button>
       </Link>
     );
   }
 
   return (
-    <Button variant="default" onClick={action.onClick}>
+    <Button variant={variant} onClick={action.onClick}>
       {action.label}
     </Button>
   );

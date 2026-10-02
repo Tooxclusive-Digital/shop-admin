@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchX } from "lucide-react";
 import { use } from "react";
 import { useSession } from "next-auth/react";
 
@@ -29,7 +30,7 @@ const Page = ({ params }: PageProps) => {
   if (!activeStoreId || !resource) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<SearchX />}
         title="Staff member not found"
         description="They may have been deleted, or you don't have a store selected."
       />

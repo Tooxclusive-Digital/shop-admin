@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeftRight, Store } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -47,7 +48,7 @@ export default function LedgerClient() {
     return (
       <section className="space-y-4 mt-10">
         <EmptyState
-          illustration={{ src: "/illustrations/moshing.svg", alt: "" }}
+          icon={<Store />}
           title="Select a store"
           description="Choose a store to view its stock movements."
         />
@@ -78,7 +79,7 @@ export default function LedgerClient() {
     return (
       <section className="space-y-4 mt-10">
         <EmptyState
-          illustration={{ src: "/illustrations/moshing.svg", alt: "" }}
+          icon={<ArrowLeftRight />}
           title="No stock movements yet"
           description="Every reservation, deduction, transfer, and manual adjustment to your inventory gets logged here, so you can trace exactly where your stock went."
         />

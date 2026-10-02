@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
@@ -93,7 +94,7 @@ export function ReviewsTable() {
   if (!search.trim() && (counts.all ?? 0) === 0) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Star />}
         title="No reviews yet"
         description="Once customers start reviewing products they've bought, their feedback will land here for you to read, approve, and respond to before it goes live on your storefront."
       />

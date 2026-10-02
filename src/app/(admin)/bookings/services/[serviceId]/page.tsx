@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchX } from "lucide-react";
 import { use } from "react";
 import { useSession } from "next-auth/react";
 import PageHeader from "@/shared/ui/page-header";
@@ -25,7 +26,7 @@ const Page = ({ params }: PageProps) => {
   if (!activeStoreId || !service) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<SearchX />}
         title="Service not found"
         description="This service may have been deleted, or you don't have a store selected."
       />

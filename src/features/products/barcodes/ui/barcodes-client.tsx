@@ -5,7 +5,13 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
-import { Barcode, Printer, RefreshCw, AlertTriangle } from "lucide-react";
+import {
+  Barcode,
+  Printer,
+  RefreshCw,
+  AlertTriangle,
+  ScanBarcode,
+} from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
@@ -55,7 +61,7 @@ export function BarcodesClient() {
   if (activeStoreId && !isCountLoading && totalProducts === 0) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/coffee.svg", alt: "" }}
+        icon={<ScanBarcode />}
         title="No products to generate barcodes for"
         description="Barcodes are generated per product variant, so there's nothing to do here until you've added at least one product. Add your products first, then come back to generate and print their barcodes."
         primaryAction={{ label: "Add product", href: "/products/new" }}

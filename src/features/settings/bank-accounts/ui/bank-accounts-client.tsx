@@ -1,5 +1,6 @@
 "use client";
 
+import { Landmark } from "lucide-react";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
@@ -55,7 +56,7 @@ export function BankAccountsClient() {
           tooltip="One list, used when issuing an invoice, at checkout, on quotes, and in booking deposit emails. Nigerian accounts are verified with Paystack so a typo can't send a customer's money to the wrong place."
         />
         <EmptyState
-          illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
+          icon={<Landmark />}
           title="No bank accounts yet"
           description="Add the account customers should pay into. It'll be available on invoices, at checkout, and in booking deposit emails."
           primaryAction={

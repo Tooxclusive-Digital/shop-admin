@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollText } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table"; // adjust path if needed
 import { auditColumns } from "./audit-columns";
 import { useAuditLogs } from "../api/use-audit-logs";
@@ -23,7 +24,7 @@ export function AuditTable({ data = [] }: { data?: AuditLog[] }) {
           tooltip="Audit logs provide a detailed record of system activities for security and compliance purposes."
         />
         <EmptyState
-          illustration={{ src: "/illustrations/meditating.svg", alt: "" }}
+          icon={<ScrollText />}
           title="No activity recorded yet"
           description="As your team creates, updates, and deletes things across the admin, a record of who did what and when will build up here."
         />

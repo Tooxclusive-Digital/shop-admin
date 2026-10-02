@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { LuImport } from "react-icons/lu";
 import { PiChartLine, PiReceipt } from "react-icons/pi";
 
@@ -97,7 +97,7 @@ export function ExpensesClient() {
     <>
       {total === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
+          icon={<Receipt />}
           title="Nothing recorded this month"
           description="Log what the business spends — rent, transport, data — and it counts against your sales to show what you really made."
           primaryAction={
