@@ -1,6 +1,7 @@
 // features/api-keys/ui/api-keys-client.tsx
 "use client";
 
+import { KeyRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -67,7 +68,7 @@ export default function ApiKeysClient() {
 
       {rows.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/swinging.svg", alt: "" }}
+          icon={<KeyRound />}
           title="No API keys yet"
           description="Create an API key to access API endpoints."
           primaryAction={

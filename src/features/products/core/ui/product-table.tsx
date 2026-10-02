@@ -1,5 +1,6 @@
 "use client";
 
+import { Package } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -117,7 +118,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
     return (
       <>
         <EmptyState
-          illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
+          icon={<Package />}
           title="No products yet"
           description="This is where your catalogue will live. Add a product with pricing, images, and inventory, and it'll show up here — ready to publish to your storefront."
           primaryAction={{ label: "Add product", href: "/products/new" }}

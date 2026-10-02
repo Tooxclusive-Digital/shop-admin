@@ -27,7 +27,8 @@ type Props = {
   storeId: string | null;
 };
 
-const FALLBACK_PREVIEW_IMAGE = "/illustrations/plant.svg";
+// A neutral page wireframe for a theme with no preview image yet.
+const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
 
 /**
  * Themes built around an appointments flow — their homepage, nav and

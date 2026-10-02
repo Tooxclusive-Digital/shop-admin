@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchX } from "lucide-react";
 import { use } from "react";
 import { useSession } from "next-auth/react";
 
@@ -30,7 +31,7 @@ const Page = ({ params }: PageProps) => {
   if (!activeStoreId || !addon) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<SearchX />}
         title="Add-on not found"
         description="This add-on may have been deleted, or you don't have a store selected."
       />

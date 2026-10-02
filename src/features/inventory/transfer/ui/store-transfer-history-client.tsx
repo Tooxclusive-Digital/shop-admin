@@ -1,5 +1,6 @@
 "use client";
 
+import { History, Store } from "lucide-react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -34,7 +35,7 @@ export function StoreTransferHistoryTable() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/sitting.svg", alt: "" }}
+        icon={<Store />}
         title="No store selected"
         description="Select a store to view its transfer history."
         secondaryAction={{ label: "Manage stores", href: "/settings/stores" }}
@@ -49,7 +50,7 @@ export function StoreTransferHistoryTable() {
     return (
       <section className="space-y-4">
         <EmptyState
-          illustration={{ src: "/illustrations/doggie.svg", alt: "" }}
+          icon={<History />}
           title="No transfer history yet"
           description="Once transfers are created for this store, activity will show up here."
           secondaryAction={{

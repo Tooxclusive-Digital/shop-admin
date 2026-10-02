@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, Store } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 
@@ -54,7 +55,7 @@ export function AppointmentsTable() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to view its appointments."
       />
@@ -65,7 +66,7 @@ export function AppointmentsTable() {
     <section className="space-y-4 mt-10">
       {appointments.length === 0 && statusTab === "all" ? (
         <EmptyState
-          illustration={{ src: "/illustrations/coffee.svg", alt: "" }}
+          icon={<CalendarDays />}
           title="No appointments yet"
           description="Bookings made from your storefront (or created here manually) will show up here."
           primaryAction={{

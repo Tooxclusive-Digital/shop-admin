@@ -1,5 +1,6 @@
 "use client";
 
+import { FolderOpen, Store } from "lucide-react";
 import { useState, useCallback, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export function ServiceCategoriesTable({
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to manage its service categories."
       />
@@ -70,7 +71,7 @@ export function ServiceCategoriesTable({
     <section className="space-y-4">
       {categories.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/plant.svg", alt: "" }}
+          icon={<FolderOpen />}
           title="No categories yet"
           description="Group related services together, e.g. Bridal, Editorial."
           primaryAction={{

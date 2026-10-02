@@ -1,5 +1,6 @@
 "use client";
 
+import { Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -84,7 +85,7 @@ export function PaymentsClient() {
         />
 
         <EmptyState
-          illustration={{ src: "/illustrations/dancing.svg", alt: "" }}
+          icon={<Wallet />}
           title="No payments yet"
           description="Once a customer pays an invoice or an order gets settled, the payment will be recorded here — with a receipt you can pull up any time."
           secondaryAction={{ label: "Go to Invoices", href: "/sales/invoices" }}
@@ -132,7 +133,7 @@ export function PaymentsClient() {
         {effectiveTab === "all" ? (
           payments.length === 0 ? (
             <EmptyState
-              illustration={{ src: "/illustrations/dancing.svg", alt: "" }}
+              icon={<Wallet />}
               title="No payments yet"
               description="Once a customer pays an invoice or an order gets settled, the payment will be recorded here — with a receipt you can pull up any time."
             />

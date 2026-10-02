@@ -1,6 +1,7 @@
 // features/inventory/transfer/ui/inventory-transfer-client.tsx
 "use client";
 
+import { ArrowLeftRight, Store } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -31,7 +32,7 @@ const InventoryTransferClient = () => {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/sitting.svg", alt: "" }}
+        icon={<Store />}
         title="No store selected"
         description="Select or create a store to view inventory transfers."
         secondaryAction={{ label: "Manage stores", href: "/settings/stores" }}
@@ -44,7 +45,7 @@ const InventoryTransferClient = () => {
     return (
       <section className="space-y-6">
         <EmptyState
-          illustration={{ src: "/illustrations/roller-skating.svg", alt: "" }}
+          icon={<ArrowLeftRight />}
           title="No transfers yet"
           description="Inventory transfers between locations will appear here."
           secondaryAction={{
