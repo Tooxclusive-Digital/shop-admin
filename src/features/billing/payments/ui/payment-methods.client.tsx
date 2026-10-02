@@ -37,11 +37,19 @@ import {
 } from "@/shared/ui/dialog";
 
 import { FiSettings } from "react-icons/fi";
-import { MdErrorOutline, MdCheckCircle } from "react-icons/md";
+import { MdErrorOutline } from "react-icons/md";
 import { FaCreditCard, FaMoneyBillWave, FaUniversity } from "react-icons/fa";
 import { FaWhatsapp } from "react-icons/fa6";
 import { SiStripe } from "react-icons/si";
 import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
+import {
+  FeatureCard,
+  FeatureCardDescription,
+  FeatureCardFooter,
+  FeatureCardHeader,
+  FeatureCardStatus,
+  FeatureCardTitle,
+} from "@/shared/ui/feature-card";
 
 import { PAYMENT_METHODS } from "../config/payment-methods.config";
 import { StorePaymentMethodRow } from "../types/payment-methods.type";
@@ -55,9 +63,7 @@ import {
 import Image from "next/image";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePaymentMethodPermissions } from "../hooks/use-payment-method-permissions";
-import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
-import { getConnectionStatusVariant } from "@/shared/lib/status-variants";
 // -----------------------------
 // helpers
 // -----------------------------
@@ -102,17 +108,12 @@ function PaymentMethodIcon({
   icon: React.ReactNode | string;
   alt: string;
 }) {
-  // string → image
+  // A logo image or a react-icons glyph; FeatureCardHeader's tile sizes
+  // either to the same footprint.
   if (typeof icon === "string") {
-    return (
-      <div className="relative h-10 w-10 flex items-center justify-center">
-        <Image src={icon} alt={alt} fill className="object-contain" />
-      </div>
-    );
+    return <Image src={icon} alt={alt} width={24} height={24} />;
   }
-
-  // React node → icon
-  return <div className="text-2xl">{icon}</div>;
+  return <>{icon}</>;
 }
 
 // -----------------------------
@@ -172,26 +173,15 @@ function PaymentMethodCard(props: {
     !comingSoon && Array.isArray(cfg.fields) && cfg.fields.length > 0;
 
   const isConnected = status === "connected";
-  const statusLabel = isConnected ? "Connected" : "not connected";
+  const statusLabel = isConnected ? "Connected" : "Not connected";
 
   return (
-    <div
-      className={cn(
-        "border rounded-lg p-5 shadow-sm mb-5 h-full flex flex-col justify-between",
-        comingSoon && "opacity-70",
-      )}
-    >
-      {/* top row: icon + name (left), toggle (right) */}
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 mb-2">
-            <PaymentMethodIcon icon={cfg.icon} alt={cfg.title} />
-            <div className="min-w-0">
-              <div className="text-xl font-semibold truncate">{cfg.title}</div>
-            </div>
-          </div>
-
+    <FeatureCard className={cn(comingSoon && "opacity-70")}>
+      <FeatureCardHeader
+        icon={<PaymentMethodIcon icon={cfg.icon} alt={cfg.title} />}
+        action={
           <Switch
+            aria-label={`Turn ${cfg.title} ${enabledCard ? "off" : "on"}`}
             checked={comingSoon ? false : enabledCard}
             onCheckedChange={(v) => toggleEnabled(key, v)}
             disabled={
@@ -204,15 +194,13 @@ function PaymentMethodCard(props: {
                 : false)
             }
           />
-        </div>
+        }
+      />
+      <FeatureCardTitle>{cfg.title}</FeatureCardTitle>
+      <FeatureCardDescription>{cfg.description}</FeatureCardDescription>
 
-        {/* description */}
-        <div className="mt-2 text-sm text-muted-foreground">
-          {cfg.description}
-        </div>
-      </div>
-      {/* bottom row: settings (left) + status badge (right) */}
-      <div className="mt-4 flex items-center justify-between gap-3">
+      {/* Settings on the left, status on the right. */}
+      <FeatureCardFooter>
         {hasSettings && canWrite ? (
           <Dialog
             open={!!openByKey[key]}
@@ -329,46 +317,24 @@ function PaymentMethodCard(props: {
             </DialogContent>
           </Dialog>
         ) : comingSoon ? (
-          <div className="text-xs text-muted-foreground">
-            Not available yet
-          </div>
+          <div className="text-xs text-muted-foreground">Not available yet</div>
         ) : (
           <div className="text-xs text-muted-foreground">
             No settings required
           </div>
         )}
 
-        {comingSoon ? (
-          <Badge
-            variant="secondary"
-            icon={false}
-            className="gap-1.5 rounded-full py-1 text-xs font-medium"
-          >
-            Coming soon
-          </Badge>
-        ) : (
-          <Badge
-            variant={getConnectionStatusVariant(isConnected)}
-            icon={false}
-            className="gap-1.5 rounded-full py-1 text-xs font-medium"
-          >
-            {isConnected ? (
-              <MdCheckCircle className="h-3.5 w-3.5" />
-            ) : (
-              <MdErrorOutline className="h-3.5 w-3.5" />
-            )}
-            {statusLabel}
-          </Badge>
-        )}
-      </div>
+        <FeatureCardStatus tone={!comingSoon && isConnected ? "on" : "off"}>
+          {comingSoon ? "Coming soon" : statusLabel}
+        </FeatureCardStatus>
+      </FeatureCardFooter>
 
-      {/* error (keep under, optional) */}
       {row?.lastError ? (
         <div className="mt-2 text-xs text-red-600">{row.lastError}</div>
       ) : null}
 
       {footer}
-    </div>
+    </FeatureCard>
   );
 }
 
@@ -512,7 +478,7 @@ export function PaymentMethodsClient() {
       await qc.invalidateQueries({ queryKey });
     } catch (e: any) {
       toast.error(
-        e?.response?.data?.message ?? e?.message ?? "Failed to toggle"
+        e?.response?.data?.message ?? e?.message ?? "Failed to toggle",
       );
       setEnabledByKey((p) => ({ ...p, [key]: !next }));
     }
@@ -635,7 +601,11 @@ export function PaymentMethodsClient() {
       toggleEnabled={toggleEnabled}
       save={save}
       togglePending={toggleMutation.isPending}
-      savePending={upsertGateway.isPending || upsertBank.isPending || upsertWhatsApp.isPending}
+      savePending={
+        upsertGateway.isPending ||
+        upsertBank.isPending ||
+        upsertWhatsApp.isPending
+      }
       canWrite={canWrite}
     />
   );
@@ -688,7 +658,7 @@ export function PaymentMethodsClient() {
       {/* Manual leads: it needs only a bank account or phone number, so a
           merchant can trade the same day. Tabs match the mobile app's
           payment-methods screen, which splits the same two categories. */}
-      <div className="md:max-w-4xl">
+      <div>
         <Tabs defaultValue="manual" className="space-y-6">
           <TabsList className="flex justify-start">
             <TabsTrigger value="manual">
@@ -701,20 +671,16 @@ export function PaymentMethodsClient() {
 
           <TabsContent value="manual">
             <div
-              className="grid gap-4 md:grid-cols-2 items-stretch"
+              className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3"
               data-tour="payment-methods-manual"
             >
-              {manual.map((cfg: any) =>
-                renderMethodCard(cfg),
-              )}
+              {manual.map((cfg: any) => renderMethodCard(cfg))}
             </div>
           </TabsContent>
 
           <TabsContent value="online">
-            <div className="grid gap-4 md:grid-cols-2 items-stretch">
-              {online.map((cfg: any) =>
-                renderMethodCard(cfg),
-              )}
+            <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {online.map((cfg: any) => renderMethodCard(cfg))}
             </div>
           </TabsContent>
         </Tabs>

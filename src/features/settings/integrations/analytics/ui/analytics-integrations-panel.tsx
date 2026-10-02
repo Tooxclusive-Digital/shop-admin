@@ -7,6 +7,13 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { toast } from "sonner";
 
 import { Switch } from "@/shared/ui/switch";
+import {
+  FeatureCard,
+  FeatureCardDescription,
+  FeatureCardFooter,
+  FeatureCardHeader,
+  FeatureCardTitle,
+} from "@/shared/ui/feature-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
@@ -198,15 +205,15 @@ export function AnalyticsIntegrationsPanel(props: {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-base font-semibold">
+        <h2 className="text-[15px] font-semibold">
           Google Analytics, Facebook Pixel, and more
-        </h1>
+        </h2>
         <p className="text-sm text-muted-foreground">
           Configure analytics and pixels for your storefront.
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {INTEGRATIONS.map((cfg) => {
           const provider = cfg.provider;
           const enabledCard = !!enabledByProvider[provider];
@@ -215,35 +222,23 @@ export function AnalyticsIntegrationsPanel(props: {
           const row = rowsByProvider[provider] ?? null;
 
           return (
-            <div key={provider} className="border rounded-lg p-4 shadow-sm">
-              <div>
-                <div className="flex items-center justify-between gap-3 mr-2">
-                  <div
-                    className="shrink-0 mt-0.5 text-3xl"
-                    style={{ color: cfg.brandColor }}
-                  >
-                    {cfg.icon}
-                  </div>
-                  <div className="shrink-0">
-                    <Switch
-                      checked={enabledCard}
-                      onCheckedChange={(v) => toggleEnabled(provider, v)}
-                      disabled={setEnabledMutation.isPending}
-                    />
-                  </div>
-                </div>
-              </div>
+            <FeatureCard key={provider}>
+              <FeatureCardHeader
+                icon={cfg.icon}
+                iconStyle={{ color: cfg.brandColor }}
+                action={
+                  <Switch
+                    checked={enabledCard}
+                    onCheckedChange={(v) => toggleEnabled(provider, v)}
+                    disabled={setEnabledMutation.isPending}
+                    aria-label={`Turn ${cfg.title} ${enabledCard ? "off" : "on"}`}
+                  />
+                }
+              />
+              <FeatureCardTitle>{cfg.title}</FeatureCardTitle>
+              <FeatureCardDescription>{cfg.description}</FeatureCardDescription>
 
-              <div className="mt-4">
-                <div className="text-base font-semibold leading-none truncate">
-                  {cfg.title}
-                </div>
-                <div className="text-sm text-muted-foreground mt-2">
-                  {cfg.description}
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between">
+              <FeatureCardFooter>
                 <Dialog
                   open={!!openByProvider[provider]}
                   onOpenChange={(open) =>
@@ -351,8 +346,8 @@ export function AnalyticsIntegrationsPanel(props: {
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
-              </div>
-            </div>
+              </FeatureCardFooter>
+            </FeatureCard>
           );
         })}
       </div>
