@@ -11,6 +11,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import Modal from "@/shared/ui/modal";
 import PageHeader from "@/shared/ui/page-header";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
+import { cn } from "@/lib/utils";
 import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
 import {
   PLUGIN_DISPLAY,
@@ -43,15 +44,33 @@ function splitDescription(description: string): {
   };
 }
 
-// Registry order within a group; a key the backend adds before this
-// file knows it lands in "Other" at the end rather than breaking the page.
+// Cards run group by group (Selling, Marketing, Stock), registry order
+// within each. A key the backend adds before this file knows it goes
+// last, under "Other", rather than breaking the page.
 const ORDER = Object.keys(PLUGIN_DISPLAY);
 type GroupKey = PluginGroup | "other";
+const GROUP_ORDER: GroupKey[] = [...PLUGIN_GROUPS.map((g) => g.key), "other"];
+const GROUP_LABEL: Record<GroupKey, string> = {
+  ...(Object.fromEntries(PLUGIN_GROUPS.map((g) => [g.key, g.label])) as Record<
+    PluginGroup,
+    string
+  >),
+  other: "Other",
+};
 const groupOf = (p: PluginRow): GroupKey =>
   PLUGIN_DISPLAY[p.key]?.group ?? "other";
+const byGroupThenRegistry = (a: PluginRow, b: PluginRow) =>
+  GROUP_ORDER.indexOf(groupOf(a)) - GROUP_ORDER.indexOf(groupOf(b)) ||
+  ORDER.indexOf(a.key) - ORDER.indexOf(b.key);
 
 /**
- * One plugin: its icon, name, a sentence about it, and its switch.
+ * One plugin as a card: an icon, its name and what it's for, a sentence
+ * about it, and its switch.
+ *
+ * A plain bordered card. It used to carry a dark band in the plugin's own
+ * colour (eight hues across the grid), a white icon in a tinted circle,
+ * and a lift on hover. The only colour left is the icon turning brand
+ * blue when the plugin is on, which is something worth seeing.
  *
  * Turning something ON is always safe. Turning it OFF is refused while a
  * customer still depends on it: a barcode on a shelf, points someone
@@ -59,7 +78,7 @@ const groupOf = (p: PluginRow): GroupKey =>
  * that; this page reads the same counts so a locked switch can explain
  * itself before it is touched rather than failing after.
  */
-function PluginItem({
+function PluginCard({
   plugin,
   onToggle,
   isPending,
@@ -75,79 +94,88 @@ function PluginItem({
   const [reasonOpen, setReasonOpen] = useState(false);
 
   return (
-    <li className="flex items-start gap-4 py-4">
-      <Icon
-        className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-        aria-hidden
-      />
-
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[15px] font-medium text-foreground">
-          {plugin.label}
-        </h3>
-        <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
-          {lead}
-          {rest && expanded ? <> {rest}</> : null}
-          {rest ? (
-            <>
-              {" "}
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                aria-expanded={expanded}
-                className="cursor-pointer rounded text-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                {expanded ? "Less" : "More"}
-              </button>
-            </>
-          ) : null}
-        </p>
-        {locked ? (
-          <button
-            type="button"
-            onClick={() => setReasonOpen(true)}
-            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <Lock className="size-3" aria-hidden />
-            In use, so it can&apos;t be turned off
-          </button>
-        ) : null}
-      </div>
-
-      {/* A disabled Switch eats its own pointer events, so a click aimed
-          at a locked toggle would otherwise do nothing at all rather
-          than explain why. A <span> catches it instead of a <button>:
-          Switch renders its own <button>, and a button inside a button
-          is invalid HTML. */}
-      {locked ? (
+    <div className="flex h-full flex-col rounded-xl border bg-card p-5">
+      <div className="flex items-start justify-between gap-3">
         <span
-          role="button"
-          tabIndex={0}
-          onClick={() => setReasonOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setReasonOpen(true);
-            }
-          }}
-          aria-label={`Why ${plugin.label} can't be turned off`}
-          className="mt-0.5 shrink-0 cursor-pointer"
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors [&_svg]:size-5",
+            plugin.enabled ? "text-primary" : "text-muted-foreground",
+          )}
         >
+          <Icon aria-hidden />
+        </span>
+
+        {/* A disabled Switch eats its own pointer events, so a click
+            aimed at a locked toggle would otherwise do nothing at all
+            rather than explain why. A <span> catches it instead of a
+            <button>: Switch renders its own <button>, and a button inside
+            a button is invalid HTML. */}
+        {locked ? (
+          <span
+            role="button"
+            tabIndex={0}
+            onClick={() => setReasonOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setReasonOpen(true);
+              }
+            }}
+            aria-label={`Why ${plugin.label} can't be turned off`}
+            className="shrink-0 cursor-pointer"
+          >
+            <Switch
+              checked={plugin.enabled}
+              disabled
+              className="pointer-events-none"
+            />
+          </span>
+        ) : (
           <Switch
             checked={plugin.enabled}
-            disabled
-            className="pointer-events-none"
+            disabled={isPending}
+            onCheckedChange={onToggle}
+            aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
+            className="shrink-0"
           />
-        </span>
-      ) : (
-        <Switch
-          checked={plugin.enabled}
-          disabled={isPending}
-          onCheckedChange={onToggle}
-          aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
-          className="mt-0.5 shrink-0"
-        />
-      )}
+        )}
+      </div>
+
+      <h3 className="mt-4 text-[15px] font-semibold text-foreground">
+        {plugin.label}
+      </h3>
+      <div className="text-xs text-muted-foreground">
+        {GROUP_LABEL[groupOf(plugin)]}
+      </div>
+
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+        {lead}
+        {rest && expanded ? <> {rest}</> : null}
+        {rest ? (
+          <>
+            {" "}
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              className="cursor-pointer rounded text-sm font-medium text-foreground underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              {expanded ? "Less" : "More"}
+            </button>
+          </>
+        ) : null}
+      </p>
+
+      {locked ? (
+        <button
+          type="button"
+          onClick={() => setReasonOpen(true)}
+          className="mt-auto inline-flex w-fit cursor-pointer items-center gap-1.5 rounded pt-4 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Lock className="size-3" aria-hidden />
+          In use, so it can&apos;t be turned off
+        </button>
+      ) : null}
 
       {locked ? (
         // No onConfirm: this is "here's why", not a decision to make.
@@ -162,7 +190,7 @@ function PluginItem({
           </p>
         </Modal>
       ) : null}
-    </li>
+    </div>
   );
 }
 
@@ -172,8 +200,7 @@ function PluginItem({
  * Everything starts off: a shop selling handmade goods never prints a
  * barcode, a consultant taking appointments never sends a campaign, and
  * showing all of it to everyone made the product feel like homework on
- * signup. The plugins are a plain list grouped by what they're for. It
- * replaced a grid of cards, each with a band in its own colour.
+ * signup.
  */
 export function PluginsClient() {
   const { data: session } = useSession();
@@ -184,11 +211,6 @@ export function PluginsClient() {
     isPending,
     variables,
   } = useSetPlugin(session, axios);
-
-  const groups: { key: GroupKey; label: string }[] = [
-    ...PLUGIN_GROUPS,
-    { key: "other", label: "Other" },
-  ];
 
   const toggle = (plugin: PluginRow, enabled: boolean) =>
     setPlugin(
@@ -208,46 +230,27 @@ export function PluginsClient() {
     );
 
   return (
-    <div className="max-w-3xl">
+    <div className="space-y-6">
       <PageHeader
         title="Plugins"
         description="Every plugin starts off. Switch one on and it appears in your sidebar. Turning one off is only blocked while a customer still depends on it."
       />
 
-      <div className="mt-8 space-y-8">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading
-          ? Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="space-y-3">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-40 w-full rounded-lg" />
-              </div>
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-52 w-full rounded-xl" />
             ))
-          : groups.map((group) => {
-              const rows = (plugins ?? [])
-                .filter((p) => groupOf(p) === group.key)
-                .sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
-              if (!rows.length) return null;
-              return (
-                <section key={group.key}>
-                  <h2 className="text-[13px] font-medium text-muted-foreground">
-                    {group.label}
-                  </h2>
-                  <ul className="mt-2 divide-y border-y">
-                    {rows.map((plugin) => (
-                      <PluginItem
-                        key={plugin.key}
-                        plugin={plugin}
-                        // Only the row being changed goes pending, not all
-                        // of them — a page-wide freeze on one toggle feels
-                        // broken.
-                        isPending={isPending && variables?.key === plugin.key}
-                        onToggle={(enabled) => toggle(plugin, enabled)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+          : [...(plugins ?? [])].sort(byGroupThenRegistry).map((plugin) => (
+              <PluginCard
+                key={plugin.key}
+                plugin={plugin}
+                // Only the card being changed goes pending, not all of
+                // them — a page-wide freeze on one toggle feels broken.
+                isPending={isPending && variables?.key === plugin.key}
+                onToggle={(enabled) => toggle(plugin, enabled)}
+              />
+            ))}
       </div>
     </div>
   );
