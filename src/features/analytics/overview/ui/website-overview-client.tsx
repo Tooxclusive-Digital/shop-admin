@@ -79,7 +79,7 @@ export function WebsiteOverviewClient() {
       >
         <PageHeader
           title={greeting()}
-          tooltip="Your sales, orders and visits for the selected period, compared with the period before. The links below show what's waiting on you."
+          description="Let's continue growing your business."
         />
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2" data-tour="overview-date-range">
