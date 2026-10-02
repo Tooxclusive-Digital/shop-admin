@@ -11,7 +11,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Megaphone } from "lucide-react";
 import { format, parseISO, isValid } from "date-fns";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -202,7 +202,7 @@ export default function CampaignsClient() {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/float.svg", alt: "" }}
+          icon={<Megaphone />}
           title="No campaigns yet"
           description="Send a one-off email to your customers or subscribers — new arrivals, a promotion, a newsletter — and track opens and clicks once it goes out."
           primaryAction={{

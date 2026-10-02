@@ -19,7 +19,7 @@ import { quoteColumns } from "./quote-columns";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { QuotesMobileRow } from "./quotes-mobile-row";
 import { Button } from "@/shared/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, MessageSquareQuote } from "lucide-react";
 import { CreateQuoteSheet } from "./create-quote-sheet";
 import { EmptyState } from "@/shared/ui/empty-state";
 
@@ -135,7 +135,7 @@ export default function QuotesClient() {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/sitting-reading.svg", alt: "" }}
+          icon={<MessageSquareQuote />}
           title="No quote requests yet"
           description="When a customer asks for custom pricing, or you start one on their behalf, it'll show up here for you to review, price, and turn into an order or invoice."
           primaryAction={{

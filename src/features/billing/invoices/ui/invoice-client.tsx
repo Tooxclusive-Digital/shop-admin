@@ -1,6 +1,7 @@
 // features/invoices/components/invoice-client.tsx
 "use client";
 
+import { FileText } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
@@ -126,7 +127,7 @@ export function InvoiceClient() {
         />
 
         <EmptyState
-          illustration={{ src: "/illustrations/sleek.svg", alt: "" }}
+          icon={<FileText />}
           title="No invoices yet"
           description="Invoices are generated from quotes and orders, not created from scratch here. Once you convert a quote or confirm an order that needs billing, its invoice will show up in this list."
           secondaryAction={{ label: "Go to Orders", href: "/sales/orders" }}

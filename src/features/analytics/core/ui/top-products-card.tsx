@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { Package } from "lucide-react";
 import { useMemo } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -52,7 +53,9 @@ export function TopProductsCard({
           <Skeleton className="h-64 w-full rounded-lg" />
         </div>
       ) : !sortedRows.length ? (
-        <PanelEmpty>No products sold in this period yet.</PanelEmpty>
+        <PanelEmpty icon={<Package />}>
+          No products sold in this period yet.
+        </PanelEmpty>
       ) : (
         <div className="divide-y">
           {sortedRows.map((r) => {

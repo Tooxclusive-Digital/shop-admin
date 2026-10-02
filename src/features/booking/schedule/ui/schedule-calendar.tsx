@@ -15,7 +15,15 @@ import {
   startOfDay,
   getDay,
 } from "date-fns";
-import { ArrowLeft, ArrowRight, CalendarDays, List, Moon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  List,
+  Moon,
+  Store,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import Loading from "@/shared/ui/loading";
@@ -127,7 +135,7 @@ export function ScheduleCalendar() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to view its schedule."
       />
@@ -137,7 +145,7 @@ export function ScheduleCalendar() {
   if (resources.length === 0) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/selfie.svg", alt: "" }}
+        icon={<UserRound />}
         title="No staff yet"
         description="Add a staff member in Settings before managing their schedule."
         primaryAction={{

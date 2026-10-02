@@ -1,5 +1,6 @@
 "use client";
 
+import { Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -58,7 +59,7 @@ export function DispatchesClient() {
     return (
       <section className="mt-10 space-y-4">
         <EmptyState
-          illustration={{ src: "/illustrations/sprinting.svg", alt: "" }}
+          icon={<Truck />}
           title="No dispatches yet"
           description="When an order is ready to ship, it'll land here for you to pack and dispatch."
         />

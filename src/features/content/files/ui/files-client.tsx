@@ -1,6 +1,7 @@
 // features/media/ui/files-client.tsx
 "use client";
 
+import { Images } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import Loading from "@/shared/ui/loading";
@@ -43,7 +44,7 @@ export function FilesClient() {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/selfie.svg", alt: "" }}
+          icon={<Images />}
           title="No files yet"
           description="Upload images to use across your pages, blog posts, and product listings — everything you upload here becomes reusable across the store."
         />

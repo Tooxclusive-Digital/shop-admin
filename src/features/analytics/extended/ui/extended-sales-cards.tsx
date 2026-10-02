@@ -22,6 +22,12 @@ export function ExtendedSalesCards({
 }) {
   const { compactFromMinor } = useFormatMoney();
   const ready = !isLoading && !!data;
+  // "from ₦0.00" under a ₦0.00 says nothing; only show the previous
+  // figure when there's something on one side or the other.
+  const prev = (d: { current: number; previous: number }) =>
+    ready && (d.current || d.previous)
+      ? compactFromMinor(d.previous)
+      : undefined;
 
   return (
     <MetricStrip
@@ -31,9 +37,7 @@ export function ExtendedSalesCards({
         value: ready ? compactFromMinor(data.grossSalesMinor.current) : "",
         money: true,
         deltaPct: data?.grossSalesMinor.changePct ?? null,
-        previous: ready
-          ? compactFromMinor(data.grossSalesMinor.previous)
-          : undefined,
+        previous: prev(data?.grossSalesMinor ?? { current: 0, previous: 0 }),
       }}
       metrics={[
         {
@@ -41,16 +45,14 @@ export function ExtendedSalesCards({
           value: ready ? compactFromMinor(data.netSalesMinor.current) : "",
           money: true,
           deltaPct: data?.netSalesMinor.changePct ?? null,
-          previous: ready
-            ? compactFromMinor(data.netSalesMinor.previous)
-            : undefined,
+          previous: prev(data?.netSalesMinor ?? { current: 0, previous: 0 }),
         },
         {
           label: "Avg. order value",
           value: ready ? compactFromMinor(data.aov.current) : "",
           money: true,
           deltaPct: data?.aov.changePct ?? null,
-          previous: ready ? compactFromMinor(data.aov.previous) : undefined,
+          previous: prev(data?.aov ?? { current: 0, previous: 0 }),
         },
         {
           label: "Discounts given",
@@ -58,9 +60,9 @@ export function ExtendedSalesCards({
           money: true,
           deltaPct: data?.discountTotalMinor.changePct ?? null,
           invertGood: true,
-          previous: ready
-            ? compactFromMinor(data.discountTotalMinor.previous)
-            : undefined,
+          previous: prev(
+            data?.discountTotalMinor ?? { current: 0, previous: 0 },
+          ),
         },
         {
           label: "Refund rate",

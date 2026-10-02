@@ -1,5 +1,6 @@
 "use client";
 
+import { Globe } from "lucide-react";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TrafficSources } from "../hooks/use-web-insights";
@@ -23,7 +24,9 @@ export function TrafficSourcesCard({
         {isLoading ? (
           <Skeleton className="h-64 w-full rounded-lg" />
         ) : (
-          <PanelEmpty>No visits in this period yet.</PanelEmpty>
+          <PanelEmpty icon={<Globe />}>
+            No visits in this period yet.
+          </PanelEmpty>
         )}
       </AnalyticsPanel>
     );
