@@ -1,6 +1,7 @@
 // ContactEmailsClient.tsx
 "use client";
 
+import { Mail } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -55,7 +56,7 @@ export default function ContactEmailsClient() {
           tooltip="New messages appear here. Open a message to mark it as read."
         />
         <EmptyState
-          illustration={{ src: "/illustrations/reading-side.svg", alt: "" }}
+          icon={<Mail />}
           title="No messages yet"
           description="When a customer submits your storefront contact form, their message will show up here for you to read and respond to."
         />

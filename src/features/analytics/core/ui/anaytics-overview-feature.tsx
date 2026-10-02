@@ -18,23 +18,26 @@ import { TrafficSourcesCard } from "./traffic-sources-card";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 import { ConversionFunnelCard } from "./conversion-funnel-card";
-import {
-  NoPageViewsIllustration,
-  NoFunnelDataIllustration,
-} from "./analytics-empty-illustrations";
+import { Filter, Globe } from "lucide-react";
 
 function RowEmptyState({
-  illustration,
+  icon,
   title,
   description,
 }: {
-  illustration: React.ReactNode;
+  icon: React.ReactNode;
   title: string;
   description: string;
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 border-t py-10 text-center">
-      {illustration}
+      {/* The same icon tile as EmptyState, in place of an illustration. */}
+      <span
+        aria-hidden
+        className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs [&_svg]:size-6"
+      >
+        {icon}
+      </span>
       <div className="text-sm font-semibold">{title}</div>
       <p className="max-w-xs text-xs text-muted-foreground">{description}</p>
     </div>
@@ -116,12 +119,12 @@ export function AnalyticsOverviewFeature({
       ) : !isLoadingAny && !hasTraffic ? (
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2">
           <RowEmptyState
-            illustration={<NoPageViewsIllustration className="h-24 w-32" />}
+            icon={<Globe />}
             title="No page views yet"
             description="Once customers start visiting your storefront, top pages and landing pages will show up here."
           />
           <RowEmptyState
-            illustration={<NoFunnelDataIllustration className="h-24 w-32" />}
+            icon={<Filter />}
             title="No funnel or traffic data yet"
             description="Conversion funnel and traffic sources fill in once your storefront starts receiving visits."
           />

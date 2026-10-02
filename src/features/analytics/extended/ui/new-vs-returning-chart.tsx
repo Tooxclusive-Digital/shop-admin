@@ -1,5 +1,6 @@
 "use client";
 
+import { Users } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
   ChartContainer,
@@ -48,7 +49,11 @@ export function NewVsReturningChart({
   }
 
   if (!data?.length) {
-    return panel(<PanelEmpty>No customer orders in this period.</PanelEmpty>);
+    return panel(
+      <PanelEmpty icon={<Users />}>
+        No customer orders in this period.
+      </PanelEmpty>,
+    );
   }
 
   const totalNew = data.reduce((s, r) => s + r.newCustomers, 0);

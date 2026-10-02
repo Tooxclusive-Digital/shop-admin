@@ -1,5 +1,6 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { DataTable } from "@/shared/ui/data-table";
@@ -141,6 +142,7 @@ export function RecentOrdersTable() {
         mobileRow={RecentOrdersMobileRow}
         onRowClick={(o) => router.push(`/sales/orders/${o.id}`)}
         emptyState={{
+          icon: <ShoppingBag />,
           title: "No orders in this range",
           description: "Try a wider date range once you have more orders.",
         }}

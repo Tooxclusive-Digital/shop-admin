@@ -1,5 +1,6 @@
 "use client";
 
+import { Store } from "lucide-react";
 import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -21,7 +22,7 @@ const Page = () => {
         <ServiceForm service={null} storeId={activeStoreId} />
       ) : (
         <EmptyState
-          illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+          icon={<Store />}
           title="Select a store"
           description="Choose a store to add a service."
         />

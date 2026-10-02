@@ -1,6 +1,7 @@
 // src/features/analytics/overview/ui/analytics-top-pages-table.tsx
 "use client";
 
+import { Eye } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { topPagesColumns } from "./top-pages-columns";
@@ -71,6 +72,7 @@ export function AnalyticsTopPagesTable() {
           disableRowSelection
           mobileRow={TopPagesMobileRow}
           emptyState={{
+            icon: <Eye />,
             title: "No page view data for this range",
             description: "Try a wider date range once you have more traffic.",
           }}

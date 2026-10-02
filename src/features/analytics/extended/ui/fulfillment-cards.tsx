@@ -25,9 +25,12 @@ export function FulfillmentCards({
           value: ready ? fmtDuration(data.avgFulfillmentHours.current) : "",
           deltaPct: data?.avgFulfillmentHours.changePct ?? null,
           invertGood: true,
-          previous: ready
-            ? fmtDuration(data.avgFulfillmentHours.previous)
-            : undefined,
+          previous:
+            ready &&
+            (data.avgFulfillmentHours.current ||
+              data.avgFulfillmentHours.previous)
+              ? fmtDuration(data.avgFulfillmentHours.previous)
+              : undefined,
         },
         {
           label: "On-time rate",

@@ -1,6 +1,7 @@
 // features/products/categories/components/categories-client.tsx
 "use client";
 
+import { FolderOpen } from "lucide-react";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/shared/ui/data-table";
@@ -58,7 +59,7 @@ export function CategoriesClient() {
   if (rows.length === 0) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/plant.svg", alt: "" }}
+        icon={<FolderOpen />}
         title="No collections yet"
         description="Collections group related products together — like 'Summer Sale' or 'Best Sellers' — so shoppers can browse by theme instead of scrolling your entire catalogue. Create one and start adding products to it."
         primaryAction={{

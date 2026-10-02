@@ -1,5 +1,6 @@
 "use client";
 
+import { Store, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -47,7 +48,7 @@ export function ResourcesTable() {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to manage its staff."
       />
@@ -58,7 +59,7 @@ export function ResourcesTable() {
     <section className="space-y-4 mt-10">
       {resources.length === 0 ? (
         <EmptyState
-          illustration={{ src: "/illustrations/selfie.svg", alt: "" }}
+          icon={<UserRound />}
           title="No staff yet"
           description="Add the people who perform your bookable services."
           primaryAction={{

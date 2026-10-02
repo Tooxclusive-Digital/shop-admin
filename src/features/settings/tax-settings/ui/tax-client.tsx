@@ -1,5 +1,6 @@
 "use client";
 
+import { Percent } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -113,7 +114,7 @@ export function TaxClient() {
           tooltip="Configure tax rates. Each tax decides which channels it applies to — manual orders, your storefront, or the till."
         />
         <EmptyState
-          illustration={{ src: "/illustrations/clumsy.svg", alt: "" }}
+          icon={<Percent />}
           title="No tax rates yet"
           description="Add a tax rate and it'll be applied automatically to invoices and checkout — mark one as default to have it apply everywhere by default."
           primaryAction={

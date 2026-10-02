@@ -1,6 +1,7 @@
 // features/blog/components/blog-post-client.tsx
 "use client";
 
+import { Newspaper } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
@@ -93,7 +94,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
         </PageHeader>
 
         <EmptyState
-          illustration={{ src: "/illustrations/reading.svg", alt: "" }}
+          icon={<Newspaper />}
           title="No blog posts yet"
           description="Write your first post to share updates, guides, or product stories — and drive SEO traffic to your store."
           primaryAction={

@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/latest-payments-card.tsx
 "use client";
 
+import { Wallet } from "lucide-react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -55,7 +56,9 @@ export function LatestPaymentsCard({
           <Skeleton className="h-64 w-full rounded-lg" />
         </div>
       ) : !data.length ? (
-        <PanelEmpty>No payments in this period yet.</PanelEmpty>
+        <PanelEmpty icon={<Wallet />}>
+          No payments in this period yet.
+        </PanelEmpty>
       ) : (
         <div className="divide-y">
           {data.map((p) => (

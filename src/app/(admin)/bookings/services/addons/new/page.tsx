@@ -1,5 +1,6 @@
 "use client";
 
+import { Store } from "lucide-react";
 import { useSession } from "next-auth/react";
 
 import PageHeader from "@/shared/ui/page-header";
@@ -24,7 +25,7 @@ const Page = () => {
   if (!activeStoreId) {
     return (
       <EmptyState
-        illustration={{ src: "/illustrations/chilling.svg", alt: "" }}
+        icon={<Store />}
         title="Select a store"
         description="Choose a store to add a booking add-on."
       />

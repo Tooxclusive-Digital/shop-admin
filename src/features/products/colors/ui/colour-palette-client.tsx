@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2, Palette } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -58,7 +58,7 @@ export function ColourPaletteClient() {
     return (
       <>
         <EmptyState
-          illustration={{ src: "/illustrations/unboxing.svg", alt: "" }}
+          icon={<Palette />}
           title="No colours yet"
           description="Define the colours you sell once, and pick them on every product. Your storefront shows exactly the shade you choose instead of guessing from the name."
           primaryAction={
