@@ -185,6 +185,19 @@ function ChartTooltipContent({
             const key = `${nameKey || item.name || item.dataKey || "value"}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
             const indicatorColor = color || item.payload.fill || item.color;
+            const formatted =
+              formatter && item?.value !== undefined && item.name
+                ? formatter(item.value, item.name, item, index, item.payload)
+                : undefined;
+            // Recharts' own convention lets a formatter return
+            // [value, label]. Rendered as-is the pair ran together
+            // ("2Orders"); in the standard row it gets the colour dot,
+            // the label on the left and the value on the right.
+            const pair = Array.isArray(formatted)
+              ? (formatted as [React.ReactNode, React.ReactNode])
+              : null;
+            const rowValue = pair ? pair[0] : item.value;
+            const rowLabel = pair ? pair[1] : itemConfig?.label || item.name;
 
             return (
               <div
@@ -194,8 +207,8 @@ function ChartTooltipContent({
                   indicator === "dot" && "items-center"
                 )}
               >
-                {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                {formatted !== undefined && !pair ? (
+                  formatted
                 ) : (
                   <>
                     {itemConfig?.icon ? (
@@ -231,12 +244,16 @@ function ChartTooltipContent({
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
                         <span className="text-muted-foreground">
-                          {itemConfig?.label || item.name}
+                          {rowLabel}
                         </span>
                       </div>
-                      {item.value && (
-                        <span className="text-foreground font-mono font-medium tabular-nums">
-                          {item.value.toLocaleString()}
+                      {/* != null rather than truthiness, so a 0 shows
+                          as a value instead of a stray unstyled "0". */}
+                      {rowValue != null && rowValue !== "" && (
+                        <span className="text-foreground ml-4 font-mono font-medium tabular-nums">
+                          {typeof rowValue === "number"
+                            ? rowValue.toLocaleString()
+                            : rowValue}
                         </span>
                       )}
                     </div>

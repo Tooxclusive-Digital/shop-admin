@@ -25,8 +25,8 @@ import { planHasFeature } from "@/features/subscription/config/plan-features.map
 // The backend compares each range with the window of equal length just
 // before it, so only fixed-length presets can name that window exactly.
 function comparisonLabel(preset: Preset) {
-  if (preset === "7d") return "vs the previous 7 days";
-  if (preset === "30d") return "vs the previous 30 days";
+  if (preset === "7d") return "vs previous 7 days";
+  if (preset === "30d") return "vs previous 30 days";
   return "vs the period before";
 }
 
@@ -79,7 +79,6 @@ export function WebsiteOverviewClient() {
       >
         <PageHeader
           title={greeting()}
-          description="Let's continue growing your business."
           tooltip="Your sales, orders and visits for the selected period, compared with the period before. The links below show what's waiting on you."
         />
         <div className="flex items-center gap-2">

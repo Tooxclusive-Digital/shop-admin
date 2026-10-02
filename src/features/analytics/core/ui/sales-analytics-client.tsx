@@ -76,27 +76,22 @@ const SalesAnalyticsClient = ({
     return (
       <div className="space-y-6">
         {showSummary || showChart ? (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            <div className="md:col-span-8 space-y-6">
-              {showSummary && <Skeleton className="h-40 w-full rounded-xl" />}
-              {showChart && (
-                <Skeleton className="h-[380px] w-full rounded-xl" />
-              )}
-              {showRecentLists && (
-                <Skeleton className="h-[380px] w-full rounded-xl" />
-              )}
-            </div>
-            <div className="md:col-span-4 space-y-6">
-              {showChart && hasInvoicing && (
-                <Skeleton className="h-[220px] w-full rounded-xl" />
-              )}
-              {showChart && (
-                <Skeleton className="h-[380px] w-full rounded-xl" />
-              )}
-              {showProducts && (
-                <Skeleton className="h-[380px] w-full rounded-xl" />
-              )}
-            </div>
+          <div className="@container/sales space-y-10">
+            {showSummary && <Skeleton className="h-40 w-full rounded-xl" />}
+            {showChart && (
+              <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
+                <Skeleton className="h-[400px] w-full rounded-xl @4xl/sales:col-span-2" />
+                <Skeleton className="h-[400px] w-full rounded-xl" />
+              </div>
+            )}
+            {showRecentLists && (
+              <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
+                <Skeleton className="h-[380px] w-full rounded-xl @4xl/sales:col-span-2" />
+                {showProducts && (
+                  <Skeleton className="h-[380px] w-full rounded-xl" />
+                )}
+              </div>
+            )}
           </div>
         ) : (
           showRecentLists && (
@@ -112,9 +107,6 @@ const SalesAnalyticsClient = ({
               <Skeleton className="h-[380px] w-full rounded-xl" />
             </div>
           )
-        )}
-        {(showSummary || showChart) && showRecentLists && showLatestPayments && (
-          <Skeleton className="h-[380px] w-full rounded-xl" />
         )}
       </div>
     );
@@ -154,45 +146,51 @@ const SalesAnalyticsClient = ({
     );
   }
 
-  return (
-    <>
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        <div className="md:col-span-8 space-y-6">
-          {showSummary && (
-            <CommerceGrossSalesCards
-              data={bundle.grossCards}
-              isLoading={q.isLoading}
-              hasRangeSelector={false}
-            />
-          )}
+  const showInvoices = showChart && hasInvoicing;
+  const showPayments = showRecentLists && showLatestPayments;
 
-          {showChart && (
+  // Rows rather than two independent columns: each row's cards share a
+  // height and line up, where the old left and right stacks drifted
+  // apart as their cards grew. Container queries, so the split follows
+  // the room the content has beside the sidebar.
+  return (
+    <div className="@container/sales space-y-10">
+      {showSummary && (
+        <CommerceGrossSalesCards
+          data={bundle.grossCards}
+          isLoading={q.isLoading}
+          hasRangeSelector={false}
+        />
+      )}
+
+      {showChart && (
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
+          <div className="@4xl/sales:col-span-2">
             <CommerceSalesChartToday
               range={range}
               data={bundle.salesTimeseries}
               isLoading={q.isLoading}
               bucket={bundle.bucket}
             />
-          )}
-
-          {showRecentLists && (
-            <RecentOrdersCard
-              rows={bundle.recentOrders}
-              isLoading={q.isLoading}
-            />
-          )}
+          </div>
+          {channelPie}
         </div>
+      )}
 
-        <div className="md:col-span-4 space-y-6">
-          {showChart && hasInvoicing && (
-            <InvoicesStatusChart
-              unpaid={bundle.invoiceSummary?.unpaid}
-              byStatus={bundle.invoiceSummary?.byStatus}
-              isLoading={q.isLoading}
-            />
+      {(showRecentLists || showProducts) && (
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
+          {showRecentLists && (
+            <div
+              className={
+                showProducts ? "@4xl/sales:col-span-2" : "@4xl/sales:col-span-3"
+              }
+            >
+              <RecentOrdersCard
+                rows={bundle.recentOrders}
+                isLoading={q.isLoading}
+              />
+            </div>
           )}
-          {showChart && channelPie}
-
           {showProducts && (
             <TopProductsCard
               rows={bundle.topProducts}
@@ -200,15 +198,32 @@ const SalesAnalyticsClient = ({
             />
           )}
         </div>
-      </div>
-
-      {showRecentLists && showLatestPayments && (
-        <LatestPaymentsCard
-          rows={bundle.latestPayments}
-          isLoading={q.isLoading}
-        />
       )}
-    </>
+
+      {(showPayments || showInvoices) && (
+        <div className="grid grid-cols-1 gap-x-10 gap-y-10 @4xl/sales:grid-cols-3">
+          {showPayments && (
+            <div
+              className={
+                showInvoices ? "@4xl/sales:col-span-2" : "@4xl/sales:col-span-3"
+              }
+            >
+              <LatestPaymentsCard
+                rows={bundle.latestPayments}
+                isLoading={q.isLoading}
+              />
+            </div>
+          )}
+          {showInvoices && (
+            <InvoicesStatusChart
+              unpaid={bundle.invoiceSummary?.unpaid}
+              byStatus={bundle.invoiceSummary?.byStatus}
+              isLoading={q.isLoading}
+            />
+          )}
+        </div>
+      )}
+    </div>
   );
 };
 

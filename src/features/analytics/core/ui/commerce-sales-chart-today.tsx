@@ -1,8 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Area, AreaChart, CartesianGrid, Line, XAxis, YAxis } from "recharts";
-import { Card, CardDescription, CardTitle } from "@/shared/ui/card";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AnalyticsPanel } from "./analytics-panel";
 import {
   ChartContainer,
   ChartLegend,
@@ -18,7 +25,10 @@ type SalesTimeseriesPoint = { t: string; orders: number; salesMinor: number };
 
 const chartConfig = {
   salesMinor: { label: "Sales", color: "var(--chart-1)" },
-  orders: { label: "Orders", color: "var(--chart-2)" },
+  // Orders in a muted grey, drawn faint: the context line behind sales,
+  // so the chart keeps one colour instead of adding orange to a page
+  // that already has plenty.
+  orders: { label: "Orders", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
 function diffDays(fromIso: string, toIso: string) {
@@ -100,39 +110,26 @@ export function CommerceSalesChartToday({
   const safeData = (data ?? []) as SalesTimeseriesPoint[];
 
   return (
-    <Card className="px-3">
-      <div className="flex items-center gap-2 space-y-0 py-3 sm:flex-row">
-        <div className="grid flex-1 gap-1.5">
-          <CardTitle>{title}</CardTitle>
-          <div className="my-1.5 h-px w-full bg-border" />
-          <CardDescription>
-            {description ??
-              (bucket === "15m"
-                ? "Today"
-                : bucket === "month"
-                  ? "Last 12 months"
-                  : "Daily")}
-          </CardDescription>
-        </div>
-      </div>
-
+    <AnalyticsPanel title={title} description={description} className="h-full">
       <div className="flex flex-col">
         <ChartContainer
           config={chartConfig}
           className="aspect-auto h-80 w-full"
         >
-          <AreaChart data={safeData}>
+          {/* ComposedChart, not AreaChart: AreaChart only draws <Area>
+              children, so the orders <Line> never appeared. */}
+          <ComposedChart data={safeData}>
             <defs>
               <linearGradient id="fillSalesFlex" x1="0" y1="0" x2="0" y2="1">
                 <stop
                   offset="5%"
                   stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.8}
+                  stopOpacity={0.14}
                 />
                 <stop
                   offset="95%"
                   stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.1}
+                  stopOpacity={0.02}
                 />
               </linearGradient>
             </defs>
@@ -148,7 +145,12 @@ export function CommerceSalesChartToday({
               tickFormatter={(v) => fmtXAxis(String(v), bucket)}
             />
 
+            {/* Orders get their own hidden scale. On the sales axis a
+                count of 12 against sales in the millions drew as a flat
+                line along the bottom. */}
+            <YAxis yAxisId="orders" orientation="right" hide />
             <YAxis
+              yAxisId="sales"
               domain={[0, "dataMax"]}
               tickLine={false}
               axisLine={false}
@@ -174,10 +176,7 @@ export function CommerceSalesChartToday({
                   }
                   formatter={(value, name) => {
                     if (name === "salesMinor") {
-                      return [
-                        fromMinor(Number(value)),
-                        "Revenue",
-                      ];
+                      return [fromMinor(Number(value)), "Sales"];
                     }
                     if (name === "orders") {
                       return [
@@ -192,6 +191,7 @@ export function CommerceSalesChartToday({
             />
 
             <Area
+              yAxisId="sales"
               dataKey="salesMinor"
               type="monotone"
               fill="url(#fillSalesFlex)"
@@ -200,23 +200,27 @@ export function CommerceSalesChartToday({
             />
 
             <Line
+              yAxisId="orders"
               dataKey="orders"
               type="monotone"
               stroke="var(--color-orders)"
-              strokeWidth={2}
+              strokeOpacity={0.45}
+              strokeWidth={1.5}
               dot={false}
             />
 
             <ChartLegend content={<ChartLegendContent />} />
-          </AreaChart>
+          </ComposedChart>
         </ChartContainer>
 
         {isLoading ? (
           <div className="mt-3 text-xs text-muted-foreground">Loading…</div>
         ) : !safeData.length ? (
-          <div className="mt-3 text-xs text-muted-foreground">No data yet.</div>
+          <div className="mt-3 text-xs text-muted-foreground">
+            No sales in this period yet.
+          </div>
         ) : null}
       </div>
-    </Card>
+    </AnalyticsPanel>
   );
 }

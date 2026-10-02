@@ -8,7 +8,6 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -28,26 +27,19 @@ function QuickLink({ item }: { item: Item }) {
       asChild
       variant="outline"
       className={cn(
-        "h-9 w-full justify-start gap-2 rounded-full pr-3 pl-1.5 text-[13px] font-medium sm:w-auto",
+        "h-9 w-full justify-start gap-2 rounded-full px-3.5 text-[13px] font-medium sm:w-auto",
         !waiting && "text-muted-foreground",
       )}
     >
+      {/* A plain icon and a plain count: the tinted icon circle and the
+          filled blue badge put two more coloured shapes in every pill. */}
       <Link href={item.href}>
-        <span
-          className={cn(
-            "flex size-6 items-center justify-center rounded-full [&_svg]:size-3.5",
-            waiting
-              ? "bg-primary/10 text-primary"
-              : "bg-muted text-muted-foreground",
-          )}
-        >
-          <Icon aria-hidden />
-        </span>
+        <Icon aria-hidden className="size-4 text-muted-foreground" />
         {item.label}
         {waiting && (
-          <Badge className="ml-auto h-5 min-w-5 justify-center rounded-full px-1.5 tabular-nums sm:ml-0">
+          <span className="ml-auto font-semibold tabular-nums text-foreground sm:ml-0">
             {item.count}
-          </Badge>
+          </span>
         )}
       </Link>
     </Button>
@@ -57,9 +49,9 @@ function QuickLink({ item }: { item: Item }) {
 /**
  * What's waiting on the merchant — orders, holds, dispatches, quotes — as
  * a centred row of rounded links under Ask Zuri, echoing its rounded
- * input. Anything with a count gets the brand colour and a badge; empty
- * ones stay quiet, so the eye goes to what actually needs doing. Counts
- * come from useHomeSummary (GET /api/dashboard/home-summary).
+ * input. Anything with a count shows it in dark text; empty ones stay
+ * grey, so the eye goes to what actually needs doing. Counts come from
+ * useHomeSummary (GET /api/dashboard/home-summary).
  */
 export function OverviewQuickLinks({
   recentOrdersCount,
