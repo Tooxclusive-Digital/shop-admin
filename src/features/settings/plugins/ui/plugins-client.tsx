@@ -9,7 +9,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Switch } from "@/shared/ui/switch";
 import { Skeleton } from "@/shared/ui/skeleton";
 import Modal from "@/shared/ui/modal";
-import PageHeader from "@/shared/ui/page-header";
+import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { cn } from "@/lib/utils";
 import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
@@ -195,6 +195,53 @@ function PluginCard({
 }
 
 /**
+ * Why this page exists, before the grid of switches.
+ *
+ * A merchant arriving here has just noticed their admin is smaller than
+ * they expected, and the question in their head is "where did everything
+ * go" — not "which of these eight do I want". This answers the first, and
+ * says the part that makes the switches safe to touch: nothing here is a
+ * purchase, and turning something on is never destructive.
+ */
+// The cluster's own arrangement, kept from the original header.
+const HERO_ORDER: PluginRow["key"][] = [
+  "invoicing",
+  "barcodes",
+  "loyalty",
+  "bundles",
+  "payment_links",
+  "campaigns",
+  "blog",
+  "abandoned_carts",
+];
+
+function PluginsHero({ plugins }: { plugins: PluginRow[] }) {
+  const icons: HeroIconSpec[] = HERO_ORDER.map((key) => {
+    const display = PLUGIN_DISPLAY[key];
+    return {
+      key,
+      icon: display.icon,
+      accent: display.accent,
+      active: plugins.find((p) => p.key === key)?.enabled ?? false,
+    };
+  });
+
+  return (
+    <SettingsHero
+      title="Plugins"
+      tagline="Your shop, only the parts you need."
+      icons={icons}
+    >
+      <p className="text-base leading-relaxed text-foreground/80">
+        Every plugin starts off, so your admin only shows what you actually use
+        — switch one on and it appears in your sidebar. Turning one off is only
+        blocked while a customer still depends on it.
+      </p>
+    </SettingsHero>
+  );
+}
+
+/**
  * Turn plugins on and off.
  *
  * Everything starts off: a shop selling handmade goods never prints a
@@ -231,10 +278,7 @@ export function PluginsClient() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Plugins"
-        description="Every plugin starts off. Switch one on and it appears in your sidebar. Turning one off is only blocked while a customer still depends on it."
-      />
+      <PluginsHero plugins={plugins ?? []} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading
