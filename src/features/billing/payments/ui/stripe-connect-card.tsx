@@ -3,7 +3,14 @@
 import { useState } from "react";
 import type { AxiosInstance } from "axios";
 import { FiExternalLink, FiLink, FiAlertCircle } from "react-icons/fi";
-import { cn } from "@/lib/utils";
+import {
+  FeatureCard,
+  FeatureCardDescription,
+  FeatureCardFooter,
+  FeatureCardHeader,
+  FeatureCardStatus,
+  FeatureCardTitle,
+} from "@/shared/ui/feature-card";
 import { Button } from "@/shared/ui/button";
 import {
   AlertDialog,
@@ -88,55 +95,33 @@ export function StripeConnectCard({
         : "Not connected";
 
   return (
-    <div className="border rounded-lg p-5 shadow-sm mb-5 h-full flex flex-col justify-between">
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 mb-2">
-            {typeof cfg.icon === "string" ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cfg.icon}
-                alt={cfg.title}
-                className="h-8 w-8 object-contain"
-              />
-            ) : (
-              cfg.icon
-            )}
-            <div className="min-w-0">
-              <div className="text-xl font-semibold truncate">{cfg.title}</div>
-            </div>
-          </div>
-
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium shrink-0",
-              ready
-                ? "bg-green-50 text-green-700"
-                : pending
-                  ? "bg-amber-50 text-amber-700"
-                  : "bg-muted text-muted-foreground",
-            )}
-          >
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                ready
-                  ? "bg-green-600"
-                  : pending
-                    ? "bg-amber-500"
-                    : "bg-muted-foreground/40",
-              )}
-            />
+    <FeatureCard>
+      <FeatureCardHeader
+        icon={
+          typeof cfg.icon === "string" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cfg.icon} alt={cfg.title} />
+          ) : (
+            cfg.icon
+          )
+        }
+        // No switch here (Stripe is connected, not toggled), so the
+        // status takes its place, as a dot and a word like the other
+        // payment cards rather than a tinted pill.
+        action={
+          <FeatureCardStatus tone={ready ? "on" : pending ? "pending" : "off"}>
             {statusLabel}
-          </span>
-        </div>
+          </FeatureCardStatus>
+        }
+      />
+      <FeatureCardTitle>{cfg.title}</FeatureCardTitle>
+      <FeatureCardDescription>
+        {pending
+          ? "Stripe still needs a few details before you can take payments."
+          : cfg.description}
+      </FeatureCardDescription>
 
-        <div className="mt-2 text-sm text-muted-foreground">
-          {pending
-            ? "Stripe still needs a few details before you can take payments."
-            : cfg.description}
-        </div>
-
+      <div>
         {/* What Stripe is actually waiting on. Without this a merchant sees
             "finishing setup" with no idea what to do next. */}
         {pending && !!status?.requirementsDue?.length && (
@@ -167,7 +152,7 @@ export function StripeConnectCard({
         )}
       </div>
 
-      <div className="mt-4 flex items-center gap-2">
+      <FeatureCardFooter className="justify-start gap-2">
         {!connected && (
           <Button
             type="button"
@@ -220,7 +205,7 @@ export function StripeConnectCard({
             )}
           </>
         )}
-      </div>
+      </FeatureCardFooter>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
@@ -242,6 +227,6 @@ export function StripeConnectCard({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </FeatureCard>
   );
 }

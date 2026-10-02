@@ -8,8 +8,15 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
+import {
+  FeatureCard,
+  FeatureCardDescription,
+  FeatureCardFooter,
+  FeatureCardHeader,
+  FeatureCardStatus,
+  FeatureCardTitle,
+} from "@/shared/ui/feature-card";
 
-import { MdCheckCircle } from "react-icons/md";
 import { SiGooglecalendar } from "react-icons/si";
 import { GoogleCalendarRow } from "../types/types";
 
@@ -67,10 +74,13 @@ export function GoogleCalendarIntegrationPanel(props: {
 
   const disconnectMutation = useMutation({
     mutationFn: async () => {
-      const res = await axios.delete(`/api/integrations/google-calendar/admin`, {
-        params: { storeId: activeStoreId },
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      const res = await axios.delete(
+        `/api/integrations/google-calendar/admin`,
+        {
+          params: { storeId: activeStoreId },
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
       return res.data;
     },
     onSuccess: async () => {
@@ -111,95 +121,83 @@ export function GoogleCalendarIntegrationPanel(props: {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-base font-semibold">Google Calendar integration</h1>
+        <h2 className="text-[15px] font-semibold">
+          Google Calendar integration
+        </h2>
         <p className="text-sm text-muted-foreground">
-          Automatically push bookings made through your store to your
-          connected Google Calendar.
+          Automatically push bookings made through your store to your connected
+          Google Calendar.
         </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="border rounded-lg p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3 mr-2">
-            <div className="shrink-0 mt-0.5" style={{ color: "#4285F4" }}>
-              <SiGooglecalendar size={60} />
-            </div>
-
-            <div className="shrink-0">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <FeatureCard>
+          <FeatureCardHeader
+            icon={<SiGooglecalendar />}
+            iconStyle={{ color: "#4285F4" }}
+            action={
               <Switch
                 checked={connected ? localEnabled : false}
                 onCheckedChange={toggleEnabled}
                 disabled={!connected || setEnabledMutation.isPending}
+                aria-label="Sync bookings to Google Calendar"
               />
+            }
+          />
+          <FeatureCardTitle>Google Calendar</FeatureCardTitle>
+          <FeatureCardDescription>
+            New bookings, changes, and cancellations sync to your calendar
+            automatically.
+          </FeatureCardDescription>
+
+          {/* Which account it's connected to, and the last sync error if
+              there was one; the connection itself is the status below. */}
+          {connected && (row?.googleAccountEmail || row?.lastError) ? (
+            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+              {row?.googleAccountEmail ? (
+                <div>Account: {row.googleAccountEmail}</div>
+              ) : null}
+              {row?.lastError ? (
+                <div className="text-red-600">Last error: {row.lastError}</div>
+              ) : null}
             </div>
-          </div>
+          ) : null}
 
-          <div className="mt-4">
-            <div className="text-base font-semibold leading-none truncate">
-              Google Calendar
-            </div>
-            <div className="text-sm text-muted-foreground mt-2">
-              New bookings, changes, and cancellations sync to your calendar
-              automatically.
-            </div>
-          </div>
-
-          <div className="mt-4 text-xs text-muted-foreground">
-            {connected ? (
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1 text-green-600">
-                  <MdCheckCircle className="h-4 w-4" />
-                  Connected
-                </div>
-
-                {row?.googleAccountEmail ? (
-                  <div>Account: {row.googleAccountEmail}</div>
-                ) : null}
-
-                {row?.lastError ? (
-                  <div className="text-red-600">
-                    Last error: {row.lastError}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <div className="text-muted-foreground">Not connected</div>
-                <div>Click &ldquo;Connect&rdquo; to authorize Google Calendar.</div>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <Button
-              type="button"
-              variant="clean"
-              size="sm"
-              onClick={() => connectMutation.mutate()}
-              disabled={connectMutation.isPending}
-            >
-              {connectMutation.isPending
-                ? "Redirecting…"
-                : connected
-                  ? "Reconnect"
-                  : "Connect"}
-            </Button>
-
-            {connected && (
+          <FeatureCardFooter>
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
-                variant="destructive"
+                variant="clean"
                 size="sm"
-                onClick={() => disconnectMutation.mutate()}
-                disabled={disconnectMutation.isPending}
+                onClick={() => connectMutation.mutate()}
+                disabled={connectMutation.isPending}
               >
-                {disconnectMutation.isPending
-                  ? "Disconnecting…"
-                  : "Disconnect"}
+                {connectMutation.isPending
+                  ? "Redirecting…"
+                  : connected
+                    ? "Reconnect"
+                    : "Connect"}
               </Button>
-            )}
-          </div>
-        </div>
+
+              {connected && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => disconnectMutation.mutate()}
+                  disabled={disconnectMutation.isPending}
+                >
+                  {disconnectMutation.isPending
+                    ? "Disconnecting…"
+                    : "Disconnect"}
+                </Button>
+              )}
+            </div>
+            <FeatureCardStatus tone={connected ? "on" : "off"}>
+              {connected ? "Connected" : "Not connected"}
+            </FeatureCardStatus>
+          </FeatureCardFooter>
+        </FeatureCard>
       </div>
     </div>
   );
