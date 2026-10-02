@@ -11,7 +11,13 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import Modal from "@/shared/ui/modal";
 import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
-import { cn } from "@/lib/utils";
+import {
+  FeatureCard,
+  FeatureCardDescription,
+  FeatureCardFooter,
+  FeatureCardHeader,
+  FeatureCardTitle,
+} from "@/shared/ui/feature-card";
 import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
 import {
   PLUGIN_DISPLAY,
@@ -67,10 +73,10 @@ const byGroupThenRegistry = (a: PluginRow, b: PluginRow) =>
  * One plugin as a card: an icon, its name and what it's for, a sentence
  * about it, and its switch.
  *
- * A plain bordered card. It used to carry a dark band in the plugin's own
- * colour (eight hues across the grid), a white icon in a tinted circle,
- * and a lift on hover. The only colour left is the icon turning brand
- * blue when the plugin is on, which is something worth seeing.
+ * The shared FeatureCard, as on Integrations and Payment methods. It used
+ * to carry a dark band in the plugin's own colour (eight hues across the
+ * grid), a white icon in a tinted circle, and a lift on hover. The only
+ * colour left is the icon turning brand blue when the plugin is on.
  *
  * Turning something ON is always safe. Turning it OFF is refused while a
  * customer still depends on it: a barcode on a shelf, points someone
@@ -93,62 +99,50 @@ function PluginCard({
   const [expanded, setExpanded] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
 
+  // A disabled Switch eats its own pointer events, so a click aimed at a
+  // locked toggle would otherwise do nothing at all rather than explain
+  // why. A <span> catches it instead of a <button>: Switch renders its own
+  // <button>, and a button inside a button is invalid HTML.
+  const control = locked ? (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={() => setReasonOpen(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setReasonOpen(true);
+        }
+      }}
+      aria-label={`Why ${plugin.label} can't be turned off`}
+      className="cursor-pointer"
+    >
+      <Switch
+        checked={plugin.enabled}
+        disabled
+        className="pointer-events-none"
+      />
+    </span>
+  ) : (
+    <Switch
+      checked={plugin.enabled}
+      disabled={isPending}
+      onCheckedChange={onToggle}
+      aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
+    />
+  );
+
   return (
-    <div className="flex h-full flex-col rounded-xl border bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <span
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors [&_svg]:size-5",
-            plugin.enabled ? "text-primary" : "text-muted-foreground",
-          )}
-        >
-          <Icon aria-hidden />
-        </span>
-
-        {/* A disabled Switch eats its own pointer events, so a click
-            aimed at a locked toggle would otherwise do nothing at all
-            rather than explain why. A <span> catches it instead of a
-            <button>: Switch renders its own <button>, and a button inside
-            a button is invalid HTML. */}
-        {locked ? (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={() => setReasonOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setReasonOpen(true);
-              }
-            }}
-            aria-label={`Why ${plugin.label} can't be turned off`}
-            className="shrink-0 cursor-pointer"
-          >
-            <Switch
-              checked={plugin.enabled}
-              disabled
-              className="pointer-events-none"
-            />
-          </span>
-        ) : (
-          <Switch
-            checked={plugin.enabled}
-            disabled={isPending}
-            onCheckedChange={onToggle}
-            aria-label={`Turn ${plugin.label} ${plugin.enabled ? "off" : "on"}`}
-            className="shrink-0"
-          />
-        )}
-      </div>
-
-      <h3 className="mt-4 text-[15px] font-semibold text-foreground">
+    <FeatureCard>
+      <FeatureCardHeader
+        icon={<Icon aria-hidden />}
+        iconClassName={plugin.enabled ? "text-primary" : undefined}
+        action={control}
+      />
+      <FeatureCardTitle subtitle={GROUP_LABEL[groupOf(plugin)]}>
         {plugin.label}
-      </h3>
-      <div className="text-xs text-muted-foreground">
-        {GROUP_LABEL[groupOf(plugin)]}
-      </div>
-
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+      </FeatureCardTitle>
+      <FeatureCardDescription>
         {lead}
         {rest && expanded ? <> {rest}</> : null}
         {rest ? (
@@ -164,17 +158,19 @@ function PluginCard({
             </button>
           </>
         ) : null}
-      </p>
+      </FeatureCardDescription>
 
       {locked ? (
-        <button
-          type="button"
-          onClick={() => setReasonOpen(true)}
-          className="mt-auto inline-flex w-fit cursor-pointer items-center gap-1.5 rounded pt-4 text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <Lock className="size-3" aria-hidden />
-          In use, so it can&apos;t be turned off
-        </button>
+        <FeatureCardFooter>
+          <button
+            type="button"
+            onClick={() => setReasonOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Lock className="size-3" aria-hidden />
+            In use, so it can&apos;t be turned off
+          </button>
+        </FeatureCardFooter>
       ) : null}
 
       {locked ? (
@@ -190,7 +186,7 @@ function PluginCard({
           </p>
         </Modal>
       ) : null}
-    </div>
+    </FeatureCard>
   );
 }
 
