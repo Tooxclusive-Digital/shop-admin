@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { MoveRight } from "lucide-react";
+import { Filter, MoveRight } from "lucide-react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import type { ConversionFunnel, FunnelStep } from "../hooks/use-web-insights";
@@ -47,7 +47,7 @@ export function ConversionFunnelCard({
         {isLoading ? (
           <Skeleton className="h-64 w-full rounded-lg" />
         ) : (
-          <PanelEmpty>
+          <PanelEmpty icon={<Filter />}>
             The funnel fills in once your storefront receives visits.
           </PanelEmpty>
         )}

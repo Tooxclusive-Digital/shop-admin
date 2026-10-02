@@ -47,10 +47,24 @@ export function AnalyticsPanel({
   );
 }
 
-/** A panel's "nothing here yet" line, in the space a list would take. */
-export function PanelEmpty({ children }: { children: React.ReactNode }) {
+/** A panel's "nothing here yet": the same outlined icon tile as the
+ * app's EmptyState, a size smaller to suit a panel, over one line. */
+export function PanelEmpty({
+  icon,
+  children,
+}: {
+  /** What's missing: a bag for orders, a globe for traffic. */
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex min-h-40 items-center justify-center py-10 text-center text-sm text-muted-foreground">
+    <div className="flex min-h-40 flex-col items-center justify-center gap-3 py-10 text-center text-sm text-muted-foreground">
+      <span
+        aria-hidden
+        className="flex size-10 items-center justify-center rounded-xl border bg-card shadow-xs [&_svg]:size-5"
+      >
+        {icon}
+      </span>
       {children}
     </div>
   );

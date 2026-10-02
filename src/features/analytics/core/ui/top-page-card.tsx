@@ -1,3 +1,4 @@
+import { Eye } from "lucide-react";
 import { pageLabelFromPath, displayPath } from "../libs/page-label";
 import type { TopPageRow } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -21,7 +22,9 @@ export function TopPagesCard({
           <Skeleton className="h-56 w-full rounded-lg" />
         </div>
       ) : !rows?.length ? (
-        <PanelEmpty>No page views in this period yet.</PanelEmpty>
+        <PanelEmpty icon={<Eye />}>
+          No page views in this period yet.
+        </PanelEmpty>
       ) : (
         <div className="divide-y">
           {rows.map((row, index) => {

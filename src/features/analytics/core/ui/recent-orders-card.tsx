@@ -1,5 +1,6 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -67,7 +68,9 @@ export function RecentOrdersCard({
           <Skeleton className="h-64 w-full rounded-lg" />
         </div>
       ) : !data.length ? (
-        <PanelEmpty>No orders in this period yet.</PanelEmpty>
+        <PanelEmpty icon={<ShoppingBag />}>
+          No orders in this period yet.
+        </PanelEmpty>
       ) : (
         <div className="divide-y">
           {data.map((o) => {

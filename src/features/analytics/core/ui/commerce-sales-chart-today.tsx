@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartLine } from "lucide-react";
 import * as React from "react";
 import {
   Area,
@@ -9,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AnalyticsPanel } from "./analytics-panel";
+import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import {
   ChartContainer,
   ChartLegend,
@@ -111,116 +112,120 @@ export function CommerceSalesChartToday({
 
   return (
     <AnalyticsPanel title={title} description={description} className="h-full">
-      <div className="flex flex-col">
-        <ChartContainer
-          config={chartConfig}
-          className="aspect-auto h-80 w-full"
-        >
-          {/* ComposedChart, not AreaChart: AreaChart only draws <Area>
+      {/* No sales: the empty-state tile, not an empty chart with a line
+          of text under it. */}
+      {!isLoading && !safeData.length ? (
+        <PanelEmpty icon={<ChartLine />}>
+          No sales in this period yet.
+        </PanelEmpty>
+      ) : (
+        <div className="flex flex-col">
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-80 w-full"
+          >
+            {/* ComposedChart, not AreaChart: AreaChart only draws <Area>
               children, so the orders <Line> never appeared. */}
-          <ComposedChart data={safeData}>
-            <defs>
-              <linearGradient id="fillSalesFlex" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="5%"
-                  stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.14}
-                />
-                <stop
-                  offset="95%"
-                  stopColor="var(--color-salesMinor)"
-                  stopOpacity={0.02}
-                />
-              </linearGradient>
-            </defs>
+            <ComposedChart data={safeData}>
+              <defs>
+                <linearGradient id="fillSalesFlex" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="5%"
+                    stopColor="var(--color-salesMinor)"
+                    stopOpacity={0.14}
+                  />
+                  <stop
+                    offset="95%"
+                    stopColor="var(--color-salesMinor)"
+                    stopOpacity={0.02}
+                  />
+                </linearGradient>
+              </defs>
 
-            <CartesianGrid vertical={false} />
+              <CartesianGrid vertical={false} />
 
-            <XAxis
-              dataKey="t"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-              minTickGap={24}
-              tickFormatter={(v) => fmtXAxis(String(v), bucket)}
-            />
+              <XAxis
+                dataKey="t"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                minTickGap={24}
+                tickFormatter={(v) => fmtXAxis(String(v), bucket)}
+              />
 
-            {/* Orders get their own hidden scale. On the sales axis a
+              {/* Orders get their own hidden scale. On the sales axis a
                 count of 12 against sales in the millions drew as a flat
                 line along the bottom. */}
-            <YAxis yAxisId="orders" orientation="right" hide />
-            <YAxis
-              yAxisId="sales"
-              domain={[0, "dataMax"]}
-              tickLine={false}
-              axisLine={false}
-              width={40}
-              tickFormatter={(v) => {
-                const n = Number(v);
-                if (!Number.isFinite(n)) return "";
-                // v is a raw salesMinor (kobo) value from the chart data —
-                // divide by 100 before formatting, same as the tooltip.
-                return new Intl.NumberFormat(undefined, {
-                  notation: "compact",
-                }).format(n / 100);
-              }}
-            />
+              <YAxis yAxisId="orders" orientation="right" hide />
+              <YAxis
+                yAxisId="sales"
+                domain={[0, "dataMax"]}
+                tickLine={false}
+                axisLine={false}
+                width={40}
+                tickFormatter={(v) => {
+                  const n = Number(v);
+                  if (!Number.isFinite(n)) return "";
+                  // v is a raw salesMinor (kobo) value from the chart data —
+                  // divide by 100 before formatting, same as the tooltip.
+                  return new Intl.NumberFormat(undefined, {
+                    notation: "compact",
+                  }).format(n / 100);
+                }}
+              />
 
-            <ChartTooltip
-              cursor={false}
-              content={
-                <ChartTooltipContent
-                  indicator="dot"
-                  labelFormatter={(value) =>
-                    fmtTooltipLabel(String(value), bucket)
-                  }
-                  formatter={(value, name) => {
-                    if (name === "salesMinor") {
-                      return [fromMinor(Number(value)), "Sales"];
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent
+                    indicator="dot"
+                    labelFormatter={(value) =>
+                      fmtTooltipLabel(String(value), bucket)
                     }
-                    if (name === "orders") {
-                      return [
-                        new Intl.NumberFormat().format(Number(value)),
-                        "Orders",
-                      ];
-                    }
-                    return [String(value), String(name)];
-                  }}
-                />
-              }
-            />
+                    formatter={(value, name) => {
+                      if (name === "salesMinor") {
+                        return [fromMinor(Number(value)), "Sales"];
+                      }
+                      if (name === "orders") {
+                        return [
+                          new Intl.NumberFormat().format(Number(value)),
+                          "Orders",
+                        ];
+                      }
+                      return [String(value), String(name)];
+                    }}
+                  />
+                }
+              />
 
-            <Area
-              yAxisId="sales"
-              dataKey="salesMinor"
-              type="monotone"
-              fill="url(#fillSalesFlex)"
-              stroke="var(--color-salesMinor)"
-              strokeWidth={2}
-            />
+              <Area
+                yAxisId="sales"
+                dataKey="salesMinor"
+                type="monotone"
+                fill="url(#fillSalesFlex)"
+                stroke="var(--color-salesMinor)"
+                strokeWidth={2}
+              />
 
-            <Line
-              yAxisId="orders"
-              dataKey="orders"
-              type="monotone"
-              stroke="var(--color-orders)"
-              strokeOpacity={0.45}
-              strokeWidth={1.5}
-              dot={false}
-            />
+              <Line
+                yAxisId="orders"
+                dataKey="orders"
+                type="monotone"
+                stroke="var(--color-orders)"
+                strokeOpacity={0.45}
+                strokeWidth={1.5}
+                dot={false}
+              />
 
-            <ChartLegend content={<ChartLegendContent />} />
-          </ComposedChart>
-        </ChartContainer>
+              <ChartLegend content={<ChartLegendContent />} />
+            </ComposedChart>
+          </ChartContainer>
 
-        {isLoading ? (
-          <div className="mt-3 text-xs text-muted-foreground">Loading…</div>
-        ) : !safeData.length ? (
-          <div className="mt-3 text-xs text-muted-foreground">
-            No sales in this period yet.
-          </div>
-        ) : null}
-      </div>
+          {isLoading ? (
+            <div className="mt-3 text-xs text-muted-foreground">Loading…</div>
+          ) : null}
+        </div>
+      )}
     </AnalyticsPanel>
   );
 }

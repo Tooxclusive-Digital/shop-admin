@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { AnalyticsPanel } from "./analytics-panel";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -86,6 +87,12 @@ export function InvoicesStatusChart({
         </ul>
       ) : (
         <div className="flex h-40 flex-col items-center justify-center gap-1 text-center">
+          <span
+            aria-hidden
+            className="mb-2 flex size-10 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs [&_svg]:size-5"
+          >
+            <CircleCheck />
+          </span>
           <div className="text-sm font-semibold">All invoices settled</div>
           <p className="text-xs text-muted-foreground">
             Nothing outstanding right now.
