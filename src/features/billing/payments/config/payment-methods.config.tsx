@@ -15,8 +15,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     method: "gateway",
     provider: "paystack",
     title: "Paystack",
-    description:
-      "Accept card & bank payments via Paystack.",
+    description: "Accept card & bank payments via Paystack.",
     // Which form this card shows is decided at runtime, not here: Enterprise
     // merchants keep their own Paystack keys (the fields below), everyone
     // else gives us a settlement account and transacts through ours. The
@@ -85,7 +84,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     title: "Bank Transfer",
     description:
       "Let customers pay by bank transfer and upload evidence. The account they see is managed under Settings → Bank accounts.",
-    icon: <FaUniversity size={30} color="green" />,
+    icon: <FaUniversity />,
     // No bank details here: the account shown at checkout comes from
     // bank_accounts, not from a copy stored here. Two places to edit the
     // same numbers is exactly what let them drift — a merchant could update
@@ -130,7 +129,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     method: "cash",
     title: "Cash",
     description: "Accept cash payments (in-person / delivery).",
-    icon: <FaMoneyBillWave size={30} color="green" />,
+    icon: <FaMoneyBillWave />,
     fields: [],
     fromConfig: () => ({}),
     toConfig: () => ({}),
@@ -144,8 +143,9 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     category: "manual",
     method: "whatsapp",
     title: "WhatsApp",
-    description: "Let customers check out via WhatsApp — you confirm payment manually.",
-    icon: <FaWhatsapp size={30} color="#25d366" />,
+    description:
+      "Let customers check out via WhatsApp — you confirm payment manually.",
+    icon: <FaWhatsapp color="#25d366" />,
     fields: [
       {
         key: "phoneNumber",

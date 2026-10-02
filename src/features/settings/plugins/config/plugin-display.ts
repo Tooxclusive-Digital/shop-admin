@@ -1,4 +1,4 @@
-import type { PluginKey } from "../types/plugin.type";
+import type { IconType } from "react-icons";
 import {
   PiBarcode,
   PiStack,
@@ -9,48 +9,65 @@ import {
   PiNote,
   PiShoppingCartSimple,
 } from "react-icons/pi";
-import type { IconType } from "react-icons";
+import type { PluginKey } from "../types/plugin.type";
 
 /**
- * How each plugin looks on the Features page.
+ * How each plugin shows on the Plugins page: its icon, the group it sits
+ * in, and the colour of its tile in the header's icon cluster.
  *
  * Kept out of the registry response: the backend owns what a plugin IS
  * and whether it can be turned off, which is the part that must not
- * drift between clients. An icon and a colour are presentation, and
- * shipping them over the wire would mean a deploy to change a shade.
+ * drift between clients. An icon and a grouping are presentation.
  *
- * Every plugin gets its OWN hue — no two share one, and none repeats
- * the hero's. The theme's chart tokens only cover four (chart-5 is
- * reserved for error states elsewhere and is not available here), and
- * eight plugins plus the hero need nine, so the rest are literal OKLCH
- * values rather than new design-system tokens: this page is the only
- * consumer, and adding five permanent CSS variables for one grid would
- * be a bigger change than the ask. Each is picked for adequate spacing
- * around the hue wheel from its neighbours and from the four chart
- * colours, at the same lightness/chroma band as chart-3's mint so nine
- * different hues still read as one family rather than a rainbow.
+ * The cards themselves stay neutral and are told apart by group, not
+ * colour; the hue only tints the plugin's tile in the header. Four come
+ * from the theme's chart tokens, the rest are OKLCH literals spaced
+ * around the wheel at the same lightness and chroma, so they read as one
+ * family.
  */
+export type PluginGroup = "selling" | "marketing" | "stock";
+
 export type PluginDisplay = {
   icon: IconType;
-  /** CSS colour. A theme token for the four already in the palette,
-   * an OKLCH literal for the rest — see file header. */
+  group: PluginGroup;
+  /** CSS colour for the header tile. */
   accent: string;
 };
 
 export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
-  // The four already in the theme.
-  barcodes: { icon: PiBarcode, accent: "var(--chart-1)" }, // primary blue
-  payment_links: { icon: PiLink, accent: "var(--chart-2)" }, // amber
-  blog: { icon: PiArticle, accent: "var(--chart-3)" }, // mint
-  invoicing: { icon: PiNote, accent: "var(--chart-4)" }, // green
-
-  // The rest, spaced around the wheel away from those four and from
-  // chart-5's reserved red (~29° hue).
-  bundles: { icon: PiStack, accent: "oklch(0.68 0.14 300)" }, // violet
-  loyalty: { icon: PiGift, accent: "oklch(0.72 0.15 340)" }, // pink
-  campaigns: { icon: PiMegaphone, accent: "oklch(0.70 0.13 95)" }, // gold
+  invoicing: { icon: PiNote, group: "selling", accent: "var(--chart-4)" },
+  payment_links: {
+    icon: PiLink,
+    group: "selling",
+    accent: "var(--chart-2)",
+  },
+  bundles: {
+    icon: PiStack,
+    group: "selling",
+    accent: "oklch(0.68 0.14 300)",
+  },
+  campaigns: {
+    icon: PiMegaphone,
+    group: "marketing",
+    accent: "oklch(0.70 0.13 95)",
+  },
+  loyalty: {
+    icon: PiGift,
+    group: "marketing",
+    accent: "oklch(0.72 0.15 340)",
+  },
   abandoned_carts: {
     icon: PiShoppingCartSimple,
-    accent: "oklch(0.68 0.13 200)", // teal
+    group: "marketing",
+    accent: "oklch(0.68 0.13 200)",
   },
+  blog: { icon: PiArticle, group: "marketing", accent: "var(--chart-3)" },
+  barcodes: { icon: PiBarcode, group: "stock", accent: "var(--chart-1)" },
 };
+
+/** Group order and headings on the page. */
+export const PLUGIN_GROUPS: { key: PluginGroup; label: string }[] = [
+  { key: "selling", label: "Selling" },
+  { key: "marketing", label: "Marketing" },
+  { key: "stock", label: "Stock" },
+];
