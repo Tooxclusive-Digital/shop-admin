@@ -15,8 +15,14 @@ export type StripMetric = {
   invertGood?: boolean;
   /** The same figure for the previous period, already formatted. */
   previous?: string;
+  /** What the change is measured against, e.g. "vs the previous 30
+   * days". Read straight after the change. */
+  comparison?: string;
   /** A short extra fact, e.g. "3 refunded orders". */
   hint?: string;
+  /** No data in range: a quiet dash instead of a literal 0, and no
+   * change line. */
+  empty?: boolean;
 };
 
 /** "+12.4%" in green when it's good news, red when it isn't. No arrow:
@@ -96,20 +102,32 @@ export function MetricStrip({
                     className={cn(
                       "mt-1.5 truncate font-semibold tracking-tight tabular-nums",
                       isLead ? "text-[2rem] leading-tight" : "text-xl",
+                      m.empty && "text-muted-foreground/50",
                     )}
                     title={m.value}
                   >
-                    {m.money ? <MoneyFigure value={m.value} /> : m.value}
+                    {m.empty ? (
+                      "—"
+                    ) : m.money ? (
+                      <MoneyFigure value={m.value} />
+                    ) : (
+                      m.value
+                    )}
                   </dd>
                   {(m.deltaPct != null || m.previous || m.hint) && (
                     <dd className="mt-1 text-[13px] text-muted-foreground">
-                      {m.deltaPct != null && (
-                        <Delta pct={m.deltaPct} invertGood={m.invertGood} />
+                      {m.deltaPct != null && !m.empty && (
+                        <>
+                          <Delta pct={m.deltaPct} invertGood={m.invertGood} />
+                          {m.comparison && <> {m.comparison}</>}
+                        </>
                       )}
                       {m.previous && <> from {m.previous}</>}
                       {m.hint && (
                         <>
-                          {m.deltaPct != null || m.previous ? " · " : ""}
+                          {(m.deltaPct != null && !m.empty) || m.previous
+                            ? " · "
+                            : ""}
                           {m.hint}
                         </>
                       )}
