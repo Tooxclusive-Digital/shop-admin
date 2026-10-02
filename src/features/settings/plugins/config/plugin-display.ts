@@ -12,33 +12,57 @@ import {
 import type { PluginKey } from "../types/plugin.type";
 
 /**
- * How each plugin shows on the Plugins page: its icon, and the group it
- * sits in.
+ * How each plugin shows on the Plugins page: its icon, the group it sits
+ * in, and the colour of its tile in the header's icon cluster.
  *
  * Kept out of the registry response: the backend owns what a plugin IS
  * and whether it can be turned off, which is the part that must not
  * drift between clients. An icon and a grouping are presentation.
  *
- * Plugins used to carry a hue each, eight in all, so every card had its
- * own coloured band. They're grouped by what they're for instead, which
- * tells them apart by meaning rather than by colour.
+ * The cards themselves stay neutral and are told apart by group, not
+ * colour; the hue only tints the plugin's tile in the header. Four come
+ * from the theme's chart tokens, the rest are OKLCH literals spaced
+ * around the wheel at the same lightness and chroma, so they read as one
+ * family.
  */
 export type PluginGroup = "selling" | "marketing" | "stock";
 
 export type PluginDisplay = {
   icon: IconType;
   group: PluginGroup;
+  /** CSS colour for the header tile. */
+  accent: string;
 };
 
 export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
-  invoicing: { icon: PiNote, group: "selling" },
-  payment_links: { icon: PiLink, group: "selling" },
-  bundles: { icon: PiStack, group: "selling" },
-  campaigns: { icon: PiMegaphone, group: "marketing" },
-  loyalty: { icon: PiGift, group: "marketing" },
-  abandoned_carts: { icon: PiShoppingCartSimple, group: "marketing" },
-  blog: { icon: PiArticle, group: "marketing" },
-  barcodes: { icon: PiBarcode, group: "stock" },
+  invoicing: { icon: PiNote, group: "selling", accent: "var(--chart-4)" },
+  payment_links: {
+    icon: PiLink,
+    group: "selling",
+    accent: "var(--chart-2)",
+  },
+  bundles: {
+    icon: PiStack,
+    group: "selling",
+    accent: "oklch(0.68 0.14 300)",
+  },
+  campaigns: {
+    icon: PiMegaphone,
+    group: "marketing",
+    accent: "oklch(0.70 0.13 95)",
+  },
+  loyalty: {
+    icon: PiGift,
+    group: "marketing",
+    accent: "oklch(0.72 0.15 340)",
+  },
+  abandoned_carts: {
+    icon: PiShoppingCartSimple,
+    group: "marketing",
+    accent: "oklch(0.68 0.13 200)",
+  },
+  blog: { icon: PiArticle, group: "marketing", accent: "var(--chart-3)" },
+  barcodes: { icon: PiBarcode, group: "stock", accent: "var(--chart-1)" },
 };
 
 /** Group order and headings on the page. */
