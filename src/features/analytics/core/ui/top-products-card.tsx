@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 
 import { CommerceTopProductRow } from "../../overview/types/commerce-analytics.type";
 
@@ -38,44 +39,26 @@ export function TopProductsCard({
   }, [rows]);
 
   return (
-    <div className="rounded-xl border p-4">
-      {/* Header */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={{
-            pathname: "/analytics/pages",
-            query: { tab: "top-products" },
-          }}
-          className="group block rounded-md"
-        >
-          <div className="mb-3 flex items-center justify-between px-2 py-1 gap-10">
-            <div className="text-sm font-semibold text-muted-foreground">
-              Top products
-            </div>
-
-            <span className="text-xs text-muted-foreground">View all →</span>
-          </div>
-
-          {/* Optional hover affordance */}
-          <div className="h-px bg-muted/40 group-hover:bg-muted transition-colors" />
-        </Link>
-      </div>
-
+    <AnalyticsPanel
+      title="Top products"
+      action={{
+        href: { pathname: "/analytics/pages", query: { tab: "top-products" } },
+      }}
+      className="h-full"
+    >
       {/* Body */}
       {isLoading ? (
-        <Skeleton className="h-72 w-full rounded-xl" />
-      ) : !sortedRows.length ? (
-        <div className="py-10 text-center text-sm text-muted-foreground">
-          No top products
+        <div className="py-2">
+          <Skeleton className="h-64 w-full rounded-lg" />
         </div>
+      ) : !sortedRows.length ? (
+        <PanelEmpty>No products sold in this period yet.</PanelEmpty>
       ) : (
         <div className="divide-y">
           {sortedRows.map((r) => {
             const name = r.productName || "—";
             const variant = r.variantTitle ? ` — ${r.variantTitle}` : "";
             const cats = r.categories ?? [];
-            const firstCats = cats.slice(0, 2);
-            const rest = cats.length - firstCats.length;
 
             return (
               <div
@@ -100,7 +83,7 @@ export function TopProductsCard({
                     {r.productId ? (
                       <Link
                         href={`/products/${r.productId}`}
-                        className="font-semibold text-primary hover:underline"
+                        className="font-medium text-foreground hover:underline"
                       >
                         <span className="truncate block">
                           {name}
@@ -110,7 +93,7 @@ export function TopProductsCard({
                         </span>
                       </Link>
                     ) : (
-                      <div className="font-semibold text-primary">
+                      <div className="font-medium text-foreground">
                         <span className="truncate block">
                           {name}
                           <span className="font-normal text-muted-foreground text-xs">
@@ -120,40 +103,23 @@ export function TopProductsCard({
                       </div>
                     )}
 
-                    <div className="mt-1 flex flex-wrap gap-1 text-xs">
-                      {!cats.length ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        <>
-                          {firstCats.map((c) => (
-                            <p
-                              key={c}
-                              className="font-normal text-[10px] rounded-2xl bg-muted/50 px-2 py-0.5 text-muted-foreground"
-                            >
-                              {c}
-                            </p>
-                          ))}
-                          {rest > 0 ? (
-                            <p className="font-thin text-[10px] rounded-2xl bg-primary/10 px-2 py-0.5 text-primary">
-                              +{rest}
-                            </p>
-                          ) : null}
-                        </>
-                      )}
+                    {/* Categories as a quiet line, not a row of pills. */}
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {cats.length ? cats.join(" · ") : "—"}
                     </div>
                   </div>
                 </div>
 
                 {/* RIGHT: quantity */}
-                <div className="w-12 flex flex-col items-center justify-center tabular-nums">
-                  <div className="text-xs font-semibold">{r.quantity ?? 0}</div>
-                  <div className="text-xs text-muted-foreground">Qty</div>
+                <div className="text-right text-sm tabular-nums">
+                  <span className="font-medium">{r.quantity ?? 0}</span>
+                  <span className="text-muted-foreground"> sold</span>
                 </div>
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </AnalyticsPanel>
   );
 }

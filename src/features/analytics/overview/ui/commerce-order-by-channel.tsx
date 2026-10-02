@@ -3,11 +3,9 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
-import { Pie, PieChart, Sector, Label } from "recharts";
-import type { PieSectorDataItem } from "recharts/types/polar/Pie";
+import { Pie, PieChart, Label } from "recharts";
 
-import { Card, CardDescription, CardTitle } from "@/shared/ui/card";
+import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 import {
   ChartContainer,
   ChartTooltip,
@@ -17,7 +15,6 @@ import {
 
 import { useCommerceOrdersByChannel } from "../hooks/use-commerce-overview";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 
 type OrdersByChannelPoint = {
   channel: string; // "online" | "manual" | "pos" | "unknown"
@@ -35,12 +32,21 @@ function channelKey(c: string) {
   return "unknown";
 }
 
+// Shades of the brand blue rather than blue, orange, green and red: the
+// ring compares parts of one whole, which tints say as well as hues do,
+// without adding three more colours to the page.
 const chartConfig = {
   value: { label: "Sales" },
-  online: { label: "Online", color: "var(--chart-1)" },
-  pos: { label: "POS", color: "var(--chart-2)" },
-  manual: { label: "Manual", color: "var(--chart-3)" },
-  unknown: { label: "Unknown", color: "var(--chart-4)" },
+  online: { label: "Online", color: "var(--primary)" },
+  pos: {
+    label: "POS",
+    color: "color-mix(in srgb, var(--primary) 55%, white)",
+  },
+  manual: {
+    label: "Manual",
+    color: "color-mix(in srgb, var(--primary) 28%, white)",
+  },
+  unknown: { label: "Unknown", color: "var(--border)" },
 } satisfies ChartConfig;
 
 export function CommerceOrdersByChannelPie({
@@ -80,15 +86,6 @@ export function CommerceOrdersByChannelPie({
     );
   }, [q.data]);
 
-  const desc = React.useMemo(() => {
-    if (!range.from || !range.to) return "";
-    const from = new Date(range.from);
-    const to = new Date(range.to);
-    const fmt = (d: Date) =>
-      d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `${fmt(from)} – ${fmt(to)}`;
-  }, [range.from, range.to]);
-
   const totalRevenueMinor = React.useMemo(
     () => data.reduce((acc, r) => acc + (Number(r.value) || 0), 0),
     [data],
@@ -99,23 +96,9 @@ export function CommerceOrdersByChannelPie({
     [data],
   );
 
-  const [activeIndex, setActiveIndex] = React.useState(0);
-
-  React.useEffect(() => {
-    setActiveIndex(0);
-  }, [range.from, range.to, activeStoreId]);
-
   return (
-    <Card className="px-3">
-      <div className="flex items-center gap-2 py-3 space-y-0 sm:flex-row">
-        <div className="grid flex-1 gap-1">
-          <CardTitle>Sales by channel</CardTitle>
-          <div className="my-1.5 h-px w-full bg-border" />
-          <CardDescription>{desc}</CardDescription>
-        </div>
-      </div>
-
-      <div className="pt-4 sm:pt-6">
+    <AnalyticsPanel title="Sales by channel" className="h-full">
+      <div>
         <ChartContainer
           config={chartConfig}
           className="mx-auto aspect-square max-h-[260px]"
@@ -129,7 +112,12 @@ export function CommerceOrdersByChannelPie({
                   formatter={(_value, _name, item) => {
                     const payload = item?.payload as any;
                     const revenueMinor = Number(payload?.value ?? 0);
-                    return [money(revenueMinor / 100), "Sales"];
+                    // The slice's channel, not a generic "Sales", so the
+                    // tooltip says which part of the ring you're on.
+                    return [
+                      money(revenueMinor / 100),
+                      payload?.label ?? "Sales",
+                    ];
                   }}
                 />
               }
@@ -140,15 +128,7 @@ export function CommerceOrdersByChannelPie({
               dataKey="value"
               nameKey="label"
               innerRadius={60}
-              strokeWidth={5}
-              activeIndex={Math.min(activeIndex, Math.max(data.length - 1, 0))}
-              onMouseEnter={(_, idx) => setActiveIndex(idx)}
-              activeShape={({
-                outerRadius = 0,
-                ...props
-              }: PieSectorDataItem) => (
-                <Sector {...props} outerRadius={outerRadius + 10} />
-              )}
+              strokeWidth={3}
             >
               <Label
                 position="center"
@@ -166,19 +146,21 @@ export function CommerceOrdersByChannelPie({
                       textAnchor="middle"
                       dominantBaseline="middle"
                     >
+                      {/* The pair sits centred on the hole, 24px apart:
+                          at 18px they all but touched. */}
                       <tspan
                         x={cx}
-                        y={cy}
-                        className="text-lg font-semibold fill-foreground"
+                        y={cy - 9}
+                        className="text-xl font-semibold fill-foreground"
                       >
                         {new Intl.NumberFormat().format(totalOrders)}
                       </tspan>
                       <tspan
                         x={cx}
-                        y={cy + 18}
+                        y={cy + 15}
                         className="text-xs fill-muted-foreground"
                       >
-                        Total sales
+                        {totalOrders === 1 ? "order" : "orders"}
                       </tspan>
                     </text>
                   );
@@ -193,7 +175,6 @@ export function CommerceOrdersByChannelPie({
           {data.map((r, i) => {
             const pct =
               totalRevenueMinor > 0 ? Number(r.value) / totalRevenueMinor : 0;
-            const option = CHANNEL_OPTIONS_BY_VALUE[r.channel];
 
             return (
               <div
@@ -201,28 +182,18 @@ export function CommerceOrdersByChannelPie({
                 className="flex items-center justify-between text-sm"
               >
                 <div className="flex items-center gap-2">
-                  {option?.type === "icon" ? (
-                    <option.Icon
-                      className="h-3.5 w-3.5"
-                      style={{ color: option.color }}
-                    />
-                  ) : option?.type === "image" ? (
-                    <Image
-                      src={option.src}
-                      alt=""
-                      width={14}
-                      height={14}
-                      className="h-3.5 w-3.5 object-contain"
-                      unoptimized
-                    />
-                  ) : (
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        backgroundColor: `var(--color-${r.channelKey})`,
-                      }}
-                    />
-                  )}
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    // The chart's --color-* variables only exist inside
+                    // ChartContainer, so the key below it reads the config.
+                    style={{
+                      backgroundColor: (
+                        chartConfig[
+                          r.channelKey as keyof typeof chartConfig
+                        ] as { color?: string }
+                      ).color,
+                    }}
+                  />
                   <span className="text-muted-foreground">{r.label}</span>
                 </div>
 
@@ -231,7 +202,8 @@ export function CommerceOrdersByChannelPie({
                     {money(Number(r.value) / 100)}
                   </span>
                   <span className="w-12 text-xs text-right text-muted-foreground">
-                    {pct.toFixed(0)}%
+                    {/* pct is a 0–1 share: shown raw, 62% read as "1%". */}
+                    {(pct * 100).toFixed(0)}%
                   </span>
                 </div>
               </div>
@@ -246,6 +218,6 @@ export function CommerceOrdersByChannelPie({
           <div className="mt-3 text-xs text-muted-foreground">No data yet.</div>
         ) : null}
       </div>
-    </Card>
+    </AnalyticsPanel>
   );
 }

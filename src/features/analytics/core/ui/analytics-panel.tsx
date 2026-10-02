@@ -1,0 +1,57 @@
+import type * as React from "react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+/**
+ * A chart or list on the Analytics page: a heading, an optional figure
+ * of context, and an optional "View all" link, over its content. Open
+ * rather than boxed: a thin rule above it marks where it starts, so a
+ * section of six of these reads as one page rather than six cards.
+ */
+export function AnalyticsPanel({
+  title,
+  description,
+  action,
+  className,
+  children,
+}: {
+  title: string;
+  /** Only for a fact worth reading ("₦845K owed to you"), not a caption. */
+  description?: React.ReactNode;
+  action?: { label?: string; href: React.ComponentProps<typeof Link>["href"] };
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={cn("flex min-w-0 flex-col border-t pt-4", className)}>
+      <header className="mb-4 flex items-baseline justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
+          {description && (
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
+        {action && (
+          <Link
+            href={action.href}
+            className="shrink-0 rounded text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {action.label ?? "View all"}
+          </Link>
+        )}
+      </header>
+      <div className="flex-1">{children}</div>
+    </section>
+  );
+}
+
+/** A panel's "nothing here yet" line, in the space a list would take. */
+export function PanelEmpty({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-40 items-center justify-center py-10 text-center text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
+}

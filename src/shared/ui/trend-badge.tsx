@@ -49,7 +49,10 @@ export function TrendBadge({
     <div
       className={`flex items-center ${gapClass} ${textClass} font-semibold tabular-nums ${cls}`}
     >
-      {isZero ? null : good ? (
+      {/* The arrow shows which way the figure moved; the colour says
+          whether that's good. A falling bounce or refund rate is good, so
+          it's a down arrow in green, not an up arrow beside a minus. */}
+      {isZero ? null : pct > 0 ? (
         <ArrowUpRight className={iconClass} />
       ) : (
         <ArrowDownRight className={iconClass} />
