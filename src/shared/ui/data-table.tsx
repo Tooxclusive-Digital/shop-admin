@@ -77,6 +77,9 @@ interface DataTableProps<TData, TValue> {
     title?: string;
     description?: string;
     action?: React.ReactNode; // a Button or Link
+    /** What's missing, shown in the same outlined tile as EmptyState.
+     * Opt-in: a table without one keeps its text-only empty row. */
+    icon?: React.ReactNode;
   };
 
   /**
@@ -117,6 +120,26 @@ interface DataTableProps<TData, TValue> {
     onChange: (value: string) => void;
     placeholder?: string;
   };
+}
+
+function EmptyIconTile({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-10 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs [&_svg]:size-5",
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function DataTable<TData, TValue>({
@@ -281,6 +304,9 @@ export function DataTable<TData, TValue>({
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center gap-3 p-5 text-center text-muted-foreground">
+                {emptyState?.icon ? (
+                  <EmptyIconTile>{emptyState.icon}</EmptyIconTile>
+                ) : null}
                 <p className="text-xs font-medium text-foreground">
                   {emptyState?.title ?? "No records found"}
                 </p>
@@ -378,6 +404,11 @@ export function DataTable<TData, TValue>({
                     className="h-30 whitespace-normal text-center"
                   >
                     <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground">
+                      {emptyState?.icon ? (
+                        <EmptyIconTile className="mt-5">
+                          {emptyState.icon}
+                        </EmptyIconTile>
+                      ) : null}
                       {/* text-center on the block itself: items-center
                           centres the box, but a description long enough
                           to wrap was still left-aligned inside it. */}

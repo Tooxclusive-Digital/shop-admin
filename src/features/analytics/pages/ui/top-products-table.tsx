@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/top-products-data-table.tsx
 "use client";
 
+import { Package } from "lucide-react";
 import { useMemo } from "react";
 import { DataTable } from "@/shared/ui/data-table";
 import { topProductsColumns } from "./top-products-columns";
@@ -25,6 +26,7 @@ export function TopProductsDataTable({
       filterPlaceholder="Search products..."
       mobileRow={TopProductsMobileRow}
       emptyState={{
+        icon: <Package />,
         title: "No product sales in this range",
         description: "Try a wider date range once you have more sales.",
       }}

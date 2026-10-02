@@ -1,5 +1,6 @@
 "use client";
 
+import { LogIn } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useSession } from "next-auth/react";
@@ -69,6 +70,7 @@ export function AnalyticsLandingPagesTable() {
           showSearch={false}
           mobileRow={LandingPagesMobileRow}
           emptyState={{
+            icon: <LogIn />,
             title: "No landing page data for this range",
             description: "Try a wider date range once you have more traffic.",
           }}

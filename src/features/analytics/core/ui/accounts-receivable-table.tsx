@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CircleCheck } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -111,6 +111,7 @@ export function AccountsReceivableTable({
         disableRowSelection
         mobileRow={AccountsReceivableMobileRow}
         emptyState={{
+          icon: <CircleCheck />,
           title: "No outstanding balances",
           description: "Every issued invoice has been paid in full.",
         }}

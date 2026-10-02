@@ -1,5 +1,6 @@
 "use client";
 
+import { LogIn } from "lucide-react";
 import type { LandingPageRow } from "../types/dashboard-analytics.type";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
@@ -32,7 +33,7 @@ export function LandingPagesCard({
           <Skeleton className="h-56 w-full rounded-lg" />
         </div>
       ) : !rows?.length ? (
-        <PanelEmpty>No visits in this period yet.</PanelEmpty>
+        <PanelEmpty icon={<LogIn />}>No visits in this period yet.</PanelEmpty>
       ) : (
         <div className="divide-y">
           {rows.map((row, index) => {

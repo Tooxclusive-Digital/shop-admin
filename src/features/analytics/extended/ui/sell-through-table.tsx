@@ -1,7 +1,9 @@
 // src/features/analytics/extended/ui/sell-through-table.tsx
 "use client";
 
+import { Boxes } from "lucide-react";
 import type { SellThroughRow } from "../types/extended-analytics.type";
+import { PanelEmpty } from "@/features/analytics/core/ui/analytics-panel";
 
 function SellThroughBar({ rate }: { rate: number }) {
   const pct = Math.min(rate * 100, 100);
@@ -42,9 +44,9 @@ export function SellThroughTable({
 
   if (!data?.length) {
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
+      <PanelEmpty icon={<Boxes />}>
         No inventory data for this period.
-      </p>
+      </PanelEmpty>
     );
   }
 

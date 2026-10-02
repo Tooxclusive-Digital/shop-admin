@@ -1,8 +1,10 @@
 // src/features/analytics/extended/ui/abc-classification-table.tsx
 "use client";
 
+import { ChartColumn } from "lucide-react";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { ProductAbcRow, AbcTier } from "../types/extended-analytics.type";
+import { PanelEmpty } from "@/features/analytics/core/ui/analytics-panel";
 
 // The tier as a plain letter, weighted by importance, instead of a
 // green / amber / red pill per row: three extra colours for a column
@@ -60,9 +62,9 @@ export function AbcClassificationTable({
 
   if (!data?.length) {
     return (
-      <p className="py-10 text-center text-sm text-muted-foreground">
+      <PanelEmpty icon={<ChartColumn />}>
         No product data for this period.
-      </p>
+      </PanelEmpty>
     );
   }
 
