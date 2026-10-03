@@ -108,6 +108,8 @@ export type SubscriptionInvoice = {
   status: SubscriptionInvoiceStatus;
   amountNGN: number;
   paystackReference: string | null;
+  appleTransactionId: string | null;
+  googleOrderId: string | null;
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
