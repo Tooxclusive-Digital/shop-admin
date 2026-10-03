@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { FormSheet } from "@/shared/ui/form-sheet";
+import { FormModal } from "@/shared/ui/form-modal";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { useAddQuoteCustomItem } from "../hooks/use-quotes";
@@ -15,7 +15,7 @@ type Props = {
   currency?: string;
 };
 
-export function AddQuoteCustomItemSheet({
+export function AddQuoteCustomItemModal({
   open,
   onClose,
   quoteId,
@@ -68,7 +68,7 @@ export function AddQuoteCustomItemSheet({
   };
 
   return (
-    <FormSheet
+    <FormModal
       open={open}
       title="Add Custom Item"
       mode="create"
@@ -79,8 +79,9 @@ export function AddQuoteCustomItemSheet({
       }}
       isSubmitting={addCustomItem.isPending}
       submitLabel="Add to quote"
+      contentClassName="max-w-md"
     >
-      <div className="px-4 py-4 space-y-4">
+      <div className="space-y-4">
         <div className="space-y-1.5">
           <Label>Item name</Label>
           <Input
@@ -127,6 +128,6 @@ export function AddQuoteCustomItemSheet({
 
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>
-    </FormSheet>
+    </FormModal>
   );
 }
