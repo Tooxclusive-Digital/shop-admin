@@ -327,6 +327,29 @@ export function getBillingStatusVariant(status: string): BadgeVariant {
   return BILLING_STATUS_VARIANT[status] ?? "muted";
 }
 
+// Paystack payouts — used by payout-columns, payouts-mobile-row, payout-detail-client
+export const PAYOUT_STATUS_VARIANT = buildMap({
+  success: "success",
+  processing: "info",
+  pending: "warning",
+  failed: "danger",
+});
+
+export const PAYOUT_STATUS_LABEL: Record<string, string> = {
+  success: "Paid",
+  processing: "Processing",
+  pending: "Pending",
+  failed: "Failed",
+};
+
+export function getPayoutStatusVariant(status: string): BadgeVariant {
+  return PAYOUT_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getPayoutStatusLabel(status: string): string {
+  return PAYOUT_STATUS_LABEL[status] ?? status;
+}
+
 // Theme status — used by theme-card, theme-live-badge (two related sub-domains)
 export function getThemeCardVariant(opts: {
   disabled: boolean;

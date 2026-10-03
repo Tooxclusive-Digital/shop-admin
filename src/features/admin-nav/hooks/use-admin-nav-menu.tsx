@@ -24,7 +24,10 @@ import {
   describeRequiredPlan,
   type PlanName,
 } from "@/features/subscription/config/plan-features.map";
-import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
+import {
+  ENTERPRISE_PLAN_NAME,
+  isEnterprisePlan,
+} from "@/features/subscription/config/plan-tier";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { SALES_VIEW_KEY } from "../config/sales-view";
 
@@ -423,6 +426,9 @@ export function useAdminNavMenu() {
   // Same "undefined counts as show" rule as above.
   const hidesTransfers = nav?.capabilities.hasMultipleLocations === false;
 
+  // Enterprise is paid out by its own Paystack account; hidden until the plan loads so it never flashes up for them.
+  const hidesPayouts = !nav || isEnterprisePlan(nav.plan.name);
+
   // Features a merchant opts into rather than ones we assume — a shop
   // selling handmade goods never prints a barcode, a consultant taking
   // appointments never sends a campaign. Like bookings above this is a
@@ -445,6 +451,7 @@ export function useAdminNavMenu() {
       if (!bookingsEnabled && title === "Bookings") return false;
       if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
       if (hidesTransfers && title === "Transfers") return false;
+      if (hidesPayouts && title === "Payouts") return false;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
@@ -473,7 +480,7 @@ export function useAdminNavMenu() {
     // in all but name — recreated each render, but never changing — so
     // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hidesProductSide, hidesTransfers, plugins]);
+  }, [bookingsEnabled, hidesProductSide, hidesTransfers, hidesPayouts, plugins]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first
