@@ -55,7 +55,7 @@ export function TipsCarousel() {
     enabled: hasToken,
     queryFn: async (): Promise<ContentTip[]> => {
       const res = await axios.get("/api/content/platform-posts", {
-        params: { limit: 6 },
+        params: { limit: 3 },
       });
       const posts = (res.data.data ?? res.data)?.items as PlatformPost[];
 
@@ -77,7 +77,8 @@ export function TipsCarousel() {
       <h3 className="text-[15px] font-semibold text-foreground">
         Tips and updates
       </h3>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Always one row of three: cards share the width, and the row scrolls once they'd go under 240px. */}
+      <div className="grid auto-cols-[minmax(240px,1fr)] grid-flow-col gap-6 overflow-x-auto snap-x snap-mandatory pb-2">
         {tips.map((tip) => {
           return (
             <a
@@ -85,7 +86,7 @@ export function TipsCarousel() {
               href={tip.ctaUrl}
               target="_blank"
               rel="noreferrer"
-              className="block overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20"
+              className="block snap-start overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20"
             >
               {tip.imageUrl && (
                 <div className="relative h-44 w-full bg-muted">
@@ -94,7 +95,7 @@ export function TipsCarousel() {
                     alt=""
                     fill
                     className="object-cover"
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    sizes="(min-width: 1024px) 33vw, 240px"
                   />
                 </div>
               )}
