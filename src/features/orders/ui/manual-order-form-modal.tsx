@@ -347,7 +347,8 @@ export function ManualOrderFormSheet({
                 <div className="space-y-0.5">
                   <FormLabel>Ready to invoice</FormLabel>
                   <FormDescription>
-                    Skip draft and immediately create an invoice for this order.
+                    Skip the draft stage and start the order as Pending, ready
+                    for payment.
                   </FormDescription>
                 </div>
               </FormItem>
