@@ -350,6 +350,12 @@ export const main: readonly MenuItem[] = [
         permissions: ["billing.payments.read"],
       },
       {
+        title: "Payouts",
+        link: "/sales/payouts",
+        icon: <PiHandCoins size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
         title: "Payment Links",
         link: "/sales/payment-links",
         icon: <PiLink size={22} />,
