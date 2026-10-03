@@ -24,7 +24,7 @@ import {
   useUpdateQuotePricing,
 } from "../hooks/use-quotes";
 import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
-import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
+import { AddQuoteCustomItemModal } from "./add-quote-custom-item-modal";
 
 // Local editable-cell debounce: commit on blur/Enter rather than on every
 // keystroke, same convention as PaymentTermsEditor in quote-details.tsx —
@@ -625,7 +625,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
         onSubmit={handleAddItems}
       />
 
-      <AddQuoteCustomItemSheet
+      <AddQuoteCustomItemModal
         open={customItemOpen}
         onClose={() => setCustomItemOpen(false)}
         quoteId={quote.id}
