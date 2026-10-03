@@ -35,7 +35,7 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/config/channel-options";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
-import { toOrderAddress } from "@/features/orders/lib/order-address";
+import { customerOrderAddresses } from "@/features/orders/lib/order-address";
 
 export type ConvertQuoteToOrderModalProps = {
   open: boolean;
@@ -89,9 +89,10 @@ export function ConvertQuoteToOrderModal({
     return first?.locationId ?? "";
   }, [locations]);
 
-  // Auto-fill shipping/billing from the selected customer's saved
-  // addresses — previously this modal always submitted null for both,
-  // even when a real customer with real addresses was picked.
+  // The selected customer's saved addresses go on the order. They are read
+  // at submit: filled into the form in an effect, they were wiped by the
+  // reset below when the sheet opened with the quote's own customer, so the
+  // order had a customer but no address.
   const selectedCustomerId = useWatch({
     control: form.control,
     name: "customerId",
@@ -102,30 +103,8 @@ export function ConvertQuoteToOrderModal({
     axios,
   );
 
-  useEffect(() => {
-    if (!selectedCustomerId) {
-      form.setValue("shippingAddress", null);
-      form.setValue("billingAddress", null);
-      return;
-    }
-    if (!customerDetail?.addresses?.length) return;
-
-    const addresses = customerDetail.addresses;
-    const shipping =
-      addresses.find((a) => a.isDefaultShipping) ?? addresses[0];
-    const billing = addresses.find((a) => a.isDefaultBilling) ?? shipping;
-
-    const email = customerDetail.email;
-    if (shipping)
-      form.setValue("shippingAddress", toOrderAddress(shipping, email));
-    if (billing) form.setValue("billingAddress", toOrderAddress(billing, email));
-  }, [customerDetail, selectedCustomerId, form]);
-
   // Only reset on a genuine closed->open transition, not on every
-  // re-render while already open — this used to run whenever
-  // defaultCustomerId/form's dependency identity changed for any reason,
-  // and since it unconditionally nulls both addresses, it could wipe out
-  // whatever the address-autofill effect above had just set.
+  // re-render while already open.
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (open && !wasOpenRef.current) {
@@ -155,7 +134,11 @@ export function ConvertQuoteToOrderModal({
   }, [defaultOriginId, open, form]);
 
   const handleSubmit = async (values: ConvertQuoteFormValues) => {
-    await onSubmit(values);
+    const customer =
+      values.customerId && customerDetail?.id === values.customerId
+        ? customerDetail
+        : null;
+    await onSubmit({ ...values, ...customerOrderAddresses(customer) });
   };
 
   return (

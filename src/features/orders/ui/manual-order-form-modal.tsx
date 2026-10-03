@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
-import { toOrderAddress } from "@/features/orders/lib/order-address";
+import { customerOrderAddresses } from "@/features/orders/lib/order-address";
 
 export function ManualOrderFormSheet({
   open,
@@ -84,10 +84,9 @@ export function ManualOrderFormSheet({
     return first?.locationId ?? "";
   }, [locations]);
 
-  // Auto-fill shipping/billing from the selected customer's saved
-  // addresses — previously this modal had no customer field rendered at
-  // all despite customerId being in the schema, so address always
-  // submitted null even when creating an order for a real customer.
+  // The selected customer's saved addresses go on the order, read at submit
+  // (see handleSubmit) rather than copied into the form, where a reset could
+  // wipe them.
   const selectedCustomerId = useWatch({
     control: form.control,
     name: "customerId",
@@ -97,25 +96,6 @@ export function ManualOrderFormSheet({
     session,
     axios,
   );
-
-  useEffect(() => {
-    if (!selectedCustomerId) {
-      form.setValue("shippingAddress", null);
-      form.setValue("billingAddress", null);
-      return;
-    }
-    if (!customerDetail?.addresses?.length) return;
-
-    const addresses = customerDetail.addresses;
-    const shipping =
-      addresses.find((a) => a.isDefaultShipping) ?? addresses[0];
-    const billing = addresses.find((a) => a.isDefaultBilling) ?? shipping;
-
-    const email = customerDetail.email;
-    if (shipping)
-      form.setValue("shippingAddress", toOrderAddress(shipping, email));
-    if (billing) form.setValue("billingAddress", toOrderAddress(billing, email));
-  }, [customerDetail, selectedCustomerId, form]);
 
   useEffect(() => {
     if (mode !== "create") return;
@@ -145,8 +125,13 @@ export function ManualOrderFormSheet({
   }, [defaultOriginId, open, form]);
 
   const handleSubmit = async (values: ManualOrderFormValues) => {
+    const customer =
+      values.customerId && customerDetail?.id === values.customerId
+        ? customerDetail
+        : null;
     await onSubmit({
       ...values,
+      ...customerOrderAddresses(customer),
       storeId: activeStoreId ?? null,
     });
   };
