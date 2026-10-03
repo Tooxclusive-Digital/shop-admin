@@ -29,6 +29,7 @@ import { StatusBadge } from "./status-badge";
 import type { CompanySubscription } from "../types/subscriptions.types";
 import { BillingHistory } from "./billing-history";
 import { isEnterprisePlan } from "../config/plan-tier";
+import { appStoreBillingName } from "../config/billing-provider";
 import { EnterpriseBankDetails } from "./enterprise-bank-details";
 import { BILLING_CYCLES, priceForCycle } from "../config/billing-cycle";
 
@@ -149,6 +150,7 @@ function CurrentPlanSection({
   const isTrialing = status === "trialing";
   const isExpired = ["expired", "cancelled"].includes(status);
   const isPastDue = status === "past_due";
+  const storeName = appStoreBillingName(subscription);
 
   const formattedEnd = (iso: string | null) => {
     if (!iso) return "—";
@@ -183,7 +185,7 @@ function CurrentPlanSection({
               )}
             </div>
 
-            {plan.monthlyPriceNGN > 0 && (
+            {plan.monthlyPriceNGN > 0 && !storeName && (
               <div className="text-right shrink-0">
                 <p className="text-3xl font-bold">
                   ₦{priceForCycle(plan, billingCycle).toLocaleString()}
@@ -264,7 +266,7 @@ function CurrentPlanSection({
             </Button>
           )}
 
-          {!isTrialing && !isExpired && !isCustom && (
+          {!isTrialing && !isExpired && !isCustom && !storeName && (
             <Button
               size="sm"
               variant="outline"
@@ -276,7 +278,7 @@ function CurrentPlanSection({
             </Button>
           )}
 
-          {!isTrialing && !isExpired && !isCustom && (
+          {!isTrialing && !isExpired && !isCustom && !storeName && (
             <Button
               size="sm"
               variant="outline"
@@ -293,6 +295,14 @@ function CurrentPlanSection({
           {isCustom && !isPastDue && (
             <p className="text-xs text-muted-foreground">
               You are on a custom enterprise plan. Contact us to make changes.
+            </p>
+          )}
+
+          {storeName && (
+            <p className="text-xs text-muted-foreground">
+              Your plan is billed through {storeName}. To change it, cancel it
+              or update your payment details, use {storeName} on the device
+              you subscribed with.
             </p>
           )}
         </div>
