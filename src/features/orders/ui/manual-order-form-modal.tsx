@@ -157,6 +157,7 @@ export function ManualOrderFormSheet({
                 <FormLabel>Customer (optional)</FormLabel>
                 <FormControl>
                   <AdminCustomerCombobox
+                    allowAddNew
                     storeId={activeStoreId}
                     value={field.value ?? ""}
                     onChange={(id) => field.onChange(id || null)}

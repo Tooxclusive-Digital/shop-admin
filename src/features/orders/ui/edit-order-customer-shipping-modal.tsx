@@ -65,6 +65,7 @@ export function EditOrderCustomerShippingModal({
           <div className="space-y-2">
             <Label>Customer</Label>
             <AdminCustomerCombobox
+              allowAddNew
               storeId={storeId}
               value={customerId}
               onChange={setCustomerId}
