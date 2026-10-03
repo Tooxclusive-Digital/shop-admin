@@ -10,6 +10,7 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { toast } from "sonner";
 import { Users, Store, Zap, Headset, TrendingUp } from "lucide-react";
 import { isEnterprisePlan } from "../config/plan-tier";
+import { appStoreBillingName } from "../config/billing-provider";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -82,6 +83,8 @@ export function PlanPicker() {
     (p) => p.name === subscription?.plan.name,
   );
 
+  const storeName = appStoreBillingName(subscription);
+
   const runUpgrade = async (planId: string, planName: string) => {
     setUpgradingPlanId(planId);
 
@@ -137,6 +140,13 @@ export function PlanPicker() {
 
   return (
     <div className="space-y-8">
+      {storeName && (
+        <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+          Your plan is billed through {storeName}, so it can only be changed
+          there. Use {storeName} on the device you subscribed with.
+        </p>
+      )}
+
       <div className="flex justify-center">
         <FilterChips<BillingCycle>
           value={billingCycle}
@@ -155,7 +165,7 @@ export function PlanPicker() {
             isPopular={plan.name === POPULAR_PLAN}
             isCurrent={subscription?.plan.name === plan.name}
             isUpgrading={upgradingPlanId === plan.id}
-            disabled={upgradingPlanId !== null}
+            disabled={upgradingPlanId !== null || storeName !== null}
             onUpgrade={() => handleUpgrade(plan.id, plan.name)}
           />
         ))}
@@ -172,10 +182,14 @@ export function PlanPicker() {
         <PlanComparisonTable
           plans={visiblePlans}
           currentPlanName={subscription?.plan.name}
-          onUpgrade={(planName) => {
-            const target = visiblePlans.find((p) => p.name === planName);
-            if (target) handleUpgrade(target.id, target.name);
-          }}
+          onUpgrade={
+            storeName
+              ? undefined
+              : (planName) => {
+                  const target = visiblePlans.find((p) => p.name === planName);
+                  if (target) handleUpgrade(target.id, target.name);
+                }
+          }
         />
       </div>
 
