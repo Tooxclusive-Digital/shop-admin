@@ -79,7 +79,7 @@ export function AddressFields<T extends FieldValues>({
           name="addressee"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Addressee</FormLabel>
+              <FormLabel>Attention (contact person)</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Procurement Manager" {...field} />
               </FormControl>

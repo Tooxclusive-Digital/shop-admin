@@ -36,6 +36,9 @@ type Props = {
    * stays read/select-only, no inline create form here. Off by default
    * since most call sites don't want a way out of their own flow. */
   allowAddNew?: boolean;
+  /** Replaces the full-width select button (e.g. with an icon button); the
+   * search list opens from it the same way. */
+  trigger?: React.ReactElement;
 };
 
 export function AdminCustomerCombobox({
@@ -46,6 +49,7 @@ export function AdminCustomerCombobox({
   placeholder = "Select a customer",
   disabled,
   allowAddNew = false,
+  trigger,
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -85,9 +89,9 @@ export function AdminCustomerCombobox({
     [options, value],
   );
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+  const popoverTrigger = (
+    <PopoverTrigger asChild>
+      {trigger ?? (
         <Button
           type="button"
           variant="outline"
@@ -101,10 +105,20 @@ export function AdminCustomerCombobox({
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </PopoverTrigger>
+      )}
+    </PopoverTrigger>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      {popoverTrigger}
 
       <PopoverContent
-        className="min-w-(--radix-popover-trigger-width) w-full p-0"
+        className={
+          trigger
+            ? "w-(--radix-popover-trigger-width) min-w-72 p-0"
+            : "min-w-(--radix-popover-trigger-width) w-full p-0"
+        }
         align="start"
       >
         <Command>
