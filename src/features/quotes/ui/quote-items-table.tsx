@@ -119,9 +119,20 @@ type Props = {
   quote: Quote;
   items: QuoteItem[];
   canEdit: boolean;
+  /** Shown to the left of the totals, e.g. notes. */
+  footer?: React.ReactNode;
 };
 
-export function QuoteItemsTable({ quote, items, canEdit }: Props) {
+// The editable rows of the totals panel: label | input | amount on one line
+// from sm up; on a phone the amount stays beside the label and the input
+// takes the next line.
+const EDIT_ROW =
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]";
+const EDIT_CONTROL = "col-span-2 flex items-center gap-2 sm:col-span-1";
+const EDIT_AMOUNT =
+  "col-start-2 row-start-1 shrink-0 whitespace-nowrap text-right font-medium sm:col-start-3 sm:min-w-32";
+
+export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
@@ -179,25 +190,17 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
   };
 
   return (
-    <section>
-      <div className="flex items-center justify-between border-b pb-3">
-        <h3 className="text-sm font-semibold">Item Table</h3>
-        {canEdit && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setCustomItemOpen(true)}
-            >
-              <Plus className="mr-1 h-4 w-4" />
-              Add custom item
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
-              <Plus className="mr-1 h-4 w-4" />
-              Add Row
-            </Button>
-          </div>
-        )}
+    <section className="space-y-4">
+      {/* Laid out like a Zoho estimate: a boxed table with its own header
+          band, and the add buttons underneath it. */}
+      <div className="overflow-hidden rounded-md border">
+      <div className="border-b bg-muted/40 px-4 py-3">
+        <h3 className="text-base font-semibold">
+          Items
+          <span className="ml-2 font-normal text-muted-foreground">
+            {items.length}
+          </span>
+        </h3>
       </div>
 
       {items.length === 0 ? (
@@ -210,12 +213,12 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="border-b text-xs text-muted-foreground">
-                  <th className="px-4 py-2 text-left font-medium">Item Details</th>
-                  <th className="px-2 py-2 text-center font-medium w-24">Qty</th>
-                  <th className="px-2 py-2 text-right font-medium w-32">Rate</th>
-                  <th className="px-2 py-2 text-left font-medium w-40">Tax</th>
-                  <th className="px-4 py-2 text-right font-medium w-32">Amount</th>
+                <tr className="border-b text-xs font-semibold uppercase tracking-wide text-muted-foreground [&>th:not(:last-child)]:border-r">
+                  <th className="px-4 py-2.5 text-left">Item Details</th>
+                  <th className="px-2 py-2.5 text-center w-24">Quantity</th>
+                  <th className="px-2 py-2.5 text-right w-32">Rate</th>
+                  <th className="px-2 py-2.5 text-left w-40">Tax</th>
+                  <th className="px-4 py-2.5 text-right w-32">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -225,7 +228,7 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
                   const isCustom = !item.productId && !item.variantId;
 
                   return (
-                    <tr key={item.id} className="group align-middle">
+                    <tr key={item.id} className="group align-middle [&>td:not(:last-child)]:border-r">
                       <td className="px-4 py-2">
                         <div className="flex items-start justify-between gap-2">
                           <div>
@@ -466,73 +469,95 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
         </>
       )}
 
+      </div>
+
+      {canEdit && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
+            <Plus className="text-primary" />
+            Add New Row
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setCustomItemOpen(true)}>
+            <Plus className="text-primary" />
+            Add Custom Item
+          </Button>
+        </div>
+      )}
+
       {/* Totals panel — its own wider block below the table (max-w-xl), so
           the label+edit-controls on the left and the numbers on the right
           both get real room, instead of being squeezed into the table's
-          narrow Tax/Amount column widths. pr-4 matches the Amount column's
-          own right padding so the numbers share the same right edge. */}
-      <div className="flex flex-col gap-3 border-t pr-4 pt-4 sm:items-end">
-        <div className="w-full max-w-xl space-y-3 text-sm">
+          narrow Tax/Amount column widths. As on a Zoho estimate, whatever the
+          page passes as `footer` sits to its left. */}
+      <div className="grid gap-8 pt-2 lg:grid-cols-[1fr_minmax(0,36rem)]">
+        <div className="space-y-6">{footer}</div>
+        <div className="w-full min-w-0 space-y-3 rounded-lg bg-muted/40 p-3 text-sm tabular-nums sm:p-4">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Sub Total</span>
-            <span className="w-32 text-right font-medium">
+            <span className="shrink-0 whitespace-nowrap text-right font-medium sm:min-w-32">
               {money(quote.subtotalMinor, currency)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <span className="text-muted-foreground">Discount</span>
+          {/* Discount, Shipping and Adjustment share one grid (label | input |
+              amount) so their inputs line up in a column. On a phone the
+              input drops to its own line under the label. */}
+          <div className={EDIT_ROW}>
+            <div className="sm:col-start-1">
+              <div className="text-muted-foreground">Discount</div>
               {/* Zoho-style "(Applied On X)" — shows what base the % or
                   flat amount is being calculated against. */}
               <div className="text-xs text-muted-foreground">
                 (Applied On {money(lineSubtotalMinor, currency)})
               </div>
-              {canEdit && (
-                <div className="mt-2 flex items-center gap-2">
-                  <Select
-                    value={discountMode}
-                    onValueChange={(v) => setDiscountMode(v as "percent" | "flat")}
-                  >
-                    <SelectTrigger className="h-8 w-20">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="percent">%</SelectItem>
-                      <SelectItem value="flat">{currency}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="w-28">
-                    <EditableMoneyCell
-                      value={
-                        discountMode === "percent"
-                          ? Number(quote.discountPercent ?? 0) || null
-                          : Number(quote.discountMinor ?? 0) || null
-                      }
-                      disabled={updatePricing.isPending}
-                      onCommit={(next) =>
-                        updatePricing.mutate(
-                          discountMode === "percent"
-                            ? { quoteId: quote.id, discountPercent: next }
-                            : { quoteId: quote.id, discountMinor: next },
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-              )}
             </div>
-            <span className="w-32 shrink-0 text-right font-medium">
+            {canEdit && (
+              <div className={EDIT_CONTROL}>
+                <div className="w-28">
+                  <EditableMoneyCell
+                    value={
+                      discountMode === "percent"
+                        ? Number(quote.discountPercent ?? 0) || null
+                        : Number(quote.discountMinor ?? 0) || null
+                    }
+                    disabled={updatePricing.isPending}
+                    onCommit={(next) =>
+                      updatePricing.mutate(
+                        discountMode === "percent"
+                          ? { quoteId: quote.id, discountPercent: next }
+                          : { quoteId: quote.id, discountMinor: next },
+                      )
+                    }
+                  />
+                </div>
+                <Select
+                  value={discountMode}
+                  onValueChange={(v) => setDiscountMode(v as "percent" | "flat")}
+                >
+                  {/* Same height as the money input beside it (h-10 md:h-12). */}
+                  <SelectTrigger className="w-24 data-[size=sm]:h-10 md:data-[size=sm]:h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percent">%</SelectItem>
+                    <SelectItem value="flat">{currency}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <span className={EDIT_AMOUNT}>
               {discountAppliedMinor > 0
                 ? `-${money(discountAppliedMinor, currency)}`
                 : money(0, currency)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-muted-foreground">Shipping</span>
-              {canEdit && (
+          <div className={EDIT_ROW}>
+            <span className="text-muted-foreground sm:col-start-1">
+              Shipping
+            </span>
+            {canEdit && (
+              <div className={EDIT_CONTROL}>
                 <div className="w-28">
                   <EditableMoneyCell
                     value={Number(quote.shippingMinor ?? 0) || null}
@@ -542,17 +567,19 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
                     }
                   />
                 </div>
-              )}
-            </div>
-            <span className="w-32 shrink-0 text-right font-medium">
+              </div>
+            )}
+            <span className={EDIT_AMOUNT}>
               {money(Number(quote.shippingMinor ?? 0), currency)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-muted-foreground">Adjustment</span>
-              {canEdit && (
+          <div className={EDIT_ROW}>
+            <span className="text-muted-foreground sm:col-start-1">
+              Adjustment
+            </span>
+            {canEdit && (
+              <div className={EDIT_CONTROL}>
                 <div className="w-28">
                   <EditableMoneyCell
                     value={Number(quote.adjustmentMinor ?? 0) || null}
@@ -562,23 +589,23 @@ export function QuoteItemsTable({ quote, items, canEdit }: Props) {
                     }
                   />
                 </div>
-              )}
-            </div>
-            <span className="w-32 shrink-0 text-right font-medium">
+              </div>
+            )}
+            <span className={EDIT_AMOUNT}>
               {money(Number(quote.adjustmentMinor ?? 0), currency)}
             </span>
           </div>
 
           <div className="flex items-center justify-between border-t pt-3">
             <span className="text-muted-foreground">Tax</span>
-            <span className="w-32 text-right font-medium">
+            <span className="shrink-0 whitespace-nowrap text-right font-medium sm:min-w-32">
               {money(Number(quote.taxMinor ?? 0), currency)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between border-t pt-3 text-base font-bold">
+          <div className="flex items-center justify-between border-t-2 border-foreground/80 pt-3 text-lg font-semibold">
             <span>Total ({currency})</span>
-            <span className="w-32 text-right">
+            <span className="shrink-0 whitespace-nowrap text-right sm:min-w-32">
               {money(Number(quote.totalMinor ?? 0), currency)}
             </span>
           </div>

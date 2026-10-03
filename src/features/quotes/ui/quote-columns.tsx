@@ -2,6 +2,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/shared/ui/badge";
 import type { Quote, QuoteStatus } from "../types/quote.type";
@@ -29,6 +30,22 @@ function StatusBadge({ status }: { status: QuoteStatus }) {
 
 export const quoteColumns: ColumnDef<Quote>[] = [
   {
+    accessorKey: "quoteNumber",
+    header: "Quote #",
+    cell: ({ row }) => {
+      const q = row.original;
+      return (
+        <Link
+          href={`/sales/rfqs/${q.id}`}
+          className="text-primary hover:underline font-medium"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {q.quoteNumber ?? q.id.slice(0, 8)}
+        </Link>
+      );
+    },
+  },
+  {
     accessorKey: "customerName",
     header: "Customer",
     cell: ({ row }) => {
@@ -42,7 +59,7 @@ export const quoteColumns: ColumnDef<Quote>[] = [
   },
   {
     accessorKey: "customerEmail",
-    header: "Customer",
+    header: "Email",
     cell: ({ row }) => {
       const q = row.original;
       return (

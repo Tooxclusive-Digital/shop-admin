@@ -124,16 +124,24 @@ export function InvoiceLineItemsTable({
 
   return (
     <div className="space-y-4">
-      {/* Desktop */}
-      <div className="hidden md:block">
+      {/* Desktop — boxed like the quote page's item table */}
+      <div className="hidden overflow-hidden rounded-md border md:block">
+        <div className="border-b bg-muted/40 px-4 py-3">
+          <h3 className="text-base font-semibold">
+            Items
+            <span className="ml-2 font-normal text-muted-foreground">
+              {sortedLines.length}
+            </span>
+          </h3>
+        </div>
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead className="w-[46%]">Item Details</TableHead>
+            <TableRow className="text-xs uppercase tracking-wide [&>th]:font-semibold [&>th]:text-muted-foreground [&>th:not(:last-child)]:border-r">
+              <TableHead className="w-[46%] px-4">Item Details</TableHead>
               <TableHead className="w-[12%]">Quantity</TableHead>
-              <TableHead className="w-[18%]">Rate</TableHead>
+              <TableHead className="w-[18%] text-right">Rate</TableHead>
               <TableHead className="w-[14%]">Tax</TableHead>
-              <TableHead className="w-[10%] text-right">Amount</TableHead>
+              <TableHead className="w-[10%] px-4 text-right">Amount</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -145,9 +153,9 @@ export function InvoiceLineItemsTable({
               return (
                 <TableRow
                   key={l.id}
-                  className={isShipping ? "bg-muted/30" : ""}
+                  className={`[&>td:not(:last-child)]:border-r ${isShipping ? "bg-muted/30" : ""}`}
                 >
-                  <TableCell>
+                  <TableCell className="px-4">
                     <div className="text-sm font-medium leading-snug">
                       {l.description}
                     </div>
@@ -157,7 +165,7 @@ export function InvoiceLineItemsTable({
                     <span className="text-sm">{quantity}</span>
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className="text-right tabular-nums">
                     <span className="text-sm">
                       {money(
                         minorToMajor(Number(l.unitPriceMinor ?? 0)),
@@ -168,7 +176,7 @@ export function InvoiceLineItemsTable({
 
                   <TableCell>{renderTaxCell(l)}</TableCell>
 
-                  <TableCell className="text-right">
+                  <TableCell className="px-4 text-right tabular-nums">
                     <div className="font-medium">
                       {money(
                         minorToMajor(Number(l.lineTotalMinor ?? 0)),
@@ -242,41 +250,41 @@ export function InvoiceLineItemsTable({
       </div>
 
       {/* Totals */}
-      <div className="flex justify-end">
-        <div className="w-full md:w-[380px] space-y-2 rounded-xl border p-4 bg-white">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="font-medium">
+      <div className="flex justify-end pt-2">
+        <div className="w-full space-y-3 rounded-lg bg-muted/40 p-3 text-sm tabular-nums sm:p-4 md:w-[420px]">
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Sub Total</span>
+            <span className="whitespace-nowrap font-medium">
               {money(minorToMajor(inv.subtotalMinor), inv.currency)}
             </span>
           </div>
 
           {Number(inv.discountMinor ?? 0) > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-red-500">Discount</span>
-              <span className="font-medium text-red-500">
+            <div className="flex justify-between gap-4">
+              <span className="text-muted-foreground">Discount</span>
+              <span className="whitespace-nowrap font-medium">
                 -{money(minorToMajor(inv.discountMinor), inv.currency)}
               </span>
             </div>
           )}
 
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Tax</span>
-            <span className="font-medium">
+            <span className="whitespace-nowrap font-medium">
               {money(minorToMajor(inv.taxMinor), inv.currency)}
             </span>
           </div>
 
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Total</span>
-            <span className="font-semibold">
+          <div className="flex items-center justify-between gap-4 border-t-2 border-foreground/80 pt-3 text-lg font-semibold">
+            <span>Total ({inv.currency})</span>
+            <span className="whitespace-nowrap">
               {money(minorToMajor(inv.totalMinor), inv.currency)}
             </span>
           </div>
 
-          <div className="pt-2 border-t flex justify-between text-sm">
+          <div className="flex justify-between gap-4 border-t pt-3">
             <span className="text-muted-foreground">Balance Due</span>
-            <span className="font-semibold">
+            <span className="whitespace-nowrap font-semibold">
               {money(minorToMajor(inv.balanceMinor), inv.currency)}
             </span>
           </div>
