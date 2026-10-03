@@ -7,7 +7,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
-import { Separator } from "@/shared/ui/separator";
+import { Badge } from "@/shared/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Calendar } from "@/shared/ui/calendar";
 import { format } from "date-fns";
@@ -26,108 +26,148 @@ import { BackButton } from "@/shared/ui/back-button";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useBillingPermissions } from "../../hooks/use-billing-permissions";
 import type { Invoice } from "../types/invoice.type";
+import Link from "next/link";
+import { minorToMajor } from "../schema/invoice.schema";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import {
+  getInvoiceStatusLabel,
+  getInvoiceStatusVariant,
+} from "@/shared/lib/status-variants";
 
-function CustomerDetailsCard({
-  snapshot,
-}: {
-  snapshot: Invoice["customerSnapshot"];
-}) {
-  const name =
-    snapshot?.name && snapshot.name !== "Customer" ? snapshot.name : null;
-  const hasIdentity = !!(name || snapshot?.email || snapshot?.phone);
-
-  if (!hasIdentity) {
-    return (
-      <div className="space-y-2">
-        <p className="font-bold">Customer</p>
-        <p className="text-sm text-muted-foreground">No customer assigned</p>
-      </div>
-    );
-  }
-
-  const address = snapshot?.address;
-  const addressLine = [
-    address?.line1,
-    address?.line2,
-    address?.city,
-    address?.state,
-    address?.postalCode,
-    address?.country,
-  ]
+// The backend stores the address as one line; older snapshots carry its parts.
+function addressText(address: unknown): string {
+  if (!address) return "";
+  if (typeof address === "string") return address;
+  const a = address as Record<string, string | undefined>;
+  return [a.line1, a.line2, a.city, a.state, a.postalCode, a.country]
     .filter(Boolean)
     .join(", ");
+}
+
+function BillTo({ snapshot }: { snapshot: Invoice["customerSnapshot"] }) {
+  const name =
+    snapshot?.name && snapshot.name !== "Customer" ? snapshot.name : null;
+  const address = addressText(snapshot?.address);
+  const hasIdentity = !!(name || snapshot?.email || snapshot?.phone);
 
   return (
-    <div className="space-y-2">
-      <p className="font-bold">Customer</p>
-      <div className="text-sm space-y-1">
-        <p className="font-bold">{snapshot?.companyName || name || "—"}</p>
-        {snapshot?.companyName && name && (
-          <p className="text-muted-foreground">{name}</p>
-        )}
-        {snapshot?.email && (
-          <p className="text-muted-foreground">{snapshot.email}</p>
-        )}
-        {snapshot?.phone && (
-          <p className="text-muted-foreground">{snapshot.phone}</p>
-        )}
-        {snapshot?.taxId && (
-          <p className="text-muted-foreground">Tax ID: {snapshot.taxId}</p>
-        )}
-        {addressLine && <p className="text-muted-foreground">{addressLine}</p>}
+    <div>
+      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        Bill to
       </div>
+      {hasIdentity ? (
+        <div className="mt-2 space-y-1 text-sm">
+          <div className="text-base font-semibold">
+            {name || snapshot?.companyName || "—"}
+          </div>
+          {name &&
+            snapshot?.companyName &&
+            snapshot.companyName !== name && (
+              <div className="text-muted-foreground">
+                {snapshot.companyName}
+              </div>
+            )}
+          {snapshot?.attention && (
+            <div className="text-muted-foreground">
+              Attn: {snapshot.attention}
+            </div>
+          )}
+          {address && <div className="text-muted-foreground">{address}</div>}
+          {(snapshot?.email || snapshot?.phone) && (
+            <div className="flex flex-wrap gap-x-2 text-muted-foreground">
+              {snapshot?.email && <span>{snapshot.email}</span>}
+              {snapshot?.email && snapshot?.phone && (
+                <span aria-hidden>·</span>
+              )}
+              {snapshot?.phone && <span>{snapshot.phone}</span>}
+            </div>
+          )}
+          {snapshot?.taxId && (
+            <div className="text-muted-foreground">Tax ID: {snapshot.taxId}</div>
+          )}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          No customer on this invoice.
+        </p>
+      )}
     </div>
   );
 }
 
-function DateField({
+// A line of the invoice's details, set out like the top-right of a printed invoice.
+function MetaRow({
   label,
-  value,
-  disabled,
-  onChange,
+  children,
 }: {
   label: string;
-  value: Date | null;
-  disabled?: boolean;
-  onChange: (d: Date | null) => void;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground whitespace-nowrap">{label}</p>
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-4 py-2">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="text-sm tabular-nums">{children}</dd>
+    </div>
+  );
+}
 
-      <Popover>
-        <PopoverTrigger asChild disabled={disabled}>
+// Editable on a draft; issued invoices show the date as text.
+function DateValue({
+  value,
+  editable,
+  disabled,
+  onChange,
+  placeholder = "—",
+}: {
+  value: Date | null;
+  editable: boolean;
+  disabled?: boolean;
+  onChange: (d: Date | null) => void;
+  placeholder?: string;
+}) {
+  if (!editable) {
+    return value ? (
+      <>{format(value, "d MMM yyyy")}</>
+    ) : (
+      <span className="text-muted-foreground">{placeholder}</span>
+    );
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild disabled={disabled}>
+        <Button
+          variant="outline"
+          className="h-9 w-full max-w-[200px] justify-between"
+          disabled={disabled}
+        >
+          <span className="truncate">
+            {value ? format(value, "d MMM yyyy") : placeholder}
+          </span>
+          <CalendarIcon className="h-4 w-4 opacity-60" />
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent className="p-0" align="end">
+        <Calendar
+          mode="single"
+          selected={value ?? undefined}
+          onSelect={(d) => onChange(d ?? null)}
+        />
+        <div className="p-2 flex justify-end">
           <Button
-            variant="outline"
-            className="h-9 w-[190px] justify-between"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange(null)}
             disabled={disabled}
           >
-            <span className="truncate">
-              {value ? format(value, "dd MMM yyyy") : "—"}
-            </span>
-            <CalendarIcon className="h-4 w-4 opacity-60" />
+            Clear
           </Button>
-        </PopoverTrigger>
-
-        <PopoverContent className="p-0" align="end">
-          <Calendar
-            mode="single"
-            selected={value ?? undefined}
-            onSelect={(d) => onChange(d ?? null)}
-          />
-          <div className="p-2 flex justify-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onChange(null)}
-              disabled={disabled}
-            >
-              Clear
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -140,6 +180,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
     useBillingPermissions(permissions);
   const [open, setOpen] = useState(false);
   const [issueSheetOpen, setIssueSheetOpen] = useState(false);
+  const { money } = useFormatMoney();
 
   const [invoiceDate, setInvoiceDate] = useState<Date | null>(null);
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -193,11 +234,18 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <BackButton href="/sales/invoices" label="Back to invoices" />
       <PageHeader
         title={inv.number ? `Invoice ${inv.number}` : "Invoice"}
-        description={`Order: ${inv.meta?.orderNumber ?? "—"}`}
+        description={[
+          inv.meta?.orderNumber ? `Order ${inv.meta.orderNumber}` : null,
+          resolvedInvoiceDate
+            ? `Dated ${format(resolvedInvoiceDate, "d MMM yyyy")}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         tooltip="Draft invoices are editable. Issued invoices are locked."
       >
         <div className="flex gap-2">
@@ -250,11 +298,72 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
           )}
         </div>
       </PageHeader>
-      <div className="flex flex-col gap-8 sm:flex-row sm:items-start mt-12">
-        <CustomerDetailsCard snapshot={inv.customerSnapshot} />
+
+      <div>
+        {/* Invoice-style header: who it's billed to on the left, the
+            invoice's own details on the right. Runs to the edges of the
+            content area, which pads px-3, sm:px-5. */}
+        <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+          <BillTo snapshot={inv.customerSnapshot} />
+
+          <dl className="divide-y lg:border-l lg:pl-8">
+            <MetaRow label="Invoice">
+              <span className="font-medium">{inv.number ?? "Draft"}</span>
+            </MetaRow>
+            {inv.meta?.orderNumber && (
+              <MetaRow label="Order">
+                {inv.orderId ? (
+                  <Link
+                    href={`/sales/orders/${inv.orderId}`}
+                    className="text-primary hover:underline"
+                  >
+                    {inv.meta.orderNumber}
+                  </Link>
+                ) : (
+                  inv.meta.orderNumber
+                )}
+              </MetaRow>
+            )}
+            <MetaRow label="Date">
+              <DateValue
+                value={resolvedInvoiceDate}
+                editable={isDraft && canUpdateDraft}
+                disabled={updateDraft.isPending}
+                onChange={(d) => setInvoiceDate(d)}
+              />
+            </MetaRow>
+            <MetaRow label="Due">
+              <DateValue
+                value={resolvedDueDate}
+                editable={isDraft && canUpdateDraft}
+                disabled={updateDraft.isPending}
+                onChange={(d) => setDueDate(d)}
+                placeholder="No due date"
+              />
+            </MetaRow>
+            <MetaRow label="Status">
+              <Badge variant={getInvoiceStatusVariant(inv.status)}>
+                {getInvoiceStatusLabel(inv.status)}
+              </Badge>
+            </MetaRow>
+            {!isDraft && (
+              <MetaRow label="Balance">
+                <span className="font-semibold">
+                  {money(minorToMajor(inv.balanceMinor), inv.currency)}
+                </span>
+              </MetaRow>
+            )}
+          </dl>
+        </div>
+
+        {isDraft && hasHeaderEdits && (
+          <p className="pt-3 text-sm text-muted-foreground">
+            Date changes are saved when you press Save.
+          </p>
+        )}
 
         {inv.paidMinor > 0 && !isDraft && (
-          <div className="sm:ml-auto sm:min-w-[800px]">
+          <div className="pt-6">
             <InvoicePaymentsAccordion
               invoiceId={invoiceId}
               summaryOnlyConfirmed={false}
@@ -263,66 +372,18 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
             />
           </div>
         )}
-      </div>
 
-      {/* Details + Dates */}
-      <div className="rounded-2xl mt-20">
-        <div className="space-y-4 mb-10">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium">Invoice details</p>
-              <p className="text-sm text-muted-foreground">
-                Update invoice date and due date (draft only).
-              </p>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="w-1/2 space-y-5">
-            <DateField
-              label="Invoice date"
-              value={resolvedInvoiceDate}
-              disabled={!isDraft || updateDraft.isPending}
-              onChange={(d) => setInvoiceDate(d)}
-            />
-
-            <DateField
-              label="Due date"
-              value={resolvedDueDate}
-              disabled={!isDraft || updateDraft.isPending}
-              onChange={(d) => setDueDate(d)}
-            />
-          </div>
-
-          {isDraft && canUpdateDraft ? (
-            <div className="flex justify-end">
-              <Button
-                variant="clean"
-                onClick={saveHeaderDates}
-                disabled={updateDraft.isPending || !hasHeaderEdits}
-              >
-                {updateDraft.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                <span className="ml-2">Save</span>
-              </Button>
-            </div>
-          ) : null}
+        <div className="py-6">
+          <InvoiceLineItemsTable
+            invoiceId={invoiceId}
+            inv={inv}
+            lines={lines}
+            taxes={taxes}
+            isDraft={isDraft}
+            canEdit={canUpdateDraft}
+          />
         </div>
       </div>
-
-      {/* ✅ Split: Line items table + totals */}
-      <InvoiceLineItemsTable
-        invoiceId={invoiceId}
-        inv={inv}
-        lines={lines}
-        taxes={taxes}
-        isDraft={isDraft}
-        canEdit={canUpdateDraft}
-      />
 
       <RecordPaymentSheet
         open={open}

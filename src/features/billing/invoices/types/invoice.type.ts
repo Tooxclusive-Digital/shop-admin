@@ -36,6 +36,8 @@ export type Invoice = {
   // customer attached.
   customerSnapshot?: {
     name?: string;
+    // Contact person from the address's "Attention" field, printed as "Attn:".
+    attention?: string;
     email?: string;
     phone?: string;
     taxId?: string;

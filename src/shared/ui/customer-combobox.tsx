@@ -4,17 +4,18 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Command as CommandPrimitive } from "cmdk";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Command, CommandEmpty, CommandItem } from "@/shared/ui/command";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/shared/ui/command";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
+  Building2,
+  Check,
+  ChevronsUpDown,
+  Mail,
+  Plus,
+  Search,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -31,11 +32,14 @@ type Props = {
   onSelectCustomer?: (customer: AdminCustomerRow | null) => void;
   placeholder?: string;
   disabled?: boolean;
-  /** Shows a "+" (with a tooltip) next to the search box that links out
-   * to the full new-customer page (/customers/new) — this combobox
-   * stays read/select-only, no inline create form here. Off by default
-   * since most call sites don't want a way out of their own flow. */
+  /** Shows a "New Customer" link at the foot of the list that opens the
+   * full new-customer page (/customers/new) in a new tab, so a half-filled
+   * form here survives. The list refetches when this tab regains focus, so
+   * the new customer is there on return. No inline create form here. */
   allowAddNew?: boolean;
+  /** Replaces the full-width select button (e.g. with an icon button); the
+   * search list opens from it the same way. */
+  trigger?: React.ReactElement;
 };
 
 export function AdminCustomerCombobox({
@@ -46,6 +50,7 @@ export function AdminCustomerCombobox({
   placeholder = "Select a customer",
   disabled,
   allowAddNew = false,
+  trigger,
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -67,16 +72,24 @@ export function AdminCustomerCombobox({
 
   const options = React.useMemo(() => {
     return rows.map((c: any) => {
-      const email = c.email ?? c.customerEmail ?? "";
-      const firstName = c.firstName ?? "";
-      const lastName = c.lastName ?? c.surname ?? "";
-      const name =
-        c.fullName ??
-        c.name ??
-        [firstName, lastName].filter(Boolean).join(" ") ??
-        "";
-      const label = name ? `${name}` : email || c.id;
-      return { id: c.id, label };
+      const email: string = c.email ?? c.customerEmail ?? "";
+      // The list endpoint's displayName is really the first name, so the
+      // full name comes from first + last.
+      const name: string =
+        [c.firstName, c.lastName].filter(Boolean).join(" ").trim() ||
+        c.displayName?.trim() ||
+        email ||
+        "Customer";
+      // Not in the list response today; shown if it ever is.
+      const company: string = c.companyName?.trim() ?? "";
+      return {
+        id: c.id as string,
+        label: name,
+        email,
+        // Only worth a second mention when it isn't the name itself.
+        company: company && company !== name ? company : "",
+        initial: name.charAt(0).toUpperCase(),
+      };
     });
   }, [rows]);
 
@@ -85,9 +98,17 @@ export function AdminCustomerCombobox({
     [options, value],
   );
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+  const choose = (id: string) => {
+    onChange(id);
+    onSelectCustomer?.(
+      id ? (rows.find((r: any) => r.id === id) ?? null) : null,
+    );
+    setOpen(false);
+  };
+
+  const popoverTrigger = (
+    <PopoverTrigger asChild>
+      {trigger ?? (
         <Button
           type="button"
           variant="outline"
@@ -101,80 +122,119 @@ export function AdminCustomerCombobox({
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
-      </PopoverTrigger>
+      )}
+    </PopoverTrigger>
+  );
 
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      {popoverTrigger}
+
+      {/* Always below the trigger, never flipped above it; the list shrinks
+          to the space left under it instead. */}
       <PopoverContent
-        className="min-w-(--radix-popover-trigger-width) w-full p-0"
+        className="w-(--radix-popover-trigger-width) min-w-80 p-0"
+        side="bottom"
         align="start"
+        avoidCollisions={false}
       >
-        <Command>
-          <div className="relative">
-            <CommandInput
-              placeholder="Search customers…"
-              value={search}
-              onValueChange={setSearch}
-              className={allowAddNew ? "pr-9" : undefined}
-            />
-            {allowAddNew && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="/customers/new"
-                    className="absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent>Add new customer</TooltipContent>
-              </Tooltip>
-            )}
+        {/* The list is already searched on the server (name, email, phone,
+            company), so cmdk mustn't filter it again by label. */}
+        <Command shouldFilter={false}>
+          <div className="p-2">
+            <div className="flex h-9 items-center gap-2 rounded-md border px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+              <Search className="size-4 shrink-0 text-muted-foreground" />
+              <CommandPrimitive.Input
+                placeholder="Search"
+                value={search}
+                onValueChange={setSearch}
+                className="h-full w-full bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+              />
+            </div>
           </div>
 
-          <CommandEmpty>
-            {isLoading ? "Loading..." : "No customers found."}
-          </CommandEmpty>
+          <CommandPrimitive.List className="max-h-[max(8rem,min(20rem,calc(var(--radix-popover-content-available-height)_-_7rem)))] overflow-y-auto px-2 pb-2">
+            <CommandEmpty>
+              {isLoading ? "Loading…" : "No customers found."}
+            </CommandEmpty>
 
-          <CommandGroup className="max-h-72 overflow-auto">
-            {/* Clear selection */}
-            <CommandItem
-              value="__none__"
-              onSelect={() => {
-                onChange("");
-                onSelectCustomer?.(null);
-                setOpen(false);
-              }}
-            >
-              <Check
-                className={cn(
-                  "mr-2 h-4 w-4",
-                  value === "" ? "opacity-100" : "opacity-0",
-                )}
-              />
-              <span className="truncate text-xs">No customer</span>
-            </CommandItem>
-
-            {options.map((opt: any) => (
+            {options.map((opt) => (
               <CommandItem
                 key={opt.id}
-                value={opt.label}
-                onSelect={() => {
-                  onChange(opt.id);
-                  onSelectCustomer?.(
-                    rows.find((r: any) => r.id === opt.id) ?? null,
-                  );
-                  setOpen(false);
-                }}
+                value={opt.id}
+                onSelect={() => choose(opt.id)}
+                className="group gap-3 rounded-md px-2 py-2 data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground"
               >
+                <span
+                  aria-hidden
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground"
+                >
+                  {opt.initial}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {opt.label}
+                  </span>
+                  {(opt.email || opt.company) && (
+                    <span className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-muted-foreground group-data-[selected=true]:text-primary-foreground/85">
+                      {opt.email && (
+                        <span className="flex min-w-0 items-center gap-1">
+                          <Mail className="size-3.5 shrink-0 text-current" />
+                          <span className="truncate">{opt.email}</span>
+                        </span>
+                      )}
+                      {opt.email && opt.company && (
+                        <span aria-hidden className="h-3 w-px bg-current/40" />
+                      )}
+                      {opt.company && (
+                        <span className="flex min-w-0 items-center gap-1">
+                          <Building2 className="size-3.5 shrink-0 text-current" />
+                          <span className="truncate">{opt.company}</span>
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
+
                 <Check
                   className={cn(
-                    "mr-2 h-4 w-4",
+                    "size-4 shrink-0 text-current",
                     value === opt.id ? "opacity-100" : "opacity-0",
                   )}
                 />
-                <span className="truncate text-sm">{opt.label}</span>
               </CommandItem>
             ))}
-          </CommandGroup>
+          </CommandPrimitive.List>
+
+          {(allowAddNew || value) && (
+            <div className="flex items-center justify-between border-t px-3 py-2.5 text-sm">
+              {allowAddNew ? (
+                <Link
+                  href="/customers/new"
+                  target="_blank"
+                  rel="noopener"
+                  className="flex items-center gap-2 font-medium text-primary hover:underline"
+                >
+                  <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <Plus className="size-3" strokeWidth={3} />
+                  </span>
+                  New Customer
+                </Link>
+              ) : (
+                <span />
+              )}
+              {value && (
+                <button
+                  type="button"
+                  onClick={() => choose("")}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          )}
         </Command>
       </PopoverContent>
     </Popover>
