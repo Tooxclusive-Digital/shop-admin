@@ -185,7 +185,7 @@ function CurrentPlanSection({
               )}
             </div>
 
-            {plan.monthlyPriceNGN > 0 && (
+            {plan.monthlyPriceNGN > 0 && !storeName && (
               <div className="text-right shrink-0">
                 <p className="text-3xl font-bold">
                   ₦{priceForCycle(plan, billingCycle).toLocaleString()}

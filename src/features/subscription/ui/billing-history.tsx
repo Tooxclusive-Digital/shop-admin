@@ -32,6 +32,8 @@ type BillingRow = {
   type: "subscription" | "credit_topup";
   description: string;
   amountNGN: number;
+  /** Set when Apple or Google sold this, in the buyer's currency; amountNGN is then a placeholder 0. */
+  billedBy?: "Apple" | "Google";
   status: string;
   reference: string | null;
   date: string;
@@ -48,9 +50,16 @@ const columns: ColumnDef<BillingRow>[] = [
   {
     id: "amount",
     header: "Amount",
-    cell: ({ row }) => (
-      <p className="font-medium">₦{row.original.amountNGN.toLocaleString()}</p>
-    ),
+    cell: ({ row }) =>
+      row.original.billedBy ? (
+        <p className="text-sm text-muted-foreground">
+          Billed by {row.original.billedBy}
+        </p>
+      ) : (
+        <p className="font-medium">
+          ₦{row.original.amountNGN.toLocaleString()}
+        </p>
+      ),
   },
   {
     id: "reference",
@@ -104,8 +113,9 @@ function InvoiceButton({ row }: { row: BillingRow }) {
   // downloaded, open ones included — an unpaid invoice is precisely the
   // document a finance team needs to raise a purchase order against.
   // Only rows with no invoice id (a top-up request with no matching
-  // invoice) have nothing to fetch.
-  if (!row.invoiceId) return null;
+  // invoice) have nothing to fetch. Store-billed rows get their receipt
+  // from Apple or Google, not from us.
+  if (!row.invoiceId || row.billedBy) return null;
 
   const download = async () => {
     setBusy(true);
@@ -174,8 +184,14 @@ export function BillingHistory({ topups, invoices, isLoading }: Props) {
       type: "subscription" as const,
       description: "Subscription payment",
       amountNGN: inv.amountNGN,
+      billedBy: inv.appleTransactionId
+        ? ("Apple" as const)
+        : inv.googleOrderId
+          ? ("Google" as const)
+          : undefined,
       status: inv.status,
-      reference: inv.paystackReference,
+      reference:
+        inv.paystackReference ?? inv.appleTransactionId ?? inv.googleOrderId,
       date: inv.paidAt ?? inv.createdAt,
       invoiceId: inv.id,
     }));
