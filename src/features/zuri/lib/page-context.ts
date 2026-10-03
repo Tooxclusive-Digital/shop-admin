@@ -51,6 +51,7 @@ const RULES: Rule[] = [
   },
   { test: /^\/sales\/invoices/, page: "invoices_list" },
   { test: /^\/sales\/payments-received/, page: "payments_received" },
+  { test: /^\/sales\/payouts/, page: "payouts" },
 
   { test: /^\/customers\/([^/]+)/, page: "customer_detail", entityGroup: 1 },
   { test: /^\/customers/, page: "customers_list" },
