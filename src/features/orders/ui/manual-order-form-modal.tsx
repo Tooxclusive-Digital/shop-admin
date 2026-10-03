@@ -37,21 +37,7 @@ import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
-import type { CustomerAddress } from "@/features/customers/types/admin-customer.type";
-
-function toOrderAddress(addr: CustomerAddress) {
-  return {
-    firstName: addr.firstName,
-    lastName: addr.lastName,
-    line1: addr.line1,
-    line2: addr.line2,
-    city: addr.city,
-    state: addr.state,
-    postalCode: addr.postalCode,
-    country: addr.country,
-    phone: addr.phone,
-  };
-}
+import { toOrderAddress } from "@/features/orders/lib/order-address";
 
 export function ManualOrderFormSheet({
   open,
@@ -125,8 +111,10 @@ export function ManualOrderFormSheet({
       addresses.find((a) => a.isDefaultShipping) ?? addresses[0];
     const billing = addresses.find((a) => a.isDefaultBilling) ?? shipping;
 
-    if (shipping) form.setValue("shippingAddress", toOrderAddress(shipping));
-    if (billing) form.setValue("billingAddress", toOrderAddress(billing));
+    const email = customerDetail.email;
+    if (shipping)
+      form.setValue("shippingAddress", toOrderAddress(shipping, email));
+    if (billing) form.setValue("billingAddress", toOrderAddress(billing, email));
   }, [customerDetail, selectedCustomerId, form]);
 
   useEffect(() => {
