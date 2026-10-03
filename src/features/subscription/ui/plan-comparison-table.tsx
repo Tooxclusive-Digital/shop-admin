@@ -79,16 +79,16 @@ export function PlanComparisonTable({ plans, currentPlanName, onUpgrade }: Props
                 <div className="text-xs font-medium mt-1 opacity-80">
                   Current plan
                 </div>
-              ) : (
+              ) : onUpgrade ? (
                 <Button
                   size="sm"
                   variant="outline"
                   className="w-full h-7 text-xs mt-1"
-                  onClick={() => onUpgrade?.(plan)}
+                  onClick={() => onUpgrade(plan)}
                 >
                   {isDowngrade ? "Downgrade" : "Upgrade"}
                 </Button>
-              )}
+              ) : null}
             </div>
           );
         })}

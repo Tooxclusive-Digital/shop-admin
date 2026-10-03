@@ -8,6 +8,8 @@ export type SubscriptionStatus =
 
 export type BillingCycle = "monthly" | "quarterly" | "semiannual" | "annual";
 
+export type BillingProvider = "paystack" | "apple" | "google";
+
 export type TopupStatus = "pending" | "paid" | "failed" | "refunded";
 
 export type PlanFeatures = {
@@ -45,6 +47,7 @@ export type CompanySubscription = {
   planId: string;
   status: SubscriptionStatus;
   billingCycle: BillingCycle;
+  billingProvider: BillingProvider;
   currentPeriodStart: string | null;
   currentPeriodEnd: string | null;
   trialEndsAt: string | null;
