@@ -21,11 +21,15 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { format } from "date-fns";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { SiZoho } from "react-icons/si";
 
-import type { QuoteStatus } from "../types/quote.type";
+import type { Quote, QuoteStatus } from "../types/quote.type";
+import type { AdminCustomerRow } from "@/features/customers/types/admin-customer.type";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import {
   useGetQuote,
   useUpdateQuote,
@@ -93,6 +97,80 @@ function PaymentTermsEditor({
         />
       ) : (
         <div className="text-sm whitespace-pre-wrap">{initialValue || "—"}</div>
+      )}
+    </div>
+  );
+}
+
+// A quote sent from the storefront carries only what the shopper typed; linking it to a customer record ties it to their history.
+function QuoteCustomer({
+  quote,
+  canEdit,
+  updateQuote,
+}: {
+  quote: Quote;
+  canEdit: boolean;
+  updateQuote: ReturnType<typeof useUpdateQuote>;
+}) {
+  const save = (
+    payload: Parameters<typeof updateQuote.mutate>[0],
+    done: string,
+  ) =>
+    updateQuote.mutate(payload, {
+      onSuccess: () => toast.success(done),
+      onError: (err) => toast.error(getApiErrorMessage(err)),
+    });
+
+  const handleSelect = (customer: AdminCustomerRow | null) => {
+    if (!customer) {
+      if (quote.customerId) {
+        save({ id: quote.id, customerId: null }, "Customer unlinked");
+      }
+      return;
+    }
+    if (customer.id === quote.customerId) return;
+
+    const name =
+      customer.displayName ||
+      [customer.firstName, customer.lastName].filter(Boolean).join(" ");
+    save(
+      {
+        id: quote.id,
+        customerId: customer.id,
+        ...(name ? { customerName: name } : {}),
+        ...(customer.email ? { customerEmail: customer.email } : {}),
+      },
+      `Quote linked to ${name || "customer"}`,
+    );
+  };
+
+  return (
+    <div>
+      <div className="text-xs text-muted-foreground">Customer</div>
+      <div className="text-sm font-medium">{quote.customerName}</div>
+      <div className="text-xs">{quote.customerEmail}</div>
+      {quote.customerId && (
+        <Link
+          href={`/customers/${quote.customerId}`}
+          className="text-xs text-primary hover:underline"
+        >
+          View customer
+        </Link>
+      )}
+      {canEdit && (
+        <div className="mt-3 max-w-[240px]">
+          <AdminCustomerCombobox
+            storeId={quote.storeId}
+            value={quote.customerId ?? ""}
+            onChange={() => undefined}
+            onSelectCustomer={handleSelect}
+            placeholder={
+              quote.customerId ? "Change customer" : "Link a customer"
+            }
+            disabled={updateQuote.isPending}
+            allowAddNew
+          />
+        </div>
       )}
     </div>
   );
@@ -231,11 +309,11 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
         </div>
 
         <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="text-xs text-muted-foreground">Customer</div>
-            <div className="text-sm font-medium">{quote.customerName}</div>
-            <div className="text-xs">{quote.customerEmail}</div>
-          </div>
+          <QuoteCustomer
+            quote={quote}
+            canEdit={canUpdate && !convertedOrderId}
+            updateQuote={updateQuote}
+          />
 
           <div>
             <div className="text-xs text-muted-foreground">Created</div>

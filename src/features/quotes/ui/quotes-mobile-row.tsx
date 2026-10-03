@@ -34,9 +34,12 @@ export function QuotesMobileRow({
       ].join(" ")}
       onClick={() => onRowClick?.(q)}
     >
-      {/* Top row: email + actions */}
+      {/* Top row: quote number + email + actions */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          <div className="text-xs font-medium text-primary">
+            {q.quoteNumber ?? q.id.slice(0, 8)}
+          </div>
           <div className="font-medium truncate">{q.customerEmail}</div>
           <div className="mt-1 text-xs text-muted-foreground">
             {q.customerNote ? "Has note" : "No note"}

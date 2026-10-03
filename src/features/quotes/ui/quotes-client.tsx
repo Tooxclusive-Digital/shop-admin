@@ -177,7 +177,7 @@ export default function QuotesClient() {
               resetPage();
               setSearch(value);
             },
-            placeholder: "Search by email, id...",
+            placeholder: "Search by quote #, name or email…",
           }}
           mobileRow={QuotesMobileRow}
           onRowClick={(quote) => router.push(`/sales/rfqs/${quote.id}`)}
