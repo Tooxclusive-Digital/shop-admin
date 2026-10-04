@@ -23,7 +23,7 @@ export function AdminMain({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="admin-main pt-[58px] w-full transition-[margin,width] duration-150"
+      className="admin-main pt-[50px] w-full transition-[margin,width] duration-150"
       style={
         {
           "--admin-main-ml": `${width}px`,
