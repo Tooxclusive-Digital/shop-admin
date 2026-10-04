@@ -39,10 +39,13 @@ export function StoreSwitcher({
 
   const isSingle = stores.length === 1;
 
-  // Single store — just show the name, no dropdown
+  // Single store — just the name, with its logo if it has one. A grey
+  // placeholder square and the currency pill repeated facts a merchant
+  // with one store never needs reminding of; the dropdown below keeps
+  // both, where telling stores apart is the point.
   if (isSingle) {
     return (
-      <div className={cn("flex items-center gap-2 h-10 px-3", className)}>
+      <div className={cn("flex h-10 items-center gap-2 px-3", className)}>
         {active?.imageUrl ? (
           <Image
             src={active.imageUrl}
@@ -51,17 +54,10 @@ export function StoreSwitcher({
             height={20}
             className="object-cover rounded-md"
           />
-        ) : (
-          <div className="rounded-md h-7 w-7 bg-muted" />
-        )}
-        <span className="text-xs font-extrabold truncate">
+        ) : null}
+        <span className="truncate text-sm font-semibold">
           {active?.name ?? placeholder}
         </span>
-        {active?.defaultCurrency ? (
-          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-            {active.defaultCurrency}
-          </span>
-        ) : null}
       </div>
     );
   }

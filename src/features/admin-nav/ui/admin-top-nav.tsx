@@ -1,17 +1,10 @@
 // features/admin-nav/ui/admin-top-nav.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Mail,
-  Compass,
-  ExternalLink,
-  Settings,
-  ShoppingBag,
-  X,
-} from "lucide-react";
+import { ExternalLink, Settings } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
@@ -23,6 +16,7 @@ import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-con
 import { NotificationBell } from "@/features/notifications/ui/notification-bell";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductTour } from "@/features/product-tour/hooks/use-product-tour";
+import { START_TOUR_EVENT } from "@/features/product-tour/start-tour-event";
 import { useSalesView } from "../hooks/use-sales-view";
 import {
   SIDEBAR_WIDTH_PX,
@@ -32,15 +26,27 @@ import {
   OVERVIEW_TOUR_ID,
   adminTourSteps,
 } from "@/features/product-tour/config/overview-tour.config";
-import { Button } from "@/shared/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
+const ICON_BUTTON =
+  "flex size-9 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+
+/**
+ * The bar across the top of the admin: which store, search, and three
+ * icons. It used to also carry "Sales view" and a solid "View store"
+ * button, which stacked over every page's own actions (Import and Add
+ * customer sat right under them), a separate envelope for contact emails
+ * beside the bell, and "Take a tour". Sales view is now the collapse
+ * button in the sidebar's logo row, contact emails show in the bell, and
+ * the tour is in the account menu.
+ */
 export function AdminTopNav() {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
 
-  const { salesView, toggleSalesView } = useSalesView();
+  const { salesView } = useSalesView();
 
   const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -57,29 +63,21 @@ export function AdminTopNav() {
 
   const { domain: storefrontDomain } = usePrimaryStoreDomain(activeStoreId);
 
-  // Starts true (button hidden) so SSR/first paint never shows it before
-  // localStorage — unavailable on the server — has actually been read;
-  // flips to the real value on mount. A user who's finished the tour
-  // once shouldn't keep seeing an invitation to retake it.
-  const [tourSeen, setTourSeen] = useState(true);
-
   // One cross-page tour, always starting from the nav/sidebar steps —
   // AdminTopNav is mounted on every admin route, so this hook instance
   // (and its resume-on-navigate effect, see useProductTour) is alive
   // throughout the whole tour, including the page navigations it
-  // triggers as later steps require a different route. onFinished hides
-  // the button the moment a manually-triggered tour completes, without
-  // needing a page reload to re-check localStorage.
-  const tour = useProductTour(OVERVIEW_TOUR_ID, adminTourSteps, {
-    onFinished: () => setTourSeen(true),
-  });
-
-  // No auto-play — the tour only ever starts from an explicit click on
-  // "Take a tour" below. This just resolves the button's real visibility
-  // once localStorage (unavailable during SSR) can actually be read.
+  // triggers as later steps require a different route. It starts from
+  // "Take the tour" in the account menu, which asks through an event.
+  const tour = useProductTour(OVERVIEW_TOUR_ID, adminTourSteps);
+  const tourRef = useRef(tour);
   useEffect(() => {
-    setTourSeen(tour.hasSeenTour());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    tourRef.current = tour;
+  });
+  useEffect(() => {
+    const start = () => tourRef.current.start();
+    window.addEventListener(START_TOUR_EVENT, start);
+    return () => window.removeEventListener(START_TOUR_EVENT, start);
   }, []);
 
   const sidebarWidth = salesView
@@ -88,7 +86,7 @@ export function AdminTopNav() {
 
   return (
     <div
-      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-white h-16 sm:pr-6 transition-[left] duration-150"
+      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-white h-[54px] sm:pr-6 transition-[left] duration-150"
       style={
         {
           "--admin-top-nav-left": `${sidebarWidth}px`,
@@ -119,74 +117,35 @@ export function AdminTopNav() {
         )}
       </div>
 
-      {/* Centre: global search — commented out for now
-      <div className="absolute hidden -translate-x-1/2 sm:flex left-1/2">
-        {canUseGlobalSearch ? <GlobalSearch /> : null}
-      </div>
-      */}
+      {/* Centre: search across customers, orders, invoices and quotes.
+          From lg up, where there's room beside the store name. */}
+      {canUseGlobalSearch ? (
+        <div className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
+          <GlobalSearch />
+        </div>
+      ) : null}
 
-      {/* Right actions */}
-      <div className="flex items-center gap-3 ml-auto sm:gap-4">
-        {!tourSeen && (
-          <button
-            type="button"
-            onClick={() => tour.start()}
-            className="hidden items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-foreground/30 hover:text-foreground sm:flex"
-          >
-            <Compass size={16} />
-            Take a tour
-          </button>
-        )}
-
-        {/* Always offered, never hidden behind a permission: the nav it
-            controls is already permission-filtered, so this can only
-            narrow what someone could reach anyway. Reads "Exit sales
-            view" while active — the way out has to be as obvious as the
-            way in, or someone is stranded in a nav with no Settings. */}
-        <Button
-          type="button"
-          variant={salesView ? "black" : "outline"}
-          onClick={toggleSalesView}
-          aria-pressed={salesView}
-          title={
-            salesView
-              ? "Show the full admin navigation again"
-              : "Show only the screens needed to serve a customer"
-          }
-        >
-          {salesView ? <X size={16} /> : <ShoppingBag size={16} />}
-          {salesView ? "Exit sales view" : "Sales view"}
-        </Button>
-
+      <div className="ml-auto flex items-center gap-1">
         {storefrontDomain && (
-          <Link
-            href={`https://${storefrontDomain}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Button>
-              <ExternalLink size={16} />
-              View store
-            </Button>
-          </Link>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <a
+                href={`https://${storefrontDomain}`}
+                target="_blank"
+                rel="noreferrer"
+                className={ICON_BUTTON}
+                aria-label="View your store (opens in a new tab)"
+              >
+                <ExternalLink size={19} />
+              </a>
+            </TooltipTrigger>
+            <TooltipContent>View store</TooltipContent>
+          </Tooltip>
         )}
 
-        {canReadContactEmails && (
-          <Link
-            href="/contact-emails"
-            className="relative flex items-center justify-center text-gray-600 hover:text-black"
-            aria-label="Contact emails"
-          >
-            <Mail size={20} />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </span>
-            )}
-          </Link>
-        )}
-
-        <NotificationBell />
+        <NotificationBell
+          newMessages={canReadContactEmails ? unreadCount : 0}
+        />
 
         {/* Settings lives here rather than in the sidebar: it is a place
             a merchant visits to change something once, not part of the
@@ -194,13 +153,18 @@ export function AdminTopNav() {
             pushed the everyday screens further down. The pages worth
             reaching often (Shipping, Payment Methods, Team) are linked
             directly from the sidebar instead. */}
-        <Link
-          href="/settings"
-          className="flex items-center justify-center text-gray-600 hover:text-black"
-          aria-label="Settings"
-        >
-          <Settings size={20} />
-        </Link>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              href="/settings"
+              className={ICON_BUTTON}
+              aria-label="Settings"
+            >
+              <Settings size={20} />
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent>Settings</TooltipContent>
+        </Tooltip>
       </div>
     </div>
   );

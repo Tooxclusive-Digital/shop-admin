@@ -136,7 +136,7 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
       {/* One band: what it costs and what is left of it are read
           together, so a merchant is not comparing a price in one row
           against a stock count in another. */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t px-5 py-4 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t px-5 py-4 sm:grid-cols-3 2xl:grid-cols-5">
         <InlineEditField
           label="Regular price"
           icon={<Tag className="size-3.5" />}
@@ -170,9 +170,9 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
           inputMode="numeric"
         />
         <InlineEditField
-          label="LST"
+          label="Low stock at"
           icon={<TriangleAlert className="size-3.5" />}
-          hint="Low Stock Threshold — the level at which this product starts showing as Low, so you know to reorder before it runs out."
+          hint="The stock level at which this product starts showing as low, so you know to reorder before it runs out."
           {...field("lowStockThreshold")}
           inputMode="numeric"
         />

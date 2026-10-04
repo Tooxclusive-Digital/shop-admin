@@ -44,7 +44,9 @@ export const CreateProductSchema = z.object({
     )
     .optional(),
 
-  defaultImageIndex: z.number().int().min(0).max(8).optional().default(0),
+  // Products with options allow 25 photos, so the cover can be any of
+  // them; capped at 8, choosing a later one failed validation silently.
+  defaultImageIndex: z.number().int().min(0).max(24).optional().default(0),
 
   links: z.preprocess(
     (val) =>
