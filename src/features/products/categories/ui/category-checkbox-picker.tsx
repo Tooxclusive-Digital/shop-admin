@@ -122,7 +122,7 @@ export function CategoryCheckboxPicker({
 
           const nameVal = createName.trim();
           if (!nameVal) {
-            setCreateError("Category name is required.");
+            setCreateError("Collection name is required.");
             return;
           }
 
@@ -227,7 +227,7 @@ export function CategoryCheckboxPicker({
                       onClick={handleCreate}
                       disabled={creating}
                     >
-                      {creating ? "Creating..." : "Create category"}
+                      {creating ? "Creating..." : "Create collection"}
                     </Button>
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export function CategoryCheckboxPicker({
               }}
             >
               <FaPlus className="mr-2 h-3.5 w-3.5" />
-              {showCreate ? "Close" : "Add new category"}
+              {showCreate ? "Close" : "Add new collection"}
             </Button>
           </FormItem>
         );

@@ -39,8 +39,9 @@ import { useCategories } from "@/features/products/categories/hooks/use-categori
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
 import PageHeader from "@/shared/ui/page-header";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { ProductStatusSelect } from "./product-status-select";
 import { useDropzone } from "react-dropzone";
-import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
+import { Image as ImageIcon, ImagePlus, UploadCloud, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
@@ -134,6 +135,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       width: "",
       height: "",
       categoryIds: [],
+      // Both on, matching what an unset value saved as. Left out, the
+      // switches showed both channels off while the save sent both on,
+      // and switching one "on" quietly turned the other off.
+      channels: ["storefront", "pos"],
       links: { related: [], upsell: [], cross_sell: [] },
       seoTitle: "",
       seoDescription: "",
@@ -300,6 +305,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       channels: values.channels ?? ["storefront", "pos"],
       links: values.links ?? { related: [], upsell: [], cross_sell: [] },
       metadata: md,
+      // Never sent before, so whatever was typed was dropped and every
+      // product was created with 1. Left out when blank or not a whole
+      // number of at least 1, which the API would reject.
+      ...(Number.isInteger(Number(values.moq)) && Number(values.moq) >= 1
+        ? { moq: String(values.moq) }
+        : {}),
       images: imagesDto?.length ? imagesDto : undefined,
       defaultImageIndex:
         typeof values.defaultImageIndex === "number"
@@ -520,6 +531,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const currentDefault =
     useWatch({ control: form.control, name: "defaultImageIndex" }) ?? 0;
+  const statusValue = useWatch({ control: form.control, name: "status" });
 
   return (
     <div className="space-y-6">
@@ -527,7 +539,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
       <PageHeader
         title="Add product"
-        description="Create the product shell first. You’ll set options/variants in step 2."
+        description="Fill in what you have now. If it comes in options like size or colour, you add those on the next screen."
         tooltip="Choose Simple for one price and stock count, or Variable for options like size and colour, which you add on the next screen. New products are saved as drafts unless you change the status."
       />
 
@@ -568,7 +580,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                         <TiptapEditor
                           value={field.value ?? ""}
                           onChange={field.onChange}
-                          placeholder="Write your post…"
+                          placeholder="What it is, what it's made of, who it's for."
                         />
                       </FormControl>
                       <FormMessage />
@@ -579,36 +591,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
               <div className="lg:hidden space-y-6">
                 <div className="rounded-lg border p-4 w-full flex flex-row gap-3 text-sm">
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <p>Product status</p>
-                    <FormField
-                      control={form.control}
-                      name="status"
-                      render={({ field }) => (
-                        <FormItem className="w-full">
-                          <FormControl>
-                            <Select
-                              value={field.value ?? undefined}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select status" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="draft">Draft</SelectItem>
-                                <SelectItem value="active">Publish</SelectItem>
-                                <SelectItem value="archived">
-                                  Archive
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
                   <div className="flex-1 min-w-0 space-y-2">
                     <p>Product type</p>
                     <FormField
@@ -770,7 +752,9 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       </div>
                     ) : (
                       <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
-                        <UserIcon className="h-10 w-10 text-muted-foreground" />
+                        <span className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs">
+                          <ImagePlus className="size-6" />
+                        </span>
                       </div>
                     )}
 
@@ -813,7 +797,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
                 {/* Categories */}
                 <div className="rounded-lg border p-4 space-y-2">
-                  <SectionHeading>Categories</SectionHeading>
+                  <SectionHeading>Collections</SectionHeading>
                   <CategoryCheckboxPicker
                     name="categoryIds"
                     onCreateCategory={async (payload, setError) => {
@@ -891,7 +875,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                         <TiptapEditor
                           value={field.value ?? ""}
                           onChange={field.onChange}
-                          placeholder="Write your post…"
+                          placeholder="Materials, care, what's in the box."
                         />
                       </FormControl>
                       <FormMessage />
@@ -957,49 +941,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     </FormItem>
                   )}
                 />
-
-                {submitError ? (
-                  <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                    {submitError}
-                  </div>
-                ) : null}
               </div>
             </div>
 
             {/* RIGHT COLUMN */}
             <div className="lg:col-span-4 space-y-6">
               <div className="hidden lg:block space-y-6">
-                <div className="rounded-lg border p-4 space-y-4">
-                  <div className="space-y-2">
-                    <FormField
-                      control={form.control}
-                      name="status"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Select
-                              value={field.value ?? undefined}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="w-64">
-                                <SelectValue placeholder="Select status" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="draft">Draft</SelectItem>
-                                <SelectItem value="active">Publish</SelectItem>
-                                <SelectItem value="archived">
-                                  Archive
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
-
                 {/* Sales channels */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>Sales channels</SectionHeading>
@@ -1165,7 +1112,9 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       </div>
                     ) : (
                       <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
-                        <UserIcon className="h-10 w-10 text-muted-foreground" />
+                        <span className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs">
+                          <ImagePlus className="size-6" />
+                        </span>
                       </div>
                     )}
 
@@ -1208,7 +1157,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
                 {/* Categories */}
                 <div className="rounded-lg border p-4 space-y-2">
-                  <SectionHeading>Categories</SectionHeading>
+                  <SectionHeading>Collections</SectionHeading>
                   <CategoryCheckboxPicker
                     name="categoryIds"
                     onCreateCategory={async (payload, setError) => {
@@ -1240,7 +1189,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
       {/* Pinned rather than in the header: on a form this long the action
           scrolls out of sight almost immediately. */}
-      <FormActionBar>
+      <FormActionBar contentClassName="flex-wrap">
         <Button
           type="submit"
           form="add-product-form"
@@ -1249,6 +1198,21 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         >
           {isSubmitting ? "Creating..." : "Create & continue"}
         </Button>
+        <ProductStatusSelect
+          value={statusValue}
+          onChange={(value) =>
+            form.setValue("status", value as "draft" | "active" | "archived", {
+              shouldDirty: true,
+            })
+          }
+        />
+        {/* Next to the button that caused it: at the end of the SEO card
+            it was a long scroll from where the merchant pressed save. */}
+        {submitError ? (
+          <p role="alert" className="min-w-0 truncate text-sm text-destructive">
+            {submitError}
+          </p>
+        ) : null}
       </FormActionBar>
     </div>
   );
