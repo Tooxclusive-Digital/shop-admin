@@ -123,11 +123,13 @@ export function AdminSidebarView({
           the top nav (single switcher, not duplicated here). Sales view
           swaps in the square icon mark (logo.png) instead of squeezing
           the full wordmark into the narrow rail. */}
-      {/* Exactly the top nav's height (h-20), so this header's bottom
-          border and the top nav's run on as one line across the screen. */}
+      {/* Exactly the top nav's height (h-16), so the logo centres with the
+          top nav's contents and this header's bottom border meets the top
+          nav's bottom edge. It was h-20, left over from a taller top nav,
+          which put the logo and its rule 16px below the bar. */}
       <div className="shrink-0">
         <div
-          className={`flex h-20 items-center gap-2 border-b border-sidebar-border ${
+          className={`flex h-16 items-center gap-2 border-b border-sidebar-border ${
             salesView ? "justify-center px-2" : "justify-between px-6"
           }`}
         >
@@ -147,6 +149,7 @@ export function AdminSidebarView({
                 width={140}
                 height={28}
                 priority
+                className="h-[26px] w-auto"
               />
             )}
           </Link>
