@@ -159,7 +159,7 @@ export function AdminSidebarView({
       <nav
         ref={navRef}
         onScroll={updateScrollShadows}
-        className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-4 pb-8 ${
+        className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-2 pb-8 ${
           salesView ? "px-2" : "px-3"
         }`}
         style={{
