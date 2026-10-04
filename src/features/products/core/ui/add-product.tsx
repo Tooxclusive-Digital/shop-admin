@@ -18,13 +18,6 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { CreateProductSchema } from "../schema/create-product.schema";
 import { CreateProductPayload } from "../types/product.type";
 import { useCreateProduct } from "../hooks/use-product";
@@ -33,6 +26,7 @@ import { ProductSpecsSection } from "./product-specs-section";
 import { replaceProductSpecs } from "../api/product-specs.api";
 import type { SpecDraft } from "../types/product-spec.type";
 import { SimpleProductFields } from "./simple-product-fields";
+import { ProductTypeCard } from "./product-type-card";
 import Image from "next/image";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
@@ -551,7 +545,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT COLUMN */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-7 space-y-6">
               {/* Basics */}
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Basic information</SectionHeading>
@@ -590,36 +584,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               </div>
 
               <div className="lg:hidden space-y-6">
-                <div className="rounded-lg border p-4 w-full flex flex-row gap-3 text-sm">
-                  <div className="flex-1 min-w-0 space-y-2">
-                    <p>Product type</p>
-                    <FormField
-                      control={form.control}
-                      name="productType"
-                      render={({ field }) => (
-                        <FormItem className="w-full">
-                          <FormControl>
-                            <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select type" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="variable">
-                                  Variable
-                                </SelectItem>
-                                <SelectItem value="simple">Simple</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </div>
+                <ProductTypeCard />
 
                 <div className="rounded-lg border p-4 space-y-3">
                   <p className="text-sm font-medium">Sales channels</p>
@@ -945,8 +910,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             </div>
 
             {/* RIGHT COLUMN */}
-            <div className="lg:col-span-4 space-y-6">
+            <div className="lg:col-span-5 space-y-6">
               <div className="hidden lg:block space-y-6">
+                <ProductTypeCard />
+
                 {/* Sales channels */}
                 <div className="rounded-lg border p-4 space-y-4">
                   <SectionHeading>Sales channels</SectionHeading>
@@ -986,35 +953,6 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                         </FormItem>
                       );
                     }}
-                  />
-                </div>
-
-                {/* Product type */}
-                <div className="rounded-lg border p-4 space-y-4">
-                  <SectionHeading>Product type</SectionHeading>
-
-                  <FormField
-                    control={form.control}
-                    name="productType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger className="w-64">
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="variable">Variable</SelectItem>
-                              <SelectItem value="simple">Simple</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
                   />
                 </div>
 
