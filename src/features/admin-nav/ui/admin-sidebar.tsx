@@ -8,6 +8,7 @@ import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
+import { SalesViewToggle } from "./sales-view-toggle";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
@@ -123,40 +124,42 @@ export function AdminSidebarView({
           the top nav (single switcher, not duplicated here). Sales view
           swaps in the square icon mark (logo.png) instead of squeezing
           the full wordmark into the narrow rail. */}
-      {/* Exactly the top nav's height (h-20), so this header's bottom
-          border and the top nav's run on as one line across the screen. */}
+      {/* Exactly the top nav's height (54px), so the logo centres with
+          the top nav's contents. Change one, change the other. No rule
+          under it: the top nav has none either. */}
       <div className="shrink-0">
         <div
-          className={`flex h-20 items-center gap-2 border-b border-sidebar-border ${
-            salesView ? "justify-center px-2" : "justify-between px-6"
+          className={`flex h-[54px] items-center gap-2 ${
+            salesView ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
-          <Link href="/dashboard" className="flex items-center gap-2">
-            {salesView ? (
-              <Image
-                src="/images/logo.png"
-                alt="SalesCenta"
-                width={32}
-                height={32}
-                priority
-              />
-            ) : (
-              <Image
-                src="/images/salescenta-logo.png"
-                alt="SalesCenta"
-                width={140}
-                height={28}
-                priority
-              />
-            )}
-          </Link>
+          {/* Sales view collapses the sidebar to icons, so its switch sits
+              here like a sidebar's collapse button; on the rail the logo
+              mark itself is the way back. */}
+          {salesView ? (
+            <SalesViewToggle collapsed />
+          ) : (
+            <>
+              <Link href="/dashboard" className="flex items-center gap-2">
+                <Image
+                  src="/images/salescenta-logo.png"
+                  alt="SalesCenta"
+                  width={140}
+                  height={28}
+                  priority
+                  className="h-[26px] w-auto"
+                />
+              </Link>
+              <SalesViewToggle />
+            </>
+          )}
         </div>
       </div>
 
       <nav
         ref={navRef}
         onScroll={updateScrollShadows}
-        className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-4 pb-8 ${
+        className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-2 pb-8 ${
           salesView ? "px-2" : "px-3"
         }`}
         style={{

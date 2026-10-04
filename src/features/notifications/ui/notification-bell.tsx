@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Mail } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +27,14 @@ import type { Notification } from "../types/notification.type";
  * notifications endpoints — nothing new on the read side, only the
  * Pusher subscription (useRealtimeNotifications) is admin-specific.
  */
-export function NotificationBell() {
+export function NotificationBell({
+  newMessages = 0,
+}: {
+  /** New contact-form emails. They used to have their own envelope icon
+   * beside the bell, a second red badge for the same "something needs
+   * you"; they now show as the first row of this menu. */
+  newMessages?: number;
+} = {}) {
   const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
@@ -115,14 +122,22 @@ export function NotificationBell() {
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openPanel())}
-        className="relative flex cursor-pointer items-center justify-center text-gray-600 hover:text-black"
-        aria-label="Notifications"
+        className="relative flex size-9 cursor-pointer items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        aria-label={
+          count + newMessages > 0
+            ? `Notifications, ${count + newMessages} unread`
+            : "Notifications"
+        }
       >
         <Bell size={20} />
-        {count > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center">
-            {count > 99 ? "99+" : count}
-          </span>
+        {/* A dot, not a red count: it says there is something new
+            without shouting a number on every page. The counts are in
+            the menu. */}
+        {count + newMessages > 0 && (
+          <span
+            aria-hidden
+            className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-white"
+          />
         )}
       </button>
 
@@ -153,7 +168,31 @@ export function NotificationBell() {
             </div>
 
             <div className="flex-1 overflow-y-auto">
-              {notifications.length === 0 ? (
+              {newMessages > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    router.push("/contact-emails");
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-3 border-b px-3 py-2.5 text-left hover:bg-muted"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
+                    <Mail className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-foreground">
+                      {newMessages} new{" "}
+                      {newMessages === 1 ? "message" : "messages"}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      From your store&apos;s contact form
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              )}
+              {notifications.length === 0 && newMessages === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
                   <Bell className="h-6 w-6 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">

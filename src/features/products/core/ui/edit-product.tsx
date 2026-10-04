@@ -18,18 +18,12 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { CreateProductSchema } from "../schema/create-product.schema";
-import { STATUS_LABEL, type CreateProductPayload } from "../types/product.type";
+import type { CreateProductPayload } from "../types/product.type";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { ProductSpecsSection } from "./product-specs-section";
 import { SimpleProductFields } from "./simple-product-fields";
+import { ProductTypeCard } from "./product-type-card";
 import { useSession } from "next-auth/react";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
@@ -37,9 +31,10 @@ import Loading from "@/shared/ui/loading";
 import { useGetProduct } from "../hooks/use-product";
 import PageHeader from "@/shared/ui/page-header";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { ProductStatusSelect } from "./product-status-select";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useDropzone } from "react-dropzone";
-import { Image as ImageIcon, UploadCloud, UserIcon, X } from "lucide-react";
+import { Image as ImageIcon, ImagePlus, UploadCloud, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { toWebP } from "@/lib/to-webp";
@@ -96,7 +91,6 @@ export function EditProduct({ productId }: Props) {
   const { data: session, status } = useSession();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: product, isLoading } = useGetProduct(productId, session);
-  const [isEditingStatus, setIsEditingStatus] = useState(false);
   const { createCategory, categories } = useCategories(
     session,
     axios,
@@ -406,7 +400,11 @@ export function EditProduct({ productId }: Props) {
       channels: values.channels ?? ["storefront", "pos"],
       links: values.links ?? emptyLinks,
       metadata: md,
-      moq: values.moq ?? "",
+      // Left out when blank or not a whole number of at least 1: an emptied
+      // field used to go as "", which the API rejects.
+      ...(Number.isInteger(Number(values.moq)) && Number(values.moq) >= 1
+        ? { moq: String(values.moq) }
+        : {}),
       // ✅ only send if replacing images (user selected new ones)
       images: imagesDto,
       // defaultImageIndex is a COMBINED index (saved images first, then new
@@ -598,19 +596,12 @@ export function EditProduct({ productId }: Props) {
     }
   };
 
-  const currentStatus = product ? (product as any).status : "draft";
   const watchedStatus = useWatch({ control: form.control, name: "status" });
-  const displayStatus = watchedStatus ?? currentStatus;
   const productType =
     useWatch({ control: form.control, name: "productType" }) ?? "variable";
 
   const currentDefault =
     useWatch({ control: form.control, name: "defaultImageIndex" }) ?? 0;
-
-  const openStatusEditor = () => {
-    form.setValue("status", currentStatus, { shouldDirty: false });
-    setIsEditingStatus(true);
-  };
 
   if (status === "loading" && isLoading) return <Loading />;
 
@@ -640,7 +631,7 @@ export function EditProduct({ productId }: Props) {
     <div className="space-y-6">
       <PageHeader
         title="Edit product"
-        description="Update product details, categories and linked products."
+        description="Update product details, collections and linked products."
         tooltip="Only published products show on your storefront. Linked products (related items, upsells and cross-sells) are suggested to shoppers alongside this one."
       >
         <div className="flex items-center gap-2">
@@ -656,7 +647,7 @@ export function EditProduct({ productId }: Props) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-7 space-y-6">
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Basic information</SectionHeading>
 
@@ -684,7 +675,7 @@ export function EditProduct({ productId }: Props) {
                         <TiptapEditor
                           value={field.value ?? ""}
                           onChange={field.onChange}
-                          placeholder="Write your post…"
+                          placeholder="What it is, what it's made of, who it's for."
                         />
                       </FormControl>
                       <FormMessage />
@@ -752,7 +743,7 @@ export function EditProduct({ productId }: Props) {
                         <TiptapEditor
                           value={field.value ?? ""}
                           onChange={field.onChange}
-                          placeholder="Write your post…"
+                          placeholder="Materials, care, what's in the box."
                         />
                       </FormControl>
                       <FormMessage />
@@ -811,91 +802,12 @@ export function EditProduct({ productId }: Props) {
                     </FormItem>
                   )}
                 />
-
-                {submitError ? (
-                  <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                    {submitError}
-                  </div>
-                ) : null}
               </div>
             </div>
 
             {/* RIGHT */}
-            <div className="lg:col-span-4 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
-                {!isEditingStatus ? (
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">Status: </span>{" "}
-                      <span className="font-medium">
-                        {STATUS_LABEL[displayStatus] ?? displayStatus}
-                      </span>
-                    </div>
-
-                    <Button
-                      type="button"
-                      variant="clean"
-                      size="sm"
-                      onClick={openStatusEditor}
-                    >
-                      Edit
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <FormField
-                      control={form.control}
-                      name="status"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Select
-                              value={field.value ?? undefined}
-                              onValueChange={field.onChange}
-                            >
-                              <SelectTrigger className="w-64">
-                                <SelectValue placeholder="Select status" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="draft">Draft</SelectItem>
-                                <SelectItem value="active">Publish</SelectItem>
-                                <SelectItem value="archived">
-                                  Archive
-                                </SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="clean"
-                        size="sm"
-                        onClick={() => {
-                          form.setValue("status", currentStatus, {
-                            shouldDirty: false,
-                          });
-                          setIsEditingStatus(false);
-                        }}
-                      >
-                        Cancel
-                      </Button>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => setIsEditingStatus(false)}
-                      >
-                        Done
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
+            <div className="lg:col-span-5 space-y-6">
+              <ProductTypeCard />
 
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Sales channels</SectionHeading>
@@ -931,36 +843,6 @@ export function EditProduct({ productId }: Props) {
                             onCheckedChange={(v) => toggle("pos", v)}
                           />
                         </div>
-                        <FormMessage />
-                      </FormItem>
-                    );
-                  }}
-                />
-              </div>
-
-              <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>Product type</SectionHeading>
-
-                <FormField
-                  control={form.control}
-                  name="productType"
-                  render={({ field }) => {
-                    return (
-                      <FormItem>
-                        <FormControl>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger className="w-64">
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="variable">Variable</SelectItem>
-                              <SelectItem value="simple">Simple</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     );
@@ -1062,7 +944,9 @@ export function EditProduct({ productId }: Props) {
                     </div>
                   ) : (
                     <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
-                      <UserIcon className="h-10 w-10 text-muted-foreground" />
+                      <span className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs">
+                        <ImagePlus className="size-6" />
+                      </span>
                     </div>
                   )}
 
@@ -1099,7 +983,7 @@ export function EditProduct({ productId }: Props) {
               </div>
 
               <div className="rounded-lg border p-4 space-y-2">
-                <SectionHeading>Categories</SectionHeading>
+                <SectionHeading>Collections</SectionHeading>
                 <CategoryCheckboxPicker
                   name="categoryIds"
                   onCreateCategory={async (payload, setError) =>
@@ -1130,7 +1014,7 @@ export function EditProduct({ productId }: Props) {
       {/* Pinned rather than in the header: on a form this long the Save
           button scrolls out of sight almost immediately, and a merchant
           who changes one field should not hunt for it. */}
-      <FormActionBar>
+      <FormActionBar contentClassName="flex-wrap">
         <Button
           type="submit"
           form="edit-product-form"
@@ -1139,6 +1023,19 @@ export function EditProduct({ productId }: Props) {
         >
           {isSubmitting ? "Saving..." : "Save changes"}
         </Button>
+        <ProductStatusSelect
+          value={watchedStatus}
+          onChange={(value) =>
+            form.setValue("status", value, { shouldDirty: true })
+          }
+        />
+        {/* Next to the button that caused it: at the end of the SEO card
+            it was a long scroll from where the merchant pressed save. */}
+        {submitError ? (
+          <p role="alert" className="min-w-0 truncate text-sm text-destructive">
+            {submitError}
+          </p>
+        ) : null}
       </FormActionBar>
     </div>
   );

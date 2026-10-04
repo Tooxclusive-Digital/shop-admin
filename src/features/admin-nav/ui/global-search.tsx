@@ -1,7 +1,7 @@
 // features/admin-nav/ui/global-search.tsx
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X, Loader2, ChevronRight } from "lucide-react";
 import { useGlobalSearch, type SearchScope } from "../hooks/use-global-search";
@@ -45,6 +45,9 @@ const SEARCH_SCOPES: { value: SearchScope; label: string }[] = [
 
 const SECTIONS: Section[] = ["orders", "invoices", "quotes", "customers"];
 
+// The platform never changes while the page is open.
+const noopSubscribe = () => () => {};
+
 export function GlobalSearch() {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(
@@ -66,6 +69,26 @@ export function GlobalSearch() {
   } = useGlobalSearch();
 
   useOnClickOutside(containerRef, () => setIsOpen(false));
+
+  // ⌘K / Ctrl+K from anywhere in the admin focuses the search. The hint
+  // in the field shows the key for this platform; the server can't know
+  // it, so it renders nothing there and fills in on the client.
+  const shortcut = useSyncExternalStore(
+    noopSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"),
+    () => null,
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setIsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setIsOpen]);
 
   const showQuickFilters = isOpen && !query.trim();
   const showResults = isOpen && !!query.trim() && totalResults > 0;
@@ -110,7 +133,7 @@ export function GlobalSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative w-140">
+    <div ref={containerRef} className="relative w-[clamp(18rem,36vw,35rem)]">
       {/* Input */}
       <div className="flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-2.5 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
         {isLoading ? (
@@ -129,11 +152,15 @@ export function GlobalSearch() {
           className="flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"
         />
 
-        {query && (
-          <button onClick={clear} type="button">
+        {query ? (
+          <button onClick={clear} type="button" aria-label="Clear search">
             <X size={13} className="text-gray-400 hover:text-gray-600" />
           </button>
-        )}
+        ) : shortcut ? (
+          <kbd className="pointer-events-none shrink-0 rounded border bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-gray-500">
+            {shortcut}
+          </kbd>
+        ) : null}
       </div>
 
       {/* Dropdown */}
@@ -187,7 +214,9 @@ export function GlobalSearch() {
                   className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 transition-colors text-left group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-base shrink-0">{filter.icon}</span>
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
+                      <filter.icon className="size-3.5" />
+                    </span>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-700 truncate">
                         {filter.label}
