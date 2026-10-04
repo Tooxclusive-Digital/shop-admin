@@ -33,9 +33,13 @@ export function ProductStatusSelect({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm text-muted-foreground">Status</span>
+      {/* Hidden on phones so the footer stays one row beside the
+          assistant button; the trigger keeps its accessible name. */}
+      <span className="hidden text-sm text-muted-foreground sm:inline">
+        Status
+      </span>
       <Select value={value ?? "draft"} onValueChange={onChange}>
-        <SelectTrigger className="w-36" aria-label="Status">
+        <SelectTrigger className="w-auto gap-2 sm:w-36" aria-label="Status">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

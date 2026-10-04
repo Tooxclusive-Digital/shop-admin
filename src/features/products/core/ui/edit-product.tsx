@@ -18,18 +18,12 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { CreateProductSchema } from "../schema/create-product.schema";
 import type { CreateProductPayload } from "../types/product.type";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { ProductSpecsSection } from "./product-specs-section";
 import { SimpleProductFields } from "./simple-product-fields";
+import { ProductTypeCard } from "./product-type-card";
 import { useSession } from "next-auth/react";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
@@ -653,7 +647,7 @@ export function EditProduct({ productId }: Props) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-7 space-y-6">
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Basic information</SectionHeading>
 
@@ -812,7 +806,9 @@ export function EditProduct({ productId }: Props) {
             </div>
 
             {/* RIGHT */}
-            <div className="lg:col-span-4 space-y-6">
+            <div className="lg:col-span-5 space-y-6">
+              <ProductTypeCard />
+
               <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Sales channels</SectionHeading>
                 <p className="text-xs text-muted-foreground -mt-2">
@@ -847,36 +843,6 @@ export function EditProduct({ productId }: Props) {
                             onCheckedChange={(v) => toggle("pos", v)}
                           />
                         </div>
-                        <FormMessage />
-                      </FormItem>
-                    );
-                  }}
-                />
-              </div>
-
-              <div className="rounded-lg border p-4 space-y-4">
-                <SectionHeading>Product type</SectionHeading>
-
-                <FormField
-                  control={form.control}
-                  name="productType"
-                  render={({ field }) => {
-                    return (
-                      <FormItem>
-                        <FormControl>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger className="w-64">
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="variable">Variable</SelectItem>
-                              <SelectItem value="simple">Simple</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     );
