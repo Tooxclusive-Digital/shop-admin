@@ -3,8 +3,14 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { FaPlus } from "react-icons/fa6";
-import { Barcode, Upload } from "lucide-react";
+import { Barcode, MoreHorizontal, Upload } from "lucide-react";
 import Link from "next/link";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useProductPermissions } from "../hooks/use-product-permissions";
@@ -47,34 +53,47 @@ export function ProductTableActions() {
 
   if (!canCreate) return null;
 
+  const showBarcodes = !!activeStoreId && canUseBarcodes && barcodesPluginOn;
+
   return (
     <>
-      {/* Order matters: Import and Add Product are the pair a merchant
-          reaches for, and they stay side by side. Barcodes — an
-          occasional housekeeping run — sits to their left rather than
-          wedged between them. */}
-      {activeStoreId && canUseBarcodes && barcodesPluginOn && (
-        <Button variant="outline" onClick={() => setBarcodesOpen(true)}>
-          <Barcode className="size-4" />
-          Barcodes
-        </Button>
-      )}
-
-      {/* Import is the secondary path — a merchant does this once, on
-          migration, then never again — so it stays outline next to the
-          filled Add Product. */}
-      {activeStoreId && (
-        <Button variant="outline" onClick={() => setImportOpen(true)}>
-          <Upload className="size-4" />
-          Import
-        </Button>
-      )}
-
       <Link href="/products/new?tab=products" data-tour="products-add">
         <Button>
           <FaPlus /> Add Product
         </Button>
       </Link>
+
+      {/* Import (once, on migration) and Barcodes (a catch-up after an
+          import or after turning the plugin on) are both occasional, so
+          they share one menu after Add Product rather than each holding a
+          button on a page visited every day. */}
+      {activeStoreId && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              // The default size, squared: it takes Add Product's height,
+              // whatever that resolves to, instead of a fixed icon size.
+              className="aspect-square px-0"
+              aria-label="More product actions"
+            >
+              <MoreHorizontal className="size-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+              <Upload className="size-4" />
+              Import products
+            </DropdownMenuItem>
+            {showBarcodes && (
+              <DropdownMenuItem onSelect={() => setBarcodesOpen(true)}>
+                <Barcode className="size-4" />
+                Barcodes and labels
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {activeStoreId && (
         <BarcodesModal
