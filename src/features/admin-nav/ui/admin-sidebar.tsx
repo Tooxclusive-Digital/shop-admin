@@ -124,11 +124,11 @@ export function AdminSidebarView({
           swaps in the square icon mark (logo.png) instead of squeezing
           the full wordmark into the narrow rail. */}
       {/* Exactly the top nav's height (54px), so the logo centres with
-          the top nav's contents and this header's bottom border meets the
-          top nav's bottom edge. Change one, change the other. */}
+          the top nav's contents. Change one, change the other. No rule
+          under it: the top nav has none either. */}
       <div className="shrink-0">
         <div
-          className={`flex h-[54px] items-center gap-2 border-b border-sidebar-border ${
+          className={`flex h-[54px] items-center gap-2 ${
             salesView ? "justify-center px-2" : "justify-between px-6"
           }`}
         >
