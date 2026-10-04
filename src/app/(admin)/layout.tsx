@@ -26,7 +26,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
         <AdminSidebar />
 
         <AdminMain>
-          <main className="min-h-[calc(100vh-70px)]">
+          <main className="min-h-[calc(100vh-58px)]">
             <ScrollToTop />
 
             {/* Above the page content and outside SubscriptionGate: a
