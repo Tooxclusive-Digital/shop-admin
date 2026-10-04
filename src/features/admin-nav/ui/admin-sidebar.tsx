@@ -8,6 +8,7 @@ import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
+import { SalesViewToggle } from "./sales-view-toggle";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
@@ -129,29 +130,29 @@ export function AdminSidebarView({
       <div className="shrink-0">
         <div
           className={`flex h-[54px] items-center gap-2 ${
-            salesView ? "justify-center px-2" : "justify-between px-6"
+            salesView ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
-          <Link href="/dashboard" className="flex items-center gap-2">
-            {salesView ? (
-              <Image
-                src="/images/logo.png"
-                alt="SalesCenta"
-                width={32}
-                height={32}
-                priority
-              />
-            ) : (
-              <Image
-                src="/images/salescenta-logo.png"
-                alt="SalesCenta"
-                width={140}
-                height={28}
-                priority
-                className="h-[26px] w-auto"
-              />
-            )}
-          </Link>
+          {/* Sales view collapses the sidebar to icons, so its switch sits
+              here like a sidebar's collapse button; on the rail the logo
+              mark itself is the way back. */}
+          {salesView ? (
+            <SalesViewToggle collapsed />
+          ) : (
+            <>
+              <Link href="/dashboard" className="flex items-center gap-2">
+                <Image
+                  src="/images/salescenta-logo.png"
+                  alt="SalesCenta"
+                  width={140}
+                  height={28}
+                  priority
+                  className="h-[26px] w-auto"
+                />
+              </Link>
+              <SalesViewToggle />
+            </>
+          )}
         </div>
       </div>
 
