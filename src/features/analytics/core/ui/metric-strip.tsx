@@ -94,14 +94,14 @@ export function MetricStrip({
               <dt className="text-[13px] text-muted-foreground">{m.label}</dt>
               {isLoading ? (
                 <Skeleton
-                  className={cn("mt-2", isLead ? "h-9 w-36" : "h-7 w-24")}
+                  className={cn("mt-2", isLead ? "h-8 w-32" : "h-6 w-20")}
                 />
               ) : (
                 <>
                   <dd
                     className={cn(
                       "mt-1.5 truncate font-semibold tracking-tight tabular-nums",
-                      isLead ? "text-[2rem] leading-tight" : "text-xl",
+                      isLead ? "text-2xl leading-tight" : "text-lg",
                       m.empty && "text-muted-foreground/50",
                     )}
                     title={m.value}
