@@ -79,7 +79,7 @@ export function WebsiteOverviewClient() {
       >
         <PageHeader
           title={greeting()}
-          description="Let's continue growing your business."
+          description="Here's how your store is doing."
         />
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-2" data-tour="overview-date-range">
