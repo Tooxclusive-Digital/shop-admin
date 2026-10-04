@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
-import { LogOut, Settings, User, CreditCard, HelpCircle } from "lucide-react";
+import {
+  Compass,
+  CreditCard,
+  HelpCircle,
+  LogOut,
+  Settings,
+  User,
+} from "lucide-react";
+import { requestTourStart } from "@/features/product-tour/start-tour-event";
 import { FaUserCircle } from "react-icons/fa";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -230,6 +238,22 @@ export function SidebarUserMenu({
                 Billing
               </Link>
             )}
+
+            {/* Moved here from a "Take a tour" button in the top bar,
+                which stayed in view on every page until the tour was
+                done. */}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                requestTourStart();
+              }}
+              role="menuitem"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-base cursor-pointer hover:bg-muted"
+            >
+              <Compass className="h-5 w-5" />
+              Take the tour
+            </button>
 
             <a
               href="https://support.salescenta.com/"
