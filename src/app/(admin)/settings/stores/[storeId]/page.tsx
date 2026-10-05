@@ -1,13 +1,9 @@
-import StoreDetailTabsClient from "@/features/settings/stores/store-detail-tabs-client";
+import { redirect } from "next/navigation";
 
-type PageParams = { storeId: string };
-type PageProps = {
-  params: Promise<PageParams>;
-};
-
-const page = async ({ params }: PageProps) => {
-  const { storeId } = await params;
-  return <StoreDetailTabsClient storeId={storeId} />;
+// Store settings now follow the top-bar store switcher at /settings/stores;
+// this keeps old links working.
+const page = () => {
+  redirect("/settings/stores");
 };
 
 export default page;
