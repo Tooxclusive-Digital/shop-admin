@@ -143,19 +143,22 @@ export function CustomerAddressesCard({ customer }: Props) {
 
   const submit = async (values: CustomerAddressFormValues) => {
     setServerError("");
+    // An emptied field is sent as "" when editing, which the backend clears;
+    // left out, it was ignored and the old value stayed. A new address just
+    // leaves blanks out. The address's own name and company fields are no
+    // longer asked for (the customer holds those), so they are left as they are.
+    const optional = (v?: string) =>
+      v?.trim() || (mode === "edit" ? "" : undefined);
     const payload: CreateAddressPayload = {
-      label: values.label?.trim() || undefined,
-      addressee: values.addressee?.trim() || undefined,
-      companyName: values.companyName?.trim() || undefined,
-      firstName: values.firstName?.trim() || undefined,
-      lastName: values.lastName?.trim() || undefined,
+      label: optional(values.label),
+      addressee: optional(values.addressee),
       line1: values.line1.trim(),
-      line2: values.line2?.trim() || undefined,
+      line2: optional(values.line2),
       city: values.city?.trim() || undefined,
-      state: values.state?.trim() || undefined,
-      postalCode: values.postalCode?.trim() || undefined,
+      state: optional(values.state),
+      postalCode: optional(values.postalCode),
       country: values.country?.trim() || undefined,
-      phone: values.phone?.trim() || undefined,
+      phone: optional(values.phone),
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
     };
@@ -265,7 +268,6 @@ export function CustomerAddressesCard({ customer }: Props) {
                         [a.firstName, a.lastName].filter(Boolean).join(" ")}
                     </Row>
                   )}
-                  {a.companyName && <Row label="Company">{a.companyName}</Row>}
                   <Row label="Address">
                     {[a.line1, a.line2].filter(Boolean).join(", ") || "—"}
                   </Row>
@@ -297,7 +299,7 @@ export function CustomerAddressesCard({ customer }: Props) {
               void form.handleSubmit(submit)();
             }}
             ref={formRef}
-            className="mt-6 max-w-3xl space-y-4"
+            className="mt-6 max-w-[39rem] space-y-4"
           >
             {/* No heading in the simple case: the section's own heading is
                 right above it, and two would just repeat each other. */}
