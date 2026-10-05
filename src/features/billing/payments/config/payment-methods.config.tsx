@@ -58,17 +58,16 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
 
   {
     key: "gateway:stripe",
-    category: "online",
+    category: "international",
     method: "gateway",
     provider: "stripe",
     title: "Stripe",
     description:
-      "Accept card payments worldwide. Connect your Stripe account in a couple of clicks — no API keys to copy.",
+      "Shoppers abroad pay by card in their own currency, through SalesCenta. You're paid your naira price, less the 1% commission.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
-    // Connect replaces the old publishable/secret/webhook key form: the
-    // merchant authorises us inside Stripe's own hosted onboarding, and we
-    // store an account id instead of their credentials.
-    connectFlow: true,
+    // SalesCenta takes these payments on its own Stripe account, so there's
+    // no merchant account to connect (Stripe Connect is no longer used here).
+    international: true,
     fields: [],
     fromConfig: () => ({}),
     toConfig: () => ({}),
