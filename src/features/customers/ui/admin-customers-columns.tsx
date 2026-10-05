@@ -3,14 +3,13 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import type { AdminCustomerRow } from "../types/admin-customer.type";
+import { customerName } from "../lib/customer-name";
 import { Badge } from "@/shared/ui/badge";
 import { format, isValid, parseISO } from "date-fns";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 
-function name(c: AdminCustomerRow) {
-  const full = [c.firstName, c.lastName].filter(Boolean).join(" ");
-  return full || c.displayName || c.email || "—";
-}
+// The name invoices and quotes print, so the list matches them.
+const name = (c: AdminCustomerRow) => customerName(c);
 
 export function adminCustomersColumns(
   money: (value: unknown, currency?: string | null) => string,

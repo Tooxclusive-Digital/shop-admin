@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type Control, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
@@ -53,13 +53,7 @@ export function CustomerDetailsCard({ customer }: Props) {
     refetchKey: "admin customers",
   });
 
-  const defaults = {
-    firstName: customer.firstName ?? "",
-    lastName: customer.lastName ?? "",
-    phone: customer.phone ?? "",
-    marketingOptIn: !!customer.marketingOptIn,
-    isActive: customer.isActive ?? true,
-  };
+  const defaults = valuesFrom(customer);
 
   const form = useForm<CustomerDetailsFormValues>({
     resolver: zodResolver(customerDetailsSchema),
@@ -69,18 +63,18 @@ export function CustomerDetailsCard({ customer }: Props) {
   // Keep the fields in step when the customer changes, or when a save
   // returns fresh data.
   useEffect(() => {
-    form.reset({
-      firstName: customer.firstName ?? "",
-      lastName: customer.lastName ?? "",
-      phone: customer.phone ?? "",
-      marketingOptIn: !!customer.marketingOptIn,
-      isActive: customer.isActive ?? true,
-    });
+    form.reset(valuesFrom(customer));
+    // valuesFrom reads only these fields.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     customer.id,
+    customer.displayName,
+    customer.companyName,
     customer.firstName,
     customer.lastName,
+    customer.billingEmail,
     customer.phone,
+    customer.taxId,
     customer.marketingOptIn,
     customer.isActive,
     form,
@@ -124,58 +118,61 @@ export function CustomerDetailsCard({ customer }: Props) {
           {/* Labels in a column on the left, matching the accounting
               software this screen is modelled on — one edge for the eye
               to travel down rather than a fresh start per field. */}
-          <Field label="First name">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormControl>
-                    <Input
-                      placeholder="Jane"
-                      disabled={!canUpdate}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <TextRow
+            control={form.control}
+            name="displayName"
+            label="Customer name"
+            placeholder="The Wheatbaker Hotel"
+            hint="Printed on invoices and quotes."
+            disabled={!canUpdate}
+          />
+          <TextRow
+            control={form.control}
+            name="companyName"
+            label="Company"
+            placeholder="Registered or trading name"
+            disabled={!canUpdate}
+          />
+
+          <Field label="Contact person">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <TextInput
+                control={form.control}
+                name="firstName"
+                placeholder="First name"
+                disabled={!canUpdate}
+              />
+              <TextInput
+                control={form.control}
+                name="lastName"
+                placeholder="Last name"
+                disabled={!canUpdate}
+              />
+            </div>
           </Field>
 
-          <Field label="Last name">
-            <FormField
-              control={form.control}
-              name="lastName"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormControl>
-                    <Input placeholder="Doe" disabled={!canUpdate} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </Field>
-
-          <Field label="Phone">
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormControl>
-                    <Input
-                      placeholder="+234..."
-                      disabled={!canUpdate}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </Field>
+          <TextRow
+            control={form.control}
+            name="billingEmail"
+            label="Email"
+            placeholder="accounts@example.com"
+            type="email"
+            disabled={!canUpdate}
+          />
+          <TextRow
+            control={form.control}
+            name="phone"
+            label="Phone"
+            placeholder="+234..."
+            disabled={!canUpdate}
+          />
+          <TextRow
+            control={form.control}
+            name="taxId"
+            label="Tax ID"
+            placeholder="TIN or VAT number"
+            disabled={!canUpdate}
+          />
 
           <Field label="Preferences">
             <div className="flex flex-wrap items-center gap-6 pt-2">
@@ -260,4 +257,76 @@ function Field({
       <div className="min-w-0 sm:max-w-md">{children}</div>
     </div>
   );
+}
+
+type TextFieldName = Exclude<
+  Path<CustomerDetailsFormValues>,
+  "marketingOptIn" | "isActive"
+>;
+
+/** One text input bound to the form, with its message under it. */
+function TextInput({
+  control,
+  name,
+  placeholder,
+  type,
+  disabled,
+}: {
+  control: Control<CustomerDetailsFormValues>;
+  name: TextFieldName;
+  placeholder?: string;
+  type?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="space-y-1">
+          <FormControl>
+            <Input
+              type={type}
+              placeholder={placeholder}
+              disabled={disabled}
+              {...field}
+              value={(field.value as string | undefined) ?? ""}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** A labelled text row, with an optional hint under the input. */
+function TextRow({
+  label,
+  hint,
+  ...input
+}: React.ComponentProps<typeof TextInput> & { label: string; hint?: string }) {
+  return (
+    <Field label={label}>
+      <TextInput {...input} />
+      {hint ? (
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      ) : null}
+    </Field>
+  );
+}
+
+/** The form's values for a customer. */
+function valuesFrom(customer: CustomerDetail): CustomerDetailsFormValues {
+  return {
+    displayName: customer.displayName ?? "",
+    companyName: customer.companyName ?? "",
+    firstName: customer.firstName ?? "",
+    lastName: customer.lastName ?? "",
+    billingEmail: customer.billingEmail ?? "",
+    phone: customer.phone ?? "",
+    taxId: customer.taxId ?? "",
+    marketingOptIn: !!customer.marketingOptIn,
+    isActive: customer.isActive ?? true,
+  };
 }

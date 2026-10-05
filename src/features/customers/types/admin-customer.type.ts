@@ -2,7 +2,9 @@ export type AdminCustomerRow = {
   id: string;
   entityType?: "customer" | "subscriber";
   storeId?: string | null;
+  /** The name invoices and quotes print. */
   displayName?: string | null;
+  companyName?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   email: string;
@@ -54,7 +56,15 @@ export type CreateAddressPayload = {
 
 export type CustomerDetail = {
   id: string;
+  /** The billing email, else the login email (see useAdminCustomerDetail). */
   email: string;
+  /** The name printed on invoices and quotes. */
+  displayName?: string | null;
+  companyName?: string | null;
+  taxId?: string | null;
+  billingEmail?: string | null;
+  loginEmail?: string | null;
+  /** The contact person. */
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
