@@ -1,9 +1,16 @@
 import z from "zod";
 
+// The customer is who invoices and quotes bill: displayName is the name
+// printed, companyName prints under it when different, and first/last name
+// are the contact person. A cleared optional field is sent as "" and cleared.
 export const customerDetailsSchema = z.object({
+  displayName: z.string().trim().min(1, "Enter a display name"),
+  companyName: z.string().trim().optional().or(z.literal("")),
   firstName: z.string().trim().optional().or(z.literal("")),
   lastName: z.string().trim().optional().or(z.literal("")),
+  billingEmail: z.email("Enter a valid email").optional().or(z.literal("")),
   phone: z.string().trim().optional().or(z.literal("")),
+  taxId: z.string().trim().optional().or(z.literal("")),
   marketingOptIn: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
