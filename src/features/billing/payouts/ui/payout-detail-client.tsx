@@ -30,7 +30,7 @@ export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
     axios,
   );
 
-  const back = <BackButton href="/sales/payouts" label="Payouts" />;
+  const back = <BackButton href="/wallet" label="Wallet" />;
 
   if (!date) {
     return (
@@ -39,7 +39,7 @@ export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
         <EmptyState
           icon={<Landmark />}
           title="Open this payout from your payouts list"
-          primaryAction={{ label: "Go to Payouts", href: "/sales/payouts" }}
+          primaryAction={{ label: "Go to Wallet", href: "/wallet" }}
         />
       </div>
     );
@@ -56,7 +56,7 @@ export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
             icon={<Landmark />}
             title="Payout not found"
             description="This payout isn't one of yours, or Paystack no longer lists it."
-            primaryAction={{ label: "Back to Payouts", href: "/sales/payouts" }}
+            primaryAction={{ label: "Back to Wallet", href: "/wallet" }}
           />
         ) : (
           <EmptyState

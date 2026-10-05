@@ -25,7 +25,6 @@ import {
   PiGift,
   PiGlobe,
   PiGlobeHemisphereWest,
-  PiHandCoins,
   PiInvoice,
   PiLink,
   PiMapPinArea,
@@ -350,12 +349,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["billing.payments.read"],
       },
       {
-        title: "Payouts",
-        link: "/sales/payouts",
-        icon: <PiHandCoins size={22} />,
-        permissions: ["billing.payments.read"],
-      },
-      {
         title: "Payment Links",
         link: "/sales/payment-links",
         icon: <PiLink size={22} />,
@@ -372,9 +365,9 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // Top level, not under Sales: it isn't a sale the merchant made but money
-  // SalesCenta holds for them (international sales it took as the seller),
-  // paid out on its own schedule to the payout account shown there.
+  // Top level, not under Sales: money on its way to the merchant's bank,
+  // local (Paystack's payouts) and international (SalesCenta's), in one
+  // place. Replaces the Payouts item that used to sit under Sales.
   {
     title: "Wallet",
     link: "/wallet",

@@ -7,7 +7,6 @@ import { format, subDays } from "date-fns";
 import { Landmark } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
-import PageHeader from "@/shared/ui/page-header";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
@@ -40,7 +39,13 @@ const RANGE_LABEL: Record<RangeDays, string> = {
 
 const DAY = "yyyy-MM-dd";
 
-export function PayoutsClient() {
+/**
+ * The Wallet page's Local tab: what Paystack has paid into the merchant's
+ * bank from their card and bank-transfer sales, and what's still waiting.
+ * `accountCard` sits beside the figures (the payout account both tabs pay
+ * into).
+ */
+export function LocalPayouts({ accountCard }: { accountCard: React.ReactNode }) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const router = useRouter();
@@ -63,22 +68,11 @@ export function PayoutsClient() {
   );
   const { data: pending } = useGetPendingPayouts(session, axios);
 
-  const header = (children?: React.ReactNode) => (
-    <PageHeader
-      title="Payouts"
-      description="Money Paystack has paid into your bank from your sales."
-      tooltip="Paystack pays your share of card and bank-transfer payments into your payout account, usually the next business day. Open a payout to see the orders it covers and the fees taken from each."
-    >
-      {children}
-    </PageHeader>
-  );
-
   if (isLoading) return <Loading />;
 
   if (error) {
     return (
       <div className="space-y-4">
-        {header()}
         <EmptyState
           icon={<Landmark />}
           title="Couldn't load your payouts"
@@ -91,9 +85,11 @@ export function PayoutsClient() {
 
   if (data && !data.available) {
     return (
-      <div className="space-y-4">
-        {header()}
-        <PayoutsUnavailableState reason={data.reason} />
+      <div className="grid gap-4 lg:grid-cols-4">
+        <div className="lg:col-span-3">
+          <PayoutsUnavailableState reason={data.reason} />
+        </div>
+        <div className="lg:col-span-1">{accountCard}</div>
       </div>
     );
   }
@@ -128,7 +124,7 @@ export function PayoutsClient() {
 
   return (
     <div className="space-y-4">
-      {header(
+      <div className="flex justify-end">
         <Select
           value={rangeDays}
           onValueChange={(v) => setRangeDays(v as RangeDays)}
@@ -143,31 +139,34 @@ export function PayoutsClient() {
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>,
-      )}
+        </Select>
+      </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5">
-        <Figure
-          label="On the way to your bank"
-          value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
-          note={
-            awaitingCount > 0
-              ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
-              : "Nothing waiting"
-          }
-        />
-        <Figure
-          label="Paid out"
-          value={fromMinor(paidOutMinor, currency)}
-          note={RANGE_LABEL[rangeDays]}
-        />
-        <Figure
-          label="Last payout"
-          value={lastPaid ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency) : "—"}
-          note={
-            lastPaid ? formatPayoutDate(lastPaid.settlementDate) : "No payouts yet"
-          }
-        />
+      <div className="grid gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5 lg:col-span-3">
+          <Figure
+            label="On the way to your bank"
+            value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
+            note={
+              awaitingCount > 0
+                ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
+                : "Nothing waiting"
+            }
+          />
+          <Figure
+            label="Paid out"
+            value={fromMinor(paidOutMinor, currency)}
+            note={RANGE_LABEL[rangeDays]}
+          />
+          <Figure
+            label="Last payout"
+            value={lastPaid ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency) : "—"}
+            note={
+              lastPaid ? formatPayoutDate(lastPaid.settlementDate) : "No payouts yet"
+            }
+          />
+        </div>
+        <div className="lg:col-span-1">{accountCard}</div>
       </div>
 
       <div className="mt-6">
