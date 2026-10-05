@@ -21,6 +21,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAdminCustomersOnly } from "@/features/customers/hooks/use-admin-customers";
 import type { AdminCustomerRow } from "@/features/customers/types/admin-customer.type";
+import { customerName } from "@/features/customers/lib/customer-name";
 
 type Props = {
   storeId: string | null;
@@ -73,21 +74,18 @@ export function AdminCustomerCombobox({
   const options = React.useMemo(() => {
     return rows.map((c: any) => {
       const email: string = c.email ?? c.customerEmail ?? "";
-      // The list endpoint's displayName is really the first name, so the
-      // full name comes from first + last.
-      const name: string =
-        [c.firstName, c.lastName].filter(Boolean).join(" ").trim() ||
-        c.displayName?.trim() ||
-        email ||
-        "Customer";
-      // Not in the list response today; shown if it ever is.
+      // The name invoices and quotes print (see customerName).
+      const name: string = customerName({ ...c, email }) || "Customer";
       const company: string = c.companyName?.trim() ?? "";
       return {
         id: c.id as string,
         label: name,
         email,
         // Only worth a second mention when it isn't the name itself.
-        company: company && company !== name ? company : "",
+        company:
+          company && company.toLowerCase() !== name.toLowerCase()
+            ? company
+            : "",
         initial: name.charAt(0).toUpperCase(),
       };
     });

@@ -23,9 +23,13 @@ import {
  * The fields of an address, wherever one is being written.
  *
  * Shared by the create page and the customer's own address form, which
- * had the same fields in two different layouts — that is how one of them
- * ends up collecting a company name the other does not. This is the
- * layout the edit form already used.
+ * had the same fields in two different layouts. This is the layout the edit
+ * form already used.
+ *
+ * An address is where, plus who it is for (Attention). The customer's name,
+ * company and contact person live on the customer, so they are not asked
+ * for again here; the address columns for them stay for storefront
+ * delivery addresses.
  *
  * The phone field's name is a parameter: on the create page these sit
  * beside the customer's own fields, where `phone` already means the
@@ -82,48 +86,6 @@ export function AddressFields<T extends FieldValues>({
               <FormLabel>Attention (contact person)</FormLabel>
               <FormControl>
                 <Input placeholder="e.g. Procurement Manager" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="companyName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Company name</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. Acme Corporation" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="firstName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>First name</FormLabel>
-              <FormControl>
-                <Input placeholder="Jane" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="lastName"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Last name</FormLabel>
-              <FormControl>
-                <Input placeholder="Doe" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
