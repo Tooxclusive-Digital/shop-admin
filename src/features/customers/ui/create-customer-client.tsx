@@ -25,6 +25,7 @@ import { AddressFields } from "./address-fields";
 import { useCreateCustomer } from "../hooks/use-create-customer";
 import type { CreateCustomerPayload } from "../hooks/use-create-customer";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { Field } from "./field-row";
 
 const LIST_HREF = "/customers";
 
@@ -32,7 +33,6 @@ const LIST_HREF = "/customers";
 function startedAddress(v: {
   label?: string;
   addressee?: string;
-  companyName?: string;
   addressPhone?: string;
   line1?: string;
   line2?: string;
@@ -44,7 +44,6 @@ function startedAddress(v: {
   return [
     v.label,
     v.addressee,
-    v.companyName,
     v.addressPhone,
     v.line1,
     v.line2,
@@ -58,6 +57,10 @@ function startedAddress(v: {
 const schema = z
   .object({
     email: z.email("Please enter a valid email."),
+    displayName: z.string().trim().optional().or(z.literal("")),
+    // The customer's company (not the address's).
+    companyName: z.string().trim().optional().or(z.literal("")),
+    taxId: z.string().trim().optional().or(z.literal("")),
     firstName: z.string().trim().optional().or(z.literal("")),
     lastName: z.string().trim().optional().or(z.literal("")),
     phone: z.string().trim().optional().or(z.literal("")),
@@ -65,7 +68,6 @@ const schema = z
 
     label: z.string().trim().optional().or(z.literal("")),
     addressee: z.string().trim().optional().or(z.literal("")),
-    companyName: z.string().trim().optional().or(z.literal("")),
     addressPhone: z.string().trim().optional().or(z.literal("")),
     isDefaultBilling: z.boolean().optional(),
     isDefaultShipping: z.boolean().optional(),
@@ -98,13 +100,15 @@ type FormValues = z.infer<typeof schema>;
 
 const EMPTY: FormValues = {
   email: "",
+  displayName: "",
+  companyName: "",
+  taxId: "",
   firstName: "",
   lastName: "",
   phone: "",
   marketingOptIn: false,
   label: "",
   addressee: "",
-  companyName: "",
   addressPhone: "",
   isDefaultBilling: true,
   isDefaultShipping: true,
@@ -144,6 +148,9 @@ export function CreateCustomerClient() {
 
     const payload: CreateCustomerPayload = {
       email: values.email.trim().toLowerCase(),
+      displayName: values.displayName?.trim() || undefined,
+      companyName: values.companyName?.trim() || undefined,
+      taxId: values.taxId?.trim() || undefined,
       firstName: values.firstName?.trim() || undefined,
       lastName: values.lastName?.trim() || undefined,
       phone: values.phone?.trim() || undefined,
@@ -156,7 +163,6 @@ export function CreateCustomerClient() {
         ? {
             label: values.label?.trim() || undefined,
             addressee: values.addressee?.trim() || undefined,
-            companyName: values.companyName?.trim() || undefined,
             line1: values.line1!.trim(),
             line2: values.line2?.trim() || undefined,
             city: values.city!.trim(),
@@ -213,17 +219,38 @@ export function CreateCustomerClient() {
 
           {/* Labels in a column on the left, matching the customer's own
               detail page — the two screens describe the same record. */}
-          <Field label="Email">
+          <Field label="Display name">
             <FormField
               control={form.control}
-              name="email"
+              name="displayName"
               render={({ field }) => (
                 <FormItem className="space-y-1">
                   <FormControl>
                     <Input
                       autoFocus
-                      type="email"
-                      placeholder="customer@example.com"
+                      placeholder="The Wheatbaker Hotel"
+                      {...field}
+                    />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    Printed on invoices and quotes. Defaults to the
+                    contact&apos;s name.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Company">
+            <FormField
+              control={form.control}
+              name="companyName"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input
+                      placeholder="Registered or trading name"
                       {...field}
                     />
                   </FormControl>
@@ -233,29 +260,47 @@ export function CreateCustomerClient() {
             />
           </Field>
 
-          <Field label="First name">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem className="space-y-1">
-                  <FormControl>
-                    <Input placeholder="Jane" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <Field label="Contact person">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="First name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormControl>
+                      <Input placeholder="Last name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
           </Field>
 
-          <Field label="Last name">
+          <Field label="Email">
             <FormField
               control={form.control}
-              name="lastName"
+              name="email"
               render={({ field }) => (
                 <FormItem className="space-y-1">
                   <FormControl>
-                    <Input placeholder="Doe" {...field} />
+                    <Input
+                      type="email"
+                      placeholder="customer@example.com"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -271,6 +316,21 @@ export function CreateCustomerClient() {
                 <FormItem className="space-y-1">
                   <FormControl>
                     <Input placeholder="+234..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </Field>
+
+          <Field label="Tax ID">
+            <FormField
+              control={form.control}
+              name="taxId"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormControl>
+                    <Input placeholder="TIN or VAT number" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -333,23 +393,5 @@ export function CreateCustomerClient() {
         </form>
       </Form>
     </section>
-  );
-}
-
-/** A labelled row: label left, control right. */
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4">
-      <span className="text-sm font-medium text-muted-foreground sm:pt-2.5">
-        {label}
-      </span>
-      <div className="min-w-0 sm:max-w-md">{children}</div>
-    </div>
   );
 }

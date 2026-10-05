@@ -128,7 +128,14 @@ export function useAdminCustomerDetail(
     enabled: !!customerId && !!token,
     queryFn: async () => {
       const res = await axios.get(`/api/admin/customers/${customerId}`);
-      return res.data.data as CustomerDetail;
+      const raw = res.data.data as CustomerDetail & { lastLoginAt?: string | null };
+      // The endpoint sends billingEmail / loginEmail and lastLoginAt, never
+      // `email` or `lastLogin`, so the page showed no email and no last login.
+      return {
+        ...raw,
+        email: raw.billingEmail ?? raw.loginEmail ?? "",
+        lastLogin: raw.lastLoginAt ?? null,
+      } as CustomerDetail;
     },
   });
 }

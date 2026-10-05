@@ -23,6 +23,10 @@ export type CreateCustomerAddressPayload = {
 
 export type CreateCustomerPayload = {
   email: string;
+  /** Printed on invoices and quotes; the backend defaults it to the contact's name, else the email. */
+  displayName?: string;
+  companyName?: string;
+  taxId?: string;
   firstName?: string;
   lastName?: string;
   phone?: string;

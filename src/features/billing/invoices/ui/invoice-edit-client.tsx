@@ -60,9 +60,11 @@ function BillTo({ snapshot }: { snapshot: Invoice["customerSnapshot"] }) {
           <div className="text-base font-semibold">
             {name || snapshot?.companyName || "—"}
           </div>
+          {/* Same rule as the PDF: the company only when it isn't the name. */}
           {name &&
-            snapshot?.companyName &&
-            snapshot.companyName !== name && (
+            snapshot?.companyName?.trim() &&
+            snapshot.companyName.trim().toLowerCase() !==
+              name.trim().toLowerCase() && (
               <div className="text-muted-foreground">
                 {snapshot.companyName}
               </div>
