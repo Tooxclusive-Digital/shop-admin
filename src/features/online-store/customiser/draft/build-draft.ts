@@ -60,6 +60,8 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
 
     // header
     wishlistEnabled: !!resolved?.header?.nav?.icons?.wishlist,
+    // On unless the merchant switched it off, matching the storefront.
+    currencySelectorEnabled: resolved?.header?.nav?.icons?.currency !== false,
     announcementEnabled: !!topBar?.enabled,
     announcementText: topBar?.slides?.[0]?.text ?? "",
     // shop defaults to true even for existing stores that saved a

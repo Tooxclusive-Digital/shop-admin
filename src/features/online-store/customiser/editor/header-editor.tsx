@@ -24,6 +24,19 @@ export function HeaderEditor({
   const { autosave } = useAutosaveDraft();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
+  // Mirrors the storefront's rule (client: buildDisplayCurrency): the
+  // selector needs currencies chosen in Store settings and a theme with a
+  // slot for it. lsahome has none.
+  const hasDisplayCurrencies =
+    (resolved.store.displayCurrencies?.length ?? 0) > 0;
+  const themeHasSelector = resolved.meta?.themeKey !== "lsahome";
+  const currencySelectorAvailable = hasDisplayCurrencies && themeHasSelector;
+  const currencySelectorNote = !themeHasSelector
+    ? "Not available in this theme."
+    : !hasDisplayCurrencies
+      ? "Choose currencies in Store settings first."
+      : "Lets shoppers view prices in their currency. Checkout stays in yours.";
+
   return (
     <div className="mb-10 space-y-6">
       <Panel
@@ -105,14 +118,25 @@ export function HeaderEditor({
           onCheckedChange={(v) => {
             setDraft((d) => ({ ...d, wishlistEnabled: v }));
 
+            // Saves deep-merge into the stored override, so sending just
+            // the flag is enough. (This used to send only nav.enabled,
+            // which left the wishlist setting unsaved.)
             autosave(
-              {
-                header: {
-                  nav: {
-                    enabled: resolved.header.nav.enabled,
-                  },
-                },
-              },
+              { header: { nav: { icons: { wishlist: v } } } },
+              { debounceMs: 500 }
+            );
+          }}
+        />
+
+        <LabeledSwitch
+          label="Show currency selector"
+          description={currencySelectorNote}
+          checked={draft.currencySelectorEnabled && currencySelectorAvailable}
+          disabled={!currencySelectorAvailable}
+          onCheckedChange={(v) => {
+            setDraft((d) => ({ ...d, currencySelectorEnabled: v }));
+            autosave(
+              { header: { nav: { icons: { currency: v } } } },
               { debounceMs: 500 }
             );
           }}

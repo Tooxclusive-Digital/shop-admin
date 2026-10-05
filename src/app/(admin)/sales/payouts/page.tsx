@@ -1,7 +1,8 @@
-import { PayoutsClient } from "@/features/billing/payouts/ui/payouts-client";
+import { redirect } from "next/navigation";
 
+// Payouts moved into Wallet (its Local tab); this keeps old links working.
 const page = () => {
-  return <PayoutsClient />;
+  redirect("/wallet");
 };
 
 export default page;

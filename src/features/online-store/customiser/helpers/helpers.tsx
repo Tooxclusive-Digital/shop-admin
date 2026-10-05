@@ -112,14 +112,18 @@ export function LabeledInput({
 
 export function LabeledSwitch({
   label,
+  description,
   checked,
+  disabled,
   onCheckedChange,
   fieldId,
   onFocusField,
   onBlurField,
 }: {
   label: string;
+  description?: string;
   checked: boolean;
+  disabled?: boolean;
   onCheckedChange: (v: boolean) => void;
   fieldId?: string;
   onFocusField?: (fieldId: string) => void;
@@ -129,13 +133,24 @@ export function LabeledSwitch({
     <div
       className={cn(
         "flex items-center justify-between gap-3 rounded-lg border p-3 transition-all duration-200",
-        checked ? "border-primary/30 bg-primary/5" : "hover:bg-muted/40",
+        checked && !disabled
+          ? "border-primary/30 bg-primary/5"
+          : "hover:bg-muted/40",
       )}
       onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
       onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
     >
-      <div className="text-sm font-medium">{label}</div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <div className="space-y-0.5">
+        <div className="text-sm font-medium">{label}</div>
+        {description ? (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        ) : null}
+      </div>
+      <Switch
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      />
     </div>
   );
 }
