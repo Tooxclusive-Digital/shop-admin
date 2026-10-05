@@ -253,7 +253,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
     setSubmitError(null);
   };
 
-  const convertedExample = defaultCurrencyValue === "GBP" ? "$24" : "£24";
+  const convertedExample = defaultCurrencyValue === "GBP" ? "$24.99" : "£24.99";
 
   const isDirty = form.formState.isDirty;
   const saving = form.formState.isSubmitting;
@@ -438,8 +438,8 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Converted at daily exchange rates, plus a margin for
-                          card and conversion costs: GBP 4%, EUR 5%, USD and CAD
-                          5.5%.
+                          card and conversion costs (GBP 4%, EUR 5%, USD and CAD
+                          5.5%), then rounded up to a price ending in .99.
                         </p>
                         <FormMessage />
                       </FormItem>
