@@ -58,6 +58,9 @@ export type WalletPayoutAccount = {
 };
 
 export type WalletOverview = {
+  /** The range entries and payouts were picked from (UTC days). */
+  from: string;
+  to: string;
   currency: string;
   balances: WalletBalances;
   entries: WalletEntry[];

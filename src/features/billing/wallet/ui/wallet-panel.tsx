@@ -196,14 +196,20 @@ function payoutColumns(fromMinor: FromMinor): ColumnDef<WalletPayout>[] {
 export function WalletPanel({
   wallet,
   accountCard,
+  rangeLabel,
 }: {
   wallet: WalletOverview;
   /** The payout account, beside the figures. */
   accountCard: React.ReactNode;
+  rangeLabel: string;
 }) {
   const { fromMinor } = useFormatMoney();
   const { balances, currency } = wallet;
   const rows = toRows(wallet.entries);
+  // In the range, like Local's "Paid out"; held and next payout are now.
+  const paidInRangeMinor = wallet.payouts
+    .filter((p) => p.status === "success")
+    .reduce((sum, p) => sum + p.paidOutMinor, 0);
 
   return (
     <div className="space-y-6">
@@ -224,8 +230,8 @@ export function WalletPanel({
           />
           <PayoutFigure
             label="Paid to you"
-            value={fromMinor(balances.paidMinor, currency)}
-            note="By SalesCenta, so far"
+            value={fromMinor(paidInRangeMinor, currency)}
+            note={rangeLabel}
           />
         </div>
         <div className="lg:col-span-1">{accountCard}</div>
@@ -236,7 +242,7 @@ export function WalletPanel({
         data={rows}
         emptyState={{
           icon: <Globe />,
-          title: "No international sales yet",
+          title: "No international sales in this period",
           description:
             "Shoppers abroad who pay in their own currency show here, with what SalesCenta owes you for each sale.",
         }}

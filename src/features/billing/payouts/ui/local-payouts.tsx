@@ -1,22 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { format, subDays } from "date-fns";
 import { Landmark } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { useGetPayouts, useGetPendingPayouts } from "../hooks/use-payouts";
@@ -27,39 +19,30 @@ import { PayoutTransactionMobileRow } from "./payout-transaction-mobile-row";
 import { PayoutsMobileRow } from "./payouts-mobile-row";
 import { PayoutsUnavailableState } from "./payouts-unavailable-state";
 import { PayoutFigure as Figure } from "./payout-figure";
+import type { DateRange } from "@/features/billing/wallet/config/wallet-range";
 
-type RangeDays = "30" | "90" | "365";
 type Tab = "payouts" | "awaiting";
-
-const RANGE_LABEL: Record<RangeDays, string> = {
-  "30": "Last 30 days",
-  "90": "Last 90 days",
-  "365": "Last 12 months",
-};
-
-const DAY = "yyyy-MM-dd";
 
 /**
  * The Wallet page's Local tab: what Paystack has paid into the merchant's
  * bank from their card and bank-transfer sales, and what's still waiting.
  * `accountCard` sits beside the figures (the payout account both tabs pay
- * into).
+ * into). The range is picked in the page header.
  */
-export function LocalPayouts({ accountCard }: { accountCard: React.ReactNode }) {
+export function LocalPayouts({
+  accountCard,
+  range,
+  rangeLabel,
+}: {
+  accountCard: React.ReactNode;
+  range: DateRange;
+  rangeLabel: string;
+}) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const router = useRouter();
   const { fromMinor } = useFormatMoney();
-  const [rangeDays, setRangeDays] = useState<RangeDays>("90");
   const [tab, setTab] = useState<Tab | null>(null);
-
-  const range = useMemo(() => {
-    const today = new Date();
-    return {
-      from: format(subDays(today, Number(rangeDays)), DAY),
-      to: format(today, DAY),
-    };
-  }, [rangeDays]);
 
   const { data, isLoading, error, refetch } = useGetPayouts(
     range,
@@ -124,24 +107,6 @@ export function LocalPayouts({ accountCard }: { accountCard: React.ReactNode }) 
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Select
-          value={rangeDays}
-          onValueChange={(v) => setRangeDays(v as RangeDays)}
-        >
-          <SelectTrigger className="h-8 w-40" aria-label="Date range">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="end">
-            {(Object.keys(RANGE_LABEL) as RangeDays[]).map((value) => (
-              <SelectItem key={value} value={value}>
-                {RANGE_LABEL[value]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-4">
         <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5 lg:col-span-3">
           <Figure
@@ -156,7 +121,7 @@ export function LocalPayouts({ accountCard }: { accountCard: React.ReactNode }) 
           <Figure
             label="Paid out"
             value={fromMinor(paidOutMinor, currency)}
-            note={RANGE_LABEL[rangeDays]}
+            note={rangeLabel}
           />
           <Figure
             label="Last payout"
