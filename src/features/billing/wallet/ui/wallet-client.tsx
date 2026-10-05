@@ -31,7 +31,9 @@ export function WalletClient() {
     refetch,
   } = useGetWallet(session, axios);
 
-  const accountCard = <PayoutAccountCard account={wallet?.payoutAccount} />;
+  const accountCard = (
+    <PayoutAccountCard account={wallet?.payoutAccount} loading={isLoading} />
+  );
 
   return (
     <div className="space-y-6">

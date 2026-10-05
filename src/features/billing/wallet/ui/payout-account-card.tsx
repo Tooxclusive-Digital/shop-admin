@@ -8,14 +8,21 @@ import type { WalletPayoutAccount } from "../types/wallet.type";
  */
 export function PayoutAccountCard({
   account,
+  loading,
 }: {
+  /** null: no payout account. undefined: not loaded (yet). */
   account: WalletPayoutAccount | null | undefined;
+  loading: boolean;
 }) {
-  const problem = !account
-    ? "No payout account yet. Set one in Settings → Bank Accounts so you can be paid."
-    : !account.canReceivePayouts
-      ? "This account has no bank code, so payouts can't reach it. Update it in Settings → Bank Accounts."
-      : null;
+  // Not knowing isn't the same as not having one: only warn on null.
+  const problem =
+    account === undefined
+      ? null
+      : !account
+        ? "No payout account yet. Set one in Settings → Bank Accounts so you can be paid."
+        : !account.canReceivePayouts
+          ? "This account has no bank code, so payouts can't reach it. Update it in Settings → Bank Accounts."
+          : null;
 
   return (
     <div
@@ -30,7 +37,19 @@ export function PayoutAccountCard({
         Payout account
       </div>
 
-      {account ? (
+      {account === undefined ? (
+        loading ? (
+          <div className="mt-3 space-y-3">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Couldn&apos;t load your payout account.
+          </p>
+        )
+      ) : account ? (
         <dl className="mt-3 space-y-2 text-sm">
           <div>
             <dt className="text-xs text-muted-foreground">Bank</dt>
