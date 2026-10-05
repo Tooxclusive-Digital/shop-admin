@@ -299,7 +299,7 @@ export function CustomerAddressesCard({ customer }: Props) {
               void form.handleSubmit(submit)();
             }}
             ref={formRef}
-            className="mt-6 max-w-3xl space-y-4"
+            className="mt-6 max-w-[39rem] space-y-4"
           >
             {/* No heading in the simple case: the section's own heading is
                 right above it, and two would just repeat each other. */}

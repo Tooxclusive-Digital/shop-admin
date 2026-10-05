@@ -28,10 +28,13 @@ export function CountrySelect({
   value,
   onChange,
   allowAny = false,
+  className,
 }: {
   value: string | undefined;
   onChange: (isoCode: string | undefined) => void;
   allowAny?: boolean;
+  /** For the trigger, e.g. to match the height of the inputs beside it. */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = useMemo(
@@ -47,7 +50,7 @@ export function CountrySelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between font-normal"
+          className={cn("w-full justify-between font-normal", className)}
         >
           <span className="truncate text-sm">
             {selected ? (
@@ -124,11 +127,14 @@ export function StatesSelector({
   value,
   onChange,
   singleSelect = false,
+  className,
 }: {
   countryCode: string;
   value: string[];
   onChange: (v: string[]) => void;
   singleSelect?: boolean;
+  /** For the trigger, e.g. to match the height of the inputs beside it. */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const states = useMemo(
@@ -164,7 +170,7 @@ export function StatesSelector({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between font-normal"
+          className={cn("w-full justify-between font-normal", className)}
         >
           <span className="truncate text-sm">
             {label ?? (

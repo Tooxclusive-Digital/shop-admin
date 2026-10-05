@@ -25,6 +25,7 @@ import {
 } from "../schema/customer.schema";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
+import { Field } from "./field-row";
 
 type Props = {
   customer: CustomerDetail;
@@ -106,7 +107,9 @@ export function CustomerDetailsCard({ customer }: Props) {
             e.preventDefault();
             void form.handleSubmit(submit)();
           }}
-          className="space-y-4"
+          // The rows' width (10rem label + 1rem gap + 28rem input), so the
+          // save bar's rule ends where the fields do.
+          className="max-w-[39rem] space-y-4"
         >
           <H4 className="text-lg">Customer details</H4>
           {serverError ? (
@@ -121,7 +124,7 @@ export function CustomerDetailsCard({ customer }: Props) {
           <TextRow
             control={form.control}
             name="displayName"
-            label="Customer name"
+            label="Display name"
             placeholder="The Wheatbaker Hotel"
             hint="Printed on invoices and quotes."
             disabled={!canUpdate}
@@ -237,24 +240,6 @@ export function CustomerDetailsCard({ customer }: Props) {
           ) : null}
         </form>
       </Form>
-    </div>
-  );
-}
-
-/** A labelled row: label left, control right. */
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4">
-      <span className="text-sm font-medium text-muted-foreground sm:pt-2.5">
-        {label}
-      </span>
-      <div className="min-w-0 sm:max-w-md">{children}</div>
     </div>
   );
 }

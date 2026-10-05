@@ -25,6 +25,7 @@ import { AddressFields } from "./address-fields";
 import { useCreateCustomer } from "../hooks/use-create-customer";
 import type { CreateCustomerPayload } from "../hooks/use-create-customer";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { Field } from "./field-row";
 
 const LIST_HREF = "/customers";
 
@@ -218,7 +219,7 @@ export function CreateCustomerClient() {
 
           {/* Labels in a column on the left, matching the customer's own
               detail page — the two screens describe the same record. */}
-          <Field label="Customer name">
+          <Field label="Display name">
             <FormField
               control={form.control}
               name="displayName"
@@ -232,8 +233,8 @@ export function CreateCustomerClient() {
                     />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">
-                    Printed on invoices and quotes. Left blank, the contact
-                    person&apos;s name is used.
+                    Printed on invoices and quotes. Defaults to the
+                    contact&apos;s name.
                   </p>
                   <FormMessage />
                 </FormItem>
@@ -392,23 +393,5 @@ export function CreateCustomerClient() {
         </form>
       </Form>
     </section>
-  );
-}
-
-/** A labelled row: label left, control right. */
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4">
-      <span className="text-sm font-medium text-muted-foreground sm:pt-2.5">
-        {label}
-      </span>
-      <div className="min-w-0 sm:max-w-md">{children}</div>
-    </div>
   );
 }
