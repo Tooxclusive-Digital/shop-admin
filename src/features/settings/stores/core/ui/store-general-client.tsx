@@ -48,14 +48,20 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Switch } from "@/shared/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
+// The only currencies shoppers can view prices in — ones Stripe can charge
+// for us. Mirrors DISPLAY_CURRENCIES in the backend (domains/fx), which
+// ignores anything else a store has saved.
+const DISPLAY_CURRENCIES = ["USD", "GBP", "EUR", "CAD"];
+
 // supportedCurrencies holds the currencies shoppers can view prices in.
 // New stores get their own currency in it by default, which is never a
-// conversion, so it's left out here; an empty result means the switch is off.
+// conversion, so it's left out here, as are codes saved before the list was
+// narrowed; an empty result means the switch is off.
 function formValuesFromStore(store: Store): StoreFormValues {
   const own = (store.defaultCurrency ?? "NGN").toUpperCase();
   const shown = Array.from(
     new Set((store.supportedCurrencies ?? []).map((c) => c.toUpperCase())),
-  ).filter((c) => c !== own);
+  ).filter((c) => c !== own && DISPLAY_CURRENCIES.includes(c));
 
   return {
     name: store.name ?? "",
@@ -409,9 +415,13 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
 
                     return (
                       <FormItem className="space-y-3">
-                        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
                           {currencyOptions
-                            .filter((o) => o.value !== defaultCurrencyValue)
+                            .filter(
+                              (o) =>
+                                DISPLAY_CURRENCIES.includes(o.value) &&
+                                o.value !== defaultCurrencyValue,
+                            )
                             .map((option) => (
                               <label
                                 key={option.value}
