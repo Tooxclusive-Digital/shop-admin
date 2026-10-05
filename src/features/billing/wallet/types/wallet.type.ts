@@ -47,9 +47,20 @@ export type WalletPayout = {
   failureReason: string | null;
 };
 
+/** Where SalesCenta's payouts go: the company's payout account. */
+export type WalletPayoutAccount = {
+  id: string;
+  bankName: string;
+  accountName: string;
+  accountNumberLast4: string;
+  /** False when the account has no bank code, so a transfer can't reach it. */
+  canReceivePayouts: boolean;
+};
+
 export type WalletOverview = {
   currency: string;
   balances: WalletBalances;
   entries: WalletEntry[];
   payouts: WalletPayout[];
+  payoutAccount: WalletPayoutAccount | null;
 };
