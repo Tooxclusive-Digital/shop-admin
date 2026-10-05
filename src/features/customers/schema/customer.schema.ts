@@ -4,7 +4,7 @@ import z from "zod";
 // printed, companyName prints under it when different, and first/last name
 // are the contact person. A cleared optional field is sent as "" and cleared.
 export const customerDetailsSchema = z.object({
-  displayName: z.string().trim().min(1, "Enter the customer's name"),
+  displayName: z.string().trim().min(1, "Enter a display name"),
   companyName: z.string().trim().optional().or(z.literal("")),
   firstName: z.string().trim().optional().or(z.literal("")),
   lastName: z.string().trim().optional().or(z.literal("")),

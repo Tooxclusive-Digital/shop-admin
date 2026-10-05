@@ -2,6 +2,7 @@
 
 import type { UseFormReturn, FieldValues, Path } from "react-hook-form";
 
+import { cn } from "@/lib/utils";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
@@ -18,13 +19,14 @@ import {
   hasStatesData,
   countryNameFromCode,
 } from "@/shared/ui/country-state-select";
+import { Field, ROW, ROW_CONTROL, ROW_LABEL } from "./field-row";
 
 /**
  * The fields of an address, wherever one is being written.
  *
- * Shared by the create page and the customer's own address form, which
- * had the same fields in two different layouts. This is the layout the edit
- * form already used.
+ * Shared by the create page and the customer's own address form. Laid out
+ * like the customer's details (labels on the left), in the order Zoho uses:
+ * who it is for, then where.
  *
  * An address is where, plus who it is for (Attention). The customer's name,
  * company and contact person live on the customer, so they are not asked
@@ -46,197 +48,209 @@ export function AddressFields<T extends FieldValues>({
   phoneName: Path<T>;
   phonePlaceholder?: string;
 }) {
-  return (
-    <>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="label"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Label</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. Home, Office" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name={phoneName}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Phone</FormLabel>
-              <FormControl>
-                <Input placeholder={phonePlaceholder} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+  // A form row: label left (linked to its input), control right, as on the
+  // customer's details above, so the two read as one form.
+  const row = (
+    label: React.ReactNode,
+    control: React.ReactNode,
+    labelProps?: { srOnly?: boolean },
+  ) => (
+    <FormItem className={cn(ROW, "space-y-0")}>
+      <FormLabel
+        className={cn(
+          ROW_LABEL,
+          "mt-0 mb-0",
+          labelProps?.srOnly && "sm:text-transparent sm:select-none",
+        )}
+      >
+        {label}
+      </FormLabel>
+      <div className={cn(ROW_CONTROL, "space-y-1")}>
+        {control}
+        <FormMessage />
       </div>
+    </FormItem>
+  );
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="addressee"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Attention (contact person)</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g. Procurement Manager" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+  return (
+    <div className="space-y-4">
+      <FormField
+        control={form.control}
+        name="addressee"
+        render={({ field }) =>
+          row(
+            "Attention",
+            <FormControl>
+              <Input placeholder="e.g. Procurement Manager" {...field} />
+            </FormControl>,
+          )
+        }
+      />
+
+      <FormField
+        control={form.control}
+        name="countryCode"
+        render={({ field }) =>
+          row(
+            "Country",
+            // Same height as the inputs (h-10 md:h-12).
+            <CountrySelect
+              className="h-10 md:h-12"
+              value={field.value || undefined}
+              onChange={(code) => {
+                field.onChange(code ?? "");
+                form.setValue("country", countryNameFromCode(code) ?? "");
+                // Switching country invalidates any previously
+                // picked state from a different country's list.
+                form.setValue("state", "");
+              }}
+            />,
+          )
+        }
+      />
 
       <FormField
         control={form.control}
         name="line1"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Address line 1 *</FormLabel>
+        render={({ field }) =>
+          row(
+            "Address *",
             <FormControl>
-              <Input placeholder="123 Street" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+              <Input placeholder="Street 1" {...field} />
+            </FormControl>,
+          )
+        }
+      />
+      {/* Street 2 continues the address above: on a wide screen its label
+          is transparent (still read out), and it shows on a phone. */}
+      <FormField
+        control={form.control}
+        name="line2"
+        render={({ field }) =>
+          row(
+            "Address line 2",
+            <FormControl>
+              <Input placeholder="Apt, suite, etc." {...field} />
+            </FormControl>,
+            { srOnly: true },
+          )
+        }
       />
 
       <FormField
         control={form.control}
-        name="line2"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>Address line 2</FormLabel>
+        name="city"
+        render={({ field }) =>
+          row(
+            "City",
             <FormControl>
-              <Input placeholder="Apt, suite, etc." {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+              <Input {...field} />
+            </FormControl>,
+          )
+        }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="countryCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Country</FormLabel>
-              <CountrySelect
-                value={field.value || undefined}
-                onChange={(code) => {
-                  field.onChange(code ?? "");
-                  form.setValue("country", countryNameFromCode(code) ?? "");
-                  // Switching country invalidates any previously
-                  // picked state from a different country's list.
-                  form.setValue("state", "");
-                }}
+      <FormField
+        control={form.control}
+        name="state"
+        render={({ field }) => {
+          const countryCode = form.watch("countryCode");
+          return row(
+            "State",
+            countryCode && hasStatesData(countryCode) ? (
+              <StatesSelector
+                className="h-10 md:h-12"
+                countryCode={countryCode}
+                value={field.value ? [field.value] : []}
+                onChange={(v) => field.onChange(v[0] ?? "")}
+                singleSelect
               />
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="postalCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Postal code</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+            ) : (
+              <RegionsInput
+                value={field.value ? [field.value] : []}
+                onChange={(v) => field.onChange(v[0] ?? "")}
+                singleSelect
+                placeholder="e.g. Lagos"
+              />
+            ),
+          );
+        }}
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="city"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>City</FormLabel>
-              <FormControl>
-                <Input {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="state"
-          render={({ field }) => {
-            const countryCode = form.watch("countryCode");
-            return (
-              <FormItem>
-                <FormLabel>State</FormLabel>
-                {countryCode && hasStatesData(countryCode) ? (
-                  <StatesSelector
-                    countryCode={countryCode}
-                    value={field.value ? [field.value] : []}
-                    onChange={(v) => field.onChange(v[0] ?? "")}
-                    singleSelect
+      <FormField
+        control={form.control}
+        name="postalCode"
+        render={({ field }) =>
+          row(
+            "Postal code",
+            <FormControl>
+              <Input {...field} />
+            </FormControl>,
+          )
+        }
+      />
+
+      <FormField
+        control={form.control}
+        name={phoneName}
+        render={({ field }) =>
+          row(
+            "Phone",
+            <FormControl>
+              <Input placeholder={phonePlaceholder} {...field} />
+            </FormControl>,
+          )
+        }
+      />
+
+      <FormField
+        control={form.control}
+        name="label"
+        render={({ field }) =>
+          row(
+            "Label",
+            <FormControl>
+              <Input placeholder="e.g. Head office, Warehouse" {...field} />
+            </FormControl>,
+          )
+        }
+      />
+
+      <Field label="Default for">
+        {/* As the Preferences row on the customer's details. */}
+        <div className="flex flex-wrap items-center gap-6 pt-2">
+          <FormField
+            control={form.control}
+            name="isDefaultShipping"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-2 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={!!field.value}
+                    onCheckedChange={(v) => field.onChange(!!v)}
                   />
-                ) : (
-                  <RegionsInput
-                    value={field.value ? [field.value] : []}
-                    onChange={(v) => field.onChange(v[0] ?? "")}
-                    singleSelect
-                    placeholder="e.g. Lagos"
-                  />
-                )}
-                <FormMessage />
+                </FormControl>
+                <FormLabel className="text-sm font-normal">Shipping</FormLabel>
               </FormItem>
-            );
-          }}
-        />
-      </div>
-
-      <div className="flex items-center gap-6 pt-2">
-        <FormField
-          control={form.control}
-          name="isDefaultShipping"
-          render={({ field }) => (
-            <FormItem className="flex items-center gap-2 space-y-0">
-              <FormControl>
-                <Checkbox
-                  checked={!!field.value}
-                  onCheckedChange={(v) => field.onChange(!!v)}
-                />
-              </FormControl>
-              <FormLabel className="text-sm font-normal">
-                Default shipping
-              </FormLabel>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="isDefaultBilling"
-          render={({ field }) => (
-            <FormItem className="flex items-center gap-2 space-y-0">
-              <FormControl>
-                <Checkbox
-                  checked={!!field.value}
-                  onCheckedChange={(v) => field.onChange(!!v)}
-                />
-              </FormControl>
-              <FormLabel className="text-sm font-normal">
-                Default billing
-              </FormLabel>
-            </FormItem>
-          )}
-        />
-      </div>
-    </>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="isDefaultBilling"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-2 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={!!field.value}
+                    onCheckedChange={(v) => field.onChange(!!v)}
+                  />
+                </FormControl>
+                <FormLabel className="text-sm font-normal">Billing</FormLabel>
+              </FormItem>
+            )}
+          />
+        </div>
+      </Field>
+    </div>
   );
 }
