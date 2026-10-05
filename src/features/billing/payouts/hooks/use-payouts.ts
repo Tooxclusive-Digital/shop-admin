@@ -9,6 +9,7 @@ import type {
   PayoutList,
   PendingPayout,
 } from "../types/payout.type";
+import type { WalletOverview } from "../types/wallet.type";
 
 export function isNotFoundError(err: unknown) {
   return isAxiosError(err) && err.response?.status === 404;
@@ -67,6 +68,19 @@ export function useGetPayout(
       const res = await axios.get(`/api/payouts/${payoutId}`, {
         params: { date },
       });
+      return res.data.data;
+    },
+  });
+}
+
+/** What SalesCenta owes for international sales, and its payouts. */
+export function useGetWallet(session: Session | null, axios: AxiosInstance) {
+  return useQuery({
+    queryKey: ["billing", "wallet"],
+    enabled: !!session?.backendTokens?.accessToken,
+    retry: retryOnce,
+    queryFn: async (): Promise<WalletOverview> => {
+      const res = await axios.get("/api/wallet");
       return res.data.data;
     },
   });
