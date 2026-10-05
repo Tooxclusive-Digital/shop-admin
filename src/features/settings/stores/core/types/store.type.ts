@@ -12,7 +12,7 @@ export type Store = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
-  supportedCurrencies: [];
+  supportedCurrencies: string[] | null;
   primaryDomain?: string | null;
   domains?: string[]; // includes primary + secondary domains
   storeEmail?: string | null;

@@ -1,8 +1,7 @@
-import StoreSection from "@/features/settings/stores/core/ui/store-section";
-import React from "react";
+import StoreSettingsClient from "@/features/settings/stores/store-settings-client";
 
 const page = () => {
-  return <StoreSection />;
+  return <StoreSettingsClient />;
 };
 
 export default page;

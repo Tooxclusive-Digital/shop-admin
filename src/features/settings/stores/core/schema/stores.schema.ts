@@ -13,6 +13,9 @@ export const StoreSchema = z.object({
   coverImageAltText: z.string().max(160).nullable().optional(),
   removeImage: z.boolean().optional(),
   supportedCurrencies: z.array(z.string()).optional(),
+  // Store settings only: whether supportedCurrencies is shown to shoppers.
+  // Off saves an empty list; the picks are kept in the form meanwhile.
+  showConvertedPrices: z.boolean().optional(),
 });
 
 export type StoreFormValues = z.infer<typeof StoreSchema>;
