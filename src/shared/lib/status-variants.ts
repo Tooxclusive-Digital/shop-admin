@@ -332,6 +332,8 @@ export const PAYOUT_STATUS_VARIANT = buildMap({
   success: "success",
   processing: "info",
   pending: "warning",
+  // A SalesCenta (wallet) payout waiting for SalesCenta to send it.
+  pending_approval: "warning",
   failed: "danger",
 });
 
@@ -339,6 +341,7 @@ export const PAYOUT_STATUS_LABEL: Record<string, string> = {
   success: "Paid",
   processing: "Processing",
   pending: "Pending",
+  pending_approval: "Scheduled",
   failed: "Failed",
 };
 
