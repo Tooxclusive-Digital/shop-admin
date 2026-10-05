@@ -177,7 +177,7 @@ export function InventoryOverview() {
         description="Create a warehouse or store location to start tracking inventory."
         primaryAction={{
           label: "Create location",
-          href: `/settings/stores/${activeStoreId}`,
+          href: "/settings/locations/new",
         }}
       />
     );

@@ -32,12 +32,6 @@ export type GatewayConfigPaystack = {
   channels?: string[]; // optional
 };
 
-export type GatewayConfigStripe = {
-  publishableKey: string;
-  secretKey?: string;
-  connectedAccountId?: string | null;
-};
-
 export type StorePaymentMethodRow = {
   id: string;
   companyId: string;
@@ -57,7 +51,7 @@ export type StorePaymentMethodRow = {
   updatedAt: string;
 };
 
-export type PaymentCategory = "online" | "manual";
+export type PaymentCategory = "online" | "manual" | "international";
 
 export type PaymentIntegrationCard = {
   key: string; // e.g. "gateway:paystack" | "bank_transfer" | "cash"
@@ -98,11 +92,11 @@ export type PaymentIntegrationCard = {
    * The card resolves which at runtime from the server. */
   planDependent?: boolean;
 
-  /** Onboards via Stripe Connect rather than a credentials form: the
-   * merchant authorises us inside Stripe and never handles API keys. Such
-   * a card has no `fields` — it renders a connect/disconnect flow instead
-   * of the toggle-plus-settings form every other method uses. */
-  connectFlow?: boolean;
+  /** Taken by SalesCenta on its own Stripe account, not the merchant's: a
+   * shopper paying in another currency than the store's. Nothing to set up
+   * here — it's on when the store offers other currencies (Store settings),
+   * so the card shows that instead of a toggle. */
+  international?: boolean;
 
   // only enable toggling on when a saved (not just typed) value passes this
   requiresValidSavedConfig?: (row: any) => boolean;

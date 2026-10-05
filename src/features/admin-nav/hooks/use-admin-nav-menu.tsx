@@ -451,7 +451,8 @@ export function useAdminNavMenu() {
       if (!bookingsEnabled && title === "Bookings") return false;
       if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
       if (hidesTransfers && title === "Transfers") return false;
-      if (hidesPayouts && title === "Payouts") return false;
+      // Matched by title: the row is "Payout" (it was "Payouts" under Sales).
+      if (hidesPayouts && title === "Payout") return false;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse

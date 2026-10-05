@@ -8,6 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { SectionHeading } from "@/shared/ui/section-heading";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +31,7 @@ import {
 
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
-import { ImageIcon, Trash2, UploadCloud } from "lucide-react";
+import { ImagePlus, Lock, Trash2 } from "lucide-react";
 
 import { useStores } from "../hooks/use-stores";
 import type { Store } from "../types/store.type";
@@ -43,14 +45,37 @@ import {
 } from "../../../account/config/general-settings.config";
 import { slugify } from "@/shared/utils/slugify";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { Switch } from "@/shared/ui/switch";
+import {
+  DISPLAY_CURRENCIES,
+  offeredCurrencies,
+} from "../config/display-currencies";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
-const currencyMeta = {
-  GBP: { label: "GBP", symbol: "£", flag: "🇬🇧" },
-  USD: { label: "USD", symbol: "$", flag: "🇺🇸" },
-  CAD: { label: "CAD", symbol: "$", flag: "🇨🇦" },
-} as const;
+// supportedCurrencies holds the currencies shoppers can view prices in.
+// New stores get their own currency in it by default, which is never a
+// conversion, so it's left out here, as are codes saved before the list was
+// narrowed; an empty result means the switch is off.
+function formValuesFromStore(store: Store): StoreFormValues {
+  const shown = offeredCurrencies(
+    store.defaultCurrency,
+    store.supportedCurrencies,
+  );
 
-type SupportedCurrency = keyof typeof currencyMeta;
+  return {
+    name: store.name ?? "",
+    slug: store.slug ?? "",
+    defaultCurrency: store.defaultCurrency ?? "NGN",
+    defaultLocale: store.defaultLocale ?? "en-NG",
+    isActive: !!store.isActive,
+    base64Image: null,
+    coverImageAltText: (store as any).imageAltText ?? "",
+    removeImage: false,
+    supportedCurrencies: shown,
+    showConvertedPrices: shown.length > 0,
+    storeEmail: store.storeEmail ?? "",
+  };
+}
 
 export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   const { stores, isLoading, fetchError } = useStores();
@@ -79,6 +104,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
       coverImageAltText: "",
       removeImage: false,
       supportedCurrencies: [],
+      showConvertedPrices: false,
       storeEmail: "",
     } as any,
     mode: "onChange",
@@ -89,6 +115,14 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
 
   // watch name to (optionally) keep slug updated (only if you still store slug)
   const nameValue = useWatch({ control: form.control, name: "name" });
+  const defaultCurrencyValue = useWatch({
+    control: form.control,
+    name: "defaultCurrency",
+  });
+  const showConvertedPrices = useWatch({
+    control: form.control,
+    name: "showConvertedPrices",
+  });
 
   // If you want slug locked for edit mode, keep it untouched.
   // If you want to auto-update slug ONLY when slug is empty, do this:
@@ -109,18 +143,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   useEffect(() => {
     if (!store) return;
 
-    form.reset({
-      name: store.name ?? "",
-      slug: store.slug ?? "",
-      defaultCurrency: store.defaultCurrency ?? "NGN",
-      defaultLocale: store.defaultLocale ?? "en-NG",
-      isActive: !!store.isActive,
-      base64Image: null,
-      coverImageAltText: (store as any).imageAltText ?? "",
-      removeImage: false,
-      supportedCurrencies: store.supportedCurrencies ?? [],
-      storeEmail: store.storeEmail ?? "",
-    } as any);
+    form.reset(formValuesFromStore(store));
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreviewImage((store as any).imageUrl ?? null);
@@ -196,17 +219,25 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   const onSubmit = async (values: StoreFormValues) => {
     setSubmitError(null);
 
+    const own = values.defaultCurrency.toUpperCase();
+    const shown = (values.supportedCurrencies ?? []).filter((c) => c !== own);
+    if (values.showConvertedPrices && shown.length === 0) {
+      form.setError("supportedCurrencies", {
+        message: "Choose at least one currency, or turn this off.",
+      });
+      return;
+    }
+
     await updateStore(
       {
         name: values.name,
         slug: values.slug,
-        defaultCurrency: values.defaultCurrency,
         defaultLocale: values.defaultLocale,
         isActive: values.isActive,
         base64Image: values.base64Image,
         coverImageAltText: values.coverImageAltText,
         removeImage: values.removeImage,
-        supportedCurrencies: values.supportedCurrencies,
+        supportedCurrencies: values.showConvertedPrices ? shown : [],
         storeEmail: values.storeEmail,
       } as any,
       setSubmitError,
@@ -216,321 +247,331 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   const onCancel = () => {
     if (!store) return;
 
-    form.reset({
-      name: store.name ?? "",
-      slug: store.slug ?? "",
-      defaultCurrency: store.defaultCurrency ?? "NGN",
-      defaultLocale: store.defaultLocale ?? "en-NG",
-      isActive: !!store.isActive,
-      base64Image: null,
-      coverImageAltText: (store as any).imageAltText ?? "",
-      removeImage: false,
-    } as any);
+    form.reset(formValuesFromStore(store));
 
     setPreviewImage((store as any).imageUrl ?? null);
     setSubmitError(null);
   };
 
+  const convertedExample = defaultCurrencyValue === "GBP" ? "$24.99" : "£24.99";
+
   const isDirty = form.formState.isDirty;
   const saving = form.formState.isSubmitting;
 
   return (
-    <section className="space-y-8 max-w-3xl">
-      {/* Cover / Logo */}
-
+    <section>
       <Form {...form}>
-        <div className="space-y-4 ">
-          <div className="space-y-3 w-[50%]">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold">Store image</div>
-                <div className="text-sm text-muted-foreground">
-                  Upload a logo or cover image for this store.
-                </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <div className="space-y-4 rounded-lg border p-4">
+              <SectionHeading>Store details</SectionHeading>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Store name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="My Store"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="storeEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel required>Store email</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="store@example.com"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-lg border p-4">
+              <SectionHeading>Currency and language</SectionHeading>
+
+              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="defaultCurrency"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default currency</FormLabel>
+                      {/* Read-only: prices are plain amounts in this
+                          currency, so changing it would relabel them
+                          (the backend refuses it too). */}
+                      <div className="flex h-[38px] items-center justify-between gap-2 rounded-md border bg-muted/40 px-4 text-sm">
+                        <span>
+                          {currencyOptions.find((o) => o.value === field.value)
+                            ?.label ?? field.value}
+                        </span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              className="text-muted-foreground hover:text-foreground"
+                              aria-label="Why can't the currency be changed?"
+                            >
+                              <Lock className="size-4" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-60">
+                            Your prices are saved in this currency, so it
+                            can&apos;t be changed.
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="defaultLocale"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Default locale</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select locale" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {defaultLocaleOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="showConvertedPrices"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-4 border-t pt-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="mb-0">
+                        Show prices in visitors&apos; currencies
+                      </FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Shoppers abroad see and pay in their currency, such as{" "}
+                        {convertedExample}, through SalesCenta. You&apos;re paid
+                        your {defaultCurrencyValue} price.
+                      </p>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              {showConvertedPrices ? (
+                <FormField
+                  control={form.control}
+                  name="supportedCurrencies"
+                  render={({ field }) => {
+                    const current = Array.isArray(field.value)
+                      ? field.value
+                      : [];
+                    const toggle = (code: string, checked: boolean) => {
+                      field.onChange(
+                        checked
+                          ? Array.from(new Set([...current, code]))
+                          : current.filter((c) => c !== code),
+                      );
+                    };
+
+                    return (
+                      <FormItem className="space-y-3">
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                          {currencyOptions
+                            .filter(
+                              (o) =>
+                                DISPLAY_CURRENCIES.includes(o.value) &&
+                                o.value !== defaultCurrencyValue,
+                            )
+                            .map((option) => (
+                              <label
+                                key={option.value}
+                                className="flex cursor-pointer items-center gap-2 text-sm select-none"
+                              >
+                                <Checkbox
+                                  checked={current.includes(option.value)}
+                                  onCheckedChange={(v) =>
+                                    toggle(option.value, !!v)
+                                  }
+                                />
+                                {option.label}
+                              </label>
+                            ))}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Converted at daily exchange rates, plus a margin for
+                          card and conversion costs (GBP 4%, EUR 5%, USD and CAD
+                          5.5%), then rounded up to a price ending in .99.
+                        </p>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
+                />
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-6 lg:col-span-5">
+            <div className="space-y-4 rounded-lg border p-4">
+              <SectionHeading>Store image</SectionHeading>
+
+              {/* Upload errors; hidden while empty so they don't add a gap */}
+              <FormField
+                control={form.control}
+                name={"base64Image" as any}
+                render={() => (
+                  <FormItem className="empty:hidden">
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={"removeImage" as any}
+                render={() => (
+                  <FormItem className="empty:hidden">
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div
+                {...getRootProps()}
+                className={cn(
+                  "flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center",
+                  "hover:border-primary",
+                  isDragActive && "border-primary",
+                )}
+              >
+                <input {...getInputProps()} />
+
+                {previewImage ? (
+                  <Image
+                    src={previewImage}
+                    alt="Store image"
+                    className="rounded-md object-contain"
+                    style={{ height: 96, width: "auto" }}
+                    width={192}
+                    height={96}
+                  />
+                ) : (
+                  <span className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs">
+                    <ImagePlus className="size-6" />
+                  </span>
+                )}
+
+                <p className="text-sm text-muted-foreground">
+                  {isDragActive ? (
+                    <span className="text-primary">Drop the file here…</span>
+                  ) : previewImage ? (
+                    "Drag & drop or click to replace"
+                  ) : (
+                    "Drag & drop or click to upload a logo or cover image"
+                  )}
+                </p>
               </div>
 
               {previewImage ? (
                 <button
                   type="button"
                   onClick={clearImage}
-                  className="inline-flex items-center gap-2 text-xs text-destructive hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs text-destructive hover:underline"
                 >
-                  <Trash2 className="h-4 w-4" />
-                  Remove
+                  <Trash2 className="size-3.5" />
+                  Remove image
                 </button>
               ) : null}
             </div>
 
-            <div
-              {...getRootProps()}
-              className={cn(
-                "border rounded-lg w-full flex flex-col items-center justify-center p-6",
-                "border-dashed cursor-pointer hover:border-primary",
-                isDragActive && "border-primary",
-              )}
-            >
-              <input {...getInputProps()} />
+            <div className="space-y-4 rounded-lg border p-4">
+              <SectionHeading>Status</SectionHeading>
 
-              {previewImage ? (
-                <Image
-                  src={previewImage}
-                  alt="Store image"
-                  className="rounded-lg object-cover"
-                  width={120}
-                  height={90}
-                />
-              ) : (
-                <div className="flex h-16 w-full items-center justify-center rounded-lg bg-muted/30">
-                  <ImageIcon className="h-10 w-10 text-muted-foreground" />
-                </div>
-              )}
-
-              <div className="mt-4 text-center text-sm text-muted-foreground">
-                {isDragActive ? (
-                  <p className="text-primary">Drop the file here…</p>
-                ) : (
-                  <div className="flex flex-col items-center gap-2">
-                    <UploadCloud className="h-5 w-5" />
-                    <p>Drag & drop or click to upload</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* keep these in the form */}
-            <FormField
-              control={form.control}
-              name={"base64Image" as any}
-              render={() => (
-                <FormItem>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={"removeImage" as any}
-              render={() => (
-                <FormItem>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          {/* Name */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Store Name</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="My Store"
-                      {...field}
-                      value={field.value ?? ""}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="storeEmail"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Store Email</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="store@example.com"
-                      {...field}
-                      value={field.value ?? ""}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {/* Currency */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="defaultCurrency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Default currency</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select currency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {currencyOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Locale */}
-            <FormField
-              control={form.control}
-              name="defaultLocale"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Default locale</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select locale" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {defaultLocaleOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <FormField
-            control={form.control}
-            name={"supportedCurrencies" as any}
-            render={({ field }) => {
-              const options: SupportedCurrency[] = ["GBP", "USD", "CAD"];
-
-              const current: SupportedCurrency[] = Array.isArray(field.value)
-                ? field.value
-                : [];
-
-              const toggle = (code: SupportedCurrency, checked: boolean) => {
-                const next = checked
-                  ? Array.from(new Set([...current, code]))
-                  : current.filter((x) => x !== code);
-                field.onChange(next);
-              };
-
-              return (
-                <FormItem className="space-y-2 mt-5">
-                  <div>
-                    <FormLabel>Additional currencies</FormLabel>
-                    <div className="text-sm text-muted-foreground">
-                      Optional. Select extra currencies to support (display or
-                      future payments).
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-4">
+                    <div className="space-y-0.5">
+                      <FormLabel className="mb-0">Store is active</FormLabel>
+                      <p className="text-xs text-muted-foreground">
+                        Turn this off to take your storefront offline.
+                      </p>
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {options.map((code) => {
-                      const meta = currencyMeta[code];
-                      const checked = current.includes(code);
-
-                      return (
-                        <label
-                          key={code}
-                          className={cn(
-                            "group flex items-center justify-between rounded-xl border px-3 py-2 text-sm cursor-pointer select-none",
-                            "transition-colors hover:bg-muted/40",
-                            checked
-                              ? "border-primary ring-1 ring-primary/30"
-                              : "",
-                          )}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="flex h-8 w-8 items-center justify-center text-lg"
-                              aria-hidden="true"
-                            >
-                              {meta.flag}
-                            </div>
-
-                            <div className="leading-tight">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium">
-                                  {meta.label}
-                                </span>
-                                <span className="text-muted-foreground">
-                                  {meta.symbol}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => toggle(code, !!v)}
-                            aria-label={`Toggle ${meta.label}`}
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
-          />
-
-          {/* Active */}
-          <FormField
-            control={form.control}
-            name="isActive"
-            render={({ field }) => (
-              <FormItem className="flex items-center space-x-2">
-                <FormControl>
-                  <input
-                    type="checkbox"
-                    checked={!!field.value}
-                    onChange={(e) => field.onChange(e.target.checked)}
-                  />
-                </FormControl>
-                <FormLabel className="font-normal">Store is active</FormLabel>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="flex items-center gap-2 mt-10">
-            <Button
-              type="button"
-              variant="clean"
-              onClick={onCancel}
-              disabled={!isDirty || saving}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="button"
-              onClick={form.handleSubmit(onSubmit)}
-              disabled={!isDirty || saving}
-              isLoading={saving}
-            >
-              Save changes
-            </Button>
+                    <FormControl>
+                      <Switch
+                        checked={!!field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
           </div>
         </div>
-      </Form>
 
-      {submitError ? (
-        <p className="text-sm text-destructive">{submitError}</p>
-      ) : null}
+        {submitError ? (
+          <p className="mt-4 text-sm text-destructive">{submitError}</p>
+        ) : null}
+
+        <FormActionBar>
+          <Button
+            type="button"
+            onClick={form.handleSubmit(onSubmit)}
+            disabled={!isDirty || saving}
+            isLoading={saving}
+          >
+            Save changes
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={!isDirty || saving}
+          >
+            Cancel
+          </Button>
+        </FormActionBar>
+      </Form>
     </section>
   );
 }

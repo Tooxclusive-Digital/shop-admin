@@ -13,6 +13,7 @@ export type DraftState = {
   logoUrl: string;
   primaryColor: string;
   wishlistEnabled: boolean;
+  currencySelectorEnabled: boolean;
   announcementEnabled: boolean;
   announcementText: string;
 

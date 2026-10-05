@@ -25,7 +25,6 @@ import {
   PiGift,
   PiGlobe,
   PiGlobeHemisphereWest,
-  PiHandCoins,
   PiInvoice,
   PiLink,
   PiMapPinArea,
@@ -350,12 +349,6 @@ export const main: readonly MenuItem[] = [
         permissions: ["billing.payments.read"],
       },
       {
-        title: "Payouts",
-        link: "/sales/payouts",
-        icon: <PiHandCoins size={22} />,
-        permissions: ["billing.payments.read"],
-      },
-      {
         title: "Payment Links",
         link: "/sales/payment-links",
         icon: <PiLink size={22} />,
@@ -377,16 +370,6 @@ export const main: readonly MenuItem[] = [
     icon: <PiUsers size={22} />,
     link: "/customers",
     permissions: ["customers.read"],
-  },
-  // Top level rather than grouped: everything else that touches money
-  // is a sale and lives under Sales, which leaves Expenses with no
-  // sibling to sit beside. It is also the one money page that is not a
-  // sale — money out, not in — so a Sales heading would misdescribe it.
-  {
-    title: "Expenses",
-    link: "/sales/expenses",
-    icon: <PiBagSimple size={22} />,
-    permissions: ["expenses.read"],
   },
   {
     title: "Inventory",
@@ -621,6 +604,27 @@ export const main: readonly MenuItem[] = [
     planFeature: "comprehensiveReports",
   },
 
+  // Top level, not under Sales: money on its way to the merchant's bank,
+  // local (Paystack's payouts) and international (SalesCenta's), in one
+  // place. Replaces the Payouts item that used to sit under Sales. The
+  // row says Payout; the page itself is titled Wallet. It and Expenses
+  // sit together just above Plugins: the two money rows that aren't sales.
+  {
+    title: "Payout",
+    link: "/wallet",
+    icon: <PiWallet size={22} />,
+    permissions: ["billing.payments.read"],
+  },
+  // Top level rather than grouped: everything else that touches money
+  // is a sale and lives under Sales, which leaves Expenses with no
+  // sibling to sit beside. It is also the one money page that is not a
+  // sale — money out, not in — so a Sales heading would misdescribe it.
+  {
+    title: "Expenses",
+    link: "/sales/expenses",
+    icon: <PiBagSimple size={22} />,
+    permissions: ["expenses.read"],
+  },
   // Last row above More, not inside it: a merchant who just signed up
   // sees an admin trimmed to almost nothing, and this is the page that
   // explains why and gives the rest back. Buried in a collapsed section

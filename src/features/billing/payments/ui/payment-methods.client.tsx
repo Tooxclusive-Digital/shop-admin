@@ -12,7 +12,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { Switch } from "@/shared/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { TabLabel } from "@/shared/ui/tab-label";
-import { StripeConnectCard } from "./stripe-connect-card";
+import { InternationalPaymentsCard } from "./international-payments-card";
+import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
+import { offeredCurrencies } from "@/features/settings/stores/core/config/display-currencies";
 import { PaystackCard } from "./paystack-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -349,21 +351,15 @@ function PaymentMethodCard(props: {
  */
 function PaymentMethodsHero({
   enabledByKey,
-  rowByKey,
+  internationalOn,
 }: {
   enabledByKey: Record<string, boolean>;
-  rowByKey: Record<string, StorePaymentMethodRow | null>;
+  internationalOn: boolean;
 }) {
-  // Stripe counts as on only once its account can take charges — the
-  // same test checkout uses. A row switched on under the old API-key
-  // setup has no connected account and isn't live.
-  const stripeConfig = rowByKey["gateway:stripe"]?.config;
+  // Stripe is SalesCenta's international payments, on when the store
+  // offers other currencies — not a merchant account to switch on.
   const isActive = (key: string) =>
-    key === "gateway:stripe"
-      ? !!enabledByKey[key] &&
-        !!stripeConfig?.accountId &&
-        stripeConfig?.chargesEnabled !== false
-      : !!enabledByKey[key];
+    key === "gateway:stripe" ? internationalOn : !!enabledByKey[key];
 
   // No Paystack mark in react-icons, so a card in Paystack's blue.
   const icons: HeroIconSpec[] = [
@@ -395,6 +391,15 @@ export function PaymentMethodsClient() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
   const { activeStoreId } = useStoreScope();
+
+  // The currencies the active store offers besides its own: what turns
+  // international payments on.
+  const { stores, isLoading: storesLoading } = useStores();
+  const activeStore = stores.find((st) => st.id === activeStoreId);
+  const internationalCurrencies = offeredCurrencies(
+    activeStore?.defaultCurrency,
+    activeStore?.supportedCurrencies,
+  );
   const { data: session } = useSession();
   const { permissions } = useAuthPermissions();
   const { canWrite } = usePaymentMethodPermissions(permissions);
@@ -578,6 +583,9 @@ export function PaymentMethodsClient() {
 
   const online = PAYMENT_METHODS.filter((m: any) => m.category === "online");
   const manual = PAYMENT_METHODS.filter((m: any) => m.category === "manual");
+  const international = PAYMENT_METHODS.filter(
+    (m: any) => m.category === "international",
+  );
 
   // The ordinary toggle-plus-credentials-dialog card. Extracted because
   // Paystack falls back to it for Enterprise merchants, who keep their own
@@ -611,16 +619,14 @@ export function PaymentMethodsClient() {
   );
 
   const renderMethodCard = (cfg: any) => {
-    // Stripe onboards via Connect — no keys at all.
-    if (cfg.connectFlow) {
+    // SalesCenta's international payments: nothing to connect or toggle.
+    if (cfg.international) {
       return (
-        <StripeConnectCard
+        <InternationalPaymentsCard
           key={cfg.key}
           cfg={cfg}
-          storeId={activeStoreId ?? null}
-          axios={axios}
-          enabled={enabled}
-          canWrite={canWrite}
+          currencies={internationalCurrencies}
+          loading={storesLoading}
         />
       );
     }
@@ -653,7 +659,10 @@ export function PaymentMethodsClient() {
 
   return (
     <div className="mx-auto space-y-6 ">
-      <PaymentMethodsHero enabledByKey={enabledByKey} rowByKey={rowByKey} />
+      <PaymentMethodsHero
+        enabledByKey={enabledByKey}
+        internationalOn={internationalCurrencies.length > 0}
+      />
 
       {/* Manual leads: it needs only a bank account or phone number, so a
           merchant can trade the same day. Tabs match the mobile app's
@@ -666,6 +675,9 @@ export function PaymentMethodsClient() {
             </TabsTrigger>
             <TabsTrigger value="online">
               <TabLabel label="Online" count={online.length} />
+            </TabsTrigger>
+            <TabsTrigger value="international">
+              <TabLabel label="International" count={international.length} />
             </TabsTrigger>
           </TabsList>
 
@@ -681,6 +693,12 @@ export function PaymentMethodsClient() {
           <TabsContent value="online">
             <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {online.map((cfg: any) => renderMethodCard(cfg))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="international">
+            <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {international.map((cfg: any) => renderMethodCard(cfg))}
             </div>
           </TabsContent>
         </Tabs>
