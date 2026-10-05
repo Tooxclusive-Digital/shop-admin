@@ -10,8 +10,11 @@ import type {
   WalletOverview,
   WalletPayout,
 } from "../types/wallet.type";
-import { PayoutFigure } from "./payout-figure";
-import { formatPayoutDate, PayoutStatusBadge } from "./payout-columns";
+import { PayoutFigure } from "@/features/billing/payouts/ui/payout-figure";
+import {
+  formatPayoutDate,
+  PayoutStatusBadge,
+} from "@/features/billing/payouts/ui/payout-columns";
 
 type FromMinor = (minor: unknown, currency?: string | null) => string;
 
@@ -186,24 +189,18 @@ function payoutColumns(fromMinor: FromMinor): ColumnDef<WalletPayout>[] {
 }
 
 /**
- * The payouts page's International view: sales SalesCenta made for this
+ * The Wallet page's figures and lists: sales SalesCenta made for this
  * merchant as the seller (shoppers who paid in their own currency), what
  * it owes for them, and the payouts it has sent.
  */
-export function WalletPanel({
-  wallet,
-  toolbarLeft,
-}: {
-  wallet: WalletOverview;
-  toolbarLeft: React.ReactNode;
-}) {
+export function WalletPanel({ wallet }: { wallet: WalletOverview }) {
   const { fromMinor } = useFormatMoney();
   const { balances, currency } = wallet;
   const rows = toRows(wallet.entries);
 
   return (
     <div className="space-y-6">
-      <div className="mt-10 grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5">
+      <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5">
         <PayoutFigure
           label="Held"
           value={fromMinor(balances.heldMinor, currency)}
@@ -227,7 +224,6 @@ export function WalletPanel({
       <DataTable
         columns={saleColumns(fromMinor)}
         data={rows}
-        toolbarLeft={toolbarLeft}
         emptyState={{
           icon: <Globe />,
           title: "No international sales yet",

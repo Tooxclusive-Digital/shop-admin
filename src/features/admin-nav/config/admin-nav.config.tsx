@@ -372,6 +372,15 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
+  // Top level, not under Sales: it isn't a sale the merchant made but money
+  // SalesCenta holds for them (international sales it took as the seller),
+  // paid out on its own schedule to the payout account shown there.
+  {
+    title: "Wallet",
+    link: "/wallet",
+    icon: <PiWallet size={22} />,
+    permissions: ["billing.payments.read"],
+  },
   {
     title: "Customers",
     icon: <PiUsers size={22} />,

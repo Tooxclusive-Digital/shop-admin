@@ -20,11 +20,7 @@ import {
 } from "@/shared/ui/select";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
-import {
-  useGetPayouts,
-  useGetPendingPayouts,
-  useGetWallet,
-} from "../hooks/use-payouts";
+import { useGetPayouts, useGetPendingPayouts } from "../hooks/use-payouts";
 import type { Payout } from "../types/payout.type";
 import { formatPayoutDate, payoutColumns } from "./payout-columns";
 import { payoutTransactionColumns } from "./payout-transaction-columns";
@@ -32,10 +28,9 @@ import { PayoutTransactionMobileRow } from "./payout-transaction-mobile-row";
 import { PayoutsMobileRow } from "./payouts-mobile-row";
 import { PayoutsUnavailableState } from "./payouts-unavailable-state";
 import { PayoutFigure as Figure } from "./payout-figure";
-import { WalletPanel } from "./wallet-panel";
 
 type RangeDays = "30" | "90" | "365";
-type Tab = "payouts" | "awaiting" | "international";
+type Tab = "payouts" | "awaiting";
 
 const RANGE_LABEL: Record<RangeDays, string> = {
   "30": "Last 30 days",
@@ -67,17 +62,12 @@ export function PayoutsClient() {
     axios,
   );
   const { data: pending } = useGetPendingPayouts(session, axios);
-  // International sales, paid by SalesCenta (shoppers who paid in their own
-  // currency). Only shown to merchants who have any.
-  const { data: wallet } = useGetWallet(session, axios);
-  const hasWallet =
-    !!wallet && (wallet.entries.length > 0 || wallet.payouts.length > 0);
 
   const header = (children?: React.ReactNode) => (
     <PageHeader
       title="Payouts"
-      description="Money paid into your bank from your sales."
-      tooltip="Paystack pays your share of card and bank-transfer payments into your payout account, usually the next business day. International sales, which shoppers paid to SalesCenta in their own currency, are paid out by SalesCenta on Mondays. Open a payout to see the orders it covers and the fees taken from each."
+      description="Money Paystack has paid into your bank from your sales."
+      tooltip="Paystack pays your share of card and bank-transfer payments into your payout account, usually the next business day. Open a payout to see the orders it covers and the fees taken from each."
     >
       {children}
     </PageHeader>
@@ -85,7 +75,7 @@ export function PayoutsClient() {
 
   if (isLoading) return <Loading />;
 
-  if (error && !hasWallet) {
+  if (error) {
     return (
       <div className="space-y-4">
         {header()}
@@ -99,7 +89,7 @@ export function PayoutsClient() {
     );
   }
 
-  if (data && !data.available && !hasWallet) {
+  if (data && !data.available) {
     return (
       <div className="space-y-4">
         {header()}
@@ -117,56 +107,19 @@ export function PayoutsClient() {
   const lastPaid = paid[0];
   const currency = awaiting?.currency ?? payouts[0]?.currency;
 
-  // Paystack's own payouts aren't there for a merchant on their own keys,
-  // or before they've connected, but SalesCenta's still can be.
-  const paystackReady = !!data?.available;
-
   // Land on whichever list has something in it.
   const activeTab: Tab =
-    tab ??
-    (!paystackReady
-      ? "international"
-      : payouts.length === 0 && awaitingCount > 0
-        ? "awaiting"
-        : "payouts");
+    tab ?? (payouts.length === 0 && awaitingCount > 0 ? "awaiting" : "payouts");
 
   const chips: FilterChip<Tab>[] = [
-    ...(paystackReady
-      ? ([
-          { value: "payouts", label: "Payouts" },
-          {
-            value: "awaiting",
-            label: "Awaiting payout",
-            count: awaitingCount,
-            showZero: false,
-          },
-        ] as FilterChip<Tab>[])
-      : []),
-    ...(hasWallet
-      ? ([
-          { value: "international", label: "International" },
-        ] as FilterChip<Tab>[])
-      : []),
+    { value: "payouts", label: "Payouts" },
+    {
+      value: "awaiting",
+      label: "Awaiting payout",
+      count: awaitingCount,
+      showZero: false,
+    },
   ];
-
-  const chipBar = (
-    <FilterChips<Tab>
-      value={activeTab}
-      onChange={setTab}
-      chips={chips}
-      wrap={false}
-      scrollable
-    />
-  );
-
-  if (activeTab === "international" && wallet) {
-    return (
-      <div className="space-y-4">
-        {header()}
-        <WalletPanel wallet={wallet} toolbarLeft={chipBar} />
-      </div>
-    );
-  }
 
   const openPayout = (p: Payout) => {
     const day = p.settlementDate?.slice(0, 10);
@@ -224,7 +177,15 @@ export function PayoutsClient() {
             data={payouts}
             mobileRow={PayoutsMobileRow}
             onRowClick={openPayout}
-            toolbarLeft={chipBar}
+            toolbarLeft={
+              <FilterChips<Tab>
+                value={activeTab}
+                onChange={setTab}
+                chips={chips}
+                wrap={false}
+                scrollable
+              />
+            }
             emptyState={{
               icon: <Landmark />,
               title: "No payouts in this period",
@@ -242,7 +203,15 @@ export function PayoutsClient() {
             data={awaiting?.transactions ?? []}
             mobileRow={PayoutTransactionMobileRow}
             tableMeta={{ currency: awaiting?.currency }}
-            toolbarLeft={chipBar}
+            toolbarLeft={
+              <FilterChips<Tab>
+                value={activeTab}
+                onChange={setTab}
+                chips={chips}
+                wrap={false}
+                scrollable
+              />
+            }
             emptyState={{
               icon: <Landmark />,
               title: "Nothing awaiting payout",
