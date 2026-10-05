@@ -248,7 +248,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
     setSubmitError(null);
   };
 
-  const convertedExample = defaultCurrencyValue === "GBP" ? "≈ $24" : "≈ £24";
+  const convertedExample = defaultCurrencyValue === "GBP" ? "$24" : "£24";
 
   const isDirty = form.formState.isDirty;
   const saving = form.formState.isSubmitting;

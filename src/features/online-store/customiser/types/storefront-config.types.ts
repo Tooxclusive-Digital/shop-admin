@@ -76,6 +76,8 @@ export type HeaderNavIconToggles = {
   search: boolean;
   account: boolean;
   wishlist: boolean;
+  /** The storefront's currency selector; on unless false. */
+  currency?: boolean;
 };
 
 export type HeaderNavItem = {
@@ -472,6 +474,9 @@ export type PagesConfig = {
 export type StoreInfo = {
   id: string;
   name: string;
+  /** Currencies shoppers can view prices in, set in Store settings.
+   *  Absent when the store offers none. */
+  displayCurrencies?: Array<{ code: string; rate: number }>;
 };
 
 export type ResolvedStorefrontConfig = {
@@ -483,4 +488,5 @@ export type ResolvedStorefrontConfig = {
   header: HeaderConfig;
   footer: FooterConfig;
   pages: PagesConfig;
+  meta?: { themeKey?: string | null };
 };
