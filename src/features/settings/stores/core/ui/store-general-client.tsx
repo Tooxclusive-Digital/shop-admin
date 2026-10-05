@@ -438,8 +438,9 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                             ))}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Converted at daily exchange rates, plus 3% to cover
-                          card conversion costs.
+                          Converted at daily exchange rates, plus a margin for
+                          card and conversion costs: GBP 4%, EUR 5%, USD and CAD
+                          5.5%.
                         </p>
                         <FormMessage />
                       </FormItem>
