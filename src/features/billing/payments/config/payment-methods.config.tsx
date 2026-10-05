@@ -66,7 +66,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
       "Shoppers abroad pay by card in their own currency, through SalesCenta. You're paid your naira price, less the 1% commission.",
     icon: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
     // SalesCenta takes these payments on its own Stripe account, so there's
-    // no merchant account to connect (Stripe Connect is no longer used here).
+    // no merchant account to connect.
     international: true,
     fields: [],
     fromConfig: () => ({}),
