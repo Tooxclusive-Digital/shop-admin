@@ -120,9 +120,8 @@ export function PaystackCard({
  * Which bank account Paystack settles to.
  *
  * Lives here rather than on the bank accounts page because it is
- * Paystack-specific: a merchant on Stripe Connect would otherwise see a
- * payout option they can never use. Choosing one creates the Paystack
- * subaccount from that account's own bank details — nothing is re-entered.
+ * Paystack-specific. Choosing one creates the Paystack subaccount from that
+ * account's own bank details — nothing is re-entered.
  */
 function PayoutAccountPicker({
   currentAccountId,

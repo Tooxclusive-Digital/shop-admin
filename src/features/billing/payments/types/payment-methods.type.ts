@@ -32,12 +32,6 @@ export type GatewayConfigPaystack = {
   channels?: string[]; // optional
 };
 
-export type GatewayConfigStripe = {
-  publishableKey: string;
-  secretKey?: string;
-  connectedAccountId?: string | null;
-};
-
 export type StorePaymentMethodRow = {
   id: string;
   companyId: string;
@@ -97,12 +91,6 @@ export type PaymentIntegrationCard = {
    * supplies their own gateway keys, everyone else settles through ours.
    * The card resolves which at runtime from the server. */
   planDependent?: boolean;
-
-  /** Onboards via Stripe Connect rather than a credentials form: the
-   * merchant authorises us inside Stripe and never handles API keys. Such
-   * a card has no `fields` — it renders a connect/disconnect flow instead
-   * of the toggle-plus-settings form every other method uses. */
-  connectFlow?: boolean;
 
   /** Taken by SalesCenta on its own Stripe account, not the merchant's: a
    * shopper paying in another currency than the store's. Nothing to set up
