@@ -193,32 +193,42 @@ function payoutColumns(fromMinor: FromMinor): ColumnDef<WalletPayout>[] {
  * merchant as the seller (shoppers who paid in their own currency), what
  * it owes for them, and the payouts it has sent.
  */
-export function WalletPanel({ wallet }: { wallet: WalletOverview }) {
+export function WalletPanel({
+  wallet,
+  accountCard,
+}: {
+  wallet: WalletOverview;
+  /** The payout account, beside the figures. */
+  accountCard: React.ReactNode;
+}) {
   const { fromMinor } = useFormatMoney();
   const { balances, currency } = wallet;
   const rows = toRows(wallet.entries);
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5">
-        <PayoutFigure
-          label="Held"
-          value={fromMinor(balances.heldMinor, currency)}
-          note="Released 14 days after an order is fulfilled"
-        />
-        <PayoutFigure
-          label="Next payout"
-          value={fromMinor(
-            balances.availableMinor + balances.inPayoutMinor,
-            currency,
-          )}
-          note="SalesCenta pays out on Mondays"
-        />
-        <PayoutFigure
-          label="Paid to you"
-          value={fromMinor(balances.paidMinor, currency)}
-          note="By SalesCenta, so far"
-        />
+      <div className="grid gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3 sm:gap-6 sm:p-5 lg:col-span-3">
+          <PayoutFigure
+            label="Held"
+            value={fromMinor(balances.heldMinor, currency)}
+            note="Released 14 days after an order is fulfilled"
+          />
+          <PayoutFigure
+            label="Next payout"
+            value={fromMinor(
+              balances.availableMinor + balances.inPayoutMinor,
+              currency,
+            )}
+            note="SalesCenta pays out on Mondays"
+          />
+          <PayoutFigure
+            label="Paid to you"
+            value={fromMinor(balances.paidMinor, currency)}
+            note="By SalesCenta, so far"
+          />
+        </div>
+        <div className="lg:col-span-1">{accountCard}</div>
       </div>
 
       <DataTable
