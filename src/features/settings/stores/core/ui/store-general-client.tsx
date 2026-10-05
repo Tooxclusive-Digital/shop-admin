@@ -381,9 +381,9 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                         Show prices in visitors&apos; currencies
                       </FormLabel>
                       <p className="text-xs text-muted-foreground">
-                        Visitors can view your prices converted, such as{" "}
-                        {convertedExample}. Checkout stays in{" "}
-                        {defaultCurrencyValue}.
+                        Shoppers abroad see and pay in their currency, such as{" "}
+                        {convertedExample}, through SalesCenta. You&apos;re paid
+                        your {defaultCurrencyValue} price.
                       </p>
                     </div>
                     <FormControl>
