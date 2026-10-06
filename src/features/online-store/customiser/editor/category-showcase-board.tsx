@@ -169,7 +169,7 @@ export function CategoryShowcaseBoard({
           <div
             key={section.id}
             className={cn(
-              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-white p-3.5 transition-all duration-300",
+              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-card p-3.5 transition-all duration-300",
               flashId === section.id
                 ? "ring-2 ring-primary/40 shadow-md"
                 : "shadow-sm",

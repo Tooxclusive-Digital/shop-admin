@@ -139,7 +139,7 @@ export function ProductPickerSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-white">
+      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-card">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}

@@ -53,7 +53,7 @@ function Sections({ title, items }: { title: string; items: SettingItem[] }) {
               </div>
 
               <div className="flex-1">
-                <P className="font-bold text-primary flex items-center gap-2">
+                <P className="font-bold text-primary dark:text-foreground flex items-center gap-2">
                   {item.title}
                   {item.locked && (
                     <Lock size={12} className="text-muted-foreground/50" />

@@ -258,7 +258,7 @@ export default function ProcessReturnClient({
         </div>
       )}
 
-      <div className="rounded-lg border bg-white">
+      <div className="rounded-lg border bg-card">
         {ret.reason && (
           <div className="border-b px-4 py-2.5 text-sm">
             <span className="text-muted-foreground">Reason:</span>{" "}

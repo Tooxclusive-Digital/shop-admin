@@ -250,7 +250,7 @@ export function CustomiserSidebar({
   const visibleSections = getVisibleSections({ resolved, headerMenu, bookingsEnabled });
 
   return (
-    <aside className="hidden md:flex w-80 shrink-0 border-r bg-white flex-col">
+    <aside className="hidden md:flex w-80 shrink-0 border-r bg-card flex-col">
       <SidebarNav
         active={active}
         onSelect={onSelect}
@@ -292,7 +292,7 @@ export function CustomiserSidebarMobile({
   return (
     <div className="md:hidden">
       <Sheet>
-        <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b bg-card px-3 py-2">
           <SheetTrigger asChild>
             <Button variant="clean" className="h-9 gap-2">
               <Menu className="h-4 w-4" />

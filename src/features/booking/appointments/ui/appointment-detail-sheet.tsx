@@ -126,7 +126,7 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   if (!appointment) {
     return (
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-        <SheetContent className="w-full sm:max-w-[500px] bg-white" />
+        <SheetContent className="w-full sm:max-w-[500px] bg-card" />
       </Sheet>
     );
   }
@@ -194,7 +194,7 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[500px] bg-white">
+      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[500px] bg-card">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>{appointment.guestName}</SheetTitle>
           <SheetDescription>

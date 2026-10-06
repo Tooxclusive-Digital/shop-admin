@@ -74,7 +74,7 @@ export function ReviewOrderSheet({
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent className="flex h-full w-full flex-col gap-0 bg-white p-0 sm:max-w-[480px]">
+      <SheetContent className="flex h-full w-full flex-col gap-0 bg-card p-0 sm:max-w-[480px]">
         <SheetHeader className="shrink-0 border-b px-4 pt-6 pb-4">
           <SheetTitle>Review Order</SheetTitle>
         </SheetHeader>

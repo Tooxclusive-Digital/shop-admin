@@ -135,7 +135,7 @@ export function HomepageSectionBoard({
           <div
             key={kind}
             className={cn(
-              "space-y-3 rounded-lg border border-l-4 bg-white p-3.5 transition-all duration-300",
+              "space-y-3 rounded-lg border border-l-4 bg-card p-3.5 transition-all duration-300",
               meta.accent,
               flashKind === kind
                 ? "ring-2 ring-primary/40 shadow-md"

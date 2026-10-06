@@ -327,7 +327,7 @@ export default function SetupClient() {
   return (
     <div className="flex min-h-screen">
       {/* Left — form */}
-      <div className="flex items-center justify-center flex-1 p-8 bg-white">
+      <div className="flex items-center justify-center flex-1 p-8 bg-card">
         <div className="w-full max-w-md">
           <StepIndicator step={step} />
 

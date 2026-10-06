@@ -27,7 +27,7 @@ export function RolesList({
                 "px-3 py-2 w-full text-left border",
                 selectedRoleId === role.id
                   ? "text-white"
-                  : "bg-white text-black"
+                  : "bg-card text-foreground"
               )}
             >
               {formatRoleName(role.name)}

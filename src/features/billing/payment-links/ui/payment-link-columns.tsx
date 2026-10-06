@@ -202,14 +202,14 @@ export function paymentLinkColumns({
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 bg-white">
+              <DropdownMenuContent align="end" className="w-44 bg-card">
                 <DropdownMenuItem onClick={() => onViewPayments(link)}>
-                  <FiCreditCard className="h-4 w-4 mr-2 text-gray-400" />
+                  <FiCreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
                   View payments
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => onToggle(link)}>
                   {isActive ? (
-                    <FiToggleLeft className="h-4 w-4 mr-2 text-gray-400" />
+                    <FiToggleLeft className="h-4 w-4 mr-2 text-muted-foreground" />
                   ) : (
                     <FiToggleRight className="h-4 w-4 mr-2 text-green-600" />
                   )}

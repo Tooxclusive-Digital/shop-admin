@@ -63,7 +63,7 @@ export function CustomiserTopBar({
   }
 
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-4 border-b bg-white px-4 py-3">
+    <div className="sticky top-0 z-20 flex items-center gap-4 border-b bg-card px-4 py-3">
       {/* Back */}
       <Button
         variant="ghost"

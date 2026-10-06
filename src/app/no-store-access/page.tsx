@@ -16,7 +16,7 @@ const page = async () => {
   const session = await getServerSession(authOptions);
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-white md:grid-cols-2">
+    <div className="grid min-h-screen grid-cols-1 bg-card md:grid-cols-2">
       {/* Left — message */}
       <div className="flex flex-col items-center justify-center gap-6 px-8 py-12 text-center">
         <div className="flex items-center justify-center w-16 h-16 rounded-full bg-muted">
