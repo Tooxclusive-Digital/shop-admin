@@ -40,7 +40,7 @@ function Calendar({
       }}
       className={cn(
         // ✅ force calendar surface to be white
-        "bg-white group/calendar p-3 [--cell-size:--spacing(8)]",
+        "bg-popover group/calendar p-3 [--cell-size:--spacing(8)]",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -82,13 +82,13 @@ function Calendar({
 
         // ✅ force the month/year selector “pill” to be white
         dropdown_root: cn(
-          "relative bg-white has-focus:border-ring border border-input shadow-xs has-focus:ring-ring/50 has-focus:ring-[3px] rounded-md",
+          "relative bg-popover has-focus:border-ring border border-input shadow-xs has-focus:ring-ring/50 has-focus:ring-[3px] rounded-md",
           defaultClassNames.dropdown_root
         ),
 
         // ✅ keep the invisible select overlay white too
         dropdown: cn(
-          "absolute bg-white inset-0 opacity-0",
+          "absolute bg-popover inset-0 opacity-0",
           defaultClassNames.dropdown
         ),
 

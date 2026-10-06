@@ -111,24 +111,24 @@ const ACCENT_CLASSES: Record<
   { icon: string; bg: string; bar: string }
 > = {
   violet: {
-    icon: "text-violet-600",
-    bg: "bg-violet-50",
+    icon: "text-violet-600 dark:text-violet-400",
+    bg: "bg-violet-50 dark:bg-violet-500/15",
     bar: "bg-violet-500",
   },
-  sky: { icon: "text-sky-600", bg: "bg-sky-50", bar: "bg-sky-500" },
-  amber: { icon: "text-amber-600", bg: "bg-amber-50", bar: "bg-amber-500" },
+  sky: { icon: "text-sky-600 dark:text-sky-400", bg: "bg-sky-50 dark:bg-sky-500/15", bar: "bg-sky-500" },
+  amber: { icon: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50 dark:bg-amber-500/15", bar: "bg-amber-500" },
   emerald: {
-    icon: "text-emerald-600",
-    bg: "bg-emerald-50",
+    icon: "text-emerald-600 dark:text-emerald-400",
+    bg: "bg-emerald-50 dark:bg-emerald-500/15",
     bar: "bg-emerald-500",
   },
-  rose: { icon: "text-rose-600", bg: "bg-rose-50", bar: "bg-rose-500" },
+  rose: { icon: "text-rose-600 dark:text-rose-400", bg: "bg-rose-50 dark:bg-rose-500/15", bar: "bg-rose-500" },
   indigo: {
-    icon: "text-indigo-600",
-    bg: "bg-indigo-50",
+    icon: "text-indigo-600 dark:text-indigo-400",
+    bg: "bg-indigo-50 dark:bg-indigo-500/15",
     bar: "bg-indigo-500",
   },
-  teal: { icon: "text-teal-600", bg: "bg-teal-50", bar: "bg-teal-500" },
+  teal: { icon: "text-teal-600 dark:text-teal-400", bg: "bg-teal-50 dark:bg-teal-500/15", bar: "bg-teal-500" },
 };
 
 export type StorefrontSectionId = (typeof SECTIONS)[number]["id"];
@@ -250,7 +250,7 @@ export function CustomiserSidebar({
   const visibleSections = getVisibleSections({ resolved, headerMenu, bookingsEnabled });
 
   return (
-    <aside className="hidden md:flex w-80 shrink-0 border-r bg-white flex-col">
+    <aside className="hidden md:flex w-80 shrink-0 border-r bg-card flex-col">
       <SidebarNav
         active={active}
         onSelect={onSelect}
@@ -292,7 +292,7 @@ export function CustomiserSidebarMobile({
   return (
     <div className="md:hidden">
       <Sheet>
-        <div className="flex items-center justify-between gap-2 border-b bg-white px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b bg-card px-3 py-2">
           <SheetTrigger asChild>
             <Button variant="clean" className="h-9 gap-2">
               <Menu className="h-4 w-4" />

@@ -54,7 +54,7 @@ export function FormModal({
     >
       <DialogContent
         className={cn(
-          "bg-white max-w-2xl w-[90vw] flex flex-col max-h-[80vh]",
+          "bg-background max-w-2xl w-[90vw] flex flex-col max-h-[80vh]",
           contentClassName,
         )}
       >

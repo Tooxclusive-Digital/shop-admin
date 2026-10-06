@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { requestTourStart } from "@/features/product-tour/start-tour-event";
+import { ThemeSwitch } from "@/shared/ui/theme-switch";
 import { FaUserCircle } from "react-icons/fa";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -153,7 +154,7 @@ export function SidebarUserMenu({
           ) : initials ? (
             <span className="text-xs font-semibold">{initials}</span>
           ) : (
-            <FaUserCircle size={32} className="text-gray-400" />
+            <FaUserCircle size={32} className="text-muted-foreground" />
           )}
         </div>
 
@@ -178,7 +179,7 @@ export function SidebarUserMenu({
           <div
             ref={panelRef}
             role="menu"
-            className="fixed z-50 w-72 rounded-md border bg-white p-2 shadow-lg"
+            className="fixed z-50 w-72 rounded-md border bg-popover p-2 text-popover-foreground shadow-lg"
             style={{ left: coords.left, bottom: coords.bottom }}
           >
             <div className="flex flex-col items-center gap-2 px-2 py-3 text-center">
@@ -193,7 +194,7 @@ export function SidebarUserMenu({
                 ) : initials ? (
                   <span className="text-base font-medium">{initials}</span>
                 ) : (
-                  <FaUserCircle size={48} className="text-gray-400" />
+                  <FaUserCircle size={48} className="text-muted-foreground" />
                 )}
               </div>
               <div>
@@ -266,6 +267,13 @@ export function SidebarUserMenu({
               <HelpCircle className="h-5 w-5" />
               Help
             </a>
+
+            {/* A setting rather than a page, so it lives right here: one
+                tap to switch, nothing to navigate to. */}
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+              <span className="text-base">Theme</span>
+              <ThemeSwitch />
+            </div>
 
             <div className="my-1 h-px bg-border" />
 

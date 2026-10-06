@@ -107,10 +107,10 @@ export function InvoiceLineItemsTable({
           debouncedSaveLine(l.id, { taxId: nextTaxId });
         }}
       >
-        <SelectTrigger className={`h-9 bg-white ${fullWidth ? "w-full" : ""}`}>
+        <SelectTrigger className={`h-9 bg-card ${fullWidth ? "w-full" : ""}`}>
           <SelectValue placeholder="No tax" />
         </SelectTrigger>
-        <SelectContent className="bg-white">
+        <SelectContent className="bg-card">
           <SelectItem value="none">No tax</SelectItem>
           {taxes.map((t: any) => (
             <SelectItem key={t.id} value={t.id}>

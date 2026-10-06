@@ -28,7 +28,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         className={cn(
           // ✅ surface
-          "bg-white text-foreground",
+          "bg-popover text-foreground",
 
           // animations
           "data-[state=open]:animate-in data-[state=closed]:animate-out",

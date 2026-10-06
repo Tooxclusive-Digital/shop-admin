@@ -135,11 +135,11 @@ export function GlobalSearch() {
   return (
     <div ref={containerRef} className="relative w-[clamp(18rem,36vw,35rem)]">
       {/* Input */}
-      <div className="flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-2.5 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+      <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2.5 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
         {isLoading ? (
-          <Loader2 size={14} className="text-gray-400 animate-spin shrink-0" />
+          <Loader2 size={14} className="text-muted-foreground animate-spin shrink-0" />
         ) : (
-          <Search size={14} className="text-gray-400 shrink-0" />
+          <Search size={14} className="text-muted-foreground shrink-0" />
         )}
 
         <input
@@ -149,15 +149,15 @@ export function GlobalSearch() {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"
+          className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
 
         {query ? (
           <button onClick={clear} type="button" aria-label="Clear search">
-            <X size={13} className="text-gray-400 hover:text-gray-600" />
+            <X size={13} className="text-muted-foreground hover:text-muted-foreground" />
           </button>
         ) : shortcut ? (
-          <kbd className="pointer-events-none shrink-0 rounded border bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-gray-500">
+          <kbd className="pointer-events-none shrink-0 rounded border bg-popover px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
             {shortcut}
           </kbd>
         ) : null}
@@ -165,9 +165,9 @@ export function GlobalSearch() {
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute top-full mt-1.5 left-0 right-0 bg-white rounded-lg border shadow-lg z-50 overflow-hidden">
+        <div className="absolute top-full mt-1.5 left-0 right-0 bg-popover rounded-lg border shadow-lg z-50 overflow-hidden">
           {/* Scope filters */}
-          <div className="px-3 py-2 border-b bg-white">
+          <div className="px-3 py-2 border-b bg-popover">
             <div className="flex flex-wrap gap-1.5">
               {SEARCH_SCOPES.map((item) => {
                 const active = scope === item.value;
@@ -185,7 +185,7 @@ export function GlobalSearch() {
                       "px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
                       active
                         ? "bg-primary/10 text-primary"
-                        : "bg-gray-100 text-gray-600 hover:bg-gray-200",
+                        : "bg-muted text-muted-foreground hover:bg-muted",
                     ].join(" ")}
                   >
                     {item.label}
@@ -199,7 +199,7 @@ export function GlobalSearch() {
           {showQuickFilters && (
             <>
               <div className="px-3 py-2 border-b">
-                <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
                   Quick Filters
                 </span>
               </div>
@@ -211,17 +211,17 @@ export function GlobalSearch() {
                     router.push(filter.href);
                     clear();
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 transition-colors text-left group"
+                  className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-muted transition-colors text-left group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
                       <filter.icon className="size-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-gray-700 truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {filter.label}
                       </p>
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {filter.description}
                       </p>
                     </div>
@@ -229,7 +229,7 @@ export function GlobalSearch() {
 
                   <ChevronRight
                     size={14}
-                    className="text-gray-300 group-hover:text-gray-500 shrink-0 ml-2 transition-colors"
+                    className="text-muted-foreground group-hover:text-muted-foreground shrink-0 ml-2 transition-colors"
                   />
                 </button>
               ))}
@@ -247,8 +247,8 @@ export function GlobalSearch() {
 
                 return (
                   <div key={section}>
-                    <div className="flex items-center justify-between px-3 py-1.5 bg-gray-50 border-b">
-                      <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
+                    <div className="flex items-center justify-between px-3 py-1.5 bg-muted border-b">
+                      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
                         {meta.label}
                       </span>
 
@@ -284,15 +284,15 @@ export function GlobalSearch() {
                             router.push(meta.href(row.id));
                             clear();
                           }}
-                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-gray-50 transition-colors text-left"
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-muted transition-colors text-left"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-gray-800 truncate">
+                            <p className="text-sm font-medium text-foreground truncate">
                               {title}
                             </p>
 
                             {subtitle && (
-                              <p className="text-xs text-gray-400 truncate">
+                              <p className="text-xs text-muted-foreground truncate">
                                 {subtitle}
                               </p>
                             )}
@@ -318,11 +318,11 @@ export function GlobalSearch() {
           {/* No results */}
           {showNoResults && (
             <div className="px-3 py-6 text-center">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 No results for{" "}
                 <span className="font-medium">&quot;{query}&quot;</span>
               </p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Try a customer name, email, order number, invoice number or
                 quote number
               </p>

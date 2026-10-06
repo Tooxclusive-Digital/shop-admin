@@ -61,7 +61,7 @@ export function OverviewPresetDropdown({
         <button
           type="button"
           className={cn(
-            "bg-white dark:bg-white text-foreground",
+            "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-1.5 px-3 h-8 text-sm whitespace-nowrap",
             "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",
@@ -153,7 +153,7 @@ export function OverviewDateRangePicker({
         <button
           type="button"
           className={cn(
-            "bg-white dark:bg-white text-foreground",
+            "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-2 px-3 h-8 text-sm whitespace-nowrap",
             "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",

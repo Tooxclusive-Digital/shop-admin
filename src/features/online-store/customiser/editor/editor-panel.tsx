@@ -27,7 +27,7 @@ export function EditorPanel({
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   return (
-    <div className="col-span-5 border-r bg-white overflow-auto">
+    <div className="col-span-5 border-r bg-card overflow-auto">
       <div className="p-4 space-y-4">
         {section === "appearance" && (
           <AppearanceEditor

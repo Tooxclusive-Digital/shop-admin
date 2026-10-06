@@ -51,7 +51,7 @@ export function IssueInvoiceSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpen}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[420px] bg-white">
+      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[420px] bg-card">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>Issue invoice</SheetTitle>
           <SheetDescription>

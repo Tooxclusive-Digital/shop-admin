@@ -255,7 +255,7 @@ export function VariantEditDialog({
                         <FormMessage />
                         {/* Show barcode image if variant already has one */}
                         {(liveVariant as any)?.barcodeImageUrl && (
-                          <div className="mt-2 p-2 border rounded-md bg-white inline-block">
+                          <div className="mt-2 p-2 border rounded-md bg-card inline-block">
                             <Image
                               src={(liveVariant as any).barcodeImageUrl}
                               alt={field.value ?? "barcode"}

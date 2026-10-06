@@ -122,7 +122,7 @@ export function NotificationBell({
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openPanel())}
-        className="relative flex size-9 cursor-pointer items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className="relative flex size-9 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         aria-label={
           count + newMessages > 0
             ? `Notifications, ${count + newMessages} unread`
@@ -148,7 +148,7 @@ export function NotificationBell({
           <div
             ref={panelRef}
             role="menu"
-            className="fixed z-50 flex max-h-[70vh] w-80 flex-col overflow-hidden rounded-md border bg-white shadow-lg sm:w-96"
+            className="fixed z-50 flex max-h-[70vh] w-80 flex-col overflow-hidden rounded-md border bg-popover shadow-lg sm:w-96"
             style={{ top: coords.top, right: coords.right }}
           >
             <div className="flex items-center justify-between border-b px-3 py-2.5">

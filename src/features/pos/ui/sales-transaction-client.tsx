@@ -675,7 +675,7 @@ export function SalesTransactionClient() {
               {customItems.map((item, index) => (
                 <div
                   key={`custom-${index}`}
-                  className="flex items-center gap-3 rounded-lg bg-white p-2 shadow-sm"
+                  className="flex items-center gap-3 rounded-lg bg-card p-2 shadow-sm"
                 >
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted">
                     <PiTag size={16} className="text-muted-foreground" />
@@ -700,7 +700,7 @@ export function SalesTransactionClient() {
               {cart.map((line) => (
                 <div
                   key={line.variantId}
-                  className="flex items-center gap-3 rounded-lg bg-white p-2 shadow-sm"
+                  className="flex items-center gap-3 rounded-lg bg-card p-2 shadow-sm"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">

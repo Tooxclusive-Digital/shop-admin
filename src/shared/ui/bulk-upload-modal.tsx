@@ -118,7 +118,7 @@ const BulkUploadModal = ({
                   <FormLabel>{!fileName && "Select CSV File"}</FormLabel>
                   <FormControl>
                     {fileName ? (
-                      <div className="gap-2 border-2 border-dashed border-gray-400 rounded-lg p-10 flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-gray-100 transition-all">
+                      <div className="gap-2 border-2 border-dashed border-border rounded-lg p-10 flex flex-col items-center justify-center cursor-pointer bg-muted hover:bg-muted transition-all">
                         <Image
                           src="/templates/sheet.png"
                           alt="CSV Icon"
@@ -141,11 +141,11 @@ const BulkUploadModal = ({
                     ) : (
                       <div
                         {...getRootProps()}
-                        className="border-2 border-dashed border-gray-400 rounded-lg p-10 flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-gray-100 transition-all"
+                        className="border-2 border-dashed border-border rounded-lg p-10 flex flex-col items-center justify-center cursor-pointer bg-muted hover:bg-muted transition-all"
                       >
                         <input {...getInputProps()} />
-                        <UploadCloud size={50} className="text-gray-600 mb-2" />
-                        <p className="text-gray-700">
+                        <UploadCloud size={50} className="text-muted-foreground mb-2" />
+                        <p className="text-foreground">
                           {isDragActive
                             ? "Drop the file here..."
                             : "Drag & drop or click to select"}
@@ -170,7 +170,7 @@ const BulkUploadModal = ({
         </Link>
       </div>
 
-      <p className="text-sm text-gray-500 mt-2 w-2/3">
+      <p className="text-sm text-muted-foreground mt-2 w-2/3">
         Please ensure your file is formatted correctly. You can download a
         sample above.
       </p>

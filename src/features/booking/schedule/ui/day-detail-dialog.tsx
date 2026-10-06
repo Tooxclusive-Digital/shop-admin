@@ -61,7 +61,7 @@ export function DayDetailDialog({
   if (!date) {
     return (
       <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-        <DialogContent className="sm:max-w-[440px] bg-white" />
+        <DialogContent className="sm:max-w-[440px] bg-card" />
       </Dialog>
     );
   }
@@ -111,7 +111,7 @@ export function DayDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="flex flex-col max-h-[85vh] p-0 gap-0 sm:max-w-[440px] bg-white">
+      <DialogContent className="flex flex-col max-h-[85vh] p-0 gap-0 sm:max-w-[440px] bg-card">
         <DialogHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <DialogTitle>{format(date, "EEEE, d MMMM yyyy")}</DialogTitle>
           <DialogDescription>

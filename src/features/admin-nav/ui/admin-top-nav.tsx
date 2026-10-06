@@ -29,7 +29,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 const ICON_BUTTON =
-  "flex size-9 items-center justify-center rounded-md text-gray-600 transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 /**
  * The bar across the top of the admin: which store, search, and three
@@ -86,7 +86,7 @@ export function AdminTopNav() {
 
   return (
     <div
-      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-white h-[54px] sm:pr-6 transition-[left] duration-150"
+      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-card h-[54px] sm:pr-6 transition-[left] duration-150"
       style={
         {
           "--admin-top-nav-left": `${sidebarWidth}px`,
