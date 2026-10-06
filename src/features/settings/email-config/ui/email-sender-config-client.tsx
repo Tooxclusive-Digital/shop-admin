@@ -456,7 +456,8 @@ function FooterPreview({
 
   return (
     <div
-      className="rounded-lg overflow-hidden border text-center"
+      // light-scope: the footer as recipients see it, on white.
+      className="light-scope rounded-lg overflow-hidden border bg-white text-center"
       style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif" }}
     >
       {/* Header preview */}
