@@ -34,8 +34,9 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        // ✅ FORCE WHITE (even in dark mode)
-        "bg-white! dark:bg-white! text-foreground!",
+        // Follows the theme now that dark mode is supported (it was forced
+        // white while it wasn't). `!` still beats a parent's background.
+        "bg-background! text-foreground!",
         "border-input data-placeholder:text-muted-foreground",
         "[&_svg:not([class*='text-'])]:text-muted-foreground",
         "focus-visible:border-ring focus-visible:ring-ring/50",
@@ -70,8 +71,8 @@ function SelectContent({
         position={position}
         align={align}
         className={cn(
-          // ✅ FORCE WHITE SURFACE (even in dark mode)
-          "bg-white! dark:bg-white! text-foreground!",
+          // The theme's popover surface (was forced white before dark mode).
+          "bg-popover! text-popover-foreground!",
           // animations
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
@@ -94,7 +95,7 @@ function SelectContent({
         <SelectPrimitive.Viewport
           className={cn(
             // ✅ IMPORTANT: Viewport can also carry background in some themes
-            "bg-white! dark:bg-white!",
+            "bg-popover!",
             "p-1",
             // ✅ FIX: remove forced trigger-height viewport (caused tiny dropdown)
             position === "popper" &&
@@ -172,7 +173,7 @@ function SelectScrollUpButton({
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
       className={cn(
-        "bg-white! dark:bg-white! flex cursor-default items-center justify-center py-1",
+        "bg-popover! flex cursor-default items-center justify-center py-1",
         className,
       )}
       {...props}
@@ -190,7 +191,7 @@ function SelectScrollDownButton({
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
       className={cn(
-        "bg-white! dark:bg-white! flex cursor-default items-center justify-center py-1",
+        "bg-popover! flex cursor-default items-center justify-center py-1",
         className,
       )}
       {...props}

@@ -62,7 +62,7 @@ export function SupportAccessBanner() {
         size="sm"
         onClick={handleRevoke}
         disabled={ending}
-        className="shrink-0 border-amber-300 bg-white hover:bg-amber-100"
+        className="shrink-0 border-amber-300 bg-card hover:bg-amber-100"
       >
         {ending ? "Ending…" : "End access"}
       </Button>

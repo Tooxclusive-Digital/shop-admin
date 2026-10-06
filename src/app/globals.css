@@ -376,3 +376,18 @@
   }
 }
 
+
+/* Dark mode: text links in the page description's grey (muted-foreground),
+   not blue — bright blue text read loud on the dark surface. Covers links
+   styled text-primary (table names, order numbers) and any text-primary
+   element underlined as a link; buttons, icons and the selected nav item
+   keep the brand blue. Unlayered so it wins over the text-primary utility. */
+.dark a.text-primary,
+.dark .text-primary:is(.underline, [class*="hover:underline"]) {
+  color: var(--muted-foreground);
+}
+
+.dark a.text-primary:hover,
+.dark .text-primary:is(.underline, [class*="hover:underline"]):hover {
+  color: var(--foreground);
+}

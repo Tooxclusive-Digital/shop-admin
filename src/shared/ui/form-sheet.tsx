@@ -55,7 +55,7 @@ export function FormSheet({
     >
       <SheetContent
         className={cn(
-          "flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-white",
+          "flex flex-col h-full p-0 gap-0 w-full sm:max-w-[550px] bg-background",
           className,
         )}
       >

@@ -84,7 +84,7 @@ const toneClass: Record<Alert["tone"], string> = {
 function AlertCard({ alert, age }: { alert: Alert; age: string }) {
   const Icon = alert.icon;
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]">
+    <div className="flex items-center gap-3 rounded-2xl bg-background p-4 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.45)]">
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5",

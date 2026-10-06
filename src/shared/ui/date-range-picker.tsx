@@ -33,7 +33,7 @@ export function DateRangePicker({
           type="button"
           className={cn(
             // match SelectTrigger exactly
-            "bg-white dark:bg-white text-foreground",
+            "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-2 px-4 py-4.5 text-sm whitespace-nowrap",
             "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",

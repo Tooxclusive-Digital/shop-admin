@@ -175,7 +175,7 @@ export function StartReturnSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="flex h-full w-full flex-col gap-0 bg-white p-0 sm:max-w-[550px]">
+      <SheetContent className="flex h-full w-full flex-col gap-0 bg-card p-0 sm:max-w-[550px]">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>Start a return</SheetTitle>
           <SheetDescription>

@@ -100,7 +100,7 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
         </Button>
       </SheetTrigger>
 
-      <SheetContent className="w-full sm:max-w-xl p-3 bg-white">
+      <SheetContent className="w-full sm:max-w-xl p-3 bg-card">
         <SheetHeader>
           <SheetTitle className="flex items-center justify-between gap-3 mt-4">
             <div className="flex items-center gap-2">

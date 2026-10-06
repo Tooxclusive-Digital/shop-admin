@@ -47,7 +47,7 @@ export default function GenericSheet({
     <ShadcnSheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>{trigger}</SheetTrigger>
 
-      <SheetContent className="min-w-[550px] bg-white overflow-auto">
+      <SheetContent className="min-w-[550px] bg-background overflow-auto">
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}

@@ -314,18 +314,18 @@ export function CustomerBulkUploadModal({
                 ${
                   isDragActive
                     ? "border-primary bg-primary/5"
-                    : "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                    : "border-border bg-muted hover:bg-muted"
                 }
               `}
             >
               <input {...getInputProps()} />
-              <UploadCloud size={40} className="text-gray-400 mb-3" />
-              <p className="text-sm font-medium text-gray-700">
+              <UploadCloud size={40} className="text-muted-foreground mb-3" />
+              <p className="text-sm font-medium text-foreground">
                 {isDragActive
                   ? "Drop your file here"
                   : "Drag & drop or click to select"}
               </p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 CSV or XLSX — including Shopify exports
               </p>
             </div>
@@ -346,14 +346,14 @@ export function CustomerBulkUploadModal({
         {step === "mapping" && (
           <div className="space-y-4">
             {/* File info */}
-            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+            <div className="flex items-center justify-between p-3 bg-muted rounded-lg border">
               <div className="flex items-center gap-2 text-sm">
                 <Check size={15} className="text-green-500 shrink-0" />
                 <span className="font-medium truncate max-w-[200px]">
                   {file?.name}
                 </span>
-                <span className="text-gray-400">·</span>
-                <span className="text-gray-500">{rows.length} rows</span>
+                <span className="text-muted-foreground">·</span>
+                <span className="text-muted-foreground">{rows.length} rows</span>
                 {isShopifyExport(headers) && (
                   <Badge variant="outline" className="text-[10px] ml-1">
                     Shopify detected
@@ -362,14 +362,14 @@ export function CustomerBulkUploadModal({
               </div>
               <button
                 onClick={reset}
-                className="text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-muted-foreground hover:text-muted-foreground transition-colors"
               >
                 <Trash size={14} />
               </button>
             </div>
 
             {/* Progress */}
-            <div className="flex items-center justify-between text-xs text-gray-500">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Map your columns to the correct fields</span>
               <Badge variant="outline" className="text-[11px]">
                 {mappedCount} / {TARGET_FIELDS.length} mapped
@@ -378,11 +378,11 @@ export function CustomerBulkUploadModal({
 
             {/* Mapping table */}
             <div className="divide-y border rounded-lg overflow-hidden">
-              <div className="grid grid-cols-2 gap-4 px-4 py-2 bg-gray-50">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              <div className="grid grid-cols-2 gap-4 px-4 py-2 bg-muted">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Field
                 </span>
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   CSV column
                 </span>
               </div>
@@ -398,7 +398,7 @@ export function CustomerBulkUploadModal({
                     key={field.key}
                     className="grid grid-cols-2 gap-4 px-4 py-2.5 items-center"
                   >
-                    <span className="text-sm text-gray-700">{field.label}</span>
+                    <span className="text-sm text-foreground">{field.label}</span>
 
                     <Select
                       value={currentCsvCol}
@@ -419,7 +419,7 @@ export function CustomerBulkUploadModal({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={UNSET}>
-                          <span className="text-gray-400">Not mapped</span>
+                          <span className="text-muted-foreground">Not mapped</span>
                         </SelectItem>
                         {headers.map((h) => (
                           <SelectItem key={h} value={h}>
@@ -437,7 +437,7 @@ export function CustomerBulkUploadModal({
 
         {/* Batch progress */}
         {progress && (
-          <p className="text-xs text-gray-500 text-center">{progress}</p>
+          <p className="text-xs text-muted-foreground text-center">{progress}</p>
         )}
 
         {/* Error */}
