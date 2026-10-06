@@ -29,13 +29,22 @@ export function SalesViewToggle({ collapsed }: { collapsed?: boolean }) {
             aria-label="Exit sales view"
             className="group relative flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
+            {/* Light mark in dark mode (CSS swap — no flash). */}
             <Image
               src="/images/logo.png"
               alt=""
               width={32}
               height={32}
               priority
-              className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0"
+              className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0 dark:hidden"
+            />
+            <Image
+              src="/images/logo-light.png"
+              alt=""
+              width={32}
+              height={32}
+              priority
+              className="hidden transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0 dark:block"
             />
             <PanelLeftOpen className="absolute size-5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
           </button>
