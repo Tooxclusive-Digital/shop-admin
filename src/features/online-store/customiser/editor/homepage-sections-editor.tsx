@@ -19,6 +19,8 @@ import {
 import { LayoutChoiceCards } from "./layout-choice-cards";
 import { CategoryShowcaseBoard } from "./category-showcase-board";
 import { FeaturedServicesBoard } from "./featured-services-board";
+import { ImageTextBoard } from "./image-text-board";
+import { TestimonialsBoard } from "./testimonials-board";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -299,6 +301,13 @@ export function HomepageSectionsEditor({
       />
 
       <FeaturedServicesBoard
+        sections={sections}
+        autosaveSections={autosaveSections}
+      />
+
+      <ImageTextBoard sections={sections} autosaveSections={autosaveSections} />
+
+      <TestimonialsBoard
         sections={sections}
         autosaveSections={autosaveSections}
       />

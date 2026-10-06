@@ -348,10 +348,11 @@ export type HomeSection =
   | HomeSectionLatestProducts
   | HomeSectionOnSaleProducts
   | HomeSectionBestSellersProducts
-  // Agency/bespoke section types (e.g. featureShowcase, happyCustomers,
-  // brandCarousel) are intentionally NOT modeled or editable here — they're
-  // hand-built per store and must pass through unedited. Do not add editor
-  // UI for these; see AboutSection note below for the same rule on About.
+  // Agency/bespoke section types (e.g. happyCustomers, brandCarousel) are
+  // NOT modeled or editable here — they're hand-built per store and pass
+  // through unedited. Two exceptions, edited by their boards with merges
+  // that keep any hand-built fields: featureShowcase (ImageTextBoard) and
+  // testimonials (TestimonialsBoard).
   | (Record<string, unknown> & { type: string });
 
 export type HomePage = {

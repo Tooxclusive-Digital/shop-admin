@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
@@ -287,6 +287,18 @@ const GeneralPreview = ({
                 s.type === "onSaleProducts" ||
                 s.type === "bestSellersProducts") && (
                 <ProductRailPreview section={s} productCols={productCols} />
+              )}
+              {s.type === "featureShowcase" && (
+                <ImageTextPreview
+                  section={s}
+                  stacked={breakpoint === "mobile"}
+                />
+              )}
+              {s.type === "testimonials" && (
+                <TestimonialsPreview
+                  section={s}
+                  stacked={breakpoint === "mobile"}
+                />
               )}
               {s.type === "categoryShowcase" && (
                 <ProductRailPreview
@@ -578,6 +590,126 @@ function ProductTabsPreview({
       )}
 
       <ProductGrid limit={active?.limit ?? 6} cols={productCols} />
+    </>
+  );
+}
+
+/** An image & text section: photo on its side, heading, text, button. */
+function ImageTextPreview({
+  section,
+  stacked,
+}: {
+  section: any;
+  stacked: boolean;
+}) {
+  const content = section?.content ?? {};
+  const right = section?.layout?.imagePosition === "right";
+  return (
+    <div
+      className={cn(
+        "grid items-center gap-4 rounded-xl border bg-white p-3",
+        stacked ? "grid-cols-1" : "grid-cols-2",
+      )}
+    >
+      <div
+        className={cn(
+          "relative aspect-square overflow-hidden rounded-lg bg-muted",
+          right && !stacked && "order-2",
+        )}
+      >
+        {section?.image?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={section.image.src}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <SkeletonBlock />
+        )}
+      </div>
+      <div className="space-y-2">
+        <div className="text-sm font-semibold">{content.title || "Title"}</div>
+        {content.subtitle ? (
+          <div className="text-xs text-muted-foreground">{content.subtitle}</div>
+        ) : null}
+        {(content.paragraphs ?? []).slice(0, 2).map((p: string, i: number) => (
+          <div key={i} className="line-clamp-3 text-[11px] text-muted-foreground">
+            {p}
+          </div>
+        ))}
+        {content.cta?.label ? (
+          <span
+            className="inline-block rounded-full px-3 py-1 text-[11px] font-medium"
+            style={{
+              backgroundColor: "hsl(var(--preview-primary))",
+              color: "hsl(var(--preview-primary-foreground))",
+            }}
+          >
+            {content.cta.label}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Testimonials: heading and the filled-in quotes as cards. */
+function TestimonialsPreview({
+  section,
+  stacked,
+}: {
+  section: any;
+  stacked: boolean;
+}) {
+  const items = (section?.items ?? []).filter((it: any) => it?.quote?.trim());
+  const columns = stacked ? 1 : (section?.layout?.columns ?? 2);
+  return (
+    <>
+      <div className="text-center">
+        <div className="text-sm font-semibold">
+          {section?.title || "What our customers say"}
+        </div>
+        {section?.subtitle ? (
+          <div className="text-xs text-muted-foreground">{section.subtitle}</div>
+        ) : null}
+      </div>
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+          Add a quote to show testimonials.
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "grid gap-3",
+            columns === 1
+              ? "grid-cols-1"
+              : columns === 3
+                ? "grid-cols-3"
+                : "grid-cols-2",
+          )}
+        >
+          {items.slice(0, 6).map((it: any, i: number) => (
+            <div key={i} className="space-y-2 rounded-xl border bg-white p-3">
+              <div className="flex gap-0.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={cn(
+                      "h-3 w-3",
+                      n <= (it.rating ?? 5)
+                        ? "fill-amber-400 text-amber-400"
+                        : "text-muted-foreground/40",
+                    )}
+                  />
+                ))}
+              </div>
+              <div className="line-clamp-4 text-[11px]">“{it.quote}”</div>
+              <div className="text-[11px] font-semibold">{it.name}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }
