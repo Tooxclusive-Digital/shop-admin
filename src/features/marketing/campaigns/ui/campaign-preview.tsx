@@ -137,7 +137,8 @@ export function CampaignPreview({
       <div className="flex justify-center overflow-auto">
         <div
           className={cn(
-            "border rounded-lg overflow-hidden bg-white transition-all shadow-sm",
+            // light-scope: an email reads on white whatever admin's theme.
+            "light-scope border rounded-lg overflow-hidden bg-white transition-all shadow-sm",
             view === "desktop" ? "w-full max-w-[600px]" : "w-[375px]",
           )}
           style={{

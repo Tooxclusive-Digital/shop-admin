@@ -75,7 +75,7 @@ export function PreviewShell({
   if (section === "seo") {
     return (
       <div
-        className="col-span-7 bg-muted/30 overflow-auto"
+        className="light-scope col-span-7 bg-muted/30 overflow-auto"
         style={previewThemeVars}
       >
         <div className="p-2">
@@ -87,7 +87,7 @@ export function PreviewShell({
 
   return (
     <div
-      className="relative col-span-7 bg-muted/30 overflow-auto"
+      className="light-scope relative col-span-7 bg-muted/30 overflow-auto"
       style={previewThemeVars}
     >
       <div className="p-2">
