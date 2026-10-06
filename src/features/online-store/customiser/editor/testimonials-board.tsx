@@ -2,7 +2,9 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Plus, Star, Trash2 } from "lucide-react";
+import { useStableKeys } from "./use-stable-keys";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
@@ -37,6 +39,7 @@ export function TestimonialsBoard({
   const idx = sections.findIndex((s) => s?.type === TYPE);
   const section = idx >= 0 ? sections[idx] : null;
   const items: Item[] = section?.items ?? [];
+  const { keys, swap, removeAt } = useStableKeys(items.length);
 
   function ensureSectionThenPatch(
     changes: Record<string, unknown>,
@@ -80,16 +83,8 @@ export function TestimonialsBoard({
     if (j < 0 || j >= items.length) return;
     const next = [...items];
     [next[i], next[j]] = [next[j], next[i]];
+    swap(i, j);
     setItems(next, { debounceMs: 0 });
-  }
-
-  /** Moves the whole section among the homepage's sections. */
-  function moveSection(dir: -1 | 1) {
-    const j = idx + dir;
-    if (idx < 0 || j < 0 || j >= sections.length) return;
-    const next = [...sections];
-    [next[idx], next[j]] = [next[j], next[idx]];
-    autosaveSections(next, { debounceMs: 0 });
   }
 
   function removeSection() {
@@ -127,7 +122,7 @@ export function TestimonialsBoard({
               label="Show on homepage"
               description={
                 items.some((it) => it.quote.trim())
-                  ? undefined
+                  ? "Move it under Homepage order."
                   : "Shows once a quote is filled in."
               }
               checked={section.enabled !== false}
@@ -136,28 +131,6 @@ export function TestimonialsBoard({
               }
             />
             <div className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-7"
-                aria-label="Move up the homepage"
-                disabled={idx === 0}
-                onClick={() => moveSection(-1)}
-              >
-                <ChevronUp className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                className="size-7"
-                aria-label="Move down the homepage"
-                disabled={idx === sections.length - 1}
-                onClick={() => moveSection(1)}
-              >
-                <ChevronDown className="size-4" />
-              </Button>
               <Button
                 type="button"
                 size="icon"
@@ -199,8 +172,10 @@ export function TestimonialsBoard({
       )}
 
       {items.map((item, i) => (
-        <div
-          key={i}
+        <motion.div
+          key={keys[i] ?? i}
+          layout
+          transition={{ type: "spring", stiffness: 500, damping: 38 }}
           className="space-y-3 rounded-lg border bg-card p-3.5 shadow-sm"
         >
           <div className="flex items-center justify-between gap-2">
@@ -236,12 +211,13 @@ export function TestimonialsBoard({
                 variant="ghost"
                 className="size-7 text-muted-foreground hover:text-destructive"
                 aria-label="Remove quote"
-                onClick={() =>
+                onClick={() => {
+                  removeAt(i);
                   setItems(
                     items.filter((_, j) => j !== i),
                     { debounceMs: 0 },
-                  )
-                }
+                  );
+                }}
               >
                 <Trash2 className="size-4" />
               </Button>
@@ -297,7 +273,7 @@ export function TestimonialsBoard({
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       ))}
     </div>
   );
