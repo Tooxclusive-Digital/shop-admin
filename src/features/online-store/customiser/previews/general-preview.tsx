@@ -1,9 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
+import type {
+  HeroCtaStyle,
+  HeroHeadingSize,
+  HeroTextSize,
+} from "../types/storefront-config.types";
 
 const GeneralPreview = ({
   section,
@@ -65,6 +70,24 @@ const GeneralPreview = ({
     isHeroTab
       ? draft.heroCtaHref
       : hero?.content?.cta?.href ?? "#";
+
+  // Text sizes and button style, scaled down like the rest of the preview.
+  const previewHeadingSize: HeroHeadingSize =
+    (isHeroTab ? draft.heroHeadingSize : hero?.layout?.headingSize) ?? "lg";
+  const previewTextSize: HeroTextSize =
+    (isHeroTab ? draft.heroTextSize : hero?.layout?.textSize) ?? "md";
+  const previewCtaStyle: HeroCtaStyle =
+    (isHeroTab ? draft.heroCtaStyle : hero?.layout?.ctaStyle) ?? "solid";
+  const headingClass = (
+    breakpoint === "mobile"
+      ? { sm: "text-base", md: "text-lg", lg: "text-xl", xl: "text-2xl" }
+      : { sm: "text-xl", md: "text-2xl", lg: "text-3xl", xl: "text-4xl" }
+  )[previewHeadingSize];
+  const subtextClass = (
+    breakpoint === "mobile"
+      ? { sm: "text-[10px]", md: "text-xs", lg: "text-sm" }
+      : { sm: "text-xs", md: "text-sm", lg: "text-base" }
+  )[previewTextSize];
 
   // Live edits from the sections editor (enable toggles, title/subtitle)
   // aren't saved until the merchant hits Save, but should still show up
@@ -140,7 +163,7 @@ const GeneralPreview = ({
                   <div
                     className={cn(
                       "font-semibold w-fit mx-auto",
-                      breakpoint === "mobile" ? "text-xl" : "text-3xl",
+                      headingClass,
                       fieldHighlightClass(focusedField, "hero.heading")
                     )}
                   >
@@ -150,7 +173,7 @@ const GeneralPreview = ({
                   <div
                     className={cn(
                       "opacity-90 w-fit mx-auto",
-                      breakpoint === "mobile" ? "text-xs" : "text-sm",
+                      subtextClass,
                       fieldHighlightClass(focusedField, "hero.subtext")
                     )}
                   >
@@ -172,13 +195,24 @@ const GeneralPreview = ({
                             "theme.primaryColor"
                           )
                         )}
-                        style={{
-                          backgroundColor: "hsl(var(--preview-primary))",
-                          color: "hsl(var(--preview-primary-foreground))",
-                        }}
+                        style={
+                          previewCtaStyle === "outline"
+                            ? {
+                                backgroundColor: "transparent",
+                                color: "#fff",
+                                border: "2px solid #fff",
+                              }
+                            : {
+                                backgroundColor: "hsl(var(--preview-primary))",
+                                color: "hsl(var(--preview-primary-foreground))",
+                              }
+                        }
                         onClick={(e) => e.preventDefault()} // preview only
                       >
                         {previewHeroCtaLabel}
+                        {previewCtaStyle === "arrow" ? (
+                          <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                        ) : null}
                       </a>
                     </div>
                   )}

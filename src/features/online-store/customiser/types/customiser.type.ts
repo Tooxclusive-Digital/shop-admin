@@ -1,3 +1,9 @@
+import type {
+  HeroCtaStyle,
+  HeroHeadingSize,
+  HeroTextSize,
+} from "./storefront-config.types";
+
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
 
@@ -56,6 +62,10 @@ export type DraftState = {
   heroBottomStripText: string;
   heroCtaLabel: string;
   heroCtaHref: string;
+  // Unset keeps the storefront's own size and the solid button.
+  heroHeadingSize?: HeroHeadingSize;
+  heroTextSize?: HeroTextSize;
+  heroCtaStyle?: HeroCtaStyle;
 
   /* ---------------- NEW: About (MVP) ---------------- */
 

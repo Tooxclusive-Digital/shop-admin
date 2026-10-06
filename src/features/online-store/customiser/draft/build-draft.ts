@@ -87,6 +87,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroBottomStripText: hero?.bottomStrip?.text ?? "",
     heroCtaLabel: hero?.content?.cta?.label ?? "",
     heroCtaHref: hero?.content?.cta?.href ?? "#",
+    heroHeadingSize: hero?.layout?.headingSize,
+    heroTextSize: hero?.layout?.textSize,
+    heroCtaStyle: hero?.layout?.ctaStyle,
 
     // footer (legacy + new)
     footerBlurb: footer?.brand?.blurb ?? "",

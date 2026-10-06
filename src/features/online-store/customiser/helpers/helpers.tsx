@@ -110,6 +110,62 @@ export function LabeledInput({
   );
 }
 
+/**
+ * A short set of choices as a segmented control: sizes, a button style.
+ * Faster to scan than a dropdown when there are only three or four.
+ */
+export function LabeledChoice<T extends string>({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  hint?: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={cn("space-y-1", disabled && "opacity-60")}>
+      <div className="text-xs font-medium">{label}</div>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="inline-flex rounded-md border border-border bg-muted p-0.5"
+      >
+        {options.map((o) => {
+          const selected = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={disabled}
+              onClick={() => onChange(o.value)}
+              className={cn(
+                "rounded-[5px] px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed",
+                selected
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+      {hint ? (
+        <div className="text-[11px] text-muted-foreground">{hint}</div>
+      ) : null}
+    </div>
+  );
+}
+
 export function LabeledSwitch({
   label,
   description,

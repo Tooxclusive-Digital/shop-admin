@@ -272,11 +272,23 @@ export type BlogPage = {
   };
 };
 
+/** Hero headline size on the storefront; unset is "lg". */
+export type HeroHeadingSize = "sm" | "md" | "lg" | "xl";
+/** Hero subtext size on the storefront; unset is "md". */
+export type HeroTextSize = "sm" | "md" | "lg";
+/** Hero button: solid (default), solid with an arrow, or outline with no fill. */
+export type HeroCtaStyle = "solid" | "arrow" | "outline";
+
 export type HomeHero = {
   enabled: boolean;
   variant: "V1" | "V2" | string;
   image: { src: string; alt: string; mobileSrc?: string; mobileAlt?: string };
-  layout: { align: "left" | "center" | "right" | string };
+  layout: {
+    align: "left" | "center" | "right" | string;
+    headingSize?: HeroHeadingSize;
+    textSize?: HeroTextSize;
+    ctaStyle?: HeroCtaStyle;
+  };
   overlay?: { className?: string };
   bottomStrip?: { enabled: boolean; text: string; className?: string };
   content: {
