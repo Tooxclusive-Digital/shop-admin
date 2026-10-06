@@ -1,3 +1,10 @@
+import type {
+  HeroCtaStyle,
+  HeroHeadingSize,
+  HeroTextSize,
+} from "./storefront-config.types";
+import type { AboutFeature } from "../editor/about-feature-icons";
+
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
 
@@ -56,6 +63,10 @@ export type DraftState = {
   heroBottomStripText: string;
   heroCtaLabel: string;
   heroCtaHref: string;
+  // Unset keeps the storefront's own size and the solid button.
+  heroHeadingSize?: HeroHeadingSize;
+  heroTextSize?: HeroTextSize;
+  heroCtaStyle?: HeroCtaStyle;
 
   /* ---------------- NEW: About (MVP) ---------------- */
 
@@ -74,6 +85,10 @@ export type DraftState = {
   aboutSplit1CtaHref: string;
   aboutSplit1ImgSrc: string;
   aboutSplit1ImgAlt: string;
+  // "features" style: a caption over the image and icon-and-text items.
+  aboutSplit1Variant?: "text" | "features";
+  aboutSplit1Caption?: string;
+  aboutSplit1Features?: AboutFeature[];
 
   // About Hero section (index 2)
   aboutHero2Title: string;
