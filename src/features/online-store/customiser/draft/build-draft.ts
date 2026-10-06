@@ -87,6 +87,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroBottomStripText: hero?.bottomStrip?.text ?? "",
     heroCtaLabel: hero?.content?.cta?.label ?? "",
     heroCtaHref: hero?.content?.cta?.href ?? "#",
+    heroHeadingSize: hero?.layout?.headingSize,
+    heroTextSize: hero?.layout?.textSize,
+    heroCtaStyle: hero?.layout?.ctaStyle,
 
     // footer (legacy + new)
     footerBlurb: footer?.brand?.blurb ?? "",
@@ -128,6 +131,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     aboutSplit1CtaHref: s1?.content?.cta?.href ?? "",
     aboutSplit1ImgSrc: s1?.image?.src ?? "",
     aboutSplit1ImgAlt: s1?.image?.alt ?? "",
+    aboutSplit1Variant: s1?.layout?.variant === "features" ? "features" : "text",
+    aboutSplit1Caption: s1?.content?.caption ?? "",
+    aboutSplit1Features: Array.isArray(s1?.content?.features)
+      ? s1.content.features
+      : [],
 
     aboutHero2Title: s2?.content?.title ?? "",
     aboutHero2Description: s2?.content?.description ?? "",

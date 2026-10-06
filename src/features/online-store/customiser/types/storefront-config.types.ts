@@ -272,11 +272,23 @@ export type BlogPage = {
   };
 };
 
+/** Hero headline size on the storefront; unset is "lg". */
+export type HeroHeadingSize = "sm" | "md" | "lg" | "xl";
+/** Hero subtext size on the storefront; unset is "md". */
+export type HeroTextSize = "sm" | "md" | "lg";
+/** Hero button: solid (default), solid with an arrow, or outline with no fill. */
+export type HeroCtaStyle = "solid" | "arrow" | "outline";
+
 export type HomeHero = {
   enabled: boolean;
   variant: "V1" | "V2" | string;
   image: { src: string; alt: string; mobileSrc?: string; mobileAlt?: string };
-  layout: { align: "left" | "center" | "right" | string };
+  layout: {
+    align: "left" | "center" | "right" | string;
+    headingSize?: HeroHeadingSize;
+    textSize?: HeroTextSize;
+    ctaStyle?: HeroCtaStyle;
+  };
   overlay?: { className?: string };
   bottomStrip?: { enabled: boolean; text: string; className?: string };
   content: {
@@ -336,10 +348,11 @@ export type HomeSection =
   | HomeSectionLatestProducts
   | HomeSectionOnSaleProducts
   | HomeSectionBestSellersProducts
-  // Agency/bespoke section types (e.g. featureShowcase, happyCustomers,
-  // brandCarousel) are intentionally NOT modeled or editable here — they're
-  // hand-built per store and must pass through unedited. Do not add editor
-  // UI for these; see AboutSection note below for the same rule on About.
+  // Agency/bespoke section types (e.g. happyCustomers, brandCarousel) are
+  // NOT modeled or editable here — they're hand-built per store and pass
+  // through unedited. Two exceptions, edited by their boards with merges
+  // that keep any hand-built fields: featureShowcase (ImageTextBoard) and
+  // testimonials (TestimonialsBoard).
   | (Record<string, unknown> & { type: string });
 
 export type HomePage = {

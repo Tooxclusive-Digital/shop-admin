@@ -4,12 +4,18 @@
 import * as React from "react";
 import { DraftState } from "../types/customiser.type";
 import {
+  LabeledChoice,
   LabeledInput,
   LabeledSwitch,
   Panel,
   useFieldFocus,
 } from "../helpers/helpers";
-import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
+import type {
+  HeroCtaStyle,
+  HeroHeadingSize,
+  HeroTextSize,
+  ResolvedStorefrontConfig,
+} from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { Button } from "@/shared/ui/button";
 import axios from "axios";
@@ -62,6 +68,11 @@ export function HomepageEditor({
           mobileAlt: string;
         }>;
         bottomStrip: { enabled: boolean; text: string };
+        layout: Partial<{
+          headingSize: HeroHeadingSize;
+          textSize: HeroTextSize;
+          ctaStyle: HeroCtaStyle;
+        }>;
       }>,
     ) => {
       const basePayload = {
@@ -83,6 +94,13 @@ export function HomepageEditor({
         bottomStrip: {
           enabled: draft.heroBottomStripEnabled,
           text: draft.heroBottomStripText,
+        },
+        // Only the keys the merchant has set; the backend deep-merges, so
+        // the theme's own layout (align, height) is kept.
+        layout: {
+          headingSize: draft.heroHeadingSize,
+          textSize: draft.heroTextSize,
+          ctaStyle: draft.heroCtaStyle,
         },
       };
 
@@ -106,6 +124,10 @@ export function HomepageEditor({
           ...basePayload.bottomStrip,
           ...(overrides?.bottomStrip ?? {}),
         },
+        layout: {
+          ...basePayload.layout,
+          ...(overrides?.layout ?? {}),
+        },
       };
     },
     [
@@ -120,6 +142,9 @@ export function HomepageEditor({
       draft.heroImageMobileAlt,
       draft.heroBottomStripEnabled,
       draft.heroBottomStripText,
+      draft.heroHeadingSize,
+      draft.heroTextSize,
+      draft.heroCtaStyle,
     ],
   );
 
@@ -229,6 +254,37 @@ export function HomepageEditor({
           fieldId="hero.subtext"
           onFocusField={onFocusField}
           onBlurField={onBlurField}
+        />
+
+        <LabeledChoice<HeroHeadingSize>
+          label="Headline size"
+          value={draft.heroHeadingSize ?? "lg"}
+          options={[
+            { value: "sm", label: "S" },
+            { value: "md", label: "M" },
+            { value: "lg", label: "L" },
+            { value: "xl", label: "XL" },
+          ]}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, heroHeadingSize: v }));
+            autosaveHero({ debounceMs: 300 }, { layout: { headingSize: v } });
+          }}
+          disabled={!draft.heroEnabled}
+        />
+
+        <LabeledChoice<HeroTextSize>
+          label="Subtext size"
+          value={draft.heroTextSize ?? "md"}
+          options={[
+            { value: "sm", label: "S" },
+            { value: "md", label: "M" },
+            { value: "lg", label: "L" },
+          ]}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, heroTextSize: v }));
+            autosaveHero({ debounceMs: 300 }, { layout: { textSize: v } });
+          }}
+          disabled={!draft.heroEnabled}
         />
       </Panel>
 
@@ -441,6 +497,22 @@ export function HomepageEditor({
           fieldId="hero.cta"
           onFocusField={onFocusField}
           onBlurField={onBlurField}
+        />
+
+        <LabeledChoice<HeroCtaStyle>
+          label="Button style"
+          hint="Outline has no fill, which sits lighter on a busy photo."
+          value={draft.heroCtaStyle ?? "solid"}
+          options={[
+            { value: "solid", label: "Solid" },
+            { value: "arrow", label: "With arrow" },
+            { value: "outline", label: "Outline" },
+          ]}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, heroCtaStyle: v }));
+            autosaveHero({ debounceMs: 300 }, { layout: { ctaStyle: v } });
+          }}
+          disabled={!draft.heroEnabled}
         />
       </Panel>
 

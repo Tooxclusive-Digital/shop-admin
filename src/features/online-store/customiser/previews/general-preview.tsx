@@ -1,9 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
+import type {
+  HeroCtaStyle,
+  HeroHeadingSize,
+  HeroTextSize,
+} from "../types/storefront-config.types";
 
 const GeneralPreview = ({
   section,
@@ -65,6 +70,24 @@ const GeneralPreview = ({
     isHeroTab
       ? draft.heroCtaHref
       : hero?.content?.cta?.href ?? "#";
+
+  // Text sizes and button style, scaled down like the rest of the preview.
+  const previewHeadingSize: HeroHeadingSize =
+    (isHeroTab ? draft.heroHeadingSize : hero?.layout?.headingSize) ?? "lg";
+  const previewTextSize: HeroTextSize =
+    (isHeroTab ? draft.heroTextSize : hero?.layout?.textSize) ?? "md";
+  const previewCtaStyle: HeroCtaStyle =
+    (isHeroTab ? draft.heroCtaStyle : hero?.layout?.ctaStyle) ?? "solid";
+  const headingClass = (
+    breakpoint === "mobile"
+      ? { sm: "text-base", md: "text-lg", lg: "text-xl", xl: "text-2xl" }
+      : { sm: "text-xl", md: "text-2xl", lg: "text-3xl", xl: "text-4xl" }
+  )[previewHeadingSize];
+  const subtextClass = (
+    breakpoint === "mobile"
+      ? { sm: "text-[10px]", md: "text-xs", lg: "text-sm" }
+      : { sm: "text-xs", md: "text-sm", lg: "text-base" }
+  )[previewTextSize];
 
   // Live edits from the sections editor (enable toggles, title/subtitle)
   // aren't saved until the merchant hits Save, but should still show up
@@ -140,7 +163,7 @@ const GeneralPreview = ({
                   <div
                     className={cn(
                       "font-semibold w-fit mx-auto",
-                      breakpoint === "mobile" ? "text-xl" : "text-3xl",
+                      headingClass,
                       fieldHighlightClass(focusedField, "hero.heading")
                     )}
                   >
@@ -150,7 +173,7 @@ const GeneralPreview = ({
                   <div
                     className={cn(
                       "opacity-90 w-fit mx-auto",
-                      breakpoint === "mobile" ? "text-xs" : "text-sm",
+                      subtextClass,
                       fieldHighlightClass(focusedField, "hero.subtext")
                     )}
                   >
@@ -172,13 +195,24 @@ const GeneralPreview = ({
                             "theme.primaryColor"
                           )
                         )}
-                        style={{
-                          backgroundColor: "hsl(var(--preview-primary))",
-                          color: "hsl(var(--preview-primary-foreground))",
-                        }}
+                        style={
+                          previewCtaStyle === "outline"
+                            ? {
+                                backgroundColor: "transparent",
+                                color: "#fff",
+                                border: "2px solid #fff",
+                              }
+                            : {
+                                backgroundColor: "hsl(var(--preview-primary))",
+                                color: "hsl(var(--preview-primary-foreground))",
+                              }
+                        }
                         onClick={(e) => e.preventDefault()} // preview only
                       >
                         {previewHeroCtaLabel}
+                        {previewCtaStyle === "arrow" ? (
+                          <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                        ) : null}
                       </a>
                     </div>
                   )}
@@ -253,6 +287,18 @@ const GeneralPreview = ({
                 s.type === "onSaleProducts" ||
                 s.type === "bestSellersProducts") && (
                 <ProductRailPreview section={s} productCols={productCols} />
+              )}
+              {s.type === "featureShowcase" && (
+                <ImageTextPreview
+                  section={s}
+                  stacked={breakpoint === "mobile"}
+                />
+              )}
+              {s.type === "testimonials" && (
+                <TestimonialsPreview
+                  section={s}
+                  stacked={breakpoint === "mobile"}
+                />
               )}
               {s.type === "categoryShowcase" && (
                 <ProductRailPreview
@@ -544,6 +590,126 @@ function ProductTabsPreview({
       )}
 
       <ProductGrid limit={active?.limit ?? 6} cols={productCols} />
+    </>
+  );
+}
+
+/** An image & text section: photo on its side, heading, text, button. */
+function ImageTextPreview({
+  section,
+  stacked,
+}: {
+  section: any;
+  stacked: boolean;
+}) {
+  const content = section?.content ?? {};
+  const right = section?.layout?.imagePosition === "right";
+  return (
+    <div
+      className={cn(
+        "grid items-center gap-4 rounded-xl border bg-white p-3",
+        stacked ? "grid-cols-1" : "grid-cols-2",
+      )}
+    >
+      <div
+        className={cn(
+          "relative aspect-square overflow-hidden rounded-lg bg-muted",
+          right && !stacked && "order-2",
+        )}
+      >
+        {section?.image?.src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={section.image.src}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <SkeletonBlock />
+        )}
+      </div>
+      <div className="space-y-2">
+        <div className="text-sm font-semibold">{content.title || "Title"}</div>
+        {content.subtitle ? (
+          <div className="text-xs text-muted-foreground">{content.subtitle}</div>
+        ) : null}
+        {(content.paragraphs ?? []).slice(0, 2).map((p: string, i: number) => (
+          <div key={i} className="line-clamp-3 text-[11px] text-muted-foreground">
+            {p}
+          </div>
+        ))}
+        {content.cta?.label ? (
+          <span
+            className="inline-block rounded-full px-3 py-1 text-[11px] font-medium"
+            style={{
+              backgroundColor: "hsl(var(--preview-primary))",
+              color: "hsl(var(--preview-primary-foreground))",
+            }}
+          >
+            {content.cta.label}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Testimonials: heading and the filled-in quotes as cards. */
+function TestimonialsPreview({
+  section,
+  stacked,
+}: {
+  section: any;
+  stacked: boolean;
+}) {
+  const items = (section?.items ?? []).filter((it: any) => it?.quote?.trim());
+  const columns = stacked ? 1 : (section?.layout?.columns ?? 2);
+  return (
+    <>
+      <div className="text-center">
+        <div className="text-sm font-semibold">
+          {section?.title || "What our customers say"}
+        </div>
+        {section?.subtitle ? (
+          <div className="text-xs text-muted-foreground">{section.subtitle}</div>
+        ) : null}
+      </div>
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+          Add a quote to show testimonials.
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "grid gap-3",
+            columns === 1
+              ? "grid-cols-1"
+              : columns === 3
+                ? "grid-cols-3"
+                : "grid-cols-2",
+          )}
+        >
+          {items.slice(0, 6).map((it: any, i: number) => (
+            <div key={i} className="space-y-2 rounded-xl border bg-white p-3">
+              <div className="flex gap-0.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={cn(
+                      "h-3 w-3",
+                      n <= (it.rating ?? 5)
+                        ? "fill-amber-400 text-amber-400"
+                        : "text-muted-foreground/40",
+                    )}
+                  />
+                ))}
+              </div>
+              <div className="line-clamp-4 text-[11px]">“{it.quote}”</div>
+              <div className="text-[11px] font-semibold">{it.name}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

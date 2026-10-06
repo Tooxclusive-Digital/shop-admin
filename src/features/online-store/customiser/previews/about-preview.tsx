@@ -5,6 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
+import { iconFor } from "../editor/about-feature-icons";
 
 function safeSections(resolved: any) {
   const arr = resolved?.pages?.about?.sections;
@@ -69,6 +70,14 @@ export function AboutPreview({
     s1?.content?.cta?.href
   );
 
+  // "features" style: caption over the image, icon-and-text items beside it.
+  const splitIsFeatures =
+    (draft.aboutSplit1Variant ?? s1?.layout?.variant) === "features";
+  const splitCaption = draft.aboutSplit1Caption ?? s1?.content?.caption ?? "";
+  const splitFeatures: { icon?: string; iconSrc?: string; text: string }[] = (
+    draft.aboutSplit1Features ?? s1?.content?.features ?? []
+  ).filter((f: { text?: string }) => f?.text?.trim());
+
   const focusedField: string | null | undefined = draft.focusedField;
 
   return (
@@ -132,7 +141,12 @@ export function AboutPreview({
             )}
           >
             {/* Image (left) */}
-            <div className="relative min-h-[280px] bg-muted">
+            <div
+              className={cn(
+                "relative bg-muted",
+                splitIsFeatures ? "min-h-[360px]" : "min-h-[280px]",
+              )}
+            >
               {splitImgSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -145,9 +159,51 @@ export function AboutPreview({
                   No image selected
                 </div>
               )}
+              {splitIsFeatures && splitCaption ? (
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/60 to-transparent p-4 pt-16">
+                  <div className="text-xl font-semibold leading-tight text-white">
+                    {splitCaption}
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             {/* Content (right) */}
+            {splitIsFeatures ? (
+              <div className="flex flex-col items-center justify-center gap-6 p-8 text-center">
+                {split1Title ? (
+                  <div className="text-xl font-semibold">{split1Title}</div>
+                ) : null}
+                {splitFeatures.length ? (
+                  splitFeatures.map((f, idx) => {
+                    const Icon = iconFor(f.icon);
+                    return (
+                      <div key={idx} className="flex flex-col items-center gap-2">
+                        {f.iconSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={f.iconSrc}
+                            alt=""
+                            className="size-9 object-contain"
+                          />
+                        ) : Icon ? (
+                          <Icon
+                            className="size-8"
+                            strokeWidth={1.25}
+                            style={{ color: "hsl(var(--preview-primary))" }}
+                          />
+                        ) : null}
+                        <div className="text-sm">{f.text}</div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-xs text-muted-foreground">
+                    Add features in the editor.
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="p-8 space-y-4">
               <div
                 className={cn(
@@ -194,6 +250,7 @@ export function AboutPreview({
                 </div>
               )}
             </div>
+            )}
           </div>
         </section>
       </div>

@@ -5,10 +5,11 @@ import * as React from "react";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import {
-  Panel,
+  LabeledChoice,
   LabeledInput,
-  useFieldFocus,
   mergeAtIndex,
+  Panel,
+  useFieldFocus,
 } from "../helpers/helpers";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { Button } from "@/shared/ui/button";
@@ -20,6 +21,8 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
+import { AboutFeaturesEditor } from "./about-features-editor";
+import type { AboutFeature } from "./about-feature-icons";
 
 /* -------------------------------------------------- */
 /* editor                                             */
@@ -107,6 +110,9 @@ export function AboutEditor({
       ctaHref?: string;
       imgSrc?: string;
       imgAlt?: string;
+      variant?: "text" | "features";
+      caption?: string;
+      features?: AboutFeature[];
     },
     opts?: { debounceMs?: number }
   ) {
@@ -125,6 +131,14 @@ export function AboutEditor({
             label: overrides?.ctaLabel ?? draft.aboutSplit1CtaLabel,
             href: overrides?.ctaHref ?? draft.aboutSplit1CtaHref,
           },
+          // Sent on every save, like the fields above: the sections are
+          // rebuilt from the draft each time, so leaving these out would
+          // let an edit to the title drop them.
+          caption: overrides?.caption ?? draft.aboutSplit1Caption ?? "",
+          features: overrides?.features ?? draft.aboutSplit1Features ?? [],
+        },
+        layout: {
+          variant: overrides?.variant ?? draft.aboutSplit1Variant ?? "text",
         },
         image: {
           src: overrides?.imgSrc ?? draft.aboutSplit1ImgSrc ?? base1?.image?.src,
@@ -280,10 +294,32 @@ export function AboutEditor({
       {/* ---------------------------------- */}
       <Panel
         title="About split"
-        description="Middle section with image + paragraphs."
+        description="Middle section: an image beside paragraphs, or beside icon features."
       >
+        <LabeledChoice<"text" | "features">
+          label="Style"
+          hint={
+            draft.aboutSplit1Variant === "features"
+              ? "A tall image with a caption, and short lines with icons beside it."
+              : undefined
+          }
+          value={draft.aboutSplit1Variant ?? "text"}
+          options={[
+            { value: "text", label: "Text" },
+            { value: "features", label: "Features" },
+          ]}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, aboutSplit1Variant: v }));
+            autosaveSplit1({ variant: v }, { debounceMs: 0 });
+          }}
+        />
+
         <LabeledInput
-          label="Title"
+          label={
+            draft.aboutSplit1Variant === "features"
+              ? "Title (optional)"
+              : "Title"
+          }
           value={draft.aboutSplit1Title}
           onChange={(v) => {
             setDraft((d) => ({ ...d, aboutSplit1Title: v }));
@@ -294,39 +330,62 @@ export function AboutEditor({
           onBlurField={onBlurField}
         />
 
-        <LabeledInput
-          label="Paragraph 1"
-          value={draft.aboutSplit1Paragraph1}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }));
-            autosaveSplit1({ paragraph1: v });
-          }}
-          fieldId="about.split1.paragraphs"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-        <LabeledInput
-          label="Paragraph 2"
-          value={draft.aboutSplit1Paragraph2}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }));
-            autosaveSplit1({ paragraph2: v });
-          }}
-          fieldId="about.split1.paragraphs"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-        <LabeledInput
-          label="Paragraph 3"
-          value={draft.aboutSplit1Paragraph3}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }));
-            autosaveSplit1({ paragraph3: v });
-          }}
-          fieldId="about.split1.paragraphs"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
+        {draft.aboutSplit1Variant === "features" ? (
+          <>
+            <LabeledInput
+              label="Caption on the image"
+              hint="Optional. Large text over the bottom of the photo."
+              value={draft.aboutSplit1Caption ?? ""}
+              onChange={(v) => {
+                setDraft((d) => ({ ...d, aboutSplit1Caption: v }));
+                autosaveSplit1({ caption: v });
+              }}
+            />
+            <AboutFeaturesEditor
+              features={draft.aboutSplit1Features ?? []}
+              onChange={(next) => {
+                setDraft((d) => ({ ...d, aboutSplit1Features: next }));
+                autosaveSplit1({ features: next });
+              }}
+            />
+          </>
+        ) : (
+          <>
+          <LabeledInput
+            label="Paragraph 1"
+            value={draft.aboutSplit1Paragraph1}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }));
+              autosaveSplit1({ paragraph1: v });
+            }}
+            fieldId="about.split1.paragraphs"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <LabeledInput
+            label="Paragraph 2"
+            value={draft.aboutSplit1Paragraph2}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }));
+              autosaveSplit1({ paragraph2: v });
+            }}
+            fieldId="about.split1.paragraphs"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <LabeledInput
+            label="Paragraph 3"
+            value={draft.aboutSplit1Paragraph3}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }));
+              autosaveSplit1({ paragraph3: v });
+            }}
+            fieldId="about.split1.paragraphs"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          </>
+        )}
 
         <LabeledInput
           label="CTA label"
