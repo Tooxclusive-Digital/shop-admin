@@ -10,6 +10,7 @@ import { DeleteIconDialog } from "@/shared/ui/delete-dialog-icon";
 import { ValueColourPicker } from "@/features/products/colors/ui/value-colour-picker";
 import { ColourSwatchGrid } from "@/features/products/colors/ui/colour-swatch-grid";
 import { useColors } from "@/features/products/colors/hooks/use-colors";
+import { optionUsesPalette } from "../config/option-names";
 import { toast } from "sonner";
 
 /**
@@ -108,7 +109,9 @@ export const EditableOption = ({
         const isOpen = openOptionId === opt.id;
         const inputVal = newValueByOption[opt.id] ?? "";
         const valueCount = opt.values?.length ?? 0;
-        const isColourOption = /colou?r/i.test(opt.name ?? "");
+        // Colour, or an option the merchant named (Shade): its values
+        // can take a palette colour, which the storefront shows.
+        const isColourOption = optionUsesPalette(opt.name);
 
         return (
           <div
