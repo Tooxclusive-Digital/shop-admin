@@ -3,7 +3,8 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import {
@@ -95,6 +96,8 @@ export function ImageTextBoard({
     // Hidden until it has an image: the storefront can't draw it without
     // one, and a half-built section shouldn't go live.
     const section = {
+      // Lets the Homepage order list animate this row when it moves.
+      id: crypto.randomUUID(),
       type: TYPE,
       enabled: false,
       image: { src: "", alt: "" },
@@ -109,15 +112,6 @@ export function ImageTextBoard({
       sections.filter((_, j) => j !== i),
       { debounceMs: 0 },
     );
-  }
-
-  /** Moves the section among all homepage sections, not just these. */
-  function move(i: number, dir: -1 | 1) {
-    const j = i + dir;
-    if (j < 0 || j >= sections.length) return;
-    const next = [...sections];
-    [next[i], next[j]] = [next[j], next[i]];
-    autosaveSections(next, { debounceMs: 0 });
   }
 
   function pickImage(items: MediaItem[]) {
@@ -166,37 +160,21 @@ export function ImageTextBoard({
           !content.paragraphs?.length && (content.bullets?.length ?? 0) > 0;
 
         return (
-          <div
-            key={`${TYPE}-${i}`}
+          <motion.div
+            key={s?.id ?? `${TYPE}-${n}`}
+            layout
+            transition={{ type: "spring", stiffness: 500, damping: 38 }}
             className="space-y-3 rounded-lg border bg-card p-3.5 shadow-sm"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-medium text-muted-foreground">
                 Section {n + 1}
+                <span className="font-normal">
+                  {" "}
+                  · move it under Homepage order
+                </span>
               </div>
               <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-7"
-                  aria-label="Move up the homepage"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                >
-                  <ChevronUp className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-7"
-                  aria-label="Move down the homepage"
-                  disabled={i === sections.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ChevronDown className="size-4" />
-                </Button>
                 <Button
                   type="button"
                   size="icon"
@@ -310,7 +288,7 @@ export function ImageTextBoard({
                 }
               />
             </div>
-          </div>
+          </motion.div>
         );
       })}
 

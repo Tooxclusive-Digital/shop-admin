@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LabeledInput, LabeledSwitch } from "../helpers/helpers";
@@ -132,10 +133,12 @@ export function HomepageSectionBoard({
         const meta = RAIL_META[kind];
 
         return (
-          <div
+          <motion.div
             key={kind}
+            layout
+            transition={{ type: "spring", stiffness: 500, damping: 38 }}
             className={cn(
-              "space-y-3 rounded-lg border border-l-4 bg-card p-3.5 transition-all duration-300",
+              "space-y-3 rounded-lg border border-l-4 bg-card p-3.5 transition-[box-shadow,border-color] duration-300",
               meta.accent,
               flashKind === kind
                 ? "ring-2 ring-primary/40 shadow-md"
@@ -232,7 +235,7 @@ export function HomepageSectionBoard({
                 autosaveSections(next);
               }}
             />
-          </div>
+          </motion.div>
         );
       })}
 
