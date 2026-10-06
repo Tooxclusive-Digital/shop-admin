@@ -128,7 +128,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
   };
 
   return (
-    <section className="rounded-lg border bg-white">
+    <section className="rounded-lg border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h3 className="text-sm sm:text-base font-semibold">
           Items <span className="text-muted-foreground">({count})</span>

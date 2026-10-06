@@ -10,7 +10,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
     // h-screen with overflow-hidden, not min-h-screen: the page itself
     // must not grow, otherwise a long form (signup has nine fields)
     // scrolls the whole document and takes the feature panel with it.
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-background">
       {/* Left side: content — the only scrollable region. The bar itself
           is hidden: it would sit hard against the feature panel and read
           as a divider between the two halves. */}
@@ -29,6 +29,15 @@ export default function AuthShell({ children }: { children: ReactNode }) {
               width={174}
               height={33}
               priority
+              className="dark:hidden"
+            />
+            <Image
+              src="/images/salescenta-logo-light.png"
+              alt="SalesCenta"
+              width={174}
+              height={33}
+              priority
+              className="hidden dark:block"
             />
           </Link>
           {children}

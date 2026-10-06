@@ -12,7 +12,7 @@ export function ChevronUpDown({
     <ChevronsUpDown
       size={14}
       className={cn(
-        "text-black transition-all",
+        "text-foreground transition-all",
         direction === "asc" && "rotate-180", // optional: flip when ascending
         className
       )}

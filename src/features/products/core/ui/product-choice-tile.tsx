@@ -66,7 +66,7 @@ export function ProductChoiceTile({
           )}
         >
           {selected ? (
-            <span className="size-1.5 rounded-full bg-white" />
+            <span className="size-1.5 rounded-full bg-card" />
           ) : null}
         </span>
       )}

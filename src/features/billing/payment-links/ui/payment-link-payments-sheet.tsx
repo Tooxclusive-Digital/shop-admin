@@ -106,7 +106,7 @@ export function PaymentLinkPaymentsSheet({
 
   return (
     <Sheet open={!!link} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="min-w-[420px] bg-white overflow-auto">
+      <SheetContent className="min-w-[420px] bg-card overflow-auto">
         <SheetHeader>
           <SheetTitle>Payments</SheetTitle>
           <SheetDescription>

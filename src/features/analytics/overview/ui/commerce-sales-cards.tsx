@@ -42,7 +42,7 @@ function Stat({
     <div className={`rounded-xl p-6 ${cardBg ?? "bg-background"}`}>
       <div className="flex items-center gap-2">
         <div className="flex items-center justify-center rounded-full">
-          <div className="text-black font-bold">{icon}</div>
+          <div className="text-foreground font-bold">{icon}</div>
         </div>
         <div className="text-sm font-semibold text-muted-foreground">
           {label}

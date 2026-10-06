@@ -53,7 +53,7 @@ function VerifyEmailForm() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-center text-gray-600">
+          <p className="text-center text-muted-foreground">
             We have sent a 6-digit verification code to your email. Enter it
             below to continue.
           </p>
@@ -103,7 +103,7 @@ function VerifyEmailForm() {
           </Form>
 
           {/* Resend OTP */}
-          <p className="text-center text-sm text-gray-500">
+          <p className="text-center text-sm text-muted-foreground">
             Didn’t receive a code?{" "}
             <button
               className="text-blue-600 hover:underline disabled:opacity-50"

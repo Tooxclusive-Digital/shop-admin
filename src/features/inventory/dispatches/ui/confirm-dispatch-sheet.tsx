@@ -35,7 +35,7 @@ export function ConfirmDispatchSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[500px] bg-white">
+      <SheetContent className="flex flex-col h-full p-0 gap-0 w-full sm:max-w-[500px] bg-card">
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>Confirm dispatch</SheetTitle>
           <SheetDescription>
@@ -63,7 +63,7 @@ export function ConfirmDispatchSheet({
                   return (
                     <li
                       key={i}
-                      className="grid grid-cols-[1fr_auto] gap-2 rounded-md bg-white/60 px-3 py-2 text-xs border border-destructive/20"
+                      className="grid grid-cols-[1fr_auto] gap-2 rounded-md bg-background/60 px-3 py-2 text-xs border border-destructive/20"
                     >
                       <span className="font-medium text-foreground leading-snug">
                         {item}

@@ -22,10 +22,10 @@ export function VerifyInvitationView({ token }: { token: string }) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <p className="text-lg font-medium text-gray-600">
+          <p className="text-lg font-medium text-muted-foreground">
             Verifying your invitation...
           </p>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             Please wait while we confirm your access.
           </p>
         </div>
@@ -57,7 +57,7 @@ export function VerifyInvitationView({ token }: { token: string }) {
         <h1 className="text-2xl font-bold text-center">
           Your Invitation is Ready
         </h1>
-        <p className="text-center text-gray-600 text-sm">
+        <p className="text-center text-muted-foreground text-sm">
           Please set a new password to continue.
         </p>
 

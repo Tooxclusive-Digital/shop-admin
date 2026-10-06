@@ -21,7 +21,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
 
   return (
     <ZuriPanelProvider>
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen bg-card">
         <AdminTopNav />
         <AdminSidebar />
 

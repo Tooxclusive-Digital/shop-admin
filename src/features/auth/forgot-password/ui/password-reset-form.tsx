@@ -45,7 +45,7 @@ const PasswordResetForm = () => {
         <H3 className="text-3xl font-bold text-center my-2">
           Password Reset Link Sent
         </H3>
-        <P className="text-center text-gray-600 text-md">
+        <P className="text-center text-muted-foreground text-md">
           We have sent you an email with a link to reset your password. If you
           do not receive the email within a few minutes, please check your spam
           folder.
@@ -73,7 +73,7 @@ const PasswordResetForm = () => {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <div className="text-center">
             <H3 className="text-3xl font-bold my-2">Forgot Your Password?</H3>
-            <P className="text-xl text-gray-600">We&apos;ve got you covered</P>
+            <P className="text-xl text-muted-foreground">We&apos;ve got you covered</P>
           </div>
 
           <FormField

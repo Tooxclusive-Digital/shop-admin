@@ -43,7 +43,7 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
         >
           <div>
             <h1 className="text-4xl font-bold">Reset Your Password</h1>
-            <p className="text-gray-600 text-xl">
+            <p className="text-muted-foreground text-xl">
               Enter new password to reset your password.
             </p>
           </div>
