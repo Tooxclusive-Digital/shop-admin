@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -166,10 +167,12 @@ export function CategoryShowcaseBoard({
         const category = categories.find((c) => c.id === section.categoryId);
 
         return (
-          <div
+          <motion.div
             key={section.id}
+            layout
+            transition={{ type: "spring", stiffness: 500, damping: 38 }}
             className={cn(
-              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-card p-3.5 transition-all duration-300",
+              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-card p-3.5 transition-[box-shadow,border-color] duration-300",
               flashId === section.id
                 ? "ring-2 ring-primary/40 shadow-md"
                 : "shadow-sm",
@@ -299,7 +302,7 @@ export function CategoryShowcaseBoard({
                 onChange={(v) => patch(section.id, { display: v })}
               />
             </div>
-          </div>
+          </motion.div>
         );
       })}
 
