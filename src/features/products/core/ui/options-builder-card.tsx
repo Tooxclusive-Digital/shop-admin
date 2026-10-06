@@ -24,32 +24,28 @@ import {
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { useProductOptions } from "../hooks/use-product-options";
 import { EditableOption } from "./edit-options";
 import InfoTooltip from "@/shared/ui/info-tool-tip";
+import { OPTION_PRESETS } from "../config/option-names";
 
-// ✅ Canonical option names you allow
-const OPTION_PRESETS = [
-  { value: "Color", label: "Color" },
-  { value: "Size", label: "Size" },
-  { value: "Material", label: "Material" },
-  { value: "Style", label: "Style" },
-  { value: "Type", label: "Type" },
-] as const;
+/** Picked in the name list to type a name of your own: Shade, Length, Scent. */
+const CUSTOM = "Custom";
+const NAME_CHOICES = [...OPTION_PRESETS, CUSTOM] as const;
 
-type OptionPreset = (typeof OPTION_PRESETS)[number]["value"];
-
-const CreateOptionSchema = z.object({
-  preset: z.enum(
-    OPTION_PRESETS.map((p) => p.value) as [OptionPreset, ...OptionPreset[]],
-    {
-      message: "Select a valid option name",
-    },
-  ),
-  // Colour options select from the palette instead of typing values, so
-  // the CSV field is only required for everything else.
-  valuesCsv: z.string(),
-});
+const CreateOptionSchema = z
+  .object({
+    preset: z.enum(NAME_CHOICES, { message: "Select a valid option name" }),
+    customName: z.string().trim().max(30, "Keep the name under 30 characters."),
+    // Colour options select from the palette instead of typing values, so
+    // the CSV field is only required for everything else.
+    valuesCsv: z.string(),
+  })
+  .refine((v) => v.preset !== CUSTOM || v.customName.length > 0, {
+    path: ["customName"],
+    message: "Name the option, e.g. Shade.",
+  });
 
 type CreateOptionValues = z.infer<typeof CreateOptionSchema>;
 
@@ -65,23 +61,41 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
 
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [selectedColorIds, setSelectedColorIds] = useState<string[]>([]);
+  // A custom option's values can be colours too: foundation shades.
+  const [customUsesPalette, setCustomUsesPalette] = useState(false);
   const { data: palette } = useColors();
 
   const form = useForm<CreateOptionValues>({
     resolver: zodResolver(CreateOptionSchema),
     defaultValues: {
       preset: "Size",
+      customName: "",
       valuesCsv: "",
     },
   });
+
+  const preset = form.watch("preset");
+  const usesPalette =
+    preset === "Color" || (preset === CUSTOM && customUsesPalette);
 
   const canGenerate = useMemo(() => {
     return options.some((o) => (o.values?.length ?? 0) > 0);
   }, [options]);
 
   const onCreateOption = async (v: CreateOptionValues) => {
-    // v.preset is guaranteed to be valid
-    const created = await createOption.mutateAsync({ name: v.preset });
+    const name = v.preset === CUSTOM ? v.customName.trim() : v.preset;
+    if (
+      options.some(
+        (o) => (o.name ?? "").trim().toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      form.setError(v.preset === CUSTOM ? "customName" : "preset", {
+        message: `This product already has a ${name} option. Add values to it below.`,
+      });
+      return;
+    }
+
+    const created = await createOption.mutateAsync({ name });
 
     const optionId = created?.id ?? created?.data?.id;
     if (!optionId) throw new Error("Option created but no id returned");
@@ -91,7 +105,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
       .map((x) => x.trim())
       .filter(Boolean);
 
-    if (v.preset === "Color") {
+    if (usesPalette) {
       // The value stored is always the colour's name — it is what the
       // customer reads in the cart and on the invoice, and what the
       // storefront falls back to if the palette entry is ever removed.
@@ -138,7 +152,8 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
     }
 
     setSelectedColorIds([]);
-    form.reset({ preset: "Size", valuesCsv: "" });
+    setCustomUsesPalette(false);
+    form.reset({ preset: "Size", customName: "", valuesCsv: "" });
   };
 
   const onGenerate = async () => {
@@ -168,7 +183,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
             onSubmit={form.handleSubmit(onCreateOption)}
             className="space-y-3"
           >
-            {/* ✅ Option name enforced */}
+            {/* A preset, or Custom to type a name of your own */}
             <FormField
               control={form.control}
               name="preset"
@@ -182,10 +197,11 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
                       </SelectTrigger>
                       <SelectContent>
                         {OPTION_PRESETS.map((p) => (
-                          <SelectItem key={p.value} value={p.value}>
-                            {p.label}
+                          <SelectItem key={p} value={p}>
+                            {p}
                           </SelectItem>
                         ))}
+                        <SelectItem value={CUSTOM}>Custom name…</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>
@@ -193,6 +209,35 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
                 </FormItem>
               )}
             />
+
+            {preset === CUSTOM && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="customName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g. Shade, Length, Scent"
+                          maxLength={30}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={customUsesPalette}
+                    onCheckedChange={(c) => setCustomUsesPalette(c === true)}
+                  />
+                  Pick values from your colour palette, for shades
+                </label>
+              </>
+            )}
 
             {/* Colour options get the palette picker *in addition to* the
               text field, not instead of it. Typing "Bordeaux, Sage" is
@@ -206,7 +251,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Values</FormLabel>
-                  {form.watch("preset") === "Color" && (
+                  {usesPalette && (
                     <ColourSwatchGrid
                       selectedIds={selectedColorIds}
                       onChange={setSelectedColorIds}
@@ -218,9 +263,11 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
                   <FormControl>
                     <Input
                       placeholder={
-                        form.watch("preset") === "Color"
+                        usesPalette
                           ? "…or type them: Bordeaux, Sage, Navy"
-                          : "e.g. Small, Medium, Large"
+                          : preset === CUSTOM
+                            ? "e.g. 24 inch, 30 inch"
+                            : "e.g. Small, Medium, Large"
                       }
                       {...field}
                     />
@@ -239,7 +286,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
                 disabled={
                   createOption.isPending ||
                   createOptionValue.isPending ||
-                  (form.watch("preset") === "Color"
+                  (usesPalette
                     ? selectedColorIds.length === 0 &&
                       !form.watch("valuesCsv")?.trim()
                     : !form.watch("valuesCsv")?.trim())
