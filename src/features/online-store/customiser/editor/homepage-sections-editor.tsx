@@ -21,6 +21,7 @@ import { CategoryShowcaseBoard } from "./category-showcase-board";
 import { FeaturedServicesBoard } from "./featured-services-board";
 import { ImageTextBoard } from "./image-text-board";
 import { TestimonialsBoard } from "./testimonials-board";
+import { SectionOrderList } from "./section-order-list";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -266,6 +267,11 @@ export function HomepageSectionsEditor({
 
   return (
     <div className="space-y-10">
+      <SectionOrderList
+        sections={sections}
+        autosaveSections={autosaveSections}
+      />
+
       <TopCategoriesEditor
         sections={sections}
         draftOverride={sectionsDraft.topCategories}

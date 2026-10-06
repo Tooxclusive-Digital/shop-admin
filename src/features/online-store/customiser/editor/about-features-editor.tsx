@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
+import { motion } from "framer-motion";
 import { ChevronDown, ChevronUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -11,6 +12,7 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { ABOUT_FEATURE_ICONS, type AboutFeature } from "./about-feature-icons";
+import { useStableKeys } from "./use-stable-keys";
 
 const MAX_FEATURES = 6;
 
@@ -28,6 +30,8 @@ export function AboutFeaturesEditor({
   const { data: session } = useSession();
   const [uploadingFor, setUploadingFor] = React.useState<number | null>(null);
 
+  const { keys, swap, removeAt } = useStableKeys(features.length);
+
   const patch = (i: number, changes: Partial<AboutFeature>) =>
     onChange(features.map((f, j) => (j === i ? { ...f, ...changes } : f)));
 
@@ -36,6 +40,7 @@ export function AboutFeaturesEditor({
     if (j < 0 || j >= features.length) return;
     const next = [...features];
     [next[i], next[j]] = [next[j], next[i]];
+    swap(i, j);
     onChange(next);
   };
 
@@ -71,7 +76,12 @@ export function AboutFeaturesEditor({
       ) : null}
 
       {features.map((f, i) => (
-        <div key={i} className="space-y-2.5 rounded-lg border bg-card p-3">
+        <motion.div
+          key={keys[i] ?? i}
+          layout
+          transition={{ type: "spring", stiffness: 500, damping: 38 }}
+          className="space-y-2.5 rounded-lg border bg-card p-3"
+        >
           <div className="flex items-center gap-2">
             <Input
               value={f.text}
@@ -106,7 +116,10 @@ export function AboutFeaturesEditor({
               variant="ghost"
               className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
               aria-label="Remove feature"
-              onClick={() => onChange(features.filter((_, j) => j !== i))}
+              onClick={() => {
+                removeAt(i);
+                onChange(features.filter((_, j) => j !== i));
+              }}
             >
               <Trash2 className="size-4" />
             </Button>
@@ -173,7 +186,7 @@ export function AboutFeaturesEditor({
               </button>
             </div>
           )}
-        </div>
+        </motion.div>
       ))}
 
       <MediaLibrary

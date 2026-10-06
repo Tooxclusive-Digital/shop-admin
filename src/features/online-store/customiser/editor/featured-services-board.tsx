@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -189,10 +190,12 @@ export function FeaturedServicesBoard({
         const service = catalog.find((c) => c.id === pick.serviceId);
 
         return (
-          <div
+          <motion.div
             key={pick.serviceId}
+            layout
+            transition={{ type: "spring", stiffness: 500, damping: 38 }}
             className={cn(
-              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-card p-3.5 transition-all duration-300",
+              "space-y-3 rounded-lg border border-l-4 border-l-indigo-400 bg-card p-3.5 transition-[box-shadow,border-color] duration-300",
               flashId === pick.serviceId
                 ? "ring-2 ring-primary/40 shadow-md"
                 : "shadow-sm",
@@ -270,7 +273,7 @@ export function FeaturedServicesBoard({
                   ))}
               </select>
             </div>
-          </div>
+          </motion.div>
         );
       })}
 
