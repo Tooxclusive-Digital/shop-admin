@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
-import type { DraftState } from "../types/customiser.type";
+import type { DraftState, HeroSlideDraft } from "../types/customiser.type";
 
 type SocialPlatform =
   | "facebook"
@@ -15,11 +15,37 @@ function getSocialHref(social: any, platform: SocialPlatform) {
   return arr.find((s) => s?.platform === platform)?.href ?? "";
 }
 
+/**
+ * A saved slideshow slide as the editor holds it. A field the slide
+ * leaves out falls back to the hero's own content, as on the storefront.
+ */
+function slideToDraft(slide: any, hero: any): HeroSlideDraft {
+  return {
+    imageSrc: slide?.image?.src ?? "",
+    imageAlt: slide?.image?.alt ?? "",
+    mobileSrc: slide?.image?.mobileSrc ?? "",
+    heading: slide?.content?.heading ?? hero?.content?.heading ?? "",
+    subtext: slide?.content?.description ?? hero?.content?.description ?? "",
+    ctaLabel: slide?.content?.cta?.label ?? hero?.content?.cta?.label ?? "",
+    ctaHref: slide?.content?.cta?.href ?? hero?.content?.cta?.href ?? "",
+    raw: slide,
+  };
+}
+
 export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
   const logoUrl = resolved?.theme?.assets?.logoUrl ?? "";
   const primaryColor = resolved?.theme?.colors?.light?.primary ?? "";
   const topBar = resolved?.header?.topBar;
   const hero = resolved?.pages?.home?.hero;
+  const heroAny: any = hero;
+  const heroSlides: any[] =
+    heroAny?.variant === "V3" && Array.isArray(heroAny?.slides)
+      ? heroAny.slides
+      : [];
+  // A slideshow's first slide fills the same fields a still hero does.
+  const firstSlide = heroSlides[0]
+    ? slideToDraft(heroSlides[0], heroAny)
+    : null;
   const footer: any = resolved?.footer ?? {};
   const seo: any = resolved?.seo ?? {};
   const contact: any = resolved?.pages?.contact ?? {};
@@ -77,16 +103,25 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
 
     // homepage hero
     heroEnabled: !!hero?.enabled,
-    heroHeading: hero?.content?.heading ?? "",
-    heroSubtext: hero?.content?.description ?? "",
-    heroImageSrc: hero?.image?.src ?? "",
-    heroImageAlt: hero?.image?.alt ?? "",
-    heroImageMobileSrc: hero?.image?.mobileSrc ?? "",
-    heroImageMobileAlt: hero?.image?.mobileAlt ?? "",
+    heroHeading: firstSlide?.heading ?? hero?.content?.heading ?? "",
+    heroSubtext: firstSlide?.subtext ?? hero?.content?.description ?? "",
+    heroImageSrc: firstSlide?.imageSrc || hero?.image?.src || "",
+    heroImageAlt: firstSlide?.imageAlt || hero?.image?.alt || "",
+    heroImageMobileSrc:
+      firstSlide?.mobileSrc || hero?.image?.mobileSrc || "",
+    heroImageMobileAlt:
+      heroSlides[0]?.image?.mobileAlt ?? hero?.image?.mobileAlt ?? "",
+    heroExtraSlides: heroSlides.slice(1).map((s) => slideToDraft(s, heroAny)),
+    heroFirstSlideRaw: heroSlides[0],
+    heroAutoplay: heroAny?.autoplay?.enabled ?? true,
+    heroIntervalMs: heroAny?.autoplay?.intervalMs ?? 6000,
+    heroSlidesSupported:
+      heroAny?.variant === "V2" || heroAny?.variant === "V3",
+    heroActiveSlide: 0,
     heroBottomStripEnabled: !!hero?.bottomStrip?.enabled,
     heroBottomStripText: hero?.bottomStrip?.text ?? "",
-    heroCtaLabel: hero?.content?.cta?.label ?? "",
-    heroCtaHref: hero?.content?.cta?.href ?? "#",
+    heroCtaLabel: firstSlide?.ctaLabel ?? hero?.content?.cta?.label ?? "",
+    heroCtaHref: firstSlide?.ctaHref || hero?.content?.cta?.href || "#",
     heroHeadingSize: hero?.layout?.headingSize,
     heroTextSize: hero?.layout?.textSize,
     heroCtaStyle: hero?.layout?.ctaStyle,

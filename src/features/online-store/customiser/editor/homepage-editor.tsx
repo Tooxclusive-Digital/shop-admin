@@ -2,7 +2,9 @@
 "use client";
 
 import * as React from "react";
-import { DraftState } from "../types/customiser.type";
+import { motion } from "framer-motion";
+import { Plus } from "lucide-react";
+import type { DraftState, HeroSlideDraft } from "../types/customiser.type";
 import {
   LabeledChoice,
   LabeledInput,
@@ -26,6 +28,135 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
+import { HeroSlideCard } from "./hero-slide-card";
+import { useStableKeys } from "./use-stable-keys";
+
+const MAX_SLIDES = 5;
+
+const EMPTY_SLIDE: HeroSlideDraft = {
+  imageSrc: "",
+  imageAlt: "",
+  mobileSrc: "",
+  heading: "",
+  subtext: "",
+  ctaLabel: "",
+  ctaHref: "",
+};
+
+const imageAlt = (index: number) =>
+  index === 0 ? "Homepage hero image" : `Homepage hero image ${index + 1}`;
+
+/** The hero* fields are the first slide; the rest live in heroExtraSlides. */
+function slidesOf(d: DraftState): HeroSlideDraft[] {
+  return [
+    {
+      imageSrc: d.heroImageSrc,
+      imageAlt: d.heroImageAlt,
+      mobileSrc: d.heroImageMobileSrc ?? "",
+      heading: d.heroHeading,
+      subtext: d.heroSubtext,
+      ctaLabel: d.heroCtaLabel,
+      ctaHref: d.heroCtaHref,
+      raw: d.heroFirstSlideRaw,
+    },
+    ...(d.heroExtraSlides ?? []),
+  ];
+}
+
+function withSlides(d: DraftState, slides: HeroSlideDraft[]): DraftState {
+  const [first = EMPTY_SLIDE, ...rest] = slides;
+  return {
+    ...d,
+    heroImageSrc: first.imageSrc,
+    heroImageAlt: first.imageAlt,
+    heroImageMobileSrc: first.mobileSrc,
+    heroImageMobileAlt: first.mobileSrc ? imageAlt(0) + " (mobile)" : "",
+    heroHeading: first.heading,
+    heroSubtext: first.subtext,
+    heroCtaLabel: first.ctaLabel,
+    heroCtaHref: first.ctaHref,
+    heroFirstSlideRaw: first.raw,
+    heroExtraSlides: rest,
+  };
+}
+
+/** A slide as the storefront's slideshow reads it, keeping saved fields
+ * the editor doesn't show (an eyebrow). */
+function toSlide(s: HeroSlideDraft) {
+  const raw = (s.raw ?? {}) as any;
+  return {
+    ...raw,
+    image: {
+      ...raw.image,
+      src: s.imageSrc,
+      alt: s.imageAlt,
+      mobileSrc: s.mobileSrc,
+    },
+    content: {
+      ...raw.content,
+      heading: s.heading,
+      description: s.subtext,
+      cta: { label: s.ctaLabel, href: s.ctaHref },
+    },
+  };
+}
+
+/**
+ * The FULL hero payload, every time, so a partial update can't wipe other
+ * fields. Where the theme's hero can be a slideshow, two or more slides
+ * with an image save as the slideshow (V3) and fewer as the still hero
+ * (V2); a slide still waiting for its image isn't sent, since the
+ * storefront can't draw it.
+ */
+function heroPayload(d: DraftState) {
+  const base = {
+    enabled: d.heroEnabled,
+    content: {
+      heading: d.heroHeading,
+      description: d.heroSubtext,
+      cta: { label: d.heroCtaLabel, href: d.heroCtaHref },
+    },
+    image: {
+      src: d.heroImageSrc,
+      alt: d.heroImageAlt,
+      mobileSrc: d.heroImageMobileSrc ?? "",
+      mobileAlt: d.heroImageMobileAlt ?? "",
+    },
+    bottomStrip: {
+      enabled: d.heroBottomStripEnabled,
+      text: d.heroBottomStripText,
+    },
+    // Only the keys the merchant has set; the backend deep-merges, so
+    // the theme's own layout (align, height) is kept.
+    layout: {
+      headingSize: d.heroHeadingSize,
+      textSize: d.heroTextSize,
+      ctaStyle: d.heroCtaStyle,
+    },
+  };
+
+  if (!d.heroSlidesSupported) return base;
+
+  const ready = slidesOf(d).filter((s) => s.imageSrc);
+  if (ready.length < 2) return { ...base, variant: "V2", slides: [] };
+
+  const first = toSlide(ready[0]);
+  return {
+    ...base,
+    variant: "V3",
+    // The still hero's fields follow the first slide, so going back to
+    // one slide shows it.
+    content: { ...base.content, ...first.content },
+    image: { ...base.image, ...first.image },
+    slides: ready.map(toSlide),
+    autoplay: {
+      enabled: d.heroAutoplay ?? true,
+      intervalMs: d.heroIntervalMs ?? 6000,
+    },
+  };
+}
+
+type ImageTarget = { slide: number; kind: "image" | "mobile" };
 
 export function HomepageEditor({
   draft,
@@ -42,174 +173,101 @@ export function HomepageEditor({
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
 
-  const [uploadOpen, setUploadOpen] = React.useState(false);
-  const [libraryOpen, setLibraryOpen] = React.useState(false);
-  const [mobileLibraryOpen, setMobileLibraryOpen] = React.useState(false);
+  const [uploadFor, setUploadFor] = React.useState<number | null>(null);
+  const [libraryFor, setLibraryFor] = React.useState<ImageTarget | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
 
+  const slides = slidesOf(draft);
+  const { keys, swap, removeAt } = useStableKeys(slides.length);
+  const supported = !!draft.heroSlidesSupported;
+  const activeSlide = Math.min(draft.heroActiveSlide ?? 0, slides.length - 1);
+  const disabled = !draft.heroEnabled;
 
-  /**
-   * Build the FULL hero payload every time so partial updates don't wipe other fields
-   * (important if backend "replaces" hero instead of deep-merging).
-   */
-  const buildHeroPayload = React.useCallback(
-    (
-      overrides?: Partial<{
-        enabled: boolean;
-        content: {
-          heading: string;
-          description: string;
-          cta: { label: string; href: string };
-        };
-        image: Partial<{
-          src: string;
-          alt: string;
-          mobileSrc: string;
-          mobileAlt: string;
-        }>;
-        bottomStrip: { enabled: boolean; text: string };
-        layout: Partial<{
-          headingSize: HeroHeadingSize;
-          textSize: HeroTextSize;
-          ctaStyle: HeroCtaStyle;
-        }>;
-      }>,
-    ) => {
-      const basePayload = {
-        enabled: draft.heroEnabled,
-        content: {
-          heading: draft.heroHeading,
-          description: draft.heroSubtext,
-          cta: {
-            label: draft.heroCtaLabel,
-            href: draft.heroCtaHref,
-          },
-        },
-        image: {
-          src: draft.heroImageSrc,
-          alt: draft.heroImageAlt,
-          mobileSrc: draft.heroImageMobileSrc ?? "",
-          mobileAlt: draft.heroImageMobileAlt ?? "",
-        },
-        bottomStrip: {
-          enabled: draft.heroBottomStripEnabled,
-          text: draft.heroBottomStripText,
-        },
-        // Only the keys the merchant has set; the backend deep-merges, so
-        // the theme's own layout (align, height) is kept.
-        layout: {
-          headingSize: draft.heroHeadingSize,
-          textSize: draft.heroTextSize,
-          ctaStyle: draft.heroCtaStyle,
-        },
-      };
-
-      // shallow merge top-level + deep merge for known nested nodes
-      return {
-        ...basePayload,
-        ...overrides,
-        content: {
-          ...basePayload.content,
-          ...(overrides?.content ?? {}),
-          cta: {
-            ...basePayload.content.cta,
-            ...(overrides?.content?.cta ?? {}),
-          },
-        },
-        image: {
-          ...basePayload.image,
-          ...(overrides?.image ?? {}),
-        },
-        bottomStrip: {
-          ...basePayload.bottomStrip,
-          ...(overrides?.bottomStrip ?? {}),
-        },
-        layout: {
-          ...basePayload.layout,
-          ...(overrides?.layout ?? {}),
-        },
-      };
-    },
-    [
-      draft.heroEnabled,
-      draft.heroHeading,
-      draft.heroSubtext,
-      draft.heroCtaLabel,
-      draft.heroCtaHref,
-      draft.heroImageSrc,
-      draft.heroImageAlt,
-      draft.heroImageMobileSrc,
-      draft.heroImageMobileAlt,
-      draft.heroBottomStripEnabled,
-      draft.heroBottomStripText,
-      draft.heroHeadingSize,
-      draft.heroTextSize,
-      draft.heroCtaStyle,
-    ],
-  );
-
-  const autosaveHero = React.useCallback(
-    (
-      opts?: { debounceMs?: number },
-      overrides?: Parameters<typeof buildHeroPayload>[0],
-    ) => {
-      autosave(
-        {
-          pages: {
-            home: {
-              hero: buildHeroPayload(overrides),
-            },
-          },
-        },
-        { debounceMs: opts?.debounceMs ?? 500 },
-      );
-    },
-    [autosave, buildHeroPayload],
-  );
-
-  const pickHeroImageFromLibrary = (items: MediaItem[]) => {
-    const url = items[0]?.url;
-    if (!url) return;
-    setDraft((d) => ({ ...d, heroImageSrc: url, heroImageAlt: "Homepage hero image" }));
-    autosaveHero(
-      { debounceMs: 0 },
-      { image: { src: url, alt: "Homepage hero image" } },
+  /** Applies a change to the draft and saves the whole hero from it. */
+  const commit = (
+    change: (d: DraftState) => DraftState,
+    debounceMs = 500,
+    toast = false,
+  ) => {
+    setDraft((d) => change(d));
+    autosave(
+      { pages: { home: { hero: heroPayload(change(draft)) } } },
+      { debounceMs },
     );
-    flush({ toastOnSuccess: true });
+    if (toast) flush({ toastOnSuccess: true });
   };
 
-  const pickMobileHeroImageFromLibrary = (items: MediaItem[]) => {
-    const url = items[0]?.url;
-    if (!url) return;
+  const patchSlide = (
+    index: number,
+    changes: Partial<HeroSlideDraft>,
+    debounceMs = 800,
+    toast = false,
+  ) =>
+    commit(
+      (d) =>
+        withSlides(
+          d,
+          slidesOf(d).map((s, i) => (i === index ? { ...s, ...changes } : s)),
+        ),
+      debounceMs,
+      toast,
+    );
+
+  const addSlide = () => {
+    const index = slides.length;
+    // Nothing to save until it has an image.
     setDraft((d) => ({
-      ...d,
-      heroImageMobileSrc: url,
-      heroImageMobileAlt: "Homepage hero image (mobile)",
+      ...withSlides(d, [...slidesOf(d), { ...EMPTY_SLIDE }]),
+      heroActiveSlide: index,
     }));
-    autosaveHero(
-      { debounceMs: 0 },
-      {
-        image: {
-          mobileSrc: url,
-          mobileAlt: "Homepage hero image (mobile)",
-        },
-      },
-    );
-    flush({ toastOnSuccess: true });
   };
 
-  const clearMobileHeroImage = () => {
-    setDraft((d) => ({ ...d, heroImageMobileSrc: "", heroImageMobileAlt: "" }));
-    autosaveHero(
-      { debounceMs: 0 },
-      { image: { mobileSrc: "", mobileAlt: "" } },
+  const moveSlide = (index: number, dir: -1 | 1) => {
+    const j = index + dir;
+    if (j < 0 || j >= slides.length) return;
+    swap(index, j);
+    commit((d) => {
+      const next = [...slidesOf(d)];
+      [next[index], next[j]] = [next[j], next[index]];
+      return {
+        ...withSlides(d, next),
+        heroActiveSlide: d.heroActiveSlide === index ? j : d.heroActiveSlide,
+      };
+    }, 0);
+  };
+
+  const removeSlide = (index: number) => {
+    removeAt(index);
+    commit(
+      (d) => ({
+        ...withSlides(
+          d,
+          slidesOf(d).filter((_, i) => i !== index),
+        ),
+        heroActiveSlide: Math.max(0, index - 1),
+      }),
+      0,
     );
-    flush({ toastOnSuccess: true });
+  };
+
+  const setImage = (target: ImageTarget, url: string) =>
+    patchSlide(
+      target.slide,
+      target.kind === "image"
+        ? { imageSrc: url, imageAlt: imageAlt(target.slide) }
+        : { mobileSrc: url },
+      0,
+      true,
+    );
+
+  const pickFromLibrary = (items: MediaItem[]) => {
+    const url = items[0]?.url;
+    if (url && libraryFor) setImage(libraryFor, url);
+    setLibraryFor(null);
   };
 
   return (
     <div className="space-y-10">
-      {/* TEXT + ENABLE */}
       <Panel
         title="Homepage hero"
         description="The big banner your visitors see first."
@@ -217,43 +275,9 @@ export function HomepageEditor({
         <LabeledSwitch
           label="Show hero section"
           checked={draft.heroEnabled}
-          onCheckedChange={(v) => {
-            setDraft((d) => ({ ...d, heroEnabled: v }));
-            // ensure full hero is saved (override enabled with new value)
-            autosaveHero({ debounceMs: 500 }, { enabled: v });
-          }}
-        />
-
-        <LabeledInput
-          label="Headline"
-          value={draft.heroHeading}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroHeading: v }));
-            autosaveHero(
-              { debounceMs: 800 },
-              { content: { heading: v } as any },
-            );
-          }}
-          disabled={!draft.heroEnabled}
-          fieldId="hero.heading"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-
-        <LabeledInput
-          label="Subtext"
-          value={draft.heroSubtext}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroSubtext: v }));
-            autosaveHero(
-              { debounceMs: 800 },
-              { content: { description: v } as any },
-            );
-          }}
-          disabled={!draft.heroEnabled}
-          fieldId="hero.subtext"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
+          onCheckedChange={(v) =>
+            commit((d) => ({ ...d, heroEnabled: v }), 500)
+          }
         />
 
         <LabeledChoice<HeroHeadingSize>
@@ -265,11 +289,8 @@ export function HomepageEditor({
             { value: "lg", label: "L" },
             { value: "xl", label: "XL" },
           ]}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroHeadingSize: v }));
-            autosaveHero({ debounceMs: 300 }, { layout: { headingSize: v } });
-          }}
-          disabled={!draft.heroEnabled}
+          onChange={(v) => commit((d) => ({ ...d, heroHeadingSize: v }), 300)}
+          disabled={disabled}
         />
 
         <LabeledChoice<HeroTextSize>
@@ -280,126 +301,127 @@ export function HomepageEditor({
             { value: "md", label: "M" },
             { value: "lg", label: "L" },
           ]}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroTextSize: v }));
-            autosaveHero({ debounceMs: 300 }, { layout: { textSize: v } });
-          }}
-          disabled={!draft.heroEnabled}
+          onChange={(v) => commit((d) => ({ ...d, heroTextSize: v }), 300)}
+          disabled={disabled}
+        />
+
+        <LabeledChoice<HeroCtaStyle>
+          label="Button style"
+          hint="Outline has no fill, which sits lighter on a busy photo."
+          value={draft.heroCtaStyle ?? "solid"}
+          options={[
+            { value: "solid", label: "Solid" },
+            { value: "arrow", label: "With arrow" },
+            { value: "outline", label: "Outline" },
+          ]}
+          onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
+          disabled={disabled}
         />
       </Panel>
 
-      {/* IMAGE */}
       <Panel
-        title="Hero image"
-        description="Upload or paste the image used in the hero."
+        title={supported ? "Slides" : "Hero image & text"}
+        description={
+          supported
+            ? "One slide is a still banner. Add more and they rotate."
+            : "The photo, wording and button on the hero."
+        }
       >
-        {/* Preview */}
-        {draft.heroImageSrc ? (
-          <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={draft.heroImageSrc}
-              alt={draft.heroImageAlt || "Hero image"}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        ) : (
-          <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
-            No image selected
-          </div>
-        )}
+        <div className="space-y-2">
+          {slides.map((slide, i) => (
+            <motion.div
+              key={keys[i] ?? i}
+              layout
+              transition={{ type: "spring", stiffness: 500, damping: 38 }}
+            >
+              <HeroSlideCard
+                slide={slide}
+                index={i}
+                count={slides.length}
+                open={i === activeSlide}
+                disabled={disabled}
+                isUploading={isUploading}
+                focus={{ onFocusField, onBlurField }}
+                onOpen={() => setDraft((d) => ({ ...d, heroActiveSlide: i }))}
+                onPatch={(changes) => patchSlide(i, changes)}
+                onMove={(dir) => moveSlide(i, dir)}
+                onRemove={() => removeSlide(i)}
+                onUpload={() => setUploadFor(i)}
+                onChooseImage={() => setLibraryFor({ slide: i, kind: "image" })}
+                onChooseMobile={() =>
+                  setLibraryFor({ slide: i, kind: "mobile" })
+                }
+                onClearMobile={() => patchSlide(i, { mobileSrc: "" }, 0, true)}
+              />
+            </motion.div>
+          ))}
+        </div>
 
-        <div className="flex gap-2">
+        {supported ? (
           <Button
             type="button"
             variant="secondary"
-            disabled={!draft.heroEnabled || isUploading}
-            onClick={() => setUploadOpen(true)}
+            size="sm"
+            disabled={disabled || slides.length >= MAX_SLIDES}
+            onClick={addSlide}
           >
-            Upload image
+            <Plus className="size-4" />
+            Add slide
           </Button>
+        ) : null}
 
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!draft.heroEnabled || isUploading}
-            onClick={() => setLibraryOpen(true)}
-          >
-            Choose from library
-          </Button>
-
-        </div>
-      </Panel>
-
-      {/* MOBILE IMAGE (optional) */}
-      <Panel
-        title="Mobile image"
-        description="Shown instead of the image above on phone screens. Leave unset to reuse the same image everywhere."
-      >
-        {draft.heroImageMobileSrc ? (
-          <div className="relative mb-3 h-40 w-32 overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={draft.heroImageMobileSrc}
-              alt={draft.heroImageMobileAlt || "Mobile hero image"}
-              className="h-full w-full object-cover"
+        {supported && slides.length > 1 ? (
+          <div className="space-y-4 border-t pt-4">
+            <LabeledSwitch
+              label="Rotate automatically"
+              description="Off, shoppers move between slides with the arrows and dots."
+              checked={draft.heroAutoplay ?? true}
+              disabled={disabled}
+              onCheckedChange={(v) =>
+                commit((d) => ({ ...d, heroAutoplay: v }), 300)
+              }
             />
+            {(draft.heroAutoplay ?? true) ? (
+              <LabeledChoice<string>
+                label="Seconds per slide"
+                value={String((draft.heroIntervalMs ?? 6000) / 1000)}
+                options={[
+                  { value: "4", label: "4" },
+                  { value: "6", label: "6" },
+                  { value: "8", label: "8" },
+                  { value: "10", label: "10" },
+                ]}
+                onChange={(v) =>
+                  commit(
+                    (d) => ({ ...d, heroIntervalMs: Number(v) * 1000 }),
+                    300,
+                  )
+                }
+                disabled={disabled}
+              />
+            ) : null}
           </div>
-        ) : (
-          <div className="mb-3 h-40 w-32 rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground text-center px-2">
-            Using desktop image
-          </div>
-        )}
-
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!draft.heroEnabled || isUploading}
-            onClick={() => setMobileLibraryOpen(true)}
-          >
-            Choose from library
-          </Button>
-
-          {draft.heroImageMobileSrc && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!draft.heroEnabled || isUploading}
-              onClick={clearMobileHeroImage}
-            >
-              Remove
-            </Button>
-          )}
-        </div>
+        ) : null}
       </Panel>
 
       <MediaLibrary
-        open={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-        onSelect={pickHeroImageFromLibrary}
-        companyId={session?.user?.companyId ?? ""}
-        accept="images"
-        session={session}
-      />
-
-      <MediaLibrary
-        open={mobileLibraryOpen}
-        onClose={() => setMobileLibraryOpen(false)}
-        onSelect={pickMobileHeroImageFromLibrary}
+        open={libraryFor != null}
+        onClose={() => setLibraryFor(null)}
+        onSelect={pickFromLibrary}
         companyId={session?.user?.companyId ?? ""}
         accept="images"
         session={session}
       />
 
       <UploadImageModal
-        open={uploadOpen}
-        onClose={() => setUploadOpen(false)}
+        open={uploadFor != null}
+        onClose={() => setUploadFor(null)}
         isSubmitting={isUploading}
         defaultFileName="homepage-hero.jpg"
         title="Upload hero image"
         description="Upload an image to use in your homepage hero."
         onUpload={async ({ file, fileName, mimeType }) => {
+          const slide = uploadFor ?? 0;
           setIsUploading(true);
           try {
             const uniqueName = `${Date.now()}-${fileName}`;
@@ -441,110 +463,40 @@ export function HomepageEditor({
                 mimeType,
                 folder: "homepage",
                 tag: "hero-image",
-                altText: "Homepage hero image",
+                altText: imageAlt(slide),
               },
             );
 
-            const url = (finalized?.url ?? first.url) as string;
-            const alt = "Homepage hero image";
-
-            setDraft((d) => ({
-              ...d,
-              heroImageSrc: url,
-              heroImageAlt: alt,
-            }));
-
-            // save FULL hero, overriding image with new values
-            autosaveHero({ debounceMs: 0 }, { image: { src: url, alt } });
-            flush({ toastOnSuccess: true });
+            setImage(
+              { slide, kind: "image" },
+              (finalized?.url ?? first.url) as string,
+            );
           } finally {
             setIsUploading(false);
           }
         }}
       />
 
-      <Panel
-        title="Hero CTA"
-        description="Button text and link shown on the hero."
-      >
-        <LabeledInput
-          label="CTA label"
-          value={draft.heroCtaLabel}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroCtaLabel: v }));
-            autosaveHero(
-              { debounceMs: 800 },
-              { content: { cta: { label: v } } as any },
-            );
-          }}
-          disabled={!draft.heroEnabled}
-          fieldId="hero.cta"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-
-        <LabeledInput
-          label="CTA link"
-          value={draft.heroCtaHref}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroCtaHref: v }));
-            autosaveHero(
-              { debounceMs: 800 },
-              { content: { cta: { href: v } } as any },
-            );
-          }}
-          disabled={!draft.heroEnabled}
-          fieldId="hero.cta"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-
-        <LabeledChoice<HeroCtaStyle>
-          label="Button style"
-          hint="Outline has no fill, which sits lighter on a busy photo."
-          value={draft.heroCtaStyle ?? "solid"}
-          options={[
-            { value: "solid", label: "Solid" },
-            { value: "arrow", label: "With arrow" },
-            { value: "outline", label: "Outline" },
-          ]}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroCtaStyle: v }));
-            autosaveHero({ debounceMs: 300 }, { layout: { ctaStyle: v } });
-          }}
-          disabled={!draft.heroEnabled}
-        />
-      </Panel>
-
       <LabeledSwitch
         label="Show bottom strip"
         checked={draft.heroBottomStripEnabled}
-        onCheckedChange={(v) => {
-          setDraft((d) => ({ ...d, heroBottomStripEnabled: v }));
-          autosaveHero(
-            { debounceMs: 500 },
-            { bottomStrip: { enabled: v } as any },
-          );
-        }}
+        onCheckedChange={(v) =>
+          commit((d) => ({ ...d, heroBottomStripEnabled: v }), 500)
+        }
       />
 
       {draft.heroBottomStripEnabled && (
         <LabeledInput
           label="Bottom strip text"
           value={draft.heroBottomStripText}
-          onChange={(v) => {
-            setDraft((d) => ({ ...d, heroBottomStripText: v }));
-            autosaveHero(
-              { debounceMs: 800 },
-              { bottomStrip: { text: v } as any },
-            );
-          }}
+          onChange={(v) =>
+            commit((d) => ({ ...d, heroBottomStripText: v }), 800)
+          }
           fieldId="hero.bottomStrip"
           onFocusField={onFocusField}
           onBlurField={onBlurField}
         />
       )}
-
     </div>
   );
 }

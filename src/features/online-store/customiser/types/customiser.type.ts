@@ -8,6 +8,19 @@ import type { AboutFeature } from "../editor/about-feature-icons";
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
 
+/** A hero slide after the first, as the editor holds it. */
+export type HeroSlideDraft = {
+  imageSrc: string;
+  imageAlt: string;
+  mobileSrc: string;
+  heading: string;
+  subtext: string;
+  ctaLabel: string;
+  ctaHref: string;
+  /** The slide as saved, so fields the editor doesn't show survive. */
+  raw?: unknown;
+};
+
 export type DraftState = {
   // Product page (PDP). Undefined means "not touched in this session" —
   // the editor falls back to the resolved config, so an untouched draft
@@ -34,6 +47,21 @@ export type DraftState = {
   // Falls back to heroImageSrc when unset, so this is purely additive.
   heroImageMobileSrc?: string;
   heroImageMobileAlt?: string;
+
+  // Slideshow (modave/venam's hero). The hero* fields above are the first
+  // slide; these are the ones after it. One slide saves as the still
+  // hero (V2), two or more as the slideshow (V3).
+  heroExtraSlides?: HeroSlideDraft[];
+  /** The first slide as saved, so fields the editor doesn't show (an
+   * eyebrow) survive a save. */
+  heroFirstSlideRaw?: unknown;
+  heroAutoplay?: boolean;
+  heroIntervalMs?: number;
+  /** Only V2/V3 heroes can become a slideshow; other themes' heroes
+   * (andrea's, lsahome's, the video one) keep a single image. */
+  heroSlidesSupported?: boolean;
+  /** The slide open in the editor, which the preview shows. */
+  heroActiveSlide?: number;
 
   footerBlurb: string;
   footerNewsletterEnabled?: boolean;
