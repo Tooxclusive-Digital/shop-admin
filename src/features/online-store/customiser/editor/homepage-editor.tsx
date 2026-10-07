@@ -13,6 +13,7 @@ import {
   useFieldFocus,
 } from "../helpers/helpers";
 import type {
+  HeroAlign,
   HeroCtaStyle,
   HeroHeadingSize,
   HeroTextSize,
@@ -132,6 +133,8 @@ function heroPayload(d: DraftState) {
       headingSize: d.heroHeadingSize,
       textSize: d.heroTextSize,
       ctaStyle: d.heroCtaStyle,
+      // Other themes' heroes keep their own placement.
+      align: d.heroSlidesSupported ? d.heroAlign : undefined,
     },
   };
 
@@ -279,6 +282,21 @@ export function HomepageEditor({
             commit((d) => ({ ...d, heroEnabled: v }), 500)
           }
         />
+
+        {supported ? (
+          <LabeledChoice<HeroAlign>
+            label="Text position"
+            hint="A button on its own always sits at the bottom, in the middle."
+            value={draft.heroAlign ?? "left"}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "center", label: "Centre" },
+              { value: "right", label: "Right" },
+            ]}
+            onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
+            disabled={disabled}
+          />
+        ) : null}
 
         <LabeledChoice<HeroHeadingSize>
           label="Headline size"

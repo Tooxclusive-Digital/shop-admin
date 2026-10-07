@@ -125,6 +125,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroHeadingSize: hero?.layout?.headingSize,
     heroTextSize: hero?.layout?.textSize,
     heroCtaStyle: hero?.layout?.ctaStyle,
+    heroAlign: (["left", "center", "right"] as const).find(
+      (a) => a === (hero?.layout as any)?.align,
+    ),
 
     // footer (legacy + new)
     footerBlurb: footer?.brand?.blurb ?? "",

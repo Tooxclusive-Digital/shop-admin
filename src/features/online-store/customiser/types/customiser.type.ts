@@ -1,4 +1,5 @@
 import type {
+  HeroAlign,
   HeroCtaStyle,
   HeroHeadingSize,
   HeroTextSize,
@@ -95,6 +96,8 @@ export type DraftState = {
   heroHeadingSize?: HeroHeadingSize;
   heroTextSize?: HeroTextSize;
   heroCtaStyle?: HeroCtaStyle;
+  /** modave/venam heroes only; others place their text themselves. */
+  heroAlign?: HeroAlign;
 
   /* ---------------- NEW: About (MVP) ---------------- */
 
