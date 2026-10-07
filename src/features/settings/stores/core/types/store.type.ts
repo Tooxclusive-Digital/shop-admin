@@ -1,7 +1,5 @@
 // shared/store/types/store.type.ts
 
-import { StoreFormValues } from "../schema/stores.schema";
-
 export type Store = {
   id: string;
   companyId: string;
@@ -30,14 +28,8 @@ export type CreateStorePayload = {
   removeImage?: boolean;
   supportedCurrencies?: string[];
   storeEmail: string;
+  /** Create only: the store's address, e.g. "mystore.salescenta.com". */
+  domain?: string;
 };
 
 export type UpdateStorePayload = Partial<CreateStorePayload>;
-
-export type StoreFormModalProps = {
-  open: boolean;
-  mode: "create" | "edit";
-  store?: Store | null;
-  onClose: () => void;
-  onSubmit: (values: StoreFormValues) => Promise<void>;
-};
