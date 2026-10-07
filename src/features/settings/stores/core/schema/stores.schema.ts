@@ -16,6 +16,9 @@ export const StoreSchema = z.object({
   // Store settings only: whether supportedCurrencies is shown to shoppers.
   // Off saves an empty list; the picks are kept in the form meanwhile.
   showConvertedPrices: z.boolean().optional(),
+  // Create only: the part before .salescenta.com, which becomes the new
+  // store's address. Required there; the modal checks it on submit.
+  subdomain: z.string().optional(),
 });
 
 export type StoreFormValues = z.infer<typeof StoreSchema>;

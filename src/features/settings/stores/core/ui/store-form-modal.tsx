@@ -44,6 +44,19 @@ const currencyMeta = {
 
 type SupportedCurrency = keyof typeof currencyMeta;
 
+export const STORE_ROOT_DOMAIN = "salescenta.com";
+
+/** A store address's own part: lowercase letters, numbers and hyphens. */
+const toSubdomain = (raw: string) =>
+  raw
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 63);
+
 export function StoreFormModal({
   open,
   mode,
@@ -70,6 +83,8 @@ export function StoreFormModal({
   });
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  // Follows the name until the merchant types their own address.
+  const [subdomainEdited, setSubdomainEdited] = useState(false);
 
   // Watch name as user types
   const nameValue = useWatch({
@@ -88,7 +103,10 @@ export function StoreFormModal({
         shouldValidate: true,
       });
     }
-  }, [nameValue, mode, form]);
+    if (!subdomainEdited) {
+      form.setValue("subdomain", toSubdomain(newSlug), { shouldDirty: true });
+    }
+  }, [nameValue, mode, form, subdomainEdited]);
 
   // Populate form when editing / creating
   useEffect(() => {
@@ -125,9 +143,11 @@ export function StoreFormModal({
         removeImage: false,
         supportedCurrencies: [],
         storeEmail: "",
+        subdomain: "",
       } as any);
 
       setPreviewImage(null);
+      setSubdomainEdited(false);
     }
   }, [store, mode, form]);
 
@@ -185,6 +205,17 @@ export function StoreFormModal({
   };
 
   const handleSubmit = async (values: StoreFormValues) => {
+    if (mode === "create") {
+      // Without an address the store has no website to build or share.
+      const sub = (values.subdomain ?? "").replace(/-+$/, "");
+      if (sub.length < 3) {
+        form.setError("subdomain", {
+          message: "Choose an address of at least 3 letters or numbers",
+        });
+        return;
+      }
+      values = { ...values, subdomain: sub };
+    }
     await onSubmit(values);
   };
 
@@ -316,6 +347,40 @@ export function StoreFormModal({
               )}
             />
           </div>
+
+          {mode === "create" ? (
+            <FormField
+              control={form.control}
+              name="subdomain"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Store URL</FormLabel>
+                  <FormControl>
+                    <div className="flex items-stretch overflow-hidden rounded-lg border">
+                      <Input
+                        value={field.value ?? ""}
+                        placeholder="yourstore"
+                        className="rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                        onChange={(e) => {
+                          setSubdomainEdited(true);
+                          field.onChange(toSubdomain(e.target.value));
+                        }}
+                        onBlur={field.onBlur}
+                      />
+                      <div className="flex shrink-0 items-center border-l bg-muted px-3 text-sm font-medium text-muted-foreground">
+                        .{STORE_ROOT_DOMAIN}
+                      </div>
+                    </div>
+                  </FormControl>
+                  <div className="text-xs text-muted-foreground">
+                    Where shoppers find this store. You can connect your own
+                    domain later.
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          ) : null}
 
           {/* Active toggle — moved up near Name/Email since this controls
               whether the store is reachable at all; it was previously the

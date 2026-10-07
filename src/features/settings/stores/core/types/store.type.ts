@@ -30,6 +30,8 @@ export type CreateStorePayload = {
   removeImage?: boolean;
   supportedCurrencies?: string[];
   storeEmail: string;
+  /** Create only: the store's address, e.g. "mystore.salescenta.com". */
+  domain?: string;
 };
 
 export type UpdateStorePayload = Partial<CreateStorePayload>;
