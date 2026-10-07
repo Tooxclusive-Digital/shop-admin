@@ -278,6 +278,8 @@ export type HeroHeadingSize = "sm" | "md" | "lg" | "xl";
 export type HeroTextSize = "sm" | "md" | "lg";
 /** Hero button: solid (default), solid with an arrow, or outline with no fill. */
 export type HeroCtaStyle = "solid" | "arrow" | "outline";
+/** Where the hero's text sits over the photo (modave/venam heroes). */
+export type HeroAlign = "left" | "center" | "right";
 
 export type HomeHero = {
   enabled: boolean;
