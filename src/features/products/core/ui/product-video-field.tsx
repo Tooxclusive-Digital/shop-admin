@@ -52,7 +52,9 @@ export function ProductVideoField({
       </div>
 
       {src ? (
-        <div className="flex items-center gap-3 rounded-lg border p-2">
+        <div className="flex items-start gap-3 rounded-lg border p-2">
+          {/* Tall and contained, so a phone clip shows whole rather than
+              as a cropped strip; a landscape one letterboxes. */}
           <video
             key={src}
             src={src}
@@ -61,46 +63,50 @@ export function ProductVideoField({
             autoPlay
             playsInline
             preload="metadata"
-            className="h-16 w-28 shrink-0 rounded-md bg-muted object-cover"
+            className="aspect-3/4 w-36 shrink-0 rounded-md bg-black object-contain"
           />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm">{name || "Video"}</div>
-            <div className="text-xs text-muted-foreground">
-              {progress != null
-                ? `Uploading… ${Math.round(progress * 100)}%`
-                : [meta, isNew ? "Uploads when you save" : ""]
-                    .filter(Boolean)
-                    .join(" · ")}
-            </div>
-            {progress != null ? (
-              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full bg-primary transition-[width]"
-                  style={{ width: `${Math.round(progress * 100)}%` }}
-                />
+          <div className="min-w-0 flex-1 space-y-3 py-1">
+            <div>
+              <div className="truncate text-sm">{name || "Video"}</div>
+              <div className="text-xs text-muted-foreground">
+                {progress != null
+                  ? `Uploading… ${Math.round(progress * 100)}%`
+                  : [meta, isNew ? "Uploads when you save" : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
               </div>
-            ) : null}
+              {progress != null ? (
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full bg-primary transition-[width]"
+                    style={{ width: `${Math.round(progress * 100)}%` }}
+                  />
+                </div>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={disabled || progress != null}
+                onClick={choose}
+              >
+                Replace
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground hover:text-destructive"
+                disabled={disabled || removing || progress != null}
+                onClick={onRemove}
+              >
+                <X className="size-4" />
+                Remove
+              </Button>
+            </div>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={disabled || progress != null}
-            onClick={choose}
-          >
-            Replace
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
-            aria-label="Remove video"
-            disabled={disabled || removing || progress != null}
-            onClick={onRemove}
-          >
-            <X className="size-4" />
-          </Button>
         </div>
       ) : (
         <button
