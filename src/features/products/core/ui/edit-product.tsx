@@ -51,6 +51,12 @@ import { GenerateProductContentButton } from "./generate-product-content-button"
 import { ViewLiveProductButton } from "./view-live-product-button";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
+import { ProductVideoField } from "./product-video-field";
+import {
+  formatVideoMeta,
+  isVideoMime,
+  useProductVideo,
+} from "../hooks/use-product-video";
 import {
   PresignedUpload,
   sanitizeFileName,
@@ -76,6 +82,10 @@ type LocalImage = {
     mimeType: string;
   };
 };
+
+/** Photos in a saved gallery; its video (if any) is shown on its own. */
+const photoCount = (images?: any[]) =>
+  (images ?? []).filter((img) => !isVideoMime(img.mimeType)).length;
 
 const MAX_SIMPLE_IMAGES = 9;
 // Variable products need enough gallery headroom for one photo per
@@ -109,10 +119,13 @@ export function EditProduct({ productId }: Props) {
   // new images only (local)
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const video = useProductVideo();
+  const { pick: pickVideo, setError: setVideoError } = video;
+  const [removingVideo, setRemovingVideo] = useState(false);
 
   const addFromLibrary = (items: MediaItem[]) => {
     setLocalImages((prev) => {
-      const savedCount = ((product as any)?.images ?? []).length;
+      const savedCount = photoCount((product as any)?.images);
       const remaining = maxImages - savedCount - prev.length;
       const picked = items.slice(0, remaining).map((item) => ({
         previewUrl: item.url,
@@ -214,9 +227,11 @@ export function EditProduct({ productId }: Props) {
         images: [],
         defaultImageIndex: Math.max(
           0,
-          ((product as any)?.images ?? []).findIndex(
-            (img: any) => img.id === (product as any)?.defaultImageId,
-          ),
+          ((product as any)?.images ?? [])
+            .filter((img: any) => !isVideoMime(img.mimeType))
+            .findIndex(
+              (img: any) => img.id === (product as any)?.defaultImageId,
+            ),
         ),
         moq: (product as any).moq ?? "",
 
@@ -268,10 +283,16 @@ export function EditProduct({ productId }: Props) {
   }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      if (!acceptedFiles?.length) return;
+    async (droppedFiles: File[]) => {
+      if (!droppedFiles?.length) return;
 
-      const savedCount = ((product as any)?.images ?? []).length;
+      // A video dropped with the photos becomes the product's video.
+      const droppedVideo = droppedFiles.find((f) => isVideoMime(f.type));
+      if (droppedVideo) void pickVideo(droppedVideo);
+      const acceptedFiles = droppedFiles.filter((f) => !isVideoMime(f.type));
+      if (!acceptedFiles.length) return;
+
+      const savedCount = photoCount((product as any)?.images);
       const remaining = maxImages - savedCount - localImages.length;
       if (remaining <= 0) return;
 
@@ -290,7 +311,7 @@ export function EditProduct({ productId }: Props) {
 
       setLocalImages((prev) => [...prev, ...newOnes].slice(0, maxImages));
     },
-    [localImages.length, maxImages, product],
+    [localImages.length, maxImages, product, pickVideo],
   );
 
   const removeImage = useCallback(
@@ -339,9 +360,30 @@ export function EditProduct({ productId }: Props) {
     [axios, queryClient, productId, form],
   );
 
+  // Removing the saved video leaves the default photo alone, unlike
+  // removing a photo (whose index the default may have pointed at).
+  const removeSavedVideo = useCallback(
+    async (imageId: string) => {
+      setRemovingVideo(true);
+      try {
+        await axios.delete(`/api/product-images/${imageId}`);
+        await queryClient.invalidateQueries({
+          queryKey: ["product", productId],
+        });
+      } catch (e: any) {
+        setVideoError(
+          e?.response?.data?.message ?? e?.message ?? "Failed to remove video",
+        );
+      } finally {
+        setRemovingVideo(false);
+      }
+    },
+    [axios, queryClient, productId, setVideoError],
+  );
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { "image/*": [] },
+    accept: { "image/*": [], "video/mp4": [], "video/webm": [] },
     multiple: maxImages > 1,
     maxFiles: maxImages,
   });
@@ -513,13 +555,13 @@ export function EditProduct({ productId }: Props) {
       let imagesDto: any[] | undefined = undefined;
 
       // only replace images if user picked new ones
-      if (localImages.length) {
+      if (localImages.length || video.pending) {
         const productName = values.name || "Product image";
 
         // Existing images are re-submitted ahead of the new ones — the
         // backend replaces the whole set, so omitting them would delete
         // them (the old behavior this fixes).
-        const savedDto = savedSorted.map((img: any, idx: number) => ({
+        const savedDto = savedPhotos.map((img: any, idx: number) => ({
           url: img.url,
           fileName: img.fileName ?? undefined,
           mimeType: img.mimeType ?? "image/jpeg",
@@ -575,6 +617,22 @@ export function EditProduct({ productId }: Props) {
         );
 
         imagesDto = [...savedDto, ...dtoByIndex.filter(Boolean)];
+
+        // The video goes last: a new pick replaces the saved one, which
+        // is otherwise re-submitted so the save doesn't drop it.
+        const videoDto = video.pending
+          ? await video.upload(presignUploads, productName)
+          : savedVideo
+            ? {
+                url: savedVideo.url,
+                fileName: savedVideo.fileName ?? undefined,
+                mimeType: savedVideo.mimeType,
+                altText: savedVideo.altText ?? productName,
+              }
+            : null;
+        if (videoDto) {
+          imagesDto.push({ ...videoDto, position: imagesDto.length });
+        }
       }
 
       const payload = buildPayload(values, imagesDto);
@@ -586,6 +644,7 @@ export function EditProduct({ productId }: Props) {
         prev.forEach((i) => i.file && URL.revokeObjectURL(i.previewUrl));
         return [];
       });
+      video.clear();
       form.setValue("images", [], { shouldDirty: false });
       if (watchedProductType === "variable")
         form.setValue("defaultImageIndex", 0, { shouldDirty: false });
@@ -609,11 +668,13 @@ export function EditProduct({ productId }: Props) {
   const savedSorted = [...savedImages].sort(
     (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0),
   );
+  const savedPhotos = savedSorted.filter((s: any) => !isVideoMime(s.mimeType));
+  const savedVideo = savedSorted.find((s: any) => isVideoMime(s.mimeType));
 
   // Saved images and new picks display TOGETHER — showing only one set made
   // the first library pick look like it wiped the existing gallery.
   const displayImages = [
-    ...savedSorted.map((s: any) => ({
+    ...savedPhotos.map((s: any) => ({
       src: (s.url ?? s.src) as string,
       isNew: false,
       id: s.id as string | null,
@@ -979,6 +1040,31 @@ export function EditProduct({ productId }: Props) {
                       <FormMessage />
                     </FormItem>
                   )}
+                />
+
+                <ProductVideoField
+                  src={video.pending?.previewUrl ?? savedVideo?.url ?? null}
+                  name={video.pending?.file.name ?? savedVideo?.fileName}
+                  meta={
+                    video.pending
+                      ? formatVideoMeta(
+                          video.pending.seconds,
+                          video.pending.file.size,
+                        )
+                      : formatVideoMeta(undefined, savedVideo?.size)
+                  }
+                  isNew={!!video.pending}
+                  progress={video.progress}
+                  heavy={video.heavy}
+                  error={video.error}
+                  removing={removingVideo}
+                  disabled={isSubmitting && video.progress == null}
+                  onPick={video.pick}
+                  onRemove={() =>
+                    video.pending
+                      ? video.clear()
+                      : savedVideo && removeSavedVideo(savedVideo.id)
+                  }
                 />
               </div>
 
