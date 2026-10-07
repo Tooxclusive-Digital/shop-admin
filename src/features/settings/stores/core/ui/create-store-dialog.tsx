@@ -3,7 +3,7 @@
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { useUpgradePrompt } from "@/features/subscription/hooks/use-upgrade-prompt";
 import { UpgradePromptDialog } from "@/features/subscription/ui/upgrade-prompt-dialog";
-import { StoreFormModal } from "./store-form-modal";
+import { STORE_ROOT_DOMAIN, StoreFormModal } from "./store-form-modal";
 import type { CreateStorePayload } from "../types/store.type";
 import type { StoreFormValues } from "../schema/stores.schema";
 
@@ -45,6 +45,9 @@ export function CreateStoreDialog({
         coverImageAltText: values.coverImageAltText,
         removeImage: values.removeImage,
         storeEmail: values.storeEmail,
+        domain: values.subdomain
+          ? `${values.subdomain}.${STORE_ROOT_DOMAIN}`
+          : undefined,
       },
       undefined,
       undefined,
