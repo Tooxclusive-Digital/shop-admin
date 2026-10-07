@@ -102,6 +102,21 @@ const GeneralPreview = ({
     (isHeroTab ? draft.heroTextSize : hero?.layout?.textSize) ?? "md";
   const previewCtaStyle: HeroCtaStyle =
     (isHeroTab ? draft.heroCtaStyle : hero?.layout?.ctaStyle) ?? "solid";
+  const previewAlign: "left" | "center" | "right" =
+    (isHeroTab ? draft.heroAlign : hero?.layout?.align) ?? "center";
+  const alignText = {
+    left: "text-left",
+    center: "text-center",
+    right: "text-right",
+  }[previewAlign];
+  const alignBox = {
+    left: "justify-start",
+    center: "justify-center",
+    right: "justify-end",
+  }[previewAlign];
+  const alignItem = { left: "mr-auto", center: "mx-auto", right: "ml-auto" }[
+    previewAlign
+  ];
   const headingClass = (
     breakpoint === "mobile"
       ? { sm: "text-base", md: "text-lg", lg: "text-xl", xl: "text-2xl" }
@@ -188,19 +203,22 @@ const GeneralPreview = ({
 
               <div
                 className={cn(
-                  "absolute inset-0 flex items-center justify-center",
+                  "absolute inset-0 flex items-center",
+                  alignBox,
                   breakpoint === "mobile" ? "p-4" : "p-8"
                 )}
               >
                 <div
                   className={cn(
-                    "text-center text-white space-y-2 relative z-10",
+                    "text-white space-y-2 relative z-10",
+                    alignText,
                     breakpoint === "mobile" ? "max-w-xs" : "max-w-xl"
                   )}
                 >
                   <div
                     className={cn(
-                      "font-semibold w-fit mx-auto",
+                      "font-semibold w-fit",
+                      alignItem,
                       headingClass,
                       fieldHighlightClass(focusedField, "hero.heading")
                     )}
@@ -210,7 +228,8 @@ const GeneralPreview = ({
 
                   <div
                     className={cn(
-                      "opacity-90 w-fit mx-auto",
+                      "opacity-90 w-fit",
+                      alignItem,
                       subtextClass,
                       fieldHighlightClass(focusedField, "hero.subtext")
                     )}
@@ -219,7 +238,7 @@ const GeneralPreview = ({
                   </div>
 
                   {previewHeroCtaLabel && (
-                    <div className="pt-4 flex justify-center">
+                    <div className={cn("pt-4 flex", alignBox)}>
                       <a
                         href={previewHeroCtaHref || "#"}
                         className={cn(
