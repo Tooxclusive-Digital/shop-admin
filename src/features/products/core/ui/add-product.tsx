@@ -45,6 +45,12 @@ import { useGenerateProductContent } from "../hooks/use-generate-product-content
 import { GenerateProductContentButton } from "./generate-product-content-button";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
+import { ProductVideoField } from "./product-video-field";
+import {
+  formatVideoMeta,
+  isVideoMime,
+  useProductVideo,
+} from "../hooks/use-product-video";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
   MediaLibrary,
@@ -109,6 +115,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const [specRows, setSpecRows] = useState<SpecDraft[]>([]);
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const video = useProductVideo();
+  const { pick: pickVideo } = video;
 
   const form = useForm({
     resolver: zodResolver(CreateProductSchema),
@@ -178,8 +186,14 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   }, [maxImages, localImages, form]);
 
   const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      if (!acceptedFiles?.length) return;
+    async (droppedFiles: File[]) => {
+      if (!droppedFiles?.length) return;
+
+      // A video dropped with the photos becomes the product's video.
+      const droppedVideo = droppedFiles.find((f) => isVideoMime(f.type));
+      if (droppedVideo) void pickVideo(droppedVideo);
+      const acceptedFiles = droppedFiles.filter((f) => !isVideoMime(f.type));
+      if (!acceptedFiles.length) return;
 
       const remaining = maxImages - localImages.length;
       if (remaining <= 0) return;
@@ -196,7 +210,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
       setLocalImages((prev) => [...prev, ...newOnes].slice(0, maxImages));
     },
-    [localImages.length, maxImages],
+    [localImages.length, maxImages, pickVideo],
   );
 
   const addFromLibrary = useCallback(
@@ -246,7 +260,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { "image/*": [] },
+    accept: { "image/*": [], "video/mp4": [], "video/webm": [] },
     multiple: maxImages > 1,
     maxFiles: maxImages,
   });
@@ -412,7 +426,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       // deleting the library file later can't break the product.
       let imagesDto: any[] | undefined = undefined;
 
-      if (localImages.length) {
+      if (localImages.length || video.pending) {
         const productName = values.name || "Product image";
 
         const fileEntries = localImages
@@ -462,6 +476,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         );
 
         imagesDto = dtoByIndex.filter(Boolean);
+
+        // The video goes after the photos.
+        const videoDto = await video.upload(presignUploads, productName);
+        if (videoDto) {
+          imagesDto.push({ ...videoDto, position: imagesDto.length });
+        }
       }
 
       // 2) create product with keys/urls
@@ -526,6 +546,25 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const currentDefault =
     useWatch({ control: form.control, name: "defaultImageIndex" }) ?? 0;
   const statusValue = useWatch({ control: form.control, name: "status" });
+
+  const videoField = (
+    <ProductVideoField
+      src={video.pending?.previewUrl ?? null}
+      name={video.pending?.file.name}
+      meta={
+        video.pending
+          ? formatVideoMeta(video.pending.seconds, video.pending.file.size)
+          : undefined
+      }
+      isNew={!!video.pending}
+      progress={video.progress}
+      heavy={video.heavy}
+      error={video.error}
+      disabled={isSubmitting && video.progress == null}
+      onPick={pickVideo}
+      onRemove={video.clear}
+    />
+  );
 
   return (
     <div className="space-y-6">
@@ -758,6 +797,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       </FormItem>
                     )}
                   />
+
+                  {videoField}
                 </div>
 
                 {/* Categories */}
@@ -1091,6 +1132,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                       </FormItem>
                     )}
                   />
+
+                  {videoField}
                 </div>
 
                 {/* Categories */}
