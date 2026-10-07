@@ -1,0 +1,261 @@
+"use client";
+
+import * as React from "react";
+import { ChevronDown, ChevronUp, ImageIcon, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/shared/ui/button";
+import type { HeroSlideDraft } from "../types/customiser.type";
+import { LabeledInput } from "../helpers/helpers";
+
+type FieldFocus = {
+  onFocusField: (fieldId: string) => void;
+  onBlurField: (fieldId: string) => void;
+};
+
+/**
+ * One hero slide: its photo (and an optional phone photo), headline,
+ * subtext and button. With several slides each is a row that opens to
+ * edit; a lone slide is shown open, without the row.
+ */
+export function HeroSlideCard({
+  slide,
+  index,
+  count,
+  open,
+  disabled,
+  isUploading,
+  focus,
+  onOpen,
+  onPatch,
+  onMove,
+  onRemove,
+  onUpload,
+  onChooseImage,
+  onChooseMobile,
+  onClearMobile,
+}: {
+  slide: HeroSlideDraft;
+  index: number;
+  count: number;
+  open: boolean;
+  disabled: boolean;
+  isUploading: boolean;
+  focus: FieldFocus;
+  onOpen: () => void;
+  onPatch: (changes: Partial<HeroSlideDraft>) => void;
+  onMove: (dir: -1 | 1) => void;
+  onRemove: () => void;
+  onUpload: () => void;
+  onChooseImage: () => void;
+  onChooseMobile: () => void;
+  onClearMobile: () => void;
+}) {
+  const several = count > 1;
+
+  const body = (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <div className="text-xs font-medium">Image</div>
+        {slide.imageSrc ? (
+          <div className="h-36 w-full overflow-hidden rounded-lg border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={slide.imageSrc}
+              alt={slide.imageAlt || "Hero image"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="flex h-36 w-full items-center justify-center rounded-lg border bg-muted/30 text-xs text-muted-foreground">
+            {several
+              ? "Choose an image to show this slide"
+              : "No image selected"}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={disabled || isUploading}
+            onClick={onUpload}
+          >
+            Upload image
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || isUploading}
+            onClick={onChooseImage}
+          >
+            Choose from library
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-3">
+        <div className="h-24 w-16 shrink-0 overflow-hidden rounded-md border bg-muted/30">
+          {slide.mobileSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={slide.mobileSrc}
+              alt="Phone hero image"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">
+              Same as above
+            </div>
+          )}
+        </div>
+        <div className="space-y-2">
+          <div>
+            <div className="text-xs font-medium">Phone image</div>
+            <div className="text-[11px] text-muted-foreground">
+              Optional. A portrait crop usually reads better on a phone.
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled || isUploading}
+              onClick={onChooseMobile}
+            >
+              Choose from library
+            </Button>
+            {slide.mobileSrc ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={disabled || isUploading}
+                onClick={onClearMobile}
+              >
+                Remove
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <LabeledInput
+        label="Headline"
+        value={slide.heading}
+        onChange={(v) => onPatch({ heading: v })}
+        disabled={disabled}
+        fieldId="hero.heading"
+        onFocusField={focus.onFocusField}
+        onBlurField={focus.onBlurField}
+      />
+      <LabeledInput
+        label="Subtext"
+        value={slide.subtext}
+        onChange={(v) => onPatch({ subtext: v })}
+        disabled={disabled}
+        fieldId="hero.subtext"
+        onFocusField={focus.onFocusField}
+        onBlurField={focus.onBlurField}
+      />
+      <div className="grid grid-cols-2 gap-3">
+        <LabeledInput
+          label="Button label"
+          value={slide.ctaLabel}
+          placeholder="Optional"
+          onChange={(v) => onPatch({ ctaLabel: v })}
+          disabled={disabled}
+          fieldId="hero.cta"
+          onFocusField={focus.onFocusField}
+          onBlurField={focus.onBlurField}
+        />
+        <LabeledInput
+          label="Button link"
+          value={slide.ctaHref}
+          placeholder="/shop"
+          onChange={(v) => onPatch({ ctaHref: v })}
+          disabled={disabled}
+          fieldId="hero.cta"
+          onFocusField={focus.onFocusField}
+          onBlurField={focus.onBlurField}
+        />
+      </div>
+    </div>
+  );
+
+  if (!several) return body;
+
+  return (
+    <div className="rounded-lg border bg-card">
+      <div className="flex items-center gap-3 p-2">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+            {slide.imageSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={slide.imageSrc}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <ImageIcon className="size-4 text-muted-foreground" />
+            )}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-medium">Slide {index + 1}</span>
+            <span
+              className={cn(
+                "block truncate text-xs",
+                slide.imageSrc ? "text-muted-foreground" : "text-destructive",
+              )}
+            >
+              {slide.imageSrc
+                ? slide.heading || "No headline"
+                : "Needs an image to show"}
+            </span>
+          </span>
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-7"
+            aria-label="Move slide up"
+            disabled={disabled || index === 0}
+            onClick={() => onMove(-1)}
+          >
+            <ChevronUp className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-7"
+            aria-label="Move slide down"
+            disabled={disabled || index === count - 1}
+            onClick={() => onMove(1)}
+          >
+            <ChevronDown className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-7 text-muted-foreground hover:text-destructive"
+            aria-label="Remove slide"
+            disabled={disabled}
+            onClick={onRemove}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
+      </div>
+      {open ? <div className="border-t p-3">{body}</div> : null}
+    </div>
+  );
+}

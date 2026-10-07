@@ -39,17 +39,43 @@ const GeneralPreview = ({
   const isHeroTab = section === "homepage";
   const isSectionsTab = section === "homeSections";
 
+  // A slideshow shows the slide open in the editor (its first slide when
+  // saved), with a dot per slide.
+  const draftSlides: any[] = isHeroTab
+    ? [
+        {
+          heading: draft.heroHeading,
+          subtext: draft.heroSubtext,
+          imageSrc: draft.heroImageSrc,
+          imageAlt: draft.heroImageAlt,
+          ctaLabel: draft.heroCtaLabel,
+          ctaHref: draft.heroCtaHref,
+        },
+        ...(draft.heroExtraSlides ?? []),
+      ]
+    : [];
+  const savedSlides: any[] =
+    hero?.variant === "V3" && Array.isArray(hero?.slides) ? hero.slides : [];
+  const slideCount = isHeroTab ? draftSlides.length : savedSlides.length;
+  const activeSlideIndex = isHeroTab
+    ? Math.min(draft.heroActiveSlide ?? 0, draftSlides.length - 1)
+    : 0;
+  const draftSlide = draftSlides[activeSlideIndex];
+  const savedSlide = savedSlides[0];
+
   const previewHeroEnabled = isHeroTab ? draft.heroEnabled : !!hero?.enabled;
-  const previewHeroHeading =
-    isHeroTab ? draft.heroHeading : hero?.content?.heading ?? "";
-  const previewHeroSubtext =
-    isHeroTab
-      ? draft.heroSubtext
-      : hero?.content?.description ?? "";
-  const previewHeroImageSrc =
-    isHeroTab ? draft.heroImageSrc : hero?.image?.src;
-  const previewHeroImageAlt =
-    isHeroTab ? draft.heroImageAlt : hero?.image?.alt;
+  const previewHeroHeading = isHeroTab
+    ? draftSlide?.heading
+    : (savedSlide?.content?.heading ?? hero?.content?.heading ?? "");
+  const previewHeroSubtext = isHeroTab
+    ? draftSlide?.subtext
+    : (savedSlide?.content?.description ?? hero?.content?.description ?? "");
+  const previewHeroImageSrc = isHeroTab
+    ? draftSlide?.imageSrc
+    : (savedSlide?.image?.src ?? hero?.image?.src);
+  const previewHeroImageAlt = isHeroTab
+    ? draftSlide?.imageAlt
+    : (savedSlide?.image?.alt ?? hero?.image?.alt);
 
   const previewBottomStripEnabled =
     isHeroTab
@@ -61,15 +87,13 @@ const GeneralPreview = ({
       ? draft.heroBottomStripText ?? ""
       : hero?.bottomStrip?.text ?? "";
 
-  const previewHeroCtaLabel =
-    isHeroTab
-      ? draft.heroCtaLabel
-      : hero?.content?.cta?.label ?? "";
+  const previewHeroCtaLabel = isHeroTab
+    ? draftSlide?.ctaLabel
+    : (savedSlide?.content?.cta?.label ?? hero?.content?.cta?.label ?? "");
 
-  const previewHeroCtaHref =
-    isHeroTab
-      ? draft.heroCtaHref
-      : hero?.content?.cta?.href ?? "#";
+  const previewHeroCtaHref = isHeroTab
+    ? draftSlide?.ctaHref
+    : (savedSlide?.content?.cta?.href ?? hero?.content?.cta?.href ?? "#");
 
   // Text sizes and button style, scaled down like the rest of the preview.
   const previewHeadingSize: HeroHeadingSize =
@@ -147,6 +171,20 @@ const GeneralPreview = ({
 
               {/* Optional gradient (looks nicer) */}
               <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/40 to-black/20" />
+
+              {slideCount > 1 ? (
+                <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
+                  {Array.from({ length: slideCount }, (_, i) => (
+                    <span
+                      key={i}
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        i === activeSlideIndex ? "bg-white" : "bg-white/50",
+                      )}
+                    />
+                  ))}
+                </div>
+              ) : null}
 
               <div
                 className={cn(
