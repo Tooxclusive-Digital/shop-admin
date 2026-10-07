@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Store } from "lucide-react";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
@@ -9,7 +10,6 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useStores } from "./core/hooks/use-stores";
 import StoreGeneralClient from "./core/ui/store-general-client";
-import { CreateStoreDialog } from "./core/ui/create-store-dialog";
 
 // Settings for the store picked in the top-bar switcher, the same pattern
 // as Domains (domains-settings-client.tsx). There used to be a list of
@@ -19,7 +19,7 @@ import { CreateStoreDialog } from "./core/ui/create-store-dialog";
 export default function StoreSettingsClient() {
   const { activeStoreId } = useStoreScope();
   const { stores, isLoading } = useStores();
-  const [createOpen, setCreateOpen] = useState(false);
+  const router = useRouter();
 
   const noStores = !isLoading && stores.length === 0;
 
@@ -31,8 +31,8 @@ export default function StoreSettingsClient() {
         tooltip="Settings for the store selected in the top bar. Switch stores there to edit another."
       >
         {noStores ? null : (
-          <Button variant="outline" onClick={() => setCreateOpen(true)}>
-            New store
+          <Button variant="outline" asChild>
+            <Link href="/settings/stores/new">New store</Link>
           </Button>
         )}
       </PageHeader>
@@ -44,7 +44,7 @@ export default function StoreSettingsClient() {
           description="Create a store to start selling online."
           primaryAction={{
             label: "Create store",
-            onClick: () => setCreateOpen(true),
+            onClick: () => router.push("/settings/stores/new"),
           }}
         />
       ) : activeStoreId ? (
@@ -52,8 +52,6 @@ export default function StoreSettingsClient() {
       ) : (
         <Loading />
       )}
-
-      <CreateStoreDialog open={createOpen} onOpenChange={setCreateOpen} />
     </section>
   );
 }
