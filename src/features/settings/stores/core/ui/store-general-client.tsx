@@ -51,6 +51,7 @@ import {
   offeredCurrencies,
 } from "../config/display-currencies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { StoreEmailRecipients } from "./store-email-recipients";
 
 // supportedCurrencies holds the currencies shoppers can view prices in.
 // New stores get their own currency in it by default, which is never a
@@ -303,6 +304,11 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                 />
               </div>
             </div>
+
+            <StoreEmailRecipients
+              storeId={store.id}
+              storeEmail={store.storeEmail ?? ""}
+            />
 
             <div className="space-y-4 rounded-lg border p-4">
               <SectionHeading>Currency and language</SectionHeading>
