@@ -135,6 +135,8 @@ function heroPayload(d: DraftState) {
       ctaStyle: d.heroCtaStyle,
       // Other themes' heroes keep their own placement.
       align: d.heroSlidesSupported ? d.heroAlign : undefined,
+      // Clair de Lune's split hero; unset keeps the theme's own side.
+      imagePosition: d.heroImageSide,
     },
   };
 
@@ -162,11 +164,11 @@ function heroPayload(d: DraftState) {
 type ImageTarget = { slide: number; kind: "image" | "mobile" };
 
 export function HomepageEditor({
+  resolved,
   draft,
   setDraft,
 }: {
-  // Kept on the interface so every editor in EditorPanel takes the same
-  // props, even though hero settings don't currently read it.
+  // Read for the theme key: Clair de Lune's hero has a photo side.
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
@@ -294,6 +296,20 @@ export function HomepageEditor({
               { value: "right", label: "Right" },
             ]}
             onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
+            disabled={disabled}
+          />
+        ) : null}
+
+        {resolved.meta?.themeKey === "clair" ? (
+          <LabeledChoice<"left" | "right">
+            label="Photo side"
+            hint="The photo sits beside your text."
+            value={draft.heroImageSide ?? "right"}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "right", label: "Right" },
+            ]}
+            onChange={(v) => commit((d) => ({ ...d, heroImageSide: v }), 300)}
             disabled={disabled}
           />
         ) : null}

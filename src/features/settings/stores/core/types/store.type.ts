@@ -30,6 +30,8 @@ export type CreateStorePayload = {
   storeEmail: string;
   /** Create only: the store's address, e.g. "mystore.salescenta.com". */
   domain?: string;
+  /** Turns bookings on for the company (never off). */
+  takesBookings?: boolean;
 };
 
 export type UpdateStorePayload = Partial<CreateStorePayload>;

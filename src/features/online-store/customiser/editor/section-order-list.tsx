@@ -5,6 +5,8 @@ import * as React from "react";
 import { LayoutGroup, motion } from "framer-motion";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
+import { BOOKING_SECTION_TYPES } from "./booking-sections-board";
 
 /**
  * The homepage's sections in the order they show, to move up and down.
@@ -29,6 +31,12 @@ const NAMES: Record<string, string> = {
   brandCarousel: "Brands",
   featuredProduct: "Featured product",
   pricingCards: "Pricing",
+  intro: "Intro",
+  servicesMenu: "Services menu",
+  team: "Team",
+  workGallery: "Our work",
+  visit: "Find us",
+  policies: "Before you come",
 };
 
 const humanise = (type: string) =>
@@ -55,6 +63,8 @@ export function SectionOrderList({
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
 }) {
   const [flashKey, setFlashKey] = React.useState<string | null>(null);
+  // Booking sections are only listed for a store that takes bookings.
+  const { bookingsEnabled } = useBookingsEnabled();
 
   // Stable keys so a moved row animates rather than swapping its text:
   // a section's own id when it has one, else its type and which one of
@@ -63,14 +73,18 @@ export function SectionOrderList({
     const seen = new Map<string, number>();
     return sections
       .map((s, index) => ({ s, index }))
-      .filter(({ s }) => isVisible(s))
+      .filter(
+        ({ s }) =>
+          isVisible(s) &&
+          (bookingsEnabled || !BOOKING_SECTION_TYPES.has(s.type)),
+      )
       .map(({ s, index }) => {
         const n = seen.get(s.type) ?? 0;
         seen.set(s.type, n + 1);
         const key = s.id ? `${s.type}:${s.id}` : `${s.type}#${n}`;
         return { key, index, ...label(s) };
       });
-  }, [sections]);
+  }, [sections, bookingsEnabled]);
 
   function move(rowIndex: number, dir: -1 | 1) {
     const target = rows[rowIndex + dir];

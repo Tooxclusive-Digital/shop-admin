@@ -3,11 +3,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
-import { ImageIcon, Trash2, UploadCloud } from "lucide-react";
+import {
+  CalendarCheck,
+  ImageIcon,
+  ShoppingBag,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -33,6 +40,8 @@ import { BackButton } from "@/shared/ui/back-button";
 import { cn } from "@/lib/utils";
 import { slugify } from "@/shared/utils/slugify";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
+import { NAV_CONTEXT_KEY } from "@/features/admin-nav/hooks/use-nav-context";
+import { ProductChoiceTile } from "@/features/products/core/ui/product-choice-tile";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useUpgradePrompt } from "@/features/subscription/hooks/use-upgrade-prompt";
 import { UpgradePromptDialog } from "@/features/subscription/ui/upgrade-prompt-dialog";
@@ -80,6 +89,10 @@ export function CreateStoreClient() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   // Follows the name until the merchant types their own address.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
+  // Bookings are per store: a salon beside a shop takes them, the shop
+  // doesn't. Yes gives this store Bookings and starts it on a booking theme.
+  const [takesBookings, setTakesBookings] = useState(false);
+  const queryClient = useQueryClient();
 
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(StoreSchema),
@@ -170,12 +183,18 @@ export function CreateStoreClient() {
         supportedCurrencies: values.supportedCurrencies ?? [],
         base64Image: values.base64Image,
         coverImageAltText: values.coverImageAltText,
+        ...(takesBookings ? { takesBookings: true } : {}),
       },
       setSubmitError,
     );
 
     const id = created?.data?.id ?? created?.id;
     if (!id) return;
+    // The sidebar shows Bookings for it straight away.
+    if (takesBookings) {
+      await queryClient.invalidateQueries({ queryKey: ["accessible-stores"] });
+      await queryClient.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
+    }
     await setActiveStoreId(id);
     router.push(LIST_HREF);
   };
@@ -185,7 +204,7 @@ export function CreateStoreClient() {
       <BackButton href={LIST_HREF} label="Back to store settings" />
       <PageHeader
         title="New store"
-        description="A separate shop with its own products, stock, orders and website."
+        description="A separate store with its own website, orders and customers."
       />
 
       <Form {...form}>
@@ -193,6 +212,35 @@ export function CreateStoreClient() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-6 md:max-w-2xl"
         >
+          {/* Asked first and as two described choices: a checkbox lower
+              down was easy to miss, and the answer shapes the whole store
+              (Bookings in its sidebar, a booking theme for its site). */}
+          <div className="space-y-2">
+            <div className="text-sm font-medium">
+              What&apos;s this store for?
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="What's this store for?"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
+              <ProductChoiceTile
+                selected={!takesBookings}
+                onSelect={() => setTakesBookings(false)}
+                icon={<ShoppingBag />}
+                title="Selling products"
+                body="A shop with stock, orders and delivery."
+              />
+              <ProductChoiceTile
+                selected={takesBookings}
+                onSelect={() => setTakesBookings(true)}
+                icon={<CalendarCheck />}
+                title="Taking bookings"
+                body="Appointments for services, like a salon or studio. It can sell products too."
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
