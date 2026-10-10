@@ -32,9 +32,9 @@ const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
 
 /**
  * Themes built around an appointments flow: their homepage, nav and
- * service pages are booking-led, so they only appear for a company that
- * has bookings on (as the customiser's Services page does). A merchant
- * turns bookings on themselves under Plugins. Matched by theme key.
+ * service pages are booking-led, so they only appear for a store that
+ * takes bookings (as the customiser's Services page does). Bookings are
+ * switched on per store in Store settings. Matched by theme key.
  */
 const BOOKING_THEME_KEYS = new Set(["andrea", "calla", "clair"]);
 
@@ -77,7 +77,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // in the alphabet.
   const themes = useMemo<ThemeGalleryItem[]>(() => {
     const mapped = (themesQ.data ?? [])
-      // Booking themes only for a company with bookings on. A store
+      // Booking themes only for a store that takes bookings. A store
       // already on one keeps it even if bookings later go off, so nobody
       // is locked out of customising their own live theme.
       .filter(

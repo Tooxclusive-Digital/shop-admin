@@ -52,6 +52,7 @@ import {
 } from "../config/display-currencies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { StoreEmailRecipients } from "./store-email-recipients";
+import { StoreBookingsSwitch } from "./store-bookings-switch";
 
 // supportedCurrencies holds the currencies shoppers can view prices in.
 // New stores get their own currency in it by default, which is never a
@@ -552,6 +553,8 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                 )}
               />
             </div>
+
+            <StoreBookingsSwitch storeId={store.id} />
           </div>
         </div>
 

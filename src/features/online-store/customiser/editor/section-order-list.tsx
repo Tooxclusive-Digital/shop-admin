@@ -63,7 +63,7 @@ export function SectionOrderList({
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
 }) {
   const [flashKey, setFlashKey] = React.useState<string | null>(null);
-  // Booking sections are only listed for a company with bookings on.
+  // Booking sections are only listed for a store that takes bookings.
   const { bookingsEnabled } = useBookingsEnabled();
 
   // Stable keys so a moved row animates rather than swapping its text:
