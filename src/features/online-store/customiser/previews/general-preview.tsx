@@ -3,6 +3,8 @@ import * as React from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
+import { BOOKING_SECTION_TYPES } from "../editor/booking-sections-board";
 import type { PreviewBreakpoint } from "../types/customiser.type";
 import type {
   HeroCtaStyle,
@@ -24,6 +26,7 @@ const GeneralPreview = ({
   breakpoint?: PreviewBreakpoint;
 }) => {
   const focusedField: string | null | undefined = draft?.focusedField;
+  const { bookingsEnabled } = useBookingsEnabled();
   // These grids simulate the storefront at a chosen width, not the real
   // browser viewport — so column counts must key off `breakpoint`, not
   // Tailwind's `md:` (which reflects the actual window size).
@@ -357,7 +360,7 @@ const GeneralPreview = ({
                   stacked={breakpoint === "mobile"}
                 />
               )}
-              {BOOKING_TYPES.has(s.type) && (
+              {bookingsEnabled && BOOKING_SECTION_TYPES.has(s.type) && (
                 <BookingSectionPreview
                   section={s}
                   stacked={breakpoint === "mobile"}
@@ -788,15 +791,7 @@ function SkeletonBlock() {
 
 // The booking themes' sections. Their content is mostly live (services,
 // staff, address, hours from Bookings), so the preview sketches the shape
-// and shows what the merchant wrote.
-const BOOKING_TYPES = new Set([
-  "intro",
-  "servicesMenu",
-  "team",
-  "workGallery",
-  "visit",
-  "policies",
-]);
+// and shows what the merchant wrote. Only with bookings on.
 
 function SketchLine({ className }: { className?: string }) {
   return <div className={cn("h-2 rounded bg-muted", className)} />;

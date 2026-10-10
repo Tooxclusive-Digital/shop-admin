@@ -11,6 +11,7 @@ import {
   MediaLibrary,
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
 
 /**
@@ -18,7 +19,7 @@ import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
  * what they show is live: services and prices, staff, the address and
  * opening hours all come from Bookings. These panels only hold the words
  * and photos the merchant writes, and each shows only when the theme has
- * that section. Edits merge into the section, so anything set by hand
+ * that section and the company has bookings on. Edits merge into the section, so anything set by hand
  * that a panel doesn't show is kept.
  */
 
@@ -411,7 +412,22 @@ function PoliciesPanel({ sections, autosaveSections }: Props) {
 
 type Props = { sections: any[]; autosaveSections: Save };
 
+/** The homepage sections only a business that takes bookings uses. */
+export const BOOKING_SECTION_TYPES = new Set([
+  "intro",
+  "servicesMenu",
+  "team",
+  "workGallery",
+  "visit",
+  "policies",
+]);
+
 export function BookingSectionsBoard(props: Props) {
+  // Like the customiser's Services page: nothing booking-led for a
+  // company without bookings.
+  const { bookingsEnabled } = useBookingsEnabled();
+  if (!bookingsEnabled) return null;
+
   return (
     <>
       <IntroPanel {...props} />
