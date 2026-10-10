@@ -1,5 +1,6 @@
 import type { IconType } from "react-icons";
 import {
+  PiCalendarCheck,
   PiBarcode,
   PiStack,
   PiGift,
@@ -35,6 +36,11 @@ export type PluginDisplay = {
 };
 
 export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
+  bookings: {
+    icon: PiCalendarCheck,
+    group: "selling",
+    accent: "oklch(0.66 0.13 160)",
+  },
   invoicing: { icon: PiNote, group: "selling", accent: "var(--chart-4)" },
   payment_links: {
     icon: PiLink,
