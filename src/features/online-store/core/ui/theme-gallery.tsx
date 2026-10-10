@@ -31,20 +31,12 @@ type Props = {
 const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
 
 /**
- * Themes built around an appointments flow — their homepage, nav and
- * product pages are all booking-led, so they're unusable for a company
- * that doesn't have bookings turned on. Matched by theme key: there's
- * exactly one today, and the alternative (a flag on storefront_themes)
- * is a schema change for a single row.
+ * Themes built around an appointments flow: their homepage, nav and
+ * service pages are booking-led, so they only appear for a company that
+ * has bookings on (as the customiser's Services page does). A merchant
+ * turns bookings on themselves under Plugins. Matched by theme key.
  */
-const BOOKING_THEME_KEYS = new Set(["andrea"]);
-
-/** Shown on the locked card's pill — kept short; it sits inline with the
- * theme name, so a full sentence would crowd it out. The explanation
- * goes in the subtitle instead. */
-const BOOKINGS_LOCK_PILL = "Requires bookings";
-const BOOKINGS_LOCK_REASON =
-  "Requires bookings \u2014 contact support to enable";
+const BOOKING_THEME_KEYS = new Set(["andrea", "calla", "clair"]);
 
 export function ThemeGallery({ session, axios, storeId }: Props) {
   const router = useRouter();
@@ -84,24 +76,23 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // see their active theme instead of it landing wherever its name falls
   // in the alphabet.
   const themes = useMemo<ThemeGalleryItem[]>(() => {
-    const mapped = (themesQ.data ?? []).map((t) => {
-      // A store already on a booking theme keeps it even if the
-      // entitlement later goes away — same escape hatch premium gets,
-      // so nobody is locked out of customising their own live theme.
-      const needsBookings =
-        BOOKING_THEME_KEYS.has(t.key) &&
-        !bookingsEnabled &&
-        t.id !== draftThemeId;
-
-      return {
+    const mapped = (themesQ.data ?? [])
+      // Booking themes only for a company with bookings on. A store
+      // already on one keeps it even if bookings later go off, so nobody
+      // is locked out of customising their own live theme.
+      .filter(
+        (t) =>
+          !BOOKING_THEME_KEYS.has(t.key) ||
+          bookingsEnabled ||
+          t.id === draftThemeId,
+      )
+      .map((t) => ({
         id: t.id,
         name: t.displayName || t.key,
-        description: needsBookings ? BOOKINGS_LOCK_REASON : (t.description ?? undefined),
+        description: t.description ?? undefined,
         imageSrc: t.previewImageUrl || FALLBACK_PREVIEW_IMAGE,
-        disabled: (t.isPremium && t.id !== draftThemeId) || needsBookings,
-        needsBookings,
-      };
-    });
+        disabled: t.isPremium && t.id !== draftThemeId,
+      }));
 
     if (!draftThemeId) return mapped;
 
@@ -112,9 +103,8 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
     return [active, ...mapped];
   }, [themesQ.data, draftThemeId, bookingsEnabled]);
 
-  // bookingsLoading is included so a booking theme never renders as
-  // pickable for a beat before the entitlement resolves — a merchant
-  // clicking in that window would switch to a theme they can't use.
+  // bookingsLoading is included so booking themes don't appear or vanish
+  // a beat after the page draws.
   const isLoading =
     themeStatusQ.isLoading ||
     themesQ.isLoading ||
@@ -188,11 +178,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   };
 
   const selectable = themes.filter((t) => !t.disabled);
-  // Split by reason: a booking theme isn't a purchase, so grouping it
-  // under "Premium themes" would tell the merchant to go buy an upgrade
-  // that wouldn't unlock it.
-  const bookingLocked = themes.filter((t) => t.needsBookings);
-  const premiumLocked = themes.filter((t) => t.disabled && !t.needsBookings);
+  const premiumLocked = themes.filter((t) => t.disabled);
 
   return (
     <div className="space-y-4">
@@ -236,31 +222,6 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
             </div>
           )}
         </div>
-
-        {bookingLocked.length > 0 && (
-          <>
-            <Separator />
-            <div className="space-y-3">
-              <div className="text-sm font-semibold">Booking themes</div>
-              <p className="text-sm text-muted-foreground">
-                These themes are built around appointments. Contact support
-                to turn bookings on for your store.
-              </p>
-              <div className="grid grid-cols-2 gap-10 lg:grid-cols-3">
-                {bookingLocked.map((t) => (
-                  <ThemeCard
-                    key={t.id}
-                    title={t.name}
-                    subtitle={t.description}
-                    imageSrc={t.imageSrc}
-                    lockedReason={BOOKINGS_LOCK_PILL}
-                    disabled
-                  />
-                ))}
-              </div>
-            </div>
-          </>
-        )}
 
         {premiumLocked.length > 0 && (
           <>
