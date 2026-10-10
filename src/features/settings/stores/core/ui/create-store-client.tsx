@@ -3,6 +3,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
@@ -33,6 +35,11 @@ import { BackButton } from "@/shared/ui/back-button";
 import { cn } from "@/lib/utils";
 import { slugify } from "@/shared/utils/slugify";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  NAV_CONTEXT_KEY,
+  useNavContext,
+} from "@/features/admin-nav/hooks/use-nav-context";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useUpgradePrompt } from "@/features/subscription/hooks/use-upgrade-prompt";
 import { UpgradePromptDialog } from "@/features/subscription/ui/upgrade-prompt-dialog";
@@ -80,6 +87,14 @@ export function CreateStoreClient() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   // Follows the name until the merchant types their own address.
   const [subdomainEdited, setSubdomainEdited] = useState(false);
+  // A store for services turns on Bookings for the company. Only asked
+  // while it's off; once on, every store can take bookings.
+  const [takesBookings, setTakesBookings] = useState(false);
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const queryClient = useQueryClient();
+  const { data: nav } = useNavContext(session, axios);
+  const askAboutBookings = !!nav && nav.bookingsEnabled !== true;
 
   const form = useForm<StoreFormValues>({
     resolver: zodResolver(StoreSchema),
@@ -170,12 +185,17 @@ export function CreateStoreClient() {
         supportedCurrencies: values.supportedCurrencies ?? [],
         base64Image: values.base64Image,
         coverImageAltText: values.coverImageAltText,
+        ...(askAboutBookings && takesBookings ? { takesBookings: true } : {}),
       },
       setSubmitError,
     );
 
     const id = created?.data?.id ?? created?.id;
     if (!id) return;
+    // The sidebar gains Bookings straight away.
+    if (askAboutBookings && takesBookings) {
+      await queryClient.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
+    }
     await setActiveStoreId(id);
     router.push(LIST_HREF);
   };
@@ -368,6 +388,25 @@ export function CreateStoreClient() {
               );
             }}
           />
+
+          {askAboutBookings ? (
+            <label className="flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5">
+              <span>
+                <span className="block text-sm font-medium">
+                  This store takes bookings
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  For appointments, like a salon or studio. Adds Bookings to
+                  your sidebar.
+                </span>
+              </span>
+              <Checkbox
+                checked={takesBookings}
+                onCheckedChange={(v) => setTakesBookings(!!v)}
+                aria-label="This store takes bookings"
+              />
+            </label>
+          ) : null}
 
           <FormField
             control={form.control}

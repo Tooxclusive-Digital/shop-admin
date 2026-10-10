@@ -18,7 +18,12 @@ import {
   FeatureCardHeader,
   FeatureCardTitle,
 } from "@/shared/ui/feature-card";
-import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
+import {
+  useGetBookingsSwitch,
+  useGetPlugins,
+  useSetBookings,
+  useSetPlugin,
+} from "../hooks/use-plugins";
 import {
   PLUGIN_DISPLAY,
   PLUGIN_GROUPS,
@@ -248,29 +253,40 @@ function PluginsHero({ plugins }: { plugins: PluginRow[] }) {
 export function PluginsClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
-  const { data: plugins, isLoading } = useGetPlugins(session, axios);
+  const { data: registryPlugins, isLoading } = useGetPlugins(session, axios);
+  const { data: bookings } = useGetBookingsSwitch(session, axios);
   const {
     mutate: setPlugin,
     isPending,
     variables,
   } = useSetPlugin(session, axios);
+  const { mutate: setBookings, isPending: bookingsPending } = useSetBookings(
+    session,
+    axios,
+  );
 
-  const toggle = (plugin: PluginRow, enabled: boolean) =>
-    setPlugin(
-      { key: plugin.key, enabled },
-      {
-        onSuccess: () =>
-          toast.success(`${plugin.label} turned ${enabled ? "on" : "off"}`),
-        // The server refuses a disable whose usage changed since this
-        // page loaded, and its message names what is in the way — show
-        // that rather than a generic one.
-        onError: (err) =>
-          toast.error(
-            getApiErrorMessage(err) ??
-              `Could not turn ${plugin.label} ${enabled ? "on" : "off"}`,
-          ),
-      },
-    );
+  // Bookings sits with the plugins here, though the server keeps it apart.
+  const plugins = registryPlugins
+    ? [...(bookings ? [bookings] : []), ...registryPlugins]
+    : undefined;
+
+  const toggle = (plugin: PluginRow, enabled: boolean) => {
+    const callbacks = {
+      onSuccess: () =>
+        toast.success(`${plugin.label} turned ${enabled ? "on" : "off"}`),
+      // The server refuses a disable whose usage changed since this
+      // page loaded, and its message names what is in the way — show
+      // that rather than a generic one.
+      onError: (err: unknown) =>
+        toast.error(
+          getApiErrorMessage(err) ??
+            `Could not turn ${plugin.label} ${enabled ? "on" : "off"}`,
+        ),
+    };
+
+    if (plugin.key === "bookings") setBookings({ enabled }, callbacks);
+    else setPlugin({ key: plugin.key, enabled }, callbacks);
+  };
 
   return (
     <div className="space-y-6">
@@ -287,7 +303,11 @@ export function PluginsClient() {
                 plugin={plugin}
                 // Only the card being changed goes pending, not all of
                 // them — a page-wide freeze on one toggle feels broken.
-                isPending={isPending && variables?.key === plugin.key}
+                isPending={
+                  plugin.key === "bookings"
+                    ? bookingsPending
+                    : isPending && variables?.key === plugin.key
+                }
                 onToggle={(enabled) => toggle(plugin, enabled)}
               />
             ))}
