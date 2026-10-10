@@ -36,6 +36,7 @@ import { useProfile } from "../hooks/use-profile";
 import { ProfileSchema } from "../schema/profile.schema";
 import { cn } from "@/lib/utils";
 import { User as UserIcon } from "lucide-react";
+import { NotificationPreferencesCard } from "@/features/notifications/ui/notification-preferences-card";
 
 export default function UserProfileForm() {
   const {
@@ -130,7 +131,7 @@ export default function UserProfileForm() {
         icon={<FaUser size={20} />}
       />
 
-      <div className="mt-10 max-w-2xl">
+      <div className="mt-10 max-w-2xl space-y-6">
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div>
@@ -287,6 +288,8 @@ export default function UserProfileForm() {
             )}
           </CardContent>
         </Card>
+
+        <NotificationPreferencesCard />
       </div>
     </section>
   );
