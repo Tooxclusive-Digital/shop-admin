@@ -307,10 +307,14 @@ export function HomepageSectionsEditor({
         autosaveSections={autosaveSections}
       />
 
-      <FeaturedServicesBoard
-        sections={sections}
-        autosaveSections={autosaveSections}
-      />
+      {/* A booking theme's Services menu already lists every service, so
+          hand-picked featured services would only repeat it. */}
+      {!sections.some((s) => s?.type === "servicesMenu") && (
+        <FeaturedServicesBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      )}
 
       <BookingSectionsBoard
         sections={sections}
