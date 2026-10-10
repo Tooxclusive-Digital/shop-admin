@@ -357,6 +357,12 @@ const GeneralPreview = ({
                   stacked={breakpoint === "mobile"}
                 />
               )}
+              {BOOKING_TYPES.has(s.type) && (
+                <BookingSectionPreview
+                  section={s}
+                  stacked={breakpoint === "mobile"}
+                />
+              )}
               {s.type === "categoryShowcase" && (
                 <ProductRailPreview
                   section={s}
@@ -778,4 +784,150 @@ function SkeletonBlock() {
       <div className="h-full w-full animate-pulse bg-linear-to-r from-muted via-muted/60 to-muted" />
     </div>
   );
+}
+
+// The booking themes' sections. Their content is mostly live (services,
+// staff, address, hours from Bookings), so the preview sketches the shape
+// and shows what the merchant wrote.
+const BOOKING_TYPES = new Set([
+  "intro",
+  "servicesMenu",
+  "team",
+  "workGallery",
+  "visit",
+  "policies",
+]);
+
+function SketchLine({ className }: { className?: string }) {
+  return <div className={cn("h-2 rounded bg-muted", className)} />;
+}
+
+function BookingSectionPreview({
+  section,
+  stacked,
+}: {
+  section: any;
+  stacked: boolean;
+}) {
+  const title = (fallback: string) => (
+    <div className="text-sm font-semibold">{section?.title || fallback}</div>
+  );
+
+  switch (section?.type) {
+    case "intro":
+      return (
+        <div className="space-y-2 py-2 text-center">
+          <p className="mx-auto max-w-md text-sm leading-relaxed">
+            {section.text || "Your statement"}
+          </p>
+          <div className="text-[11px] text-muted-foreground">
+            Open today · your area
+            {section.facts?.[0] ? ` · ${section.facts[0]}` : ""}
+          </div>
+        </div>
+      );
+    case "servicesMenu":
+      return (
+        <div className="space-y-3">
+          {title("The menu")}
+          <div className={cn("grid gap-4", stacked ? "grid-cols-1" : "grid-cols-2")}>
+            {[0, 1].map((col) => (
+              <div key={col} className="space-y-2.5">
+                <SketchLine className="w-16" />
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="flex items-center gap-2">
+                    <SketchLine className="w-24" />
+                    <div className="flex-1 border-b border-dotted border-muted-foreground/40" />
+                    <SketchLine className="w-10" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="text-[11px] text-muted-foreground">
+            Your services and prices from Bookings
+          </div>
+        </div>
+      );
+    case "team":
+      return (
+        <div className="space-y-3">
+          {title("The people")}
+          <div className={cn("grid gap-3", stacked ? "grid-cols-2" : "grid-cols-4")}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-1.5">
+                <div className="aspect-3/4 rounded bg-muted" />
+                <SketchLine className="w-16" />
+              </div>
+            ))}
+          </div>
+          <div className="text-[11px] text-muted-foreground">
+            Your staff from Bookings; hidden for a one-person business
+          </div>
+        </div>
+      );
+    case "workGallery": {
+      const items = (section.items ?? []).filter((i: any) => i?.src);
+      return (
+        <div className="space-y-3">
+          {title("Our work")}
+          {items.length ? (
+            <div className="grid auto-rows-[56px] grid-cols-4 gap-1.5">
+              {items.slice(0, 5).map((it: any, i: number) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={`${it.src}:${i}`}
+                  src={it.src}
+                  alt=""
+                  className={cn(
+                    "h-full w-full rounded object-cover",
+                    i === 0 && "col-span-2 row-span-2",
+                  )}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+              Add a photo to show your work.
+            </div>
+          )}
+        </div>
+      );
+    }
+    case "visit":
+      return (
+        <div className={cn("grid gap-3", stacked ? "grid-cols-1" : "grid-cols-2")}>
+          <div className="space-y-2">
+            {title("Find us")}
+            <SketchLine className="w-32" />
+            <SketchLine className="w-24" />
+            <SketchLine className="w-28" />
+            <div className="text-[11px] text-muted-foreground">
+              Address and hours from Bookings
+            </div>
+          </div>
+          <div className="h-24 rounded bg-muted" />
+        </div>
+      );
+    case "policies": {
+      const items = (section.items ?? []).filter((i: any) => i?.title || i?.text);
+      return (
+        <div className="space-y-3">
+          {title("Before you come")}
+          <div className={cn("grid gap-3", stacked ? "grid-cols-1" : "grid-cols-3")}>
+            {items.map((it: any, i: number) => (
+              <div key={i} className="space-y-1">
+                <div className="text-xs font-semibold">{it.title}</div>
+                <div className="text-[11px] leading-relaxed text-muted-foreground">
+                  {it.text}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
 }

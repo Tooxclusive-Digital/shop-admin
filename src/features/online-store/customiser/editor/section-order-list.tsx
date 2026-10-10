@@ -29,6 +29,12 @@ const NAMES: Record<string, string> = {
   brandCarousel: "Brands",
   featuredProduct: "Featured product",
   pricingCards: "Pricing",
+  intro: "Intro",
+  servicesMenu: "Services menu",
+  team: "Team",
+  workGallery: "Our work",
+  visit: "Find us",
+  policies: "Before you come",
 };
 
 const humanise = (type: string) =>
