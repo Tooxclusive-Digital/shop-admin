@@ -8,6 +8,8 @@ import {
   FEATURE_MIN_PLAN,
   type PlanFeatureKey,
 } from "../config/plan-features.map";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 
 export function usePlanFeature(feature: PlanFeatureKey) {
   const { data: session } = useSession();
@@ -47,18 +49,17 @@ export function usePlanFeature(feature: PlanFeatureKey) {
   };
 }
 
-/** Per-company entitlement, independent of plan tier and storefront theme —
- * a plan can offer the "bookings" feature without every company on it
- * actually having booking turned on. */
+/**
+ * Whether the store picked in the top-bar switcher takes bookings.
+ * Bookings are per store: a company with a shop and a salon sees them on
+ * the salon only. Independent of plan tier and storefront theme.
+ */
 export function useBookingsEnabled() {
-  const { data: session } = useSession();
-  const axios = useAxiosAuth();
-  const { data: subscription, isLoading } = useGetMySubscription(
-    session,
-    axios,
-  );
+  const { activeStoreId } = useStoreScope();
+  const { data: stores, isLoading } = useAccessibleStores();
+  const store = stores?.find((s) => s.id === activeStoreId);
   return {
-    bookingsEnabled: subscription?.bookingsEnabled === true,
-    isLoading,
+    bookingsEnabled: store?.bookingsEnabled === true,
+    isLoading: isLoading || !activeStoreId,
   };
 }

@@ -21,6 +21,7 @@ import { CategoryShowcaseBoard } from "./category-showcase-board";
 import { FeaturedServicesBoard } from "./featured-services-board";
 import { ImageTextBoard } from "./image-text-board";
 import { TestimonialsBoard } from "./testimonials-board";
+import { BookingSectionsBoard } from "./booking-sections-board";
 import { SectionOrderList } from "./section-order-list";
 
 /**
@@ -306,7 +307,16 @@ export function HomepageSectionsEditor({
         autosaveSections={autosaveSections}
       />
 
-      <FeaturedServicesBoard
+      {/* A booking theme's Services menu already lists every service, so
+          hand-picked featured services would only repeat it. */}
+      {!sections.some((s) => s?.type === "servicesMenu") && (
+        <FeaturedServicesBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      )}
+
+      <BookingSectionsBoard
         sections={sections}
         autosaveSections={autosaveSections}
       />
