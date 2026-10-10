@@ -128,6 +128,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroAlign: (["left", "center", "right"] as const).find(
       (a) => a === (hero?.layout as any)?.align,
     ),
+    heroImageSide: (["left", "right"] as const).find(
+      (a) => a === (hero?.layout as any)?.imagePosition,
+    ),
 
     // footer (legacy + new)
     footerBlurb: footer?.brand?.blurb ?? "",

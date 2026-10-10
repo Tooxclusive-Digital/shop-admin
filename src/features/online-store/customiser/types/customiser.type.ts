@@ -98,6 +98,8 @@ export type DraftState = {
   heroCtaStyle?: HeroCtaStyle;
   /** modave/venam heroes only; others place their text themselves. */
   heroAlign?: HeroAlign;
+  /** Clair de Lune's split hero: which side the photo sits on. */
+  heroImageSide?: "left" | "right";
 
   /* ---------------- NEW: About (MVP) ---------------- */
 
