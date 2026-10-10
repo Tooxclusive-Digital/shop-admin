@@ -8,7 +8,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
-import { ImageIcon, Trash2, UploadCloud } from "lucide-react";
+import {
+  CalendarCheck,
+  ImageIcon,
+  ShoppingBag,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -35,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { slugify } from "@/shared/utils/slugify";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { NAV_CONTEXT_KEY } from "@/features/admin-nav/hooks/use-nav-context";
+import { ProductChoiceTile } from "@/features/products/core/ui/product-choice-tile";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useUpgradePrompt } from "@/features/subscription/hooks/use-upgrade-prompt";
 import { UpgradePromptDialog } from "@/features/subscription/ui/upgrade-prompt-dialog";
@@ -197,7 +204,7 @@ export function CreateStoreClient() {
       <BackButton href={LIST_HREF} label="Back to store settings" />
       <PageHeader
         title="New store"
-        description="A separate shop with its own products, stock, orders and website."
+        description="A separate store with its own website, orders and customers."
       />
 
       <Form {...form}>
@@ -205,6 +212,35 @@ export function CreateStoreClient() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-6 md:max-w-2xl"
         >
+          {/* Asked first and as two described choices: a checkbox lower
+              down was easy to miss, and the answer shapes the whole store
+              (Bookings in its sidebar, a booking theme for its site). */}
+          <div className="space-y-2">
+            <div className="text-sm font-medium">
+              What&apos;s this store for?
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="What's this store for?"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+            >
+              <ProductChoiceTile
+                selected={!takesBookings}
+                onSelect={() => setTakesBookings(false)}
+                icon={<ShoppingBag />}
+                title="Selling products"
+                body="A shop with stock, orders and delivery."
+              />
+              <ProductChoiceTile
+                selected={takesBookings}
+                onSelect={() => setTakesBookings(true)}
+                icon={<CalendarCheck />}
+                title="Taking bookings"
+                body="Appointments for services, like a salon or studio. It can sell products too."
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
@@ -380,23 +416,6 @@ export function CreateStoreClient() {
               );
             }}
           />
-
-          <label className="flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5">
-            <span>
-              <span className="block text-sm font-medium">
-                This store takes bookings
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                For appointments, like a salon or studio. Adds Bookings for this
-                store and starts it on a booking theme.
-              </span>
-            </span>
-            <Checkbox
-              checked={takesBookings}
-              onCheckedChange={(v) => setTakesBookings(!!v)}
-              aria-label="This store takes bookings"
-            />
-          </label>
 
           <FormField
             control={form.control}
