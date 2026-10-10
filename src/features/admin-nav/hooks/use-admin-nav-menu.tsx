@@ -20,6 +20,7 @@ import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-co
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useNavContext } from "./use-nav-context";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import {
   describeRequiredPlan,
   type PlanName,
@@ -376,7 +377,8 @@ export function useAdminNavMenu() {
   // to the storefront theme — hide the nav entry point until it's turned on
   // for this company. This is a hide, not a plan-style "locked" state, since
   // it isn't a purchase a merchant can make from here.
-  const bookingsEnabled = nav?.bookingsEnabled === true;
+  // Per store: Bookings shows for the store picked in the switcher.
+  const { bookingsEnabled } = useBookingsEnabled();
 
   // The product side of the app, hidden for a merchant who has no use
   // for it: a consultant taking appointments should not wade past

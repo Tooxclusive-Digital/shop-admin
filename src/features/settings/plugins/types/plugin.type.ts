@@ -8,10 +8,7 @@ export type PluginKey =
   | "campaigns"
   | "blog"
   | "invoicing"
-  | "abandoned_carts"
-  // Not in the registry: bookings is a subscription entitlement served by
-  // /company-settings/bookings in the same row shape, shown on the same page.
-  | "bookings";
+  | "abandoned_carts";
 
 export type PluginRow = {
   key: PluginKey;
