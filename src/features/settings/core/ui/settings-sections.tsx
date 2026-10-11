@@ -19,6 +19,7 @@ import {
   type PlanFeatureKey,
   type PlanName,
 } from "@/features/subscription/config/plan-features.map";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 
 const ENTERPRISE_CONTACT_EMAIL = "billing@salescenta.com";
 
@@ -102,6 +103,7 @@ export default function SettingsSection() {
       : (subscription?.plan.name ?? "Free");
 
   const { permissions: userPermissions } = useAuthPermissions();
+  const { bookingsEnabled } = useBookingsEnabled();
 
   const visibleSettingsItems = useMemo(() => {
     const subscriptionUsable = isSubscriptionUsable(subscription);
@@ -113,6 +115,7 @@ export default function SettingsSection() {
     return settingsItems
       .filter((item) => hasPermission(userPermissions, item.permissions))
       .filter((item) => hasProducts || !item.stockDependent)
+      .filter((item) => bookingsEnabled || !item.bookingsOnly)
       .map((item) => {
         if (!item.planFeature) return item;
 
@@ -128,7 +131,7 @@ export default function SettingsSection() {
           requiredPlan: FEATURE_MIN_PLAN[item.planFeature],
         };
       });
-  }, [userPermissions, planName, subscription]);
+  }, [userPermissions, planName, subscription, bookingsEnabled]);
 
   // A Map, not a plain object: category order is the order categories
   // first appear in settings-items, and a Map states that it preserves
