@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
+import { RowActions } from "@/shared/ui/row-actions";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { Service } from "../types/service.type";
 import { moneyFormatter } from "@/shared/utils/format-money";
@@ -22,9 +22,7 @@ function formatPrice(service: Service) {
   return `${amount}${service.priceSuffix ? ` ${service.priceSuffix}` : ""}`;
 }
 
-export function serviceColumns(opts: {
-  onDelete: (service: Service) => void;
-}): ColumnDef<Service>[] {
+export function serviceColumns(): ColumnDef<Service>[] {
   return [
     {
       accessorKey: "imageUrl",
@@ -95,17 +93,17 @@ export function serviceColumns(opts: {
     },
     {
       id: "actions",
-      header: () => <div className="text-center">Action</div>,
+      header: () => <p className="ml-auto pr-4 text-right">Actions</p>,
       cell: ({ row }) => (
-        <div className="flex justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => opts.onDelete(row.original)}
-          >
-            Delete
-          </Button>
-        </div>
+        <RowActions
+          row={row.original}
+          editHref={`/bookings/services/${row.original.id}`}
+          deleteEndpoint={`/api/booking/services/${row.original.id}`}
+          refetchKey={["booking-services"]}
+          deleteTitle="Delete this service?"
+          deleteDescription={`${row.original.name} will no longer be bookable from your storefront. This cannot be undone.`}
+          successMessage="Service deleted"
+        />
       ),
       enableSorting: false,
     },

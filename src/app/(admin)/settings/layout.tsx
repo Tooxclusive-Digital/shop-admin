@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   integrations: "Integrations",
   developers: "API & Webhooks",
   "quote-branding": "Quote Branding",
+  bookings: "Bookings",
 };
 
 function isProbablyId(segment: string) {

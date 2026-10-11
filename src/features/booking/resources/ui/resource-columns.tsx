@@ -1,16 +1,46 @@
 "use client";
 
+import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
+import { RowActions } from "@/shared/ui/row-actions";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { BookingResource } from "../types/resource.type";
 
-export function resourceColumns(opts: {
-  onEdit: (resource: BookingResource) => void;
-  onDelete: (resource: BookingResource) => void;
-}): ColumnDef<BookingResource>[] {
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
+}
+
+/** The row opens the staff member (see ResourcesTable), as services' rows do. */
+export function resourceColumns(): ColumnDef<BookingResource>[] {
   return [
+    {
+      accessorKey: "avatarUrl",
+      header: () => <div className="w-10 text-center">#</div>,
+      cell: ({ row }) => {
+        const url = row.original.avatarUrl;
+        return (
+          <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border bg-muted text-xs font-medium text-muted-foreground">
+            {url ? (
+              <Image
+                src={url}
+                alt={row.original.name}
+                fill
+                className="object-cover"
+              />
+            ) : (
+              initials(row.original.name)
+            )}
+          </div>
+        );
+      },
+      enableSorting: false,
+    },
     {
       accessorKey: "name",
       header: ({ column }) => <SortableHeader column={column} title="Name" />,
@@ -41,24 +71,18 @@ export function resourceColumns(opts: {
     },
     {
       id: "actions",
-      header: () => <div className="text-center">Action</div>,
+      header: () => <p className="ml-auto pr-4 text-right">Actions</p>,
       cell: ({ row }) => (
-        <div className="flex justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => opts.onEdit(row.original)}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => opts.onDelete(row.original)}
-          >
-            Remove
-          </Button>
-        </div>
+        <RowActions
+          row={row.original}
+          editHref={`/bookings/services/staff/${row.original.id}`}
+          deleteEndpoint={`/api/booking/resources/${row.original.id}`}
+          refetchKey={["booking-resources"]}
+          deleteLabel="Remove"
+          deleteTitle="Remove this staff member?"
+          deleteDescription={`${row.original.name} will no longer be bookable. Existing appointments are not affected.`}
+          successMessage="Staff member removed"
+        />
       ),
       enableSorting: false,
     },

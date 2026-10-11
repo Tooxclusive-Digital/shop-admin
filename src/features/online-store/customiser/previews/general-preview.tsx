@@ -824,7 +824,7 @@ function BookingSectionPreview({
     case "servicesMenu":
       return (
         <div className="space-y-3">
-          {title("The menu")}
+          {title("Services")}
           <div className={cn("grid gap-4", stacked ? "grid-cols-1" : "grid-cols-2")}>
             {[0, 1].map((col) => (
               <div key={col} className="space-y-2.5">
@@ -847,7 +847,7 @@ function BookingSectionPreview({
     case "team":
       return (
         <div className="space-y-3">
-          {title("The people")}
+          {title("Team")}
           <div className={cn("grid gap-3", stacked ? "grid-cols-2" : "grid-cols-4")}>
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="space-y-1.5">
