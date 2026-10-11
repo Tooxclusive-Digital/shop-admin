@@ -126,7 +126,7 @@ function ServicesMenuPanel({ sections, autosaveSections }: Props) {
       <LabeledInput
         label="Title"
         value={section.title ?? ""}
-        placeholder="The menu"
+        placeholder="Services"
         onChange={(v) => patch({ title: v })}
       />
       <LabeledChoice
@@ -173,7 +173,7 @@ function TeamPanel({ sections, autosaveSections }: Props) {
       <LabeledInput
         label="Title"
         value={section.title ?? ""}
-        placeholder="The people"
+        placeholder="Team"
         onChange={(v) => patch({ title: v })}
       />
     </SectionPanel>
@@ -313,7 +313,7 @@ function VisitPanel({ sections, autosaveSections }: Props) {
       />
       <LabeledInput
         label="WhatsApp number"
-        hint="Adds a Message on WhatsApp button. Leave empty for none."
+        hint="Adds a Message on WhatsApp button. Left empty, it uses your WhatsApp chat number, if you have one."
         value={number}
         placeholder="0803 123 4567"
         onChange={(v) => {
