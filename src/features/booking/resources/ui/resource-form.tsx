@@ -82,12 +82,14 @@ export function ResourceForm({
 
   const isSubmitting = form.formState.isSubmitting;
 
-  // Their photo, with its URL for the preview.
+  // Their photo, with its URL for the preview. Sent only once changed
+  // here, so a photo whose URL didn't load can't be cleared by saving.
   const [photo, setPhoto] = useState<MediaRow | null>(
     resource?.avatarMediaId && resource.avatarUrl
       ? { id: resource.avatarMediaId, url: resource.avatarUrl }
       : null,
   );
+  const [photoChanged, setPhotoChanged] = useState(false);
 
   useEffect(() => {
     onSubmittingChange?.(isSubmitting);
@@ -101,7 +103,10 @@ export function ResourceForm({
         avatarMediaId: photo?.id,
       });
     } else {
-      await updateResource({ ...values, avatarMediaId: photo?.id ?? null });
+      await updateResource({
+        ...values,
+        ...(photoChanged ? { avatarMediaId: photo?.id ?? null } : {}),
+      });
     }
 
     router.push(LIST_HREF);
@@ -122,7 +127,10 @@ export function ResourceForm({
             <FormLabel>Photo</FormLabel>
             <StaffPhotoUpload
               photo={photo}
-              onChange={setPhoto}
+              onChange={(next) => {
+                setPhoto(next);
+                setPhotoChanged(true);
+              }}
               disabled={isSubmitting}
             />
           </div>
