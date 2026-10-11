@@ -42,6 +42,9 @@ export function FilesHeaderActions() {
       <UploadImageModal
         open={open}
         onClose={() => setOpen(false)}
+        title="Upload images"
+        description="Add one or more images to your files library."
+        multiple
         onUpload={async ({ file, fileName, mimeType }) => {
           // 1) presign (via Next.js -> NestJS)
           const presign = await axios.post<PresignResp>(
