@@ -108,10 +108,13 @@ export function ScheduleCalendar() {
     [monthStart, monthEnd],
   );
 
+  // The chosen person's bookings, beside their hours and closures: one
+  // person's calendar, not the whole store's bookings on their hours.
   const { events, isLoading: eventsLoading } = useScheduleEvents(
     session,
     activeStoreId,
     range,
+    activeResourceId,
   );
 
   const { appointments } = useAppointments(session, activeStoreId, {
