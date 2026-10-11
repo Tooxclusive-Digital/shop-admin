@@ -32,11 +32,12 @@ const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
 
 /**
  * Themes built around an appointments flow: their homepage, nav and
- * service pages are booking-led, so they only appear for a store that
- * takes bookings (as the customiser's Services page does). Bookings are
- * switched on per store in Store settings. Matched by theme key.
+ * service pages are booking-led. A store that takes bookings is offered
+ * only these, and a store that doesn't is offered none of them. Bookings
+ * are switched on per store in Store settings. Matched by theme key.
+ * (Andrea is Emilia Duncan's own, hidden from the gallery altogether.)
  */
-const BOOKING_THEME_KEYS = new Set(["andrea", "calla", "clair"]);
+const BOOKING_THEME_KEYS = new Set(["calla", "clair"]);
 
 export function ThemeGallery({ session, axios, storeId }: Props) {
   const router = useRouter();
@@ -77,14 +78,15 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // in the alphabet.
   const themes = useMemo<ThemeGalleryItem[]>(() => {
     const mapped = (themesQ.data ?? [])
-      // Booking themes only for a store that takes bookings. A store
-      // already on one keeps it even if bookings later go off, so nobody
-      // is locked out of customising their own live theme.
+      // A store that takes bookings sees only the booking themes, and one
+      // that doesn't sees none of them. Its current theme always stays,
+      // so nobody is locked out of customising what's live.
       .filter(
         (t) =>
-          !BOOKING_THEME_KEYS.has(t.key) ||
-          bookingsEnabled ||
-          t.id === draftThemeId,
+          t.id === draftThemeId ||
+          (bookingsEnabled
+            ? BOOKING_THEME_KEYS.has(t.key)
+            : !BOOKING_THEME_KEYS.has(t.key)),
       )
       .map((t) => ({
         id: t.id,
