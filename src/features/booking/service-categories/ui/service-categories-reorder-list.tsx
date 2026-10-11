@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { RowActions } from "@/shared/ui/row-actions";
 import {
   Table,
   TableBody,
@@ -41,7 +41,6 @@ type RowProps = {
   canDrag?: boolean;
   onDropSave?: () => void;
   onEdit: (category: ServiceCategory) => void;
-  onDelete: (category: ServiceCategory) => void;
 };
 
 function ReorderRow({
@@ -51,7 +50,6 @@ function ReorderRow({
   canDrag = true,
   onDropSave,
   onEdit,
-  onDelete,
 }: RowProps) {
   const ref = useRef<HTMLTableRowElement | null>(null);
 
@@ -125,21 +123,19 @@ function ReorderRow({
       </TableCell>
 
       <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onDelete(item)}
-            disabled={item.serviceCount > 0}
-            title={
-              item.serviceCount > 0
-                ? "Move or delete the services in this category first"
-                : undefined
-            }
-          >
-            Delete
-          </Button>
-        </div>
+        {/* A category with services in it can't be deleted: move or
+            delete those first, so the menu offers only Edit until then. */}
+        <RowActions
+          row={item}
+          editHref={`/bookings/services/categories/${item.id}`}
+          deleteEndpoint={`/api/booking/service-categories/${item.id}`}
+          refetchKey={["booking-service-categories"]}
+          canDelete={item.serviceCount === 0}
+          deleteTitle="Delete this category?"
+          deleteDescription={`${item.name} will be removed.`}
+          successMessage="Category deleted"
+          className="pr-0"
+        />
       </TableCell>
     </TableRow>
   );
@@ -148,14 +144,9 @@ function ReorderRow({
 type Props = {
   categories: ServiceCategory[];
   onEdit: (category: ServiceCategory) => void;
-  onDelete: (category: ServiceCategory) => void;
 };
 
-export function ServiceCategoriesReorderList({
-  categories,
-  onEdit,
-  onDelete,
-}: Props) {
+export function ServiceCategoriesReorderList({ categories, onEdit }: Props) {
   const [localItems, setLocalItems] = useState<ServiceCategory[]>(categories);
 
   const {
@@ -247,7 +238,6 @@ export function ServiceCategoriesReorderList({
               canDrag={canReorder && !isPending}
               onDropSave={handleDropSave}
               onEdit={onEdit}
-              onDelete={onDelete}
             />
           ))}
         </TableBody>
