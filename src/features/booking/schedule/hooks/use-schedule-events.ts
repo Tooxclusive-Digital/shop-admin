@@ -25,10 +25,13 @@ export function useScheduleEvents(
   session: Session | null,
   storeId: string | null,
   range: { from: string; to: string },
+  /** The staff member whose calendar it is; their bookings only. */
+  resourceId?: string | null,
 ) {
   const { appointments, isLoading } = useAppointments(session, storeId, {
     from: range.from,
     to: range.to,
+    resourceId: resourceId ?? undefined,
   });
 
   const events: ScheduleEvent[] = appointments.map(appointmentToEvent);
