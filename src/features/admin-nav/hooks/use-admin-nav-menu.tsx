@@ -618,8 +618,20 @@ export function useAdminNavMenu() {
   // matches. That means a brief collapsed frame for someone who left it
   // open; the alternative is a hydration mismatch on every page load.
   const [moreOpen, setMoreOpen] = usePersistedState(MORE_OPEN_KEY, false);
-  const showMore = moreOpen || activeUnderMore;
-  const toggleMore = () => setMoreOpen(!moreOpen);
+  // A page under More opens it, but a click still wins: "Less" closes it
+  // on this page (until the merchant moves on), rather than doing nothing
+  // because the page holds it open.
+  const [collapsedOn, setCollapsedOn] = useState<string | null>(null);
+  const collapsedHere = collapsedOn === pathname;
+  const showMore = activeUnderMore ? !collapsedHere : moreOpen;
+  const toggleMore = () => {
+    if (activeUnderMore) {
+      setCollapsedOn(collapsedHere ? null : pathname);
+      setMoreOpen(collapsedHere);
+      return;
+    }
+    setMoreOpen(!moreOpen);
+  };
 
   useEffect(() => {
     if (activeSectionTitle) {
