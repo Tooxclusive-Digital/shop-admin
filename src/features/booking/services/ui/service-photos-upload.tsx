@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, ChevronRight, ImagePlus, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -36,10 +36,18 @@ export function ServicePhotosUpload({
 
   const room = MAX_SERVICE_PHOTOS - photos.length;
 
+  // Several uploads land one after another, before the parent re-renders
+  // with each: add to the latest list, not the one this render saw.
+  const latest = useRef(photos);
+  useEffect(() => {
+    latest.current = photos;
+  }, [photos]);
   const add = (rows: MediaRow[]) => {
-    const seen = new Set(photos.map((p) => p.id));
+    const seen = new Set(latest.current.map((p) => p.id));
     const fresh = rows.filter((r) => !seen.has(r.id));
-    onChange([...photos, ...fresh].slice(0, MAX_SERVICE_PHOTOS));
+    const next = [...latest.current, ...fresh].slice(0, MAX_SERVICE_PHOTOS);
+    latest.current = next;
+    onChange(next);
   };
 
   const move = (from: number, to: number) => {
@@ -151,11 +159,12 @@ export function ServicePhotosUpload({
       <UploadImageModal
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
-        title="Upload service photo"
-        description="A photo of this service or your work on it."
+        title="Upload service photos"
+        description="Photos of this service or your work on it."
+        multiple
+        maxFiles={room}
         onUpload={async (payload) => {
           add([await uploadFile(payload)]);
-          setUploadOpen(false);
         }}
         isSubmitting={isUploading}
       />
