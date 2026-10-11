@@ -37,7 +37,8 @@ import type { Service } from "../types/service.type";
 import { currencySymbol } from "../config/currency-options";
 import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
-import { ServiceImageUpload } from "./service-image-upload";
+import { ServicePhotosUpload } from "./service-photos-upload";
+import type { MediaRow } from "../hooks/use-media-row-upload";
 
 type ServiceFormInput = z.input<typeof ServiceFormSchema>;
 type ServiceFormOutput = z.output<typeof ServiceFormSchema>;
@@ -108,24 +109,29 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
   }, [isSubmitting, onSubmittingChange]);
   const pricingType = form.watch("pricingType");
   const currency = service?.currency ?? storeDefaultCurrency;
-  // ServiceImageUpload needs both the media id (persisted as imageId) and
-  // a URL for preview — track the preview locally, seeded from the
-  // existing service's imageUrl when editing.
-  const [imageUrl, setImageUrl] = useState<string | null>(
-    service?.imageUrl ?? null,
+  // Every photo in order, the cover first, with URLs for the previews.
+  // Sent as imageIds; a service from before photos had only its cover.
+  const [photos, setPhotos] = useState<MediaRow[]>(() =>
+    service?.images?.length
+      ? service.images.map(({ id, url }) => ({ id, url }))
+      : service?.imageId && service.imageUrl
+        ? [{ id: service.imageId, url: service.imageUrl }]
+        : [],
   );
 
   const submit = form.handleSubmit(async (values) => {
     const { price, ...rest } = values;
+    // imageIds wins over the form's old imageId field on the backend.
+    const imageIds = photos.map((p) => p.id);
     const priceMinor =
       rest.pricingType === "custom" || price === undefined
         ? undefined
         : Math.round(price * 100);
 
     if (mode === "create") {
-      await createService({ storeId, ...rest, priceMinor });
+      await createService({ storeId, ...rest, priceMinor, imageIds });
     } else {
-      await updateService({ ...rest, priceMinor });
+      await updateService({ ...rest, priceMinor, imageIds });
     }
 
     router.push("/bookings/services");
@@ -232,14 +238,8 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
             />
 
             <div className="space-y-2 rounded-lg border p-4">
-              <FormLabel>Image</FormLabel>
-              <ServiceImageUpload
-                imageUrl={imageUrl}
-                onChange={(image) => {
-                  setImageUrl(image?.url ?? null);
-                  form.setValue("imageId", image?.id ?? undefined);
-                }}
-              />
+              <FormLabel>Photos</FormLabel>
+              <ServicePhotosUpload photos={photos} onChange={setPhotos} />
             </div>
           </div>
 

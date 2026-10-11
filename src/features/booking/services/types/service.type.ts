@@ -20,6 +20,8 @@ export type Service = {
   maxPartySize: number;
   imageId: string | null;
   imageUrl?: string | null;
+  /** Every photo in order, the cover first. */
+  images?: { id: string; url: string; alt: string | null }[];
   sortOrder: number;
   isActive: boolean;
   isBookableOnline: boolean;
@@ -43,6 +45,8 @@ export type CreateServicePayload = {
   maxAdvanceDays?: number;
   maxPartySize?: number;
   imageId?: string;
+  /** Every photo in order; the first becomes the cover. */
+  imageIds?: string[];
   sortOrder?: number;
   isActive?: boolean;
   isBookableOnline?: boolean;
