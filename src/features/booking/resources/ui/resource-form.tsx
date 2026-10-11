@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -36,6 +36,8 @@ import {
 import { useCreateResource, useUpdateResource } from "../hooks/use-resources";
 import type { BookingResourceWithServices } from "../types/resource.type";
 import { useServices } from "@/features/booking/services/hooks/use-services";
+import type { MediaRow } from "@/features/booking/services/hooks/use-media-row-upload";
+import { StaffPhotoUpload } from "./staff-photo-upload";
 
 type Props = {
   resource: BookingResourceWithServices | null; // null = create mode
@@ -80,15 +82,31 @@ export function ResourceForm({
 
   const isSubmitting = form.formState.isSubmitting;
 
+  // Their photo, with its URL for the preview. Sent only once changed
+  // here, so a photo whose URL didn't load can't be cleared by saving.
+  const [photo, setPhoto] = useState<MediaRow | null>(
+    resource?.avatarMediaId && resource.avatarUrl
+      ? { id: resource.avatarMediaId, url: resource.avatarUrl }
+      : null,
+  );
+  const [photoChanged, setPhotoChanged] = useState(false);
+
   useEffect(() => {
     onSubmittingChange?.(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
 
   const submit = form.handleSubmit(async (values) => {
     if (mode === "create") {
-      await createResource({ storeId, ...values });
+      await createResource({
+        storeId,
+        ...values,
+        avatarMediaId: photo?.id,
+      });
     } else {
-      await updateResource(values);
+      await updateResource({
+        ...values,
+        ...(photoChanged ? { avatarMediaId: photo?.id ?? null } : {}),
+      });
     }
 
     router.push(LIST_HREF);
@@ -105,6 +123,18 @@ export function ResourceForm({
         className="max-w-3xl"
       >
         <div className="space-y-4">
+          <div className="space-y-2">
+            <FormLabel>Photo</FormLabel>
+            <StaffPhotoUpload
+              photo={photo}
+              onChange={(next) => {
+                setPhoto(next);
+                setPhotoChanged(true);
+              }}
+              disabled={isSubmitting}
+            />
+          </div>
+
           <FormField
             control={form.control}
             name="name"

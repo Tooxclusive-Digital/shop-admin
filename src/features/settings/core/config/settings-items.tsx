@@ -4,6 +4,7 @@ import {
   FaStore,
   FaFileInvoiceDollar,
   FaReceipt,
+  FaCalendarCheck,
 } from "react-icons/fa";
 import type { ReactNode } from "react";
 import type { PlanFeatureKey } from "@/features/subscription/config/plan-features.map";
@@ -26,6 +27,11 @@ export type SettingsItem = {
    * hiding can always undo itself.
    */
   stockDependent?: boolean;
+  /**
+   * Shown only while the selected store takes bookings, like every other
+   * piece of booking UI (bookings are per store).
+   */
+  bookingsOnly?: boolean;
 };
 
 /**
@@ -67,6 +73,19 @@ export const settingsItems: readonly SettingsItem[] = [
     link: "/settings/audit-logs",
     icon: <FaClipboardCheck size={20} />,
     permissions: ["audit.logs.read"],
+  },
+  // ── Bookings ─────────────────────────────────────────────
+  // Set once for how bookings work; they used to sit in Schedule's header.
+  {
+    category: "Bookings",
+    title: "Bookings",
+    description:
+      "Whether you approve each booking, and where bookings take place.",
+    link: "/settings/bookings",
+    icon: <FaCalendarCheck size={20} />,
+    permissions: ["bookings.availability.read"],
+    planFeature: "bookings",
+    bookingsOnly: true,
   },
   // ── Documents ────────────────────────────────────────────
   // Branding for the paperwork a customer receives. Arguably these

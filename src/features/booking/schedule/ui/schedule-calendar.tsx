@@ -42,7 +42,8 @@ import {
   useDateOverrides,
 } from "@/features/booking/resources/hooks/use-availability";
 import { useScheduleEvents } from "../hooks/use-schedule-events";
-import { SetHoursButton } from "./set-hours-button";
+import Link from "next/link";
+import { Clock } from "lucide-react";
 import { DayDetailDialog } from "./day-detail-dialog";
 import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
 import { AppointmentsTable } from "@/features/booking/appointments/ui/appointments-table";
@@ -108,10 +109,13 @@ export function ScheduleCalendar() {
     [monthStart, monthEnd],
   );
 
+  // The chosen person's bookings, beside their hours and closures: one
+  // person's calendar, not the whole store's bookings on their hours.
   const { events, isLoading: eventsLoading } = useScheduleEvents(
     session,
     activeStoreId,
     range,
+    activeResourceId,
   );
 
   const { appointments } = useAppointments(session, activeStoreId, {
@@ -300,7 +304,17 @@ export function ScheduleCalendar() {
             </SelectContent>
           </Select>
 
-          <SetHoursButton resourceId={activeResourceId} />
+          {/* Hours belong to the person, so they're set on their page. */}
+          {activeResourceId ? (
+            <Button variant="outline" size="sm" asChild>
+              <Link
+                href={`/bookings/services/staff/${activeResourceId}?tab=hours`}
+              >
+                <Clock className="mr-1 size-4" />
+                Working hours
+              </Link>
+            </Button>
+          ) : null}
 
           <Button
             size="icon"

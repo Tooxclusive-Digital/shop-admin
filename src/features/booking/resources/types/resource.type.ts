@@ -22,7 +22,12 @@ export type CreateResourcePayload = {
   serviceIds?: string[];
 };
 
-export type UpdateResourcePayload = Partial<Omit<CreateResourcePayload, "storeId">>;
+export type UpdateResourcePayload = Partial<
+  Omit<CreateResourcePayload, "storeId" | "avatarMediaId">
+> & {
+  /** null removes their photo. */
+  avatarMediaId?: string | null;
+};
 
 export type WeeklyHoursSlot = {
   id: string;

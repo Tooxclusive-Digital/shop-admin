@@ -1,26 +1,15 @@
 "use client";
 
 import { Store, UserRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useResources, useDeleteResource } from "../hooks/use-resources";
-import type { BookingResource } from "../types/resource.type";
+import { useResources } from "../hooks/use-resources";
 import { resourceColumns } from "./resource-columns";
 
 export function ResourcesTable() {
@@ -30,18 +19,7 @@ export function ResourcesTable() {
 
   const { resources, isLoading } = useResources(session, activeStoreId);
 
-  const [deleting, setDeleting] = useState<BookingResource | null>(null);
-
-  const deleteResource = useDeleteResource(deleting?.id ?? "");
-
-  const cols = useMemo(
-    () =>
-      resourceColumns({
-        onEdit: (r) => router.push(`/bookings/services/staff/${r.id}`),
-        onDelete: (r) => setDeleting(r),
-      }),
-    [router],
-  );
+  const cols = useMemo(() => resourceColumns(), []);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -71,6 +49,7 @@ export function ResourcesTable() {
         <DataTable
           columns={cols}
           data={resources}
+          onRowClick={(r) => router.push(`/bookings/services/staff/${r.id}`)}
           showSearch={false}
           emptyState={{
             title: "No staff match this filter",
@@ -78,35 +57,6 @@ export function ResourcesTable() {
           }}
         />
       )}
-
-      <AlertDialog
-        open={!!deleting}
-        onOpenChange={(open) => {
-          if (!open) setDeleting(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this staff member?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleting?.name} will no longer be bookable. Existing appointments
-              are not affected.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                await deleteResource();
-                setDeleting(null);
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Yes, remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </section>
   );
 }

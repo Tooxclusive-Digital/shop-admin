@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { RowActions } from "@/shared/ui/row-actions";
 import {
   Table,
   TableBody,
@@ -42,7 +42,6 @@ type RowProps = {
   canDrag?: boolean;
   onDropSave?: () => void;
   onEdit: (addon: ServiceAddon) => void;
-  onDelete: (addon: ServiceAddon) => void;
   requiresAddonName: string | null;
 };
 
@@ -53,7 +52,6 @@ function ReorderRow({
   canDrag = true,
   onDropSave,
   onEdit,
-  onDelete,
   requiresAddonName,
 }: RowProps) {
   const ref = useRef<HTMLTableRowElement | null>(null);
@@ -135,11 +133,16 @@ function ReorderRow({
       </TableCell>
 
       <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={() => onDelete(item)}>
-            Delete
-          </Button>
-        </div>
+        <RowActions
+          row={item}
+          editHref={`/bookings/services/addons/${item.id}`}
+          deleteEndpoint={`/api/booking/service-addons/${item.id}`}
+          refetchKey={["booking-service-addons"]}
+          deleteTitle="Delete this add-on?"
+          deleteDescription={`${item.name} will be removed and will no longer be selectable on the storefront booking form.`}
+          successMessage="Add-on deleted"
+          className="pr-0"
+        />
       </TableCell>
     </TableRow>
   );
@@ -148,10 +151,9 @@ function ReorderRow({
 type Props = {
   addons: ServiceAddon[];
   onEdit: (addon: ServiceAddon) => void;
-  onDelete: (addon: ServiceAddon) => void;
 };
 
-export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
+export function ServiceAddonsReorderList({ addons, onEdit }: Props) {
   const [localItems, setLocalItems] = useState<ServiceAddon[]>(addons);
 
   const {
@@ -243,7 +245,6 @@ export function ServiceAddonsReorderList({ addons, onEdit, onDelete }: Props) {
               canDrag={canReorder && !isPending}
               onDropSave={handleDropSave}
               onEdit={onEdit}
-              onDelete={onDelete}
               requiresAddonName={
                 a.requiresAddonId
                   ? (localItems.find((x) => x.id === a.requiresAddonId)?.name ??
