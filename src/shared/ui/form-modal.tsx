@@ -63,8 +63,15 @@ export function FormModal({
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
+        {/* The dialog renders in a portal, but React passes events up the
+            component tree: without stopping here, submitting this form
+            (an image upload, say) also submits a form it was opened from,
+            saving that page and navigating away. */}
         <form
-          onSubmit={onSubmit}
+          onSubmit={(e) => {
+            e.stopPropagation();
+            onSubmit(e);
+          }}
           className="flex flex-col flex-1 min-h-0 space-y-4"
         >
           <div className="flex-1 overflow-y-auto pr-1">{children}</div>
