@@ -33,7 +33,7 @@ const DESCRIPTIONS: Record<ServicesTabKey, string> = {
   addons:
     "Optional charges guests can select on any booking, e.g. home service fee, transportation.",
   staff:
-    "Who performs your bookable services. Manage their working hours from Schedule.",
+    "Who performs your bookable services. Open someone to set their hours and time off.",
 };
 
 /**

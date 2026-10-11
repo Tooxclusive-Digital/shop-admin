@@ -301,7 +301,7 @@ function VisitPanel({ sections, autosaveSections }: Props) {
     <SectionPanel
       title="Find us"
       description="Your address, a map and opening hours"
-      live="The address comes from Bookings › Location; hours from each person's availability."
+      live="The address comes from Settings › Bookings; hours from each person's working hours."
       enabled={section.enabled !== false}
       onEnabledChange={(v) => patch({ enabled: v }, { debounceMs: 0 })}
     >
