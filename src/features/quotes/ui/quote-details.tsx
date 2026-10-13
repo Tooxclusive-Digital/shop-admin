@@ -32,10 +32,17 @@ import { useConvertQuoteToOrder } from "../hooks/use-convert-quote-to-order";
 import { useSendQuoteToZoho } from "../hooks/use-send-quote-to-zoho";
 import { ConvertQuoteToOrderModal } from "./convert-quote-to-order-modal";
 import { QuoteItemsTable } from "./quote-items-table";
-import { ArrowRight, ChevronDown, RefreshCcw, Search } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronDown,
+  RefreshCcw,
+  Search,
+  Send,
+} from "lucide-react";
 import { useZohoEnabled } from "@/features/settings/integrations/zoho/hooks/use-zoho-enbled";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DownloadQuotePdfButton } from "./download-quote-pdf";
+import { SendQuoteModal } from "./send-quote-modal";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import {
@@ -297,6 +304,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   const updateQuote = useUpdateQuote(session, axios);
   const { isEnabled: zohoEnabled } = useZohoEnabled(activeStoreId);
   const [convertOpen, setConvertOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useQuotePermissions(permissions);
 
@@ -346,7 +354,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
       <PageHeader
         title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}
         description={`Requested ${format(new Date(quote.createdAt), "d MMM yyyy")} · Last updated ${format(new Date(quote.updatedAt), "d MMM yyyy, p")}`}
-        tooltip="Move the status along as you work: In progress while you're on it, Converted once it becomes an order or invoice, Archived to tuck it away. Download the PDF to send a formal quote."
+        tooltip="Move the status along as you work: In progress while you're on it, Converted once it becomes an order or invoice, Archived to tuck it away. Send the quote to email the PDF to the customer, or download it to send yourself."
       >
         {convertedOrderId ? (
           <div className="flex gap-3">
@@ -368,6 +376,17 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
               session={session}
               axios={axios}
             />
+
+            {canUpdate && (
+              <Button
+                variant="secondary"
+                onClick={() => setSendOpen(true)}
+                disabled={quote.status === "archived"}
+              >
+                <Send />
+                {quote.sentAt ? "Send again" : "Send to customer"}
+              </Button>
+            )}
 
             {zohoEnabled && canUpdate && (
               <Button
@@ -429,6 +448,13 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
                 format(new Date(quote.expiresAt), "d MMM yyyy")
               ) : (
                 <span className="text-muted-foreground">No expiry</span>
+              )}
+            </MetaRow>
+            <MetaRow label="Sent">
+              {quote.sentAt ? (
+                format(new Date(quote.sentAt), "d MMM yyyy, p")
+              ) : (
+                <span className="text-muted-foreground">Not sent</span>
               )}
             </MetaRow>
             {zohoEnabled && (
@@ -498,6 +524,14 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
           />
         </div>
       </div>
+
+      <SendQuoteModal
+        key={`${quote.id}:${quote.customerEmail}`}
+        open={sendOpen}
+        quoteId={quoteId}
+        defaultEmail={quote.customerEmail ?? ""}
+        onClose={() => setSendOpen(false)}
+      />
 
       <ConvertQuoteToOrderModal
         open={convertOpen}
