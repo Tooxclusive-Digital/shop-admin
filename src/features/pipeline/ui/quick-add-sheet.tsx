@@ -4,14 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import { Button } from "@/shared/ui/button";
+import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import {
@@ -41,6 +34,13 @@ import {
 } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
 import { initials } from "./deal-card";
+import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import {
+  DealProductsEditor,
+  editorTotal,
+  linesToInput,
+  type EditorLine,
+} from "./deal-products-editor";
 
 type Props = {
   open: boolean;
@@ -53,14 +53,18 @@ type Props = {
   currentUserId: string | null;
 };
 
-export function QuickAddDialog(props: Props) {
+/**
+ * The quick-add, as a sheet from the right: with products in it the form
+ * runs longer than a dialog should, and the sheet scrolls on its own
+ * while the board stays in view behind it.
+ */
+export function QuickAddSheet(props: Props) {
+  // Keyed so each opening starts empty.
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-w-[580px] bg-background p-0">
-        {/* Keyed so each opening starts empty. */}
-        {props.open && <QuickAddForm key={props.stageId ?? "new"} {...props} />}
-      </DialogContent>
-    </Dialog>
+    <QuickAddForm
+      key={props.open ? `open:${props.stageId ?? ""}` : "closed"}
+      {...props}
+    />
   );
 }
 
@@ -71,6 +75,7 @@ const followUpChoices = [
 ];
 
 function QuickAddForm({
+  open,
   onOpenChange,
   storeId,
   stages,
@@ -88,10 +93,15 @@ function QuickAddForm({
   const firstStage =
     openStages.find((s) => s.id === stageId) ?? openStages[0] ?? null;
 
+  // Someone already in Customers, or a new one from a name and number.
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [customerId, setCustomerId] = useState("");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [declinedMatch, setDeclinedMatch] = useState<string | null>(null);
+  const [lines, setLines] = useState<EditorLine[]>([]);
   const [title, setTitle] = useState("");
+  // Empty means "the products' total"; typing makes it the deal's value.
   const [value, setValue] = useState("");
   const [source, setSource] = useState<DealSource>("whatsapp");
   const [stage, setStage] = useState(firstStage?.id ?? "");
@@ -101,7 +111,7 @@ function QuickAddForm({
   );
 
   const debouncedPhone = useDebounceValue(phone, 300);
-  const match = useCustomerMatch(storeId, debouncedPhone);
+  const match = useCustomerMatch(storeId, mode === "new" ? debouncedPhone : "");
   const people = useAssignableUsers(storeId);
   const createDeal = useCreateDeal();
 
@@ -117,25 +127,50 @@ function QuickAddForm({
     setDay(addDays(today, s?.followUpDays ?? 1));
   };
 
-  const valueMinor = Math.round(Number(value.replace(/,/g, "") || 0) * 100);
+  const products = linesToInput(lines);
+  const productsTotal = editorTotal(lines);
+  const typedValue = value.trim()
+    ? Math.round(Number(value.replace(/,/g, "")) * 100)
+    : null;
+  const suggestedTitle =
+    lines.length === 0
+      ? ""
+      : lines.length === 1
+        ? lines[0].name
+        : `${lines[0].name} and ${lines.length - 1} more`;
+  const hasCustomer =
+    mode === "existing" ? !!customerId : !!matched || !!name.trim();
   const canSubmit =
-    !!title.trim() &&
+    hasCustomer &&
     !!stage &&
-    (matched ? true : !!name.trim()) &&
-    Number.isFinite(valueMinor);
+    (!!title.trim() || products.length > 0) &&
+    (typedValue === null || Number.isFinite(typedValue));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!canSubmit) return;
+    if (!canSubmit) {
+      toast.error(
+        !hasCustomer
+          ? "Pick a customer, or add a new one"
+          : !stage
+            ? "Pick a stage"
+            : "Add a product, or give the deal a name",
+      );
+      return;
+    }
     try {
       const created = await createDeal.mutateAsync({
         storeId,
-        ...(matched
-          ? { customerId: matched.customer.id }
-          : { customer: { name: name.trim(), phone: phone.trim() || null } }),
-        title: title.trim(),
-        valueMinor,
+        ...(mode === "existing"
+          ? { customerId }
+          : matched
+            ? { customerId: matched.customer.id }
+            : { customer: { name: name.trim(), phone: phone.trim() || null } }),
+        title: title.trim() || null,
+        products,
+        // Left out, the deal's value follows its products.
+        valueMinor: typedValue ?? (products.length ? null : 0),
         source,
         stageId: stage,
         ownerUserId: owner || null,
@@ -154,93 +189,144 @@ function QuickAddForm({
   };
 
   return (
-    <form onSubmit={submit}>
-      <DialogHeader className="px-6 pt-5">
-        <DialogTitle>New deal</DialogTitle>
-      </DialogHeader>
-
-      <div className="flex max-h-[70vh] flex-col gap-[18px] overflow-y-auto px-6 pt-3 pb-5">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="qa-phone">WhatsApp number</Label>
-          <div className="flex h-10 overflow-hidden rounded-md border focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10">
-            <span className="flex items-center border-r bg-muted px-2.5 text-sm font-medium">
-              +234
-            </span>
-            <input
-              id="qa-phone"
-              autoFocus
-              inputMode="tel"
-              autoComplete="off"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="803 456 7812"
-              className="min-w-0 flex-1 bg-transparent px-3 text-[15px] tabular-nums outline-none"
-            />
-          </div>
-
-          {matched && (
-            <div className="mt-1 flex items-center gap-3 rounded-[10px] border bg-muted px-3.5 py-3">
-              <span className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
-                {initials(matched.customer.displayName)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold">
-                  {matched.customer.displayName}
-                </div>
-                <div className="text-[12.5px] text-muted-foreground">
-                  {matched.stats.ordersCount}{" "}
-                  {matched.stats.ordersCount === 1 ? "order" : "orders"} ·{" "}
-                  {wholeFromMinor(
-                    matched.stats.spentMinor,
-                    matched.stats.currency,
-                  )}{" "}
-                  spent
-                  {matched.stats.lastOrderAt &&
-                    ` · last order ${formatShortDay(lagosDayOf(matched.stats.lastOrderAt))}`}
-                </div>
-                {matched.openDeal && (
-                  <div className="mt-0.5 text-[12.5px] text-muted-foreground">
-                    Has an open deal: {matched.openDeal.title}, in{" "}
-                    {matched.openDeal.stageName}
-                  </div>
-                )}
-              </div>
-              <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[12.5px] font-semibold text-primary-foreground">
-                <Check className="size-3.5" aria-hidden />
-                Matched
-              </span>
-            </div>
-          )}
-          {matched && (
-            <button
-              type="button"
-              onClick={() => setDeclinedMatch(matched.customer.id)}
-              className="self-start text-[13px] font-semibold text-primary hover:underline"
-            >
-              Not {firstName}? Add a new customer
-            </button>
-          )}
-        </div>
-
-        {!matched && (
+    <FormSheet
+      open={open}
+      title="New deal"
+      onClose={() => onOpenChange(false)}
+      onSubmit={submit}
+      isSubmitting={createDeal.isPending}
+      submitLabel="Add deal"
+    >
+      <div className="flex flex-col gap-[18px] pb-2">
+        {mode === "existing" ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="qa-name">Name</Label>
-            <Input
-              id="qa-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Who is it?"
+            <div className="flex items-baseline justify-between">
+              <Label>Customer</Label>
+              <button
+                type="button"
+                onClick={() => setMode("new")}
+                className="text-[13px] font-semibold text-primary hover:underline"
+              >
+                New customer
+              </button>
+            </div>
+            <AdminCustomerCombobox
+              storeId={storeId}
+              value={customerId}
+              onChange={setCustomerId}
+              placeholder="Search by name, phone or email"
             />
           </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor="qa-phone">WhatsApp number</Label>
+                <button
+                  type="button"
+                  onClick={() => setMode("existing")}
+                  className="text-[13px] font-semibold text-primary hover:underline"
+                >
+                  Pick an existing customer
+                </button>
+              </div>
+              <div className="flex h-10 overflow-hidden rounded-md border focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/10">
+                <span className="flex items-center border-r bg-muted px-2.5 text-sm font-medium">
+                  +234
+                </span>
+                <input
+                  id="qa-phone"
+                  autoFocus
+                  inputMode="tel"
+                  autoComplete="off"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="803 456 7812"
+                  className="min-w-0 flex-1 bg-transparent px-3 text-[15px] tabular-nums outline-none"
+                />
+              </div>
+
+              {matched && (
+                <div className="mt-1 flex items-center gap-3 rounded-[10px] border bg-muted px-3.5 py-3">
+                  <span className="inline-flex size-[34px] shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
+                    {initials(matched.customer.displayName)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">
+                      {matched.customer.displayName}
+                    </div>
+                    <div className="text-[12.5px] text-muted-foreground">
+                      {matched.stats.ordersCount}{" "}
+                      {matched.stats.ordersCount === 1 ? "order" : "orders"} ·{" "}
+                      {wholeFromMinor(
+                        matched.stats.spentMinor,
+                        matched.stats.currency,
+                      )}{" "}
+                      spent
+                      {matched.stats.lastOrderAt &&
+                        ` · last order ${formatShortDay(lagosDayOf(matched.stats.lastOrderAt))}`}
+                    </div>
+                    {matched.openDeal && (
+                      <div className="mt-0.5 text-[12.5px] text-muted-foreground">
+                        Has an open deal: {matched.openDeal.title}, in{" "}
+                        {matched.openDeal.stageName}
+                      </div>
+                    )}
+                  </div>
+                  <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[12.5px] font-semibold text-primary-foreground">
+                    <Check className="size-3.5" aria-hidden />
+                    Matched
+                  </span>
+                </div>
+              )}
+              {matched && (
+                <button
+                  type="button"
+                  onClick={() => setDeclinedMatch(matched.customer.id)}
+                  className="self-start text-[13px] font-semibold text-primary hover:underline"
+                >
+                  Not {firstName}? Add a new customer
+                </button>
+              )}
+            </div>
+
+            {!matched && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="qa-name">Name</Label>
+                <Input
+                  id="qa-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Who is it?"
+                />
+              </div>
+            )}
+          </>
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="qa-want">What do they want?</Label>
+          <Label>What do they want?</Label>
+          <DealProductsEditor
+            storeId={storeId}
+            lines={lines}
+            onChange={setLines}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="qa-title">
+            Deal name{" "}
+            {products.length > 0 && (
+              <span className="font-normal text-muted-foreground">
+                (optional)
+              </span>
+            )}
+          </Label>
           <Input
-            id="qa-want"
+            id="qa-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="King bed and mattress"
+            placeholder={suggestedTitle || "Lobby refit"}
             maxLength={160}
           />
         </div>
@@ -250,7 +336,9 @@ function QuickAddForm({
             <Label htmlFor="qa-value">
               Value{" "}
               <span className="font-normal text-muted-foreground">
-                (optional)
+                {products.length && !value.trim()
+                  ? "(from the products)"
+                  : "(optional)"}
               </span>
             </Label>
             <div className="flex h-10 items-center gap-1.5 rounded-md border px-3 focus-within:border-primary">
@@ -262,7 +350,11 @@ function QuickAddForm({
                 onChange={(e) =>
                   setValue(e.target.value.replace(/[^\d.,]/g, ""))
                 }
-                placeholder="0"
+                placeholder={
+                  productsTotal
+                    ? (productsTotal / 100).toLocaleString("en-NG")
+                    : "0"
+                }
                 className="min-w-0 flex-1 bg-transparent text-[15px] tabular-nums outline-none"
               />
             </div>
@@ -366,29 +458,11 @@ function QuickAddForm({
         </div>
       </div>
 
-      <DialogFooter className="items-center border-t bg-muted/60 px-6 py-3.5 sm:justify-between">
-        <span className="hidden text-[12.5px] text-muted-foreground sm:inline">
-          Press{" "}
-          <kbd className="rounded border bg-background px-1.5 font-sans">N</kbd>{" "}
-          on the board to open this
-        </span>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="clean"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={!canSubmit}
-            isLoading={createDeal.isPending}
-          >
-            Add deal
-          </Button>
-        </div>
-      </DialogFooter>
-    </form>
+      <p className="text-[12.5px] text-muted-foreground">
+        Press{" "}
+        <kbd className="rounded border bg-background px-1.5 font-sans">N</kbd>{" "}
+        on the board to open this.
+      </p>
+    </FormSheet>
   );
 }

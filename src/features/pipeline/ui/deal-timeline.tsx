@@ -332,6 +332,26 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
           </span>
         </>
       );
+    case "products":
+      return (
+        <>
+          {who} changed the products to{" "}
+          <span className="text-foreground">{String(to)}</span>
+        </>
+      );
+    case "prices":
+      return (
+        <>
+          {who} refreshed the prices, from{" "}
+          <span className="text-foreground tabular-nums">
+            {wholeFromMinor(from)}
+          </span>{" "}
+          to{" "}
+          <span className="text-foreground tabular-nums">
+            {wholeFromMinor(to)}
+          </span>
+        </>
+      );
     case "ownerUserId":
       return <>{who} handed this deal over</>;
     case "productInterest":

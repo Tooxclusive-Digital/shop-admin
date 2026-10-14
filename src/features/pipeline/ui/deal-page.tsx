@@ -34,6 +34,7 @@ import {
 import { CustomerPanel } from "./customer-panel";
 import { DealComposer, type DealComposerHandle } from "./deal-composer";
 import { DealDetails } from "./deal-details";
+import { DealProductsPanel } from "./deal-products-panel";
 import { DealTimeline } from "./deal-timeline";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
 import { NextFollowUp } from "./next-follow-up";
@@ -299,6 +300,8 @@ function DealView({ detail }: { detail: DealDetail }) {
               </div>
             )
           )}
+
+          <DealProductsPanel detail={detail} />
 
           <div className="mt-5">
             <DealComposer

@@ -41,7 +41,7 @@ import type {
 } from "../types/pipeline.type";
 import { lagosToday } from "../utils/follow-up-dates";
 import { PipelineBoard } from "./pipeline-board";
-import { QuickAddDialog } from "./quick-add-dialog";
+import { QuickAddSheet } from "./quick-add-sheet";
 import { TemplatePicker } from "./template-picker";
 
 const ALL = "all";
@@ -326,7 +326,7 @@ export function PipelineClient() {
       )}
 
       {canCreate && (
-        <QuickAddDialog
+        <QuickAddSheet
           open={!!quickAdd}
           onOpenChange={(open) => !open && setQuickAdd(null)}
           storeId={activeStoreId}

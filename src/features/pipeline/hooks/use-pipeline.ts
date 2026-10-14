@@ -24,6 +24,8 @@ import {
   fetchDeal,
   fetchPipeline,
   moveDealApi,
+  refreshDealPricesApi,
+  replaceDealProductsApi,
   reorderStagesApi,
   restoreDealApi,
   setupPipelineApi,
@@ -39,6 +41,7 @@ import type {
   BoardFilters,
   CreateDealInput,
   DealCard,
+  DealProductInput,
   MoveDealInput,
   Pipeline,
   Stage,
@@ -372,6 +375,37 @@ export function useRestoreDeal() {
     onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
     onError: (err) => toast.error(apiMessage(err, "Couldn't restore the deal")),
   });
+}
+
+// ---------------- Products ----------------
+
+export function useDealProducts(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return {
+    replace: useMutation({
+      mutationFn: (p: { version: number; items: DealProductInput[] }) =>
+        replaceDealProductsApi(axios, dealId, p.version, p.items),
+      onSuccess: () => refreshDeal(qc, dealId),
+      onError: (err) => {
+        toast.error(apiMessage(err, "Couldn't save the products"));
+        if (isConflict(err)) refreshDeal(qc, dealId);
+      },
+    }),
+    refreshPrices: useMutation({
+      mutationFn: (version: number) =>
+        refreshDealPricesApi(axios, dealId, version),
+      onSuccess: (r) => {
+        toast.success(
+          r.changed
+            ? `Updated ${r.changed} ${r.changed === 1 ? "price" : "prices"}`
+            : "Prices are already up to date",
+        );
+        refreshDeal(qc, dealId);
+      },
+      onError: (err) => toast.error(apiMessage(err, "Couldn't refresh prices")),
+    }),
+  };
 }
 
 // ---------------- Timeline ----------------

@@ -75,6 +75,7 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
     (s) => s.id === deal.stageId,
   )?.winProbability;
   const canEdit = detail.can.update && !deal.archivedAt;
+  const update = useUpdateDeal(deal.id);
 
   if (editing) {
     return (
@@ -114,6 +115,31 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
           </span>
           {chance !== undefined && (
             <span className="text-muted-foreground"> · {chance}% likely</span>
+          )}
+          {detail.products.length > 0 && (
+            <div className="mt-0.5 text-[12.5px] text-muted-foreground">
+              {deal.valueFollowsProducts ? (
+                "From the products"
+              ) : (
+                <>
+                  Typed in.{" "}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        update.mutate({
+                          version: deal.version,
+                          valueFollowsProducts: true,
+                        })
+                      }
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      Use the products&apos; total
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           )}
         </Row>
         <Row label="Owner">
@@ -183,7 +209,9 @@ function EditDetails({
       {
         version: deal.version,
         title: title.trim(),
-        valueMinor: Number.isFinite(valueMinor) ? valueMinor : deal.valueMinor,
+        ...(Number.isFinite(valueMinor) && valueMinor !== deal.valueMinor
+          ? { valueMinor }
+          : {}),
         neededBy,
         source,
         productInterest: wants.trim() || null,

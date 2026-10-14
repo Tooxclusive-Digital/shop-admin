@@ -130,6 +130,29 @@ export type BoardFilters = {
   sort?: BoardSort;
 };
 
+export type DealProduct = {
+  id: string;
+  productId: string | null;
+  variantId: string | null;
+  name: string;
+  sku: string | null;
+  quantity: number;
+  unitPriceMinor: number;
+  lineTotalMinor: number;
+  /** Sellable in the deal's store now; null for a written-in line. */
+  inStock: number | null;
+  /** Today's catalogue price; differs from unitPriceMinor when it moved. */
+  currentPriceMinor: number | null;
+};
+
+/** What the editor sends: a catalogue variant or a written-in line. */
+export type DealProductInput = {
+  variantId?: string | null;
+  name?: string | null;
+  quantity: number;
+  unitPriceMinor?: number | null;
+};
+
 export type DealDetail = {
   deal: {
     id: string;
@@ -137,6 +160,7 @@ export type DealDetail = {
     title: string;
     productInterest: string | null;
     valueMinor: number;
+    valueFollowsProducts: boolean;
     currency: string;
     source: DealSource;
     neededBy: string | null;
@@ -155,6 +179,7 @@ export type DealDetail = {
   };
   stage: { id: string; name: string; type: StageType } | null;
   stages: Stage[];
+  products: DealProduct[];
   customer: {
     id: string;
     displayName: string;
@@ -254,9 +279,12 @@ export type CreateDealInput = {
   storeId: string;
   customerId?: string | null;
   customer?: { name: string; phone?: string | null; email?: string | null };
-  title: string;
+  /** Left out, the deal is named after its products. */
+  title?: string | null;
   productInterest?: string | null;
+  /** Left out, the value follows the products' total. */
   valueMinor?: number | null;
+  products?: DealProductInput[];
   source?: DealSource;
   stageId?: string | null;
   ownerUserId?: string | null;
@@ -269,6 +297,7 @@ export type UpdateDealInput = {
   title?: string;
   productInterest?: string | null;
   valueMinor?: number;
+  valueFollowsProducts?: boolean;
   source?: DealSource;
   ownerUserId?: string | null;
   neededBy?: string | null;
