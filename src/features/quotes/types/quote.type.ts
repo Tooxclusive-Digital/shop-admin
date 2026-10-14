@@ -1,10 +1,6 @@
 // features/quotes/types/quote.type.ts
 export type QuoteStatus =
-  | "new"
-  | "in_progress"
-  | "converted"
-  | "archived"
-  | "all";
+  "new" | "in_progress" | "converted" | "archived" | "all";
 
 export type QuoteItem = {
   id: string;
@@ -55,6 +51,8 @@ export type Quote = {
   meta: unknown | null;
 
   expiresAt: string | null;
+  /** When the quote was last emailed to the customer from the admin. */
+  sentAt: string | null;
   archivedAt: string | null;
 
   convertedInvoiceId: string | null;

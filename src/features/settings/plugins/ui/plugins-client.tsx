@@ -94,7 +94,11 @@ function PluginCard({
   isPending: boolean;
 }) {
   const Icon = PLUGIN_DISPLAY[plugin.key]?.icon ?? PiPuzzlePiece;
-  const locked = plugin.enabled && !plugin.canDisable;
+  // A paid add-on the company doesn't have can't be turned on; one in use
+  // can't be turned off. Either way the switch explains itself instead.
+  const needsAddon = plugin.requiresAddon && !plugin.available;
+  const inUse = plugin.enabled && !plugin.canDisable;
+  const locked = needsAddon || inUse;
   const { lead, rest } = splitDescription(plugin.description);
   const [expanded, setExpanded] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
@@ -114,7 +118,11 @@ function PluginCard({
           setReasonOpen(true);
         }
       }}
-      aria-label={`Why ${plugin.label} can't be turned off`}
+      aria-label={
+        needsAddon
+          ? `${plugin.label} is a paid add-on`
+          : `Why ${plugin.label} can't be turned off`
+      }
       className="cursor-pointer"
     >
       <Switch
@@ -168,7 +176,7 @@ function PluginCard({
             className="inline-flex cursor-pointer items-center gap-1.5 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <Lock className="size-3" aria-hidden />
-            In use, so it can&apos;t be turned off
+            {needsAddon ? "Paid add-on" : "In use, so it can't be turned off"}
           </button>
         </FeatureCardFooter>
       ) : null}
@@ -178,11 +186,17 @@ function PluginCard({
         <Modal
           isOpen={reasonOpen}
           onClose={() => setReasonOpen(false)}
-          title={`${plugin.label} can't be turned off`}
+          title={
+            needsAddon
+              ? `${plugin.label} is a paid add-on`
+              : `${plugin.label} can't be turned off`
+          }
           cancelText="Got it"
         >
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {plugin.inUseReason ?? "In use — cannot be turned off."}
+            {needsAddon
+              ? `${plugin.label} is billed separately from your plan. Contact SalesCenta to add it to your account, and you can turn it on here once it's added.`
+              : (plugin.inUseReason ?? "In use — cannot be turned off.")}
           </p>
         </Modal>
       ) : null}
