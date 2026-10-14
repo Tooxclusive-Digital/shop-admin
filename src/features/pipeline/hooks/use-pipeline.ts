@@ -1,0 +1,409 @@
+"use client";
+
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  archiveDealApi,
+  archiveStageApi,
+  completeFollowUpApi,
+  createActivityApi,
+  createDealApi,
+  createStageApi,
+  fetchActivities,
+  fetchAssignableUsers,
+  fetchBoard,
+  fetchCustomerMatch,
+  fetchDeal,
+  fetchPipeline,
+  moveDealApi,
+  reorderStagesApi,
+  restoreDealApi,
+  setupPipelineApi,
+  snoozeFollowUpApi,
+  undoMoveApi,
+  updateDealApi,
+  updateStageApi,
+  type NewActivity,
+  type StagePatch,
+} from "../api/pipeline.api";
+import type {
+  Board,
+  BoardFilters,
+  CreateDealInput,
+  DealCard,
+  MoveDealInput,
+  Pipeline,
+  Stage,
+  StageType,
+  UpdateDealInput,
+} from "../types/pipeline.type";
+
+/** The backend's message, not axios's "Request failed with status 400". */
+export function apiMessage(err: unknown, fallback: string): string {
+  const message = (
+    err as { response?: { data?: { error?: { message?: unknown } } } }
+  )?.response?.data?.error?.message;
+  if (Array.isArray(message)) return String(message[0] ?? fallback);
+  if (typeof message === "string" && message) return message;
+  return err instanceof Error && !("response" in err) ? err.message : fallback;
+}
+
+export function isConflict(err: unknown) {
+  return (err as { response?: { status?: number } })?.response?.status === 409;
+}
+
+const keys = {
+  all: ["pipeline"] as const,
+  pipeline: (storeId: string | null) =>
+    ["pipeline", "stages", storeId] as const,
+  board: ["pipeline", "board"] as const,
+  boardFor: (filters: BoardFilters) => ["pipeline", "board", filters] as const,
+  deal: (dealId: string) => ["pipeline", "deal", dealId] as const,
+  activities: (dealId: string) => ["pipeline", "activities", dealId] as const,
+};
+
+function useEnabled() {
+  const { data: session } = useSession();
+  return !!session?.backendTokens?.accessToken;
+}
+
+// ---------------- Reads ----------------
+
+export function usePipeline(storeId: string | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled() && !!storeId;
+  return useQuery({
+    queryKey: keys.pipeline(storeId),
+    enabled,
+    queryFn: () => fetchPipeline(axios, storeId!),
+  });
+}
+
+export function useBoard(filters: BoardFilters | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled() && !!filters?.storeId;
+  return useQuery({
+    queryKey: keys.boardFor(filters ?? { storeId: "" }),
+    enabled,
+    queryFn: () => fetchBoard(axios, filters!),
+    // Keep the old board on screen while a filter change loads, rather
+    // than flashing a spinner over every column.
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useDeal(dealId: string) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: keys.deal(dealId),
+    enabled: useEnabled(),
+    queryFn: () => fetchDeal(axios, dealId),
+  });
+}
+
+export function useDealActivities(dealId: string) {
+  const axios = useAxiosAuth();
+  return useInfiniteQuery({
+    queryKey: keys.activities(dealId),
+    enabled: useEnabled(),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => fetchActivities(axios, dealId, pageParam),
+    getNextPageParam: (last) =>
+      last.hasMore
+        ? last.activities[last.activities.length - 1]?.occurredAt
+        : undefined,
+  });
+}
+
+export function useAssignableUsers(storeId: string | null) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: ["pipeline", "assignable", storeId],
+    enabled: useEnabled() && !!storeId,
+    queryFn: () => fetchAssignableUsers(axios, storeId!),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCustomerMatch(storeId: string | null, phone: string) {
+  const axios = useAxiosAuth();
+  const digits = phone.replace(/\D/g, "");
+  return useQuery({
+    queryKey: ["pipeline", "customer-match", storeId, digits],
+    enabled: useEnabled() && !!storeId && digits.length >= 7,
+    queryFn: () => fetchCustomerMatch(axios, storeId!, phone),
+    staleTime: 60 * 1000,
+  });
+}
+
+// ---------------- Pipeline settings ----------------
+
+export function useSetupPipeline(storeId: string | null) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (templateKey: string) =>
+      setupPipelineApi(axios, storeId!, templateKey),
+    onSuccess: (data) => {
+      qc.setQueryData(keys.pipeline(storeId), data);
+      qc.invalidateQueries({ queryKey: keys.board });
+    },
+    onError: (err) =>
+      toast.error(apiMessage(err, "Couldn't set up the pipeline")),
+  });
+}
+
+export function useStageMutations(storeId: string | null) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  // Every stage write returns the store's stages in order, so the cache
+  // takes the answer as it is instead of refetching it.
+  const setStages = (stages: Stage[]) => {
+    qc.setQueryData<Pipeline>(keys.pipeline(storeId), (prev) =>
+      prev ? { ...prev, stages } : prev,
+    );
+    qc.invalidateQueries({ queryKey: keys.board });
+  };
+  const onError = (fallback: string) => (err: unknown) =>
+    toast.error(apiMessage(err, fallback));
+
+  return {
+    createStage: useMutation({
+      mutationFn: (p: StagePatch & { name: string; type: StageType }) =>
+        createStageApi(axios, { ...p, storeId: storeId! }),
+      onSuccess: setStages,
+      onError: onError("Couldn't add the stage"),
+    }),
+    updateStage: useMutation({
+      mutationFn: (p: { stageId: string; patch: StagePatch }) =>
+        updateStageApi(axios, p.stageId, p.patch),
+      onSuccess: setStages,
+      onError: onError("Couldn't save the stage"),
+    }),
+    reorderStages: useMutation({
+      mutationFn: (stageIds: string[]) =>
+        reorderStagesApi(axios, storeId!, stageIds),
+      onSuccess: setStages,
+      onError: (err) => {
+        toast.error(apiMessage(err, "Couldn't reorder the stages"));
+        qc.invalidateQueries({ queryKey: keys.pipeline(storeId) });
+      },
+    }),
+    archiveStage: useMutation({
+      mutationFn: (stageId: string) => archiveStageApi(axios, stageId),
+      onSuccess: setStages,
+      onError: onError("Couldn't remove the stage"),
+    }),
+  };
+}
+
+// ---------------- Deals ----------------
+
+export function useCreateDeal() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateDealInput) => createDealApi(axios, payload),
+    onSuccess: (deal) => {
+      qc.setQueryData(keys.deal(deal.deal.id), deal);
+      qc.invalidateQueries({ queryKey: keys.board });
+    },
+  });
+}
+
+export function useUpdateDeal(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateDealInput) =>
+      updateDealApi(axios, dealId, payload),
+    onSuccess: (deal) => {
+      qc.setQueryData(keys.deal(dealId), deal);
+      qc.invalidateQueries({ queryKey: keys.activities(dealId) });
+      qc.invalidateQueries({ queryKey: keys.board });
+    },
+    onError: (err) => {
+      toast.error(apiMessage(err, "Couldn't save the deal"));
+      if (isConflict(err))
+        qc.invalidateQueries({ queryKey: keys.deal(dealId) });
+    },
+  });
+}
+
+type MoveVars = MoveDealInput & {
+  dealId: string;
+  /** Where the card lands on the board, for the instant update. */
+  toColumn: "live" | "off";
+};
+
+/**
+ * Moves a card the moment it's dropped, then lets the server confirm.
+ * A refused move puts every cached board back exactly as it was.
+ */
+export function useMoveDeal() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (vars: MoveVars) =>
+      moveDealApi(axios, vars.dealId, {
+        stageId: vars.stageId,
+        version: vars.version,
+        nextFollowUpOn: vars.nextFollowUpOn,
+        onHoldReason: vars.onHoldReason,
+        lostReason: vars.lostReason,
+        lostNote: vars.lostNote,
+      }),
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: keys.board });
+      const snapshots = qc.getQueriesData<Board>({ queryKey: keys.board });
+      for (const [key, board] of snapshots) {
+        if (board?.isSetUp) qc.setQueryData(key, moveCard(board, vars));
+      }
+      return { snapshots };
+    },
+    onError: (err, _vars, ctx) => {
+      ctx?.snapshots.forEach(([key, data]) => qc.setQueryData(key, data));
+      toast.error(apiMessage(err, "Couldn't move the deal"));
+    },
+    onSettled: (_data, _err, vars) => refreshDeal(qc, vars.dealId),
+  });
+}
+
+function moveCard(board: Extract<Board, { isSetUp: true }>, vars: MoveVars) {
+  let moving: DealCard | undefined;
+  const stages = board.stages.map((col) => {
+    const card = col.deals.find((d) => d.id === vars.dealId);
+    if (!card) return col;
+    moving = card;
+    return {
+      ...col,
+      deals: col.deals.filter((d) => d.id !== vars.dealId),
+      count: col.count - 1,
+      totalMinor: col.totalMinor - card.valueMinor,
+    };
+  });
+  if (!moving || vars.toColumn === "off") return { ...board, stages };
+
+  const moved: DealCard = {
+    ...moving,
+    stageId: vars.stageId,
+    stageEnteredAt: new Date().toISOString(),
+    onHoldReason: vars.onHoldReason ?? null,
+  };
+  return {
+    ...board,
+    stages: stages.map((col) =>
+      col.id === vars.stageId
+        ? {
+            ...col,
+            deals: [moved, ...col.deals],
+            count: col.count + 1,
+            totalMinor: col.totalMinor + moved.valueMinor,
+          }
+        : col,
+    ),
+  };
+}
+
+function refreshDeal(qc: QueryClient, dealId: string) {
+  qc.invalidateQueries({ queryKey: keys.board });
+  qc.invalidateQueries({ queryKey: keys.deal(dealId) });
+  qc.invalidateQueries({ queryKey: keys.activities(dealId) });
+}
+
+export function useUndoMove() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { dealId: string; moveId: string }) =>
+      undoMoveApi(axios, p.dealId, p.moveId),
+    onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't undo that")),
+  });
+}
+
+export function useArchiveDeal() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { dealId: string; version?: number }) =>
+      archiveDealApi(axios, p.dealId, p.version),
+    onMutate: async (vars) => {
+      await qc.cancelQueries({ queryKey: keys.board });
+      const snapshots = qc.getQueriesData<Board>({ queryKey: keys.board });
+      for (const [key, board] of snapshots) {
+        if (board?.isSetUp) {
+          qc.setQueryData(
+            key,
+            moveCard(board, {
+              dealId: vars.dealId,
+              stageId: "",
+              toColumn: "off",
+            }),
+          );
+        }
+      }
+      return { snapshots };
+    },
+    onError: (err, _v, ctx) => {
+      ctx?.snapshots.forEach(([key, data]) => qc.setQueryData(key, data));
+      toast.error(apiMessage(err, "Couldn't archive the deal"));
+    },
+    onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
+  });
+}
+
+export function useRestoreDeal() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { dealId: string; nextFollowUpOn?: string | null }) =>
+      restoreDealApi(axios, p.dealId, p.nextFollowUpOn),
+    onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't restore the deal")),
+  });
+}
+
+// ---------------- Timeline ----------------
+
+export function useCreateActivity(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: NewActivity) =>
+      createActivityApi(axios, dealId, payload),
+    onSuccess: () => refreshDeal(qc, dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't save that")),
+  });
+}
+
+export function useFollowUpActions(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return {
+    complete: useMutation({
+      mutationFn: (p: {
+        activityId: string;
+        next?: { dueOn: string; body?: string | null } | null;
+      }) => completeFollowUpApi(axios, dealId, p.activityId, p.next),
+      onSuccess: () => refreshDeal(qc, dealId),
+      onError: (err) => toast.error(apiMessage(err, "Couldn't tick that off")),
+    }),
+    snooze: useMutation({
+      mutationFn: (p: { activityId: string; dueOn: string }) =>
+        snoozeFollowUpApi(axios, dealId, p.activityId, p.dueOn),
+      onSuccess: () => refreshDeal(qc, dealId),
+      onError: (err) => toast.error(apiMessage(err, "Couldn't snooze that")),
+    }),
+  };
+}
