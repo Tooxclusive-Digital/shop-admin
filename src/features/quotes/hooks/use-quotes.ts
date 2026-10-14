@@ -240,6 +240,35 @@ export function useAddQuoteCustomItem(
   });
 }
 
+export type SendQuoteInput = {
+  quoteId: string;
+  /** Overrides the quote's Bill To email for this send only. */
+  toEmail?: string;
+  message?: string;
+};
+
+/** Email the quote PDF to the customer (POST /quotes/:id/send). */
+export function useSendQuoteToCustomer(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      quoteId,
+      ...body
+    }: SendQuoteInput): Promise<{ sentAt: string; toEmail: string }> => {
+      const res = await axios.post(`/api/quotes/${quoteId}/send`, body);
+      return res.data.data;
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
 export function useUpdateQuoteItems(
   session: Session | null,
   axios: AxiosInstance,

@@ -8,7 +8,8 @@ export type PluginKey =
   | "campaigns"
   | "blog"
   | "invoicing"
-  | "abandoned_carts";
+  | "abandoned_carts"
+  | "follow_ups";
 
 export type PluginRow = {
   key: PluginKey;
@@ -20,4 +21,8 @@ export type PluginRow = {
   canDisable: boolean;
   /** Why it cannot be turned off, phrased for a merchant. Null when it can. */
   inUseReason: string | null;
+  /** Sold separately from the plan, as a paid add-on. */
+  requiresAddon: boolean;
+  /** False for a paid add-on the company doesn't have: it can't be turned on. */
+  available: boolean;
 };

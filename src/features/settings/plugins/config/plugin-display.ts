@@ -8,6 +8,7 @@ import {
   PiArticle,
   PiNote,
   PiShoppingCartSimple,
+  PiKanban,
 } from "react-icons/pi";
 import type { PluginKey } from "../types/plugin.type";
 
@@ -36,6 +37,11 @@ export type PluginDisplay = {
 
 export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
   invoicing: { icon: PiNote, group: "selling", accent: "var(--chart-4)" },
+  follow_ups: {
+    icon: PiKanban,
+    group: "selling",
+    accent: "oklch(0.68 0.13 250)",
+  },
   payment_links: {
     icon: PiLink,
     group: "selling",
