@@ -78,9 +78,10 @@ export function PipelineClient() {
   const pipeline = usePipeline(activeStoreId);
   const setup = useSetupPipeline(activeStoreId);
 
-  const [whose, setWhose] = useState<"mine" | "everyone">(
-    canReadAll ? "everyone" : "mine",
-  );
+  // Null until someone picks: permissions arrive after the first render,
+  // so a default fixed then would open a manager's board on "Mine".
+  const [whoseChoice, setWhose] = useState<"mine" | "everyone" | null>(null);
+  const whose = whoseChoice ?? (canReadAll ? "everyone" : "mine");
   const [source, setSource] = useState<DealSource | typeof ALL>(ALL);
   const [followUp, setFollowUp] = useState<FollowUpFilter | typeof ALL>(ALL);
   const [sort, setSort] = useState<BoardSort>("next_follow_up");
