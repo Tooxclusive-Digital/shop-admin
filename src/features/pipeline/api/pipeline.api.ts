@@ -8,6 +8,7 @@ import type {
   CustomerMatch,
   DealCard,
   DealDetail,
+  DealProductInput,
   LoggableType,
   MoveDealInput,
   Pipeline,
@@ -185,6 +186,32 @@ export async function restoreDealApi(
 ): Promise<DealDetail> {
   const res = await axios.post(`/api/deals/${dealId}/restore`, {
     nextFollowUpOn,
+  });
+  return res.data.data;
+}
+
+// ---------------- Products ----------------
+
+export async function replaceDealProductsApi(
+  axios: AxiosInstance,
+  dealId: string,
+  version: number,
+  items: DealProductInput[],
+): Promise<{ version: number }> {
+  const res = await axios.put(`/api/deals/${dealId}/products`, {
+    version,
+    items,
+  });
+  return res.data.data;
+}
+
+export async function refreshDealPricesApi(
+  axios: AxiosInstance,
+  dealId: string,
+  version: number,
+): Promise<{ version: number; changed: number }> {
+  const res = await axios.post(`/api/deals/${dealId}/products/refresh-prices`, {
+    version,
   });
   return res.data.data;
 }
