@@ -1,0 +1,346 @@
+"use client";
+
+import {
+  ArrowRight,
+  CalendarCheck2,
+  CalendarDays,
+  FileText,
+  Instagram,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Plus,
+  StickyNote,
+} from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { useDealActivities } from "../hooks/use-pipeline";
+import {
+  lostLabel,
+  onHoldLabel,
+  SOURCE_LABELS,
+} from "../config/pipeline-labels";
+import type {
+  Activity,
+  DealSource,
+  LostReason,
+  OnHoldReason,
+} from "../types/pipeline.type";
+import { followUpState, formatShortDay } from "../utils/follow-up-dates";
+
+const LOG_LABELS: Partial<Record<Activity["type"], string>> = {
+  note: "Note",
+  call: "Call",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  email: "Email",
+  visit: "Visit",
+};
+
+const ICONS: Record<Activity["type"], React.ReactNode> = {
+  created: <Plus />,
+  note: <StickyNote />,
+  call: <Phone />,
+  whatsapp: <MessageCircle />,
+  instagram: <Instagram />,
+  email: <Mail />,
+  visit: <MapPin />,
+  stage_change: <ArrowRight />,
+  field_change: <Pencil />,
+  follow_up: <CalendarDays />,
+};
+
+function when(at: string) {
+  return new Date(at).toLocaleString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Africa/Lagos",
+  });
+}
+
+function day(at: string) {
+  return new Date(at).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "Africa/Lagos",
+  });
+}
+
+export function DealTimeline({
+  dealId,
+  hideFollowUpId,
+}: {
+  dealId: string;
+  /** The follow-up already shown in the block above the composer. */
+  hideFollowUpId?: string | null;
+}) {
+  const q = useDealActivities(dealId);
+  const items = (q.data?.pages.flatMap((p) => p.activities) ?? []).filter(
+    (a) => a.id !== hideFollowUpId,
+  );
+
+  if (q.isLoading) {
+    return (
+      <div className="mt-6 space-y-4">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex gap-3.5">
+            <Skeleton className="size-8 rounded-full" />
+            <div className="flex-1 space-y-2 pt-1">
+              <Skeleton className="h-3 w-48" />
+              <Skeleton className="h-4 w-full max-w-md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <ol className="mt-6">
+        {items.map((a, i) => (
+          <Entry key={a.id} activity={a} last={i === items.length - 1} />
+        ))}
+      </ol>
+      {q.hasNextPage && (
+        <Button
+          variant="ghost"
+          className="mt-2 text-muted-foreground"
+          onClick={() => q.fetchNextPage()}
+          isLoading={q.isFetchingNextPage}
+        >
+          Show older
+        </Button>
+      )}
+    </>
+  );
+}
+
+function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
+  // Things people did get a tile; things that happened to the deal
+  // (moves, edits) stay a quiet line, so the conversation stands out.
+  const isLog = a.type in LOG_LABELS || a.type === "created";
+  const isFollowUp = a.type === "follow_up";
+
+  return (
+    <li className={cn("relative flex gap-3.5", last ? "" : "pb-[22px]")}>
+      {!last && (
+        <span
+          aria-hidden
+          className="absolute top-[34px] bottom-0 left-[15px] w-px bg-border"
+        />
+      )}
+      <span
+        className={cn(
+          "inline-flex size-8 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[15px]",
+          (isLog || isFollowUp) && "rounded-full border bg-muted",
+          a.type === "stage_change" &&
+            "rounded-full bg-primary/10 text-primary",
+        )}
+      >
+        {isFollowUp && a.doneAt ? <CalendarCheck2 /> : ICONS[a.type]}
+      </span>
+      <div className="min-w-0 flex-1 pt-[5px]">
+        {isLog ? (
+          <LogEntry activity={a} />
+        ) : isFollowUp ? (
+          <FollowUpEntry activity={a} />
+        ) : (
+          <div className="pt-px text-[13.5px] text-muted-foreground">
+            <ChangeLine activity={a} /> · {day(a.occurredAt)}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Byline({ label, a }: { label: string; a: Activity }) {
+  return (
+    <div className="text-[13px] text-muted-foreground">
+      <span className="font-semibold text-foreground">{label}</span>
+      {a.createdBy && ` · ${a.createdBy.name}`} · {when(a.occurredAt)}
+    </div>
+  );
+}
+
+function LogEntry({ activity: a }: { activity: Activity }) {
+  const meta = (a.meta ?? {}) as Record<string, unknown>;
+  const label =
+    a.type === "created"
+      ? meta.source === "website"
+        ? "Website enquiry"
+        : "Deal opened"
+      : (LOG_LABELS[a.type] ?? "Note");
+  const source = meta.source as DealSource | undefined;
+
+  return (
+    <>
+      <Byline label={label} a={a} />
+      {a.type === "created" && source && source !== "website" && (
+        <p className="mt-1 text-[13.5px] text-muted-foreground">
+          From {SOURCE_LABELS[source] ?? "elsewhere"}, into{" "}
+          {String(meta.stageName ?? "the first stage")}
+        </p>
+      )}
+      {a.body && (
+        <p className="mt-1.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
+          {a.body}
+        </p>
+      )}
+      {a.attachments.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {a.attachments.map((f, i) =>
+            f.contentType.startsWith("image/") && f.url ? (
+              <a
+                key={i}
+                href={f.url}
+                target="_blank"
+                rel="noreferrer"
+                className="block h-[92px] w-[132px] overflow-hidden rounded-lg border bg-muted"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={f.url}
+                  alt={f.name}
+                  className="size-full object-cover"
+                />
+              </a>
+            ) : f.contentType.startsWith("audio/") && f.url ? (
+              <audio key={i} controls src={f.url} className="h-9" />
+            ) : (
+              <a
+                key={i}
+                href={f.url ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] hover:bg-muted"
+              >
+                <FileText className="size-4 text-muted-foreground" />
+                {f.name}
+                <span className="text-muted-foreground">
+                  {(f.size / (1024 * 1024)).toFixed(1)} MB
+                </span>
+              </a>
+            ),
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function FollowUpEntry({ activity: a }: { activity: Activity }) {
+  const due = a.dueAt ? followUpState(a.dueAt) : null;
+  return (
+    <>
+      <div className="text-[13px] text-muted-foreground">
+        <span className="font-semibold text-foreground">
+          {a.doneAt ? "Follow-up done" : "Follow-up"}
+        </span>
+        {a.assignedTo && ` · ${a.assignedTo.name}`} ·{" "}
+        {a.doneAt
+          ? when(a.doneAt)
+          : due
+            ? `due ${due.kind === "upcoming" ? due.label : due.label.toLowerCase()}`
+            : ""}
+      </div>
+      <p className="mt-1 text-[14.5px] leading-relaxed">
+        {a.body || "Follow up"}
+      </p>
+    </>
+  );
+}
+
+function ChangeLine({ activity: a }: { activity: Activity }) {
+  const { wholeFromMinor } = useFormatMoney();
+  const meta = (a.meta ?? {}) as {
+    toStageName?: string;
+    fromStageName?: string;
+    toStageType?: string;
+    onHoldReason?: OnHoldReason;
+    lostReason?: LostReason;
+    field?: string;
+    from?: string | number | null;
+    to?: string | number | null;
+  };
+  const who = a.createdBy?.name ?? "Someone";
+
+  if (a.type === "stage_change") {
+    const to = meta.toStageName ?? "another stage";
+    const reason =
+      meta.toStageType === "on_hold"
+        ? onHoldLabel(meta.onHoldReason)
+        : meta.toStageType === "lost"
+          ? lostLabel(meta.lostReason)
+          : null;
+    return (
+      <>
+        {who} moved this from {meta.fromStageName ?? "another stage"} to{" "}
+        <span className="text-foreground">{to}</span>
+        {reason && ` (${reason.toLowerCase()})`}
+      </>
+    );
+  }
+
+  const field = meta.field;
+  const from = meta.from;
+  const to = meta.to;
+  switch (field) {
+    case "valueMinor":
+      return (
+        <>
+          {who} changed the value from{" "}
+          <span className="text-foreground tabular-nums">
+            {wholeFromMinor(from)}
+          </span>{" "}
+          to{" "}
+          <span className="text-foreground tabular-nums">
+            {wholeFromMinor(to)}
+          </span>
+        </>
+      );
+    case "title":
+      return (
+        <>
+          {who} renamed it to <span className="text-foreground">{to}</span>
+        </>
+      );
+    case "neededBy":
+      return to ? (
+        <>
+          {who} set the needed-by date to{" "}
+          <span className="text-foreground">{formatShortDay(String(to))}</span>
+        </>
+      ) : (
+        <>{who} cleared the needed-by date</>
+      );
+    case "source":
+      return (
+        <>
+          {who} set the source to{" "}
+          <span className="text-foreground">
+            {SOURCE_LABELS[to as DealSource] ?? to}
+          </span>
+        </>
+      );
+    case "ownerUserId":
+      return <>{who} handed this deal over</>;
+    case "productInterest":
+      return <>{who} updated what they want</>;
+    case "archivedAt":
+      return (
+        <>{to ? `${who} archived this deal` : `${who} restored this deal`}</>
+      );
+    default:
+      return <>{who} updated the deal</>;
+  }
+}

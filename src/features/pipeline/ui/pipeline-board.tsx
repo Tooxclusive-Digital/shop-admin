@@ -1,0 +1,426 @@
+"use client";
+
+import { useState } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  pointerWithin,
+  rectIntersection,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { Archive, CheckCircle2, Plus, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/shared/ui/button";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { createActivityApi } from "../api/pipeline.api";
+import {
+  useArchiveDeal,
+  useMoveDeal,
+  useRestoreDeal,
+  useUndoMove,
+} from "../hooks/use-pipeline";
+import type {
+  Board,
+  BoardColumn,
+  DealCard as Deal,
+} from "../types/pipeline.type";
+import {
+  addDays,
+  formatDay,
+  lagosDayOf,
+  lagosToday,
+} from "../utils/follow-up-dates";
+import { DealCard, DealCardBody } from "./deal-card";
+import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
+
+type ReadyBoard = Extract<Board, { isSetUp: true }>;
+
+type Props = {
+  board: ReadyBoard;
+  canMove: boolean;
+  canCreate: boolean;
+  onAdd: (stageId: string) => void;
+  onLoadMore: (stageId: string) => void;
+  loadingMore: string | null;
+};
+
+// Cards first, then whatever the pointer is over: a drop on a column's
+// empty space still lands in that column.
+const collisions: CollisionDetection = (args) => {
+  const within = pointerWithin(args);
+  return within.length ? within : rectIntersection(args);
+};
+
+type Pending = { deal: Deal; target: MoveTarget; needsDate: boolean };
+
+// Long enough to notice a mistake and reach for Undo.
+export const UNDO_TOAST_MS = 10_000;
+
+export function PipelineBoard({
+  board,
+  canMove,
+  canCreate,
+  onAdd,
+  onLoadMore,
+  loadingMore,
+}: Props) {
+  const axios = useAxiosAuth();
+  const moveDeal = useMoveDeal();
+  const undoMove = useUndoMove();
+  const archiveDeal = useArchiveDeal();
+  const restoreDeal = useRestoreDeal();
+  const [active, setActive] = useState<Deal | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+
+  const sensors = useSensors(
+    // A few pixels before a drag starts, so a click still opens the deal.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 220, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor),
+  );
+
+  // Nothing anywhere, as opposed to nothing matching a filter.
+  const boardEmpty =
+    board.summary.openCount === 0 && board.stages.every((s) => !s.count);
+
+  const won = board.closedStages.find((s) => s.type === "won");
+  const lost = board.closedStages.find((s) => s.type === "lost");
+
+  const onDragStart = (e: DragStartEvent) =>
+    setActive((e.active.data.current?.deal as Deal) ?? null);
+
+  const onDragEnd = (e: DragEndEvent) => {
+    setActive(null);
+    const deal = e.active.data.current?.deal as Deal | undefined;
+    const overId = e.over?.id ? String(e.over.id) : null;
+    if (!deal || !overId) return;
+
+    if (overId === "archive") return archive(deal);
+
+    const [kind, stageId] = overId.split(":");
+    if (kind === "won" && won) return move(deal, won, {});
+    if (kind === "lost" && lost) {
+      return setPending({ deal, target: lost, needsDate: false });
+    }
+    if (kind !== "stage" || stageId === deal.stageId) return;
+
+    const column = board.stages.find((s) => s.id === stageId);
+    if (!column) return;
+    const target = { id: column.id, name: column.name, type: column.type };
+    const hasDefault =
+      column.followUpDays !== null || column.followUpOnNeededBy;
+
+    if (column.type === "on_hold" || !hasDefault) {
+      setPending({ deal, target, needsDate: column.type !== "on_hold" });
+      return;
+    }
+    move(deal, target, {}, defaultDay(column, deal));
+  };
+
+  const move = (
+    deal: Deal,
+    target: MoveTarget,
+    details: MoveDetails,
+    shownDay?: string | null,
+  ) => {
+    const { note, ...payload } = details;
+    moveDeal.mutate(
+      {
+        dealId: deal.id,
+        stageId: target.id,
+        version: deal.version,
+        toColumn:
+          target.type === "won" || target.type === "lost" ? "off" : "live",
+        ...payload,
+      },
+      {
+        onSuccess: async (res) => {
+          setPending(null);
+          if (note) {
+            await createActivityApi(axios, deal.id, {
+              type: "note",
+              body: note,
+            }).catch(() => toast.error("The move saved, but the note didn't"));
+          }
+          const day = details.nextFollowUpOn ?? shownDay;
+          const message =
+            target.type === "won"
+              ? `${deal.customer.name} marked as won.`
+              : target.type === "lost"
+                ? `${deal.customer.name} marked as lost.`
+                : `${deal.customer.name} moved to ${target.name}.${day ? ` Next follow-up ${formatDay(day)}.` : ""}`;
+          toast.success(message, {
+            duration: UNDO_TOAST_MS,
+            action: res.moveId
+              ? {
+                  label: "Undo",
+                  onClick: () =>
+                    undoMove.mutate({ dealId: deal.id, moveId: res.moveId! }),
+                }
+              : undefined,
+          });
+        },
+      },
+    );
+  };
+
+  const archive = (deal: Deal) =>
+    archiveDeal.mutate(
+      { dealId: deal.id, version: deal.version },
+      {
+        onSuccess: () =>
+          toast.success(`${deal.customer.name} archived.`, {
+            duration: UNDO_TOAST_MS,
+            action: {
+              label: "Undo",
+              // Back with the follow-up it had, if that day hasn't gone;
+              // otherwise the stage's default.
+              onClick: () => {
+                const day = deal.nextFollowUpAt
+                  ? lagosDayOf(deal.nextFollowUpAt)
+                  : null;
+                restoreDeal.mutate({
+                  dealId: deal.id,
+                  nextFollowUpOn: day && day >= lagosToday() ? day : null,
+                });
+              },
+            },
+          }),
+      },
+    );
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collisions}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => setActive(null)}
+      accessibility={{
+        screenReaderInstructions: {
+          draggable:
+            "To move a deal, press space or enter, use the arrow keys to reach a stage, and press space or enter again. Press escape to cancel.",
+        },
+      }}
+    >
+      <div className="overflow-x-auto pb-1">
+        <div
+          className="grid gap-2.5"
+          style={{
+            // 180px fits six columns beside the sidebar at 1440 wide; more
+            // than that scrolls sideways.
+            gridTemplateColumns: `repeat(${board.stages.length}, minmax(180px, 1fr))`,
+            minWidth: board.stages.length * 190,
+          }}
+        >
+          {board.stages.map((col, i) => (
+            <Column
+              key={col.id}
+              column={col}
+              emptyHint={i === 0 && boardEmpty}
+              canMove={canMove}
+              canCreate={canCreate}
+              onAdd={onAdd}
+              onLoadMore={onLoadMore}
+              loadingMore={loadingMore === col.id}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Fixed to the bottom of the window, so the zones are there however
+          far the board is scrolled, and showing them doesn't push the page
+          around mid-drag. */}
+      {active && (
+        <div className="fixed right-5 bottom-5 left-5 z-40 grid grid-cols-3 gap-2.5 md:left-[calc(var(--admin-main-ml,0px)+20px)]">
+          {won && (
+            <DropZone id={`won:${won.id}`} icon={<CheckCircle2 />}>
+              {won.name}
+            </DropZone>
+          )}
+          {lost && (
+            <DropZone id={`lost:${lost.id}`} icon={<XCircle />}>
+              {lost.name}
+            </DropZone>
+          )}
+          <DropZone id="archive" icon={<Archive />}>
+            Archive
+          </DropZone>
+        </div>
+      )}
+
+      <DragOverlay dropAnimation={null}>
+        {active ? <DealCardBody deal={active} lifted /> : null}
+      </DragOverlay>
+
+      <MoveDialog
+        open={!!pending}
+        target={pending?.target ?? null}
+        needsDate={pending?.needsDate}
+        deal={
+          pending
+            ? {
+                customerName: pending.deal.customer.name,
+                title: pending.deal.title,
+                valueMinor: pending.deal.valueMinor,
+                currency: pending.deal.currency,
+              }
+            : null
+        }
+        isSubmitting={moveDeal.isPending}
+        onCancel={() => setPending(null)}
+        onConfirm={(details) =>
+          pending && move(pending.deal, pending.target, details)
+        }
+      />
+    </DndContext>
+  );
+}
+
+/** What the server will pick when no date is given, to say so in the toast. */
+function defaultDay(column: BoardColumn, deal: Deal): string | null {
+  const today = lagosToday();
+  if (column.followUpOnNeededBy && deal.neededBy && deal.neededBy >= today) {
+    return deal.neededBy;
+  }
+  return addDays(today, column.followUpDays ?? 3);
+}
+
+function Column({
+  column,
+  emptyHint,
+  canMove,
+  canCreate,
+  onAdd,
+  onLoadMore,
+  loadingMore,
+}: {
+  column: BoardColumn;
+  emptyHint?: boolean;
+  canMove: boolean;
+  canCreate: boolean;
+  onAdd: (stageId: string) => void;
+  onLoadMore: (stageId: string) => void;
+  loadingMore: boolean;
+}) {
+  const { wholeFromMinor } = useFormatMoney();
+  const { setNodeRef, isOver } = useDroppable({ id: `stage:${column.id}` });
+
+  return (
+    <section
+      ref={setNodeRef}
+      aria-label={column.name}
+      className={cn(
+        "flex min-h-[60vh] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
+        isOver && "ring-[1.5px] ring-primary ring-inset",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 px-1 pt-1 pb-1.5">
+        <div className="min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className="truncate text-[13.5px] font-semibold">
+              {column.name}
+            </span>
+            <span className="text-[12.5px] text-muted-foreground tabular-nums">
+              {column.count}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[12.5px] text-muted-foreground tabular-nums">
+            {wholeFromMinor(column.totalMinor)}
+          </div>
+        </div>
+        {canCreate && column.type === "open" && (
+          <button
+            type="button"
+            aria-label={`Add a deal to ${column.name}`}
+            onClick={() => onAdd(column.id)}
+            className="inline-flex size-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            <Plus className="size-3.5" />
+          </button>
+        )}
+      </div>
+
+      {emptyHint && (
+        <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+          No deals yet.
+          {canCreate && (
+            <>
+              {" "}
+              Press{" "}
+              <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
+                N
+              </kbd>{" "}
+              or{" "}
+              <button
+                type="button"
+                onClick={() => onAdd(column.id)}
+                className="font-semibold text-primary hover:underline"
+              >
+                add one here
+              </button>
+              .
+            </>
+          )}
+        </div>
+      )}
+
+      {column.deals.map((deal) => (
+        <DealCard
+          key={deal.id}
+          deal={deal}
+          confirmed={column.followUpOnNeededBy}
+          disabled={!canMove}
+        />
+      ))}
+
+      {column.hasMore && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          onClick={() => onLoadMore(column.id)}
+          isLoading={loadingMore}
+        >
+          Show {Math.min(25, column.count - column.deals.length)} more
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function DropZone({
+  id,
+  icon,
+  children,
+}: {
+  id: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        "flex h-[60px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-dashed bg-background/95 text-sm font-semibold text-muted-foreground shadow-sm backdrop-blur transition-colors [&_svg]:size-[18px]",
+        isOver && "border-primary bg-primary/10 text-primary",
+      )}
+    >
+      {icon}
+      {children}
+    </div>
+  );
+}
