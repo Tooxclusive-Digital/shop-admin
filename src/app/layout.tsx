@@ -38,7 +38,7 @@ export default function RootLayout({
               <StoreScopeProvider>
                 <ThemeProvider>
                   {children}
-                  <Toaster position="top-right" />
+                  <Toaster position="bottom-right" />
                 </ThemeProvider>
               </StoreScopeProvider>
             </ReactQueryProvider>
