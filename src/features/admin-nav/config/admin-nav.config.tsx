@@ -39,6 +39,7 @@ import {
   PiReceiptX,
   PiShoppingBag,
   PiShoppingCart,
+  PiKanban,
   PiShoppingCartSimple,
   PiSlidersHorizontal,
   PiPuzzlePiece,
@@ -327,6 +328,14 @@ export const main: readonly MenuItem[] = [
         permissions: ["orders.read"],
         badgeKey: "ordersCount",
         planFeature: "orders",
+      },
+      // A paid add-on: shown only once the company has Follow-ups on
+      // (see useAdminNavMenu), and only to roles that can see deals.
+      {
+        title: "Pipeline",
+        link: "/sales/pipeline",
+        icon: <PiKanban size={22} />,
+        permissions: ["deals.read"],
       },
       {
         title: "Quotes",
