@@ -10,6 +10,7 @@ import {
   ExternalLink,
   MoreHorizontal,
   RotateCcw,
+  Shuffle,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,7 +34,11 @@ import {
   useSnoozeDeal,
   useUndoMove,
 } from "../hooks/use-pipeline";
-import type { DealCard as Deal, Stage } from "../types/pipeline.type";
+import type {
+  DealCard as Deal,
+  PipelineSummary,
+  Stage,
+} from "../types/pipeline.type";
 import {
   addDays,
   formatDay,
@@ -42,6 +47,7 @@ import {
   snoozeChoices,
 } from "../utils/follow-up-dates";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
+import { MovePipelineDialog } from "./move-pipeline-dialog";
 import { PickDateDialog } from "./next-follow-up";
 
 // Long enough to notice a mistake and reach for Undo.
@@ -75,7 +81,14 @@ export function moveNeeds(stage: Stage): "nothing" | "date" | "details" {
  * Undo each gives: the board's drag and drop, its cards' menus and the
  * list's rows all go through here. Render `dialogs` once.
  */
-export function useDealActions(stages: Stage[]) {
+export function useDealActions(
+  stages: Stage[],
+  /** The store's pipelines, for "Move to another pipeline…". */
+  where: { storeId: string | null; pipelines: PipelineSummary[] } = {
+    storeId: null,
+    pipelines: [],
+  },
+) {
   const axios = useAxiosAuth();
   const moveDeal = useMoveDeal();
   const undoMove = useUndoMove();
@@ -84,6 +97,7 @@ export function useDealActions(stages: Stage[]) {
   const snoozeDeal = useSnoozeDeal();
   const [pending, setPending] = useState<Pending | null>(null);
   const [snoozing, setSnoozing] = useState<Deal | null>(null);
+  const [crossing, setCrossing] = useState<Deal | null>(null);
 
   const move = (
     deal: Deal,
@@ -109,12 +123,21 @@ export function useDealActions(stages: Stage[]) {
             }).catch(() => toast.error("The move saved, but the note didn't"));
           }
           const day = details.nextFollowUpOn ?? shownDay;
+          // Named with its pipeline when the deal changed pipeline.
+          const elsewhere = where.pipelines.find(
+            (p) =>
+              p.id === target.pipelineId &&
+              !stages.some((s) => s.id === target.id),
+          );
+          const place = elsewhere
+            ? `${elsewhere.name}: ${target.name}`
+            : target.name;
           const message =
             target.type === "won"
               ? `${deal.customer.name} marked as ${target.name.toLowerCase()}.`
               : target.type === "lost"
                 ? `${deal.customer.name} marked as lost.`
-                : `${deal.customer.name} moved to ${target.name}.${day ? ` Next follow-up ${formatDay(day)}.` : ""}`;
+                : `${deal.customer.name} moved to ${place}.${day ? ` Next follow-up ${formatDay(day)}.` : ""}`;
           toast.success(message, {
             duration: UNDO_TOAST_MS,
             action: res.moveId
@@ -132,8 +155,18 @@ export function useDealActions(stages: Stage[]) {
 
   const requestMove = (deal: Deal, stageId: string) => {
     const stage = stages.find((s) => s.id === stageId);
-    if (!stage || stage.id === deal.stageId) return;
-    const target = { id: stage.id, name: stage.name, type: stage.type };
+    if (stage) moveToStage(deal, stage);
+  };
+
+  /** A move to any stage, this pipeline's or another's. */
+  const moveToStage = (deal: Deal, stage: Stage) => {
+    if (stage.id === deal.stageId) return;
+    const target = {
+      id: stage.id,
+      name: stage.name,
+      type: stage.type,
+      pipelineId: stage.pipelineId,
+    };
     const needs = moveNeeds(stage);
     if (needs === "nothing") {
       move(
@@ -214,6 +247,20 @@ export function useDealActions(stages: Stage[]) {
           pending && move(pending.deal, pending.target, details)
         }
       />
+      <MovePipelineDialog
+        deal={
+          crossing
+            ? {
+                customerName: crossing.customer.name,
+                pipelineId: stages[0]?.pipelineId ?? "",
+              }
+            : null
+        }
+        storeId={where.storeId}
+        pipelines={where.pipelines}
+        onPick={(stage) => crossing && moveToStage(crossing, stage)}
+        onClose={() => setCrossing(null)}
+      />
       <PickDateDialog
         open={!!snoozing}
         title="Snooze until"
@@ -228,7 +275,10 @@ export function useDealActions(stages: Stage[]) {
 
   return {
     stages,
+    canCrossPipelines: where.pipelines.length > 1,
     requestMove,
+    moveToStage,
+    pickPipeline: setCrossing,
     archive,
     restore,
     snooze,
@@ -325,6 +375,12 @@ export function DealMenu({
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+            )}
+            {actions.canCrossPipelines && (
+              <DropdownMenuItem onSelect={() => actions.pickPipeline(deal)}>
+                <Shuffle />
+                Move to another pipeline…
+              </DropdownMenuItem>
             )}
             {won && here?.type !== "won" && (
               <DropdownMenuItem

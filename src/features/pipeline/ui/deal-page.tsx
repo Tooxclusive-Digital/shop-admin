@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, Check, Kanban, MoreHorizontal, XCircle } from "lucide-react";
+import {
+  Archive,
+  Check,
+  Kanban,
+  MoreHorizontal,
+  Shuffle,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
@@ -19,6 +26,7 @@ import {
   useArchiveDeal,
   useCreateActivity,
   useDeal,
+  usePipeline,
   useMoveDeal,
   useRestoreDeal,
   useUndoMove,
@@ -37,6 +45,7 @@ import { DealDetails } from "./deal-details";
 import { DealProductsPanel } from "./deal-products-panel";
 import { DealTimeline } from "./deal-timeline";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
+import { MovePipelineDialog } from "./move-pipeline-dialog";
 import { NextFollowUp } from "./next-follow-up";
 import { UNDO_TOAST_MS } from "./deal-actions";
 import { StageBar } from "./stage-bar";
@@ -78,6 +87,11 @@ function DealView({ detail }: { detail: DealDetail }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [reached, setReached] = useState<"whatsapp" | "call" | null>(null);
   const [askLog, setAskLog] = useState<"whatsapp" | "call" | null>(null);
+  const [crossing, setCrossing] = useState(false);
+  // The store's pipelines, for "Move to another pipeline…".
+  const store = usePipeline(deal.storeId, deal.pipelineId);
+  const pipelines = store.data?.pipelines ?? [];
+  const pipelineName = pipelines.find((p) => p.id === deal.pipelineId)?.name;
 
   const today = lagosToday();
   const archived = !!deal.archivedAt;
@@ -117,7 +131,7 @@ function DealView({ detail }: { detail: DealDetail }) {
               ? "Marked as won."
               : target.type === "lost"
                 ? "Marked as lost."
-                : `Moved to ${target.name}.`,
+                : `Moved to ${target.pipelineId && target.pipelineId !== deal.pipelineId ? `${pipelines.find((p) => p.id === target.pipelineId)?.name ?? "another pipeline"}: ` : ""}${target.name}.`,
             {
               duration: UNDO_TOAST_MS,
               action: res.moveId
@@ -135,7 +149,12 @@ function DealView({ detail }: { detail: DealDetail }) {
   };
 
   const pick = (s: Stage) => {
-    const target = { id: s.id, name: s.name, type: s.type };
+    const target = {
+      id: s.id,
+      name: s.name,
+      type: s.type,
+      pipelineId: s.pipelineId,
+    };
     if (s.type === "on_hold" || s.type === "lost") {
       return setPending({ target, needsDate: false });
     }
@@ -176,7 +195,10 @@ function DealView({ detail }: { detail: DealDetail }) {
 
   return (
     <section>
-      <BackButton href="/sales/pipeline" label="Pipeline" />
+      <BackButton
+        href={`/sales/pipeline?pipeline=${deal.pipelineId}`}
+        label={pipelineName ?? "Pipeline"}
+      />
       <PageHeader title={deal.title} description={description}>
         {canChange && !isClosed && lost && (
           <Button variant="outline" onClick={() => pick(lost)}>
@@ -210,17 +232,25 @@ function DealView({ detail }: { detail: DealDetail }) {
                   Restore to the board
                 </DropdownMenuItem>
               ) : (
-                <DropdownMenuItem
-                  onSelect={() =>
-                    archiveDeal.mutate({
-                      dealId: deal.id,
-                      version: deal.version,
-                    })
-                  }
-                >
-                  <Archive />
-                  Archive
-                </DropdownMenuItem>
+                <>
+                  {pipelines.length > 1 && (
+                    <DropdownMenuItem onSelect={() => setCrossing(true)}>
+                      <Shuffle />
+                      Move to another pipeline…
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      archiveDeal.mutate({
+                        dealId: deal.id,
+                        version: deal.version,
+                      })
+                    }
+                  >
+                    <Archive />
+                    Archive
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -325,6 +355,20 @@ function DealView({ detail }: { detail: DealDetail }) {
         </aside>
       </div>
 
+      <MovePipelineDialog
+        deal={
+          crossing
+            ? {
+                customerName: detail.customer?.displayName ?? deal.title,
+                pipelineId: deal.pipelineId,
+              }
+            : null
+        }
+        storeId={deal.storeId}
+        pipelines={pipelines}
+        onPick={pick}
+        onClose={() => setCrossing(false)}
+      />
       <MoveDialog
         open={!!pending}
         target={pending?.target ?? null}
