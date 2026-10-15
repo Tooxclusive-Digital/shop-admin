@@ -169,8 +169,9 @@ function QuickAddForm({
             : { customer: { name: name.trim(), phone: phone.trim() || null } }),
         title: title.trim() || null,
         products,
-        // Left out, the deal's value follows its products.
-        valueMinor: typedValue ?? (products.length ? null : 0),
+        // Left out, the deal's value follows its products, including any
+        // added later on the deal's page.
+        valueMinor: typedValue,
         source,
         stageId: stage,
         ownerUserId: owner || null,
