@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Package, RefreshCw } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import {
@@ -31,6 +32,9 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
   const { refreshPrices } = useDealProducts(deal.id);
   const [editing, setEditing] = useState(false);
   const canEdit = detail.can.update && !deal.archivedAt;
+  // With a quote, the quote is the list: its lines flow here, and they're
+  // changed on the quote.
+  const quote = deal.valueQuote;
 
   const pricesMoved = products.some(
     (p) =>
@@ -47,14 +51,24 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
         >
           Products
         </h2>
-        {canEdit && products.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
+        {quote ? (
+          <Link
+            href={`/sales/rfqs/${quote.id}`}
             className="text-[13px] font-semibold text-primary hover:underline"
           >
-            Edit
-          </button>
+            Edit on {quote.quoteNumber ?? "the quote"}
+          </Link>
+        ) : (
+          canEdit &&
+          products.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="text-[13px] font-semibold text-primary hover:underline"
+            >
+              Edit
+            </button>
+          )
         )}
       </div>
 
@@ -106,7 +120,9 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
             </li>
           ))}
           <li className="flex items-center justify-between px-4 py-2.5 text-sm">
-            <span className="text-muted-foreground">Total</span>
+            <span className="text-muted-foreground">
+              {quote ? "Before tax" : "Total"}
+            </span>
             <span className="font-semibold tabular-nums">
               {wholeFromMinor(total, deal.currency)}
             </span>
@@ -114,7 +130,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
         </ul>
       )}
 
-      {pricesMoved && canEdit && (
+      {pricesMoved && canEdit && !quote && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
           <span>Catalogue prices have changed since these were added.</span>
           <Button
@@ -164,20 +180,12 @@ function EditProducts({
           onChange={setLines}
           currency={deal.currency}
         />
-        {!deal.valueFollowsProducts ? (
+        {!deal.valueFollowsProducts && (
           <p className="mt-3 text-[13px] text-muted-foreground">
             The deal&apos;s value was typed in, so it stays as it is. Use
             &ldquo;Use the products&apos; total&rdquo; in Details to follow
             these instead.
           </p>
-        ) : (
-          deal.valueQuote && (
-            <p className="mt-3 text-[13px] text-muted-foreground">
-              The deal&apos;s value follows{" "}
-              {deal.valueQuote.quoteNumber ?? "its quote"}, which is what the
-              customer was sent. Change the prices on the quote to change it.
-            </p>
-          )
         )}
       </div>
       <DialogFooter>
