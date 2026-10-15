@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   CalendarDays,
   FileText,
+  Globe,
   Instagram,
   Mail,
   MapPin,
@@ -126,11 +127,29 @@ export function DealTimeline({
   );
 }
 
+/** What the customer sent from the store's website, if this is that. */
+function fromWebsite(a: Activity) {
+  const meta = (a.meta ?? {}) as {
+    source?: string;
+    quoteId?: string;
+    quoteNumber?: string | null;
+  };
+  if (meta.source !== "website") return null;
+  if (a.type !== "created" && a.type !== "note") return null;
+  return meta.quoteId
+    ? {
+        label: "Quote request",
+        quote: { id: meta.quoteId, number: meta.quoteNumber ?? "The quote" },
+      }
+    : { label: "Website enquiry", quote: null };
+}
+
 function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
   // Things people did get a tile; things that happened to the deal
   // (moves, edits) stay a quiet line, so the conversation stands out.
   const isLog = a.type in LOG_LABELS || a.type === "created";
   const isFollowUp = a.type === "follow_up";
+  const website = fromWebsite(a);
 
   return (
     <li className={cn("relative flex gap-3.5", last ? "" : "pb-[22px]")}>
@@ -148,7 +167,13 @@ function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
             "rounded-full bg-primary/10 text-primary",
         )}
       >
-        {isFollowUp && a.doneAt ? <CalendarCheck2 /> : ICONS[a.type]}
+        {isFollowUp && a.doneAt ? (
+          <CalendarCheck2 />
+        ) : website ? (
+          <Globe />
+        ) : (
+          ICONS[a.type]
+        )}
       </span>
       <div className="min-w-0 flex-1 pt-[5px]">
         {isLog ? (
@@ -165,10 +190,29 @@ function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
   );
 }
 
-function Byline({ label, a }: { label: string; a: Activity }) {
+function Byline({
+  label,
+  a,
+  quote,
+}: {
+  label: string;
+  a: Activity;
+  quote?: { id: string; number: string } | null;
+}) {
   return (
     <div className="text-[13px] text-muted-foreground">
       <span className="font-semibold text-foreground">{label}</span>
+      {quote && (
+        <>
+          {" · "}
+          <Link
+            href={`/sales/rfqs/${quote.id}`}
+            className="text-foreground hover:underline"
+          >
+            {quote.number}
+          </Link>
+        </>
+      )}
       {a.createdBy && ` · ${a.createdBy.name}`} · {when(a.occurredAt)}
     </div>
   );
@@ -176,17 +220,17 @@ function Byline({ label, a }: { label: string; a: Activity }) {
 
 function LogEntry({ activity: a }: { activity: Activity }) {
   const meta = (a.meta ?? {}) as Record<string, unknown>;
-  const label =
-    a.type === "created"
-      ? meta.source === "website"
-        ? "Website enquiry"
-        : "Deal opened"
+  const website = fromWebsite(a);
+  const label = website
+    ? website.label
+    : a.type === "created"
+      ? "Deal opened"
       : (LOG_LABELS[a.type] ?? "Note");
   const source = meta.source as DealSource | undefined;
 
   return (
     <>
-      <Byline label={label} a={a} />
+      <Byline label={label} a={a} quote={website?.quote} />
       {a.type === "created" && source && source !== "website" && (
         <p className="mt-1 text-[13.5px] text-muted-foreground">
           From {SOURCE_LABELS[source] ?? "elsewhere"}, into{" "}

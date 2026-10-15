@@ -15,6 +15,7 @@ import {
   applyTemplateApi,
   archiveDealApi,
   archivePipelineApi,
+  setWebsiteLeadsApi,
   archiveStageApi,
   bulkDealsApi,
   completeFollowUpApi,
@@ -69,6 +70,7 @@ import type {
   Stage,
   StageType,
   UpdateDealInput,
+  WebsiteLeads,
 } from "../types/pipeline.type";
 
 /** The backend's message, not axios's "Request failed with status 400". */
@@ -356,6 +358,12 @@ export function usePipelineMutations(storeId: string | null) {
         }),
       onSuccess,
       onError: onError("Couldn't change the template"),
+    }),
+    setWebsiteLeads: useMutation({
+      mutationFn: (p: WebsiteLeads) =>
+        setWebsiteLeadsApi(axios, { ...p, storeId: storeId! }),
+      onSuccess,
+      onError: onError("Couldn't save that"),
     }),
   };
 }
