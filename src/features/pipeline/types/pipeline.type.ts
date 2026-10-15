@@ -1,6 +1,10 @@
 export type StageType = "open" | "on_hold" | "won" | "lost";
 export type StageTrigger =
-  "quote_sent" | "quote_converted" | "deposit_paid" | "invoice_paid";
+  | "quote_sent"
+  | "quote_converted"
+  | "deposit_paid"
+  | "invoice_paid"
+  | "order_fulfilled";
 
 export type DealSource =
   | "website"

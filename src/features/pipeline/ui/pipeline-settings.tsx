@@ -52,13 +52,16 @@ import {
   useRemovedStages,
   useStageMutations,
 } from "../hooks/use-pipeline";
-import { STAGE_TYPE_LABELS } from "../config/pipeline-labels";
+import { STAGE_TYPE_LABELS, TRIGGER_LABELS } from "../config/pipeline-labels";
+
+const NO_TRIGGER = "none";
 import { stageColors } from "../config/stage-colors";
 import type {
   Pipeline,
   PipelineSummary,
   Stage,
   StageType,
+  StageTrigger,
 } from "../types/pipeline.type";
 import { formatDay, lagosDayOf } from "../utils/follow-up-dates";
 import { RemoveStageDialog, cantRemoveReason } from "./stage-menu";
@@ -457,7 +460,7 @@ function StagesTable({
         onDragEnd={onDragEnd}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-sm">
+          <table className="w-full min-w-[1060px] border-collapse text-sm">
             <thead>
               <tr className="border-b text-left text-[13px] text-muted-foreground">
                 <th className="w-7 py-2">
@@ -467,6 +470,7 @@ function StagesTable({
                 <th className="px-2.5 py-2 font-medium">Kind</th>
                 <th className="px-2.5 py-2 font-medium">Win chance</th>
                 <th className="px-2.5 py-2 font-medium">Follow up after</th>
+                <th className="px-2.5 py-2 font-medium">Moves here when</th>
                 <th className="px-2.5 py-2 text-right font-medium">Deals</th>
                 <th className="w-10">
                   <span className="sr-only">Actions</span>
@@ -647,6 +651,31 @@ function StageRow({
           <span className="text-muted-foreground">
             {stage.type === "on_hold" ? "Depends on the reason" : "—"}
           </span>
+        )}
+      </td>
+      <td className="px-2.5 py-2">
+        {stage.type === "open" || stage.type === "won" ? (
+          <Select
+            value={stage.trigger ?? NO_TRIGGER}
+            onValueChange={(v) =>
+              save({ trigger: v === NO_TRIGGER ? null : (v as StageTrigger) })
+            }
+          >
+            <SelectTrigger className="h-9 w-[236px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_TRIGGER}>Only by hand</SelectItem>
+              {(Object.keys(TRIGGER_LABELS) as StageTrigger[]).map((t) => (
+                <SelectItem key={t} value={t}>
+                  {TRIGGER_LABELS[t]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          // An event can't say why a deal is on hold or lost.
+          <span className="text-muted-foreground">Only by hand</span>
         )}
       </td>
       <td className="px-2.5 py-2 text-right text-muted-foreground tabular-nums">
