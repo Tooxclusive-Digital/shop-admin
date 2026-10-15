@@ -47,7 +47,7 @@ const collisions: CollisionDetection = (args) => {
   return within.length ? within : rectIntersection(args);
 };
 
-type ColumnSpec = {
+export type ColumnSpec = {
   key: string;
   dropId: string;
   name: string;
@@ -63,35 +63,19 @@ type ColumnSpec = {
   emptyText?: string;
 };
 
-export function PipelineBoard({
-  board,
-  actions,
-  canMove,
-  canCreate,
-  onAdd,
-  onLoadMore,
-  loadingMore,
-}: Props) {
-  const [active, setActive] = useState<Deal | null>(null);
-
-  const sensors = useSensors(
-    // A few pixels before a drag starts, so a click still opens the deal.
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 220, tolerance: 6 },
-    }),
-    useSensor(KeyboardSensor),
-  );
-
-  // Nothing anywhere, as opposed to nothing matching a filter.
-  const boardEmpty =
-    board.summary.openCount === 0 && board.stages.every((s) => !s.count);
-
+/**
+ * The live stages, then won and lost, then archived: every deal has a
+ * column to be dragged to and found in, as in Bigin. The phone board
+ * shows the same columns as tabs.
+ */
+export function boardColumns(
+  board: ReadyBoard,
+  actions: DealActions,
+  canCreate: boolean,
+): ColumnSpec[] {
   const colors = stageColors(actions.stages);
 
-  // The live stages, then won and lost, then archived: every deal has a
-  // column to be dragged to and found in, as in Bigin.
-  const columns: ColumnSpec[] = [
+  return [
     ...board.stages.map((s) => ({
       key: s.id,
       dropId: `stage:${s.id}`,
@@ -131,6 +115,33 @@ export function PipelineBoard({
         ]
       : []),
   ];
+}
+
+export function PipelineBoard({
+  board,
+  actions,
+  canMove,
+  canCreate,
+  onAdd,
+  onLoadMore,
+  loadingMore,
+}: Props) {
+  const [active, setActive] = useState<Deal | null>(null);
+
+  const sensors = useSensors(
+    // A few pixels before a drag starts, so a click still opens the deal.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 220, tolerance: 6 },
+    }),
+    useSensor(KeyboardSensor),
+  );
+
+  // Nothing anywhere, as opposed to nothing matching a filter.
+  const boardEmpty =
+    board.summary.openCount === 0 && board.stages.every((s) => !s.count);
+
+  const columns = boardColumns(board, actions, canCreate);
 
   const onDragStart = (e: DragStartEvent) =>
     setActive((e.active.data.current?.deal as Deal) ?? null);

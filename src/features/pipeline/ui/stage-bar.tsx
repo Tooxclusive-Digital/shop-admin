@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Stage } from "../types/pipeline.type";
@@ -15,6 +16,8 @@ type Props = {
  * The open stages as one chevron bar: where the deal has been, where it
  * is, what's next. Clicking a stage moves the deal there, through the
  * same rules as the board. On hold sits beside it, not in the flow.
+ * On a phone the stages keep their full names and the bar scrolls
+ * sideways, starting at the current one.
  */
 export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
   const flow = stages.filter((s) => s.type === "open");
@@ -22,12 +25,22 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
   const currentIndex = flow.findIndex((s) => s.id === currentStageId);
   const isOnHold = onHold?.id === currentStageId;
 
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = barRef.current;
+    const here = bar?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (bar && here && bar.scrollWidth > bar.clientWidth) {
+      bar.scrollLeft = here.offsetLeft - 12;
+    }
+  }, [currentStageId]);
+
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <div
+        ref={barRef}
         role="group"
         aria-label="Stage"
-        className="flex min-w-0 flex-[1_1_560px] gap-[3px]"
+        className="no-scrollbar relative flex min-w-0 flex-[1_1_560px] gap-[3px] overflow-x-auto"
       >
         {flow.map((s, i) => {
           const first = i === 0;
@@ -43,7 +56,7 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
               onClick={() => onPick(s)}
               title={current ? undefined : `Move to ${s.name}`}
               className={cn(
-                "h-9 min-w-0 flex-1 truncate px-3.5 text-[13px] transition-colors disabled:cursor-default",
+                "h-9 min-w-0 flex-1 truncate px-3.5 text-[13px] transition-colors disabled:cursor-default max-md:flex-none",
                 first ? "rounded-l-lg pl-3" : "pl-[18px]",
                 last && "rounded-r-lg",
                 current
