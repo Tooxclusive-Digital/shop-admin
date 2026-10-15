@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +27,8 @@ type Props = {
   currency?: string;
   canManage: boolean;
   onPick: (pipelineId: string) => void;
+  /** Opens New pipeline over the board. */
+  onNewPipeline?: () => void;
 };
 
 const deals = (n: number) => `${n} ${n === 1 ? "deal" : "deals"}`;
@@ -43,7 +44,7 @@ export function PipelineSwitcher({
   storeName,
   currency,
   onPick,
-}: Omit<Props, "canManage">) {
+}: Omit<Props, "canManage" | "onNewPipeline">) {
   const { wholeFromMinor } = useFormatMoney();
   const current = pipelines.find((p) => p.id === currentId);
 
@@ -99,6 +100,7 @@ export function PhonePipelineSwitcher({
   currency,
   canManage,
   onPick,
+  onNewPipeline,
 }: Omit<Props, "storeName">) {
   const { wholeFromMinor } = useFormatMoney();
   const [open, setOpen] = useState(false);
@@ -163,14 +165,18 @@ export function PhonePipelineSwitcher({
                 );
               })}
             </div>
-            {canManage && (
-              <Link
-                href="/sales/pipeline/new"
-                className="mt-2.5 flex h-12 items-center justify-center gap-2 rounded-[10px] border text-sm font-semibold active:bg-muted"
+            {canManage && onNewPipeline && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onNewPipeline();
+                }}
+                className="mt-2.5 flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-sm font-semibold active:bg-muted"
               >
                 <Plus className="size-4 text-muted-foreground" />
                 New pipeline
-              </Link>
+              </button>
             )}
           </div>
         </DrawerContent>

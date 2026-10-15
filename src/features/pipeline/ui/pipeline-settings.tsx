@@ -62,6 +62,7 @@ import type {
 } from "../types/pipeline.type";
 import { formatDay, lagosDayOf } from "../utils/follow-up-dates";
 import { RemoveStageDialog, cantRemoveReason } from "./stage-menu";
+import { NewPipelineSheet } from "./new-pipeline-sheet";
 
 export function PipelineSettings() {
   const router = useRouter();
@@ -77,6 +78,7 @@ export function PipelineSettings() {
   const pipelineId = pipeline.data?.isSetUp ? pipeline.data.pipelineId : null;
   const m = useStageMutations(activeStoreId, pipelineId);
   const pm = usePipelineMutations(activeStoreId);
+  const [newPipeline, setNewPipeline] = useState(false);
 
   if (!activeStoreId || pipeline.isLoading) return <Loading />;
 
@@ -120,13 +122,22 @@ export function PipelineSettings() {
         title="Pipelines"
         description={`For ${storeName}. Each pipeline has its own stages and deals, and changes save as you make them.`}
       >
-        <Button asChild>
-          <Link href="/sales/pipeline/new">
-            <Plus />
-            New pipeline
-          </Link>
+        <Button onClick={() => setNewPipeline(true)}>
+          <Plus />
+          New pipeline
         </Button>
       </PageHeader>
+
+      <NewPipelineSheet
+        open={newPipeline}
+        onOpenChange={setNewPipeline}
+        storeId={activeStoreId}
+        storeName={storeName}
+        templates={data.templates}
+        pipelines={data.pipelines}
+        defaultTemplateKey={current?.templateKey}
+        onCreated={select}
+      />
 
       <PipelinesTable data={data} mutations={pm} onSelect={select} />
 
