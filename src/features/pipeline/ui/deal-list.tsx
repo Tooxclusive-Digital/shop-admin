@@ -1,13 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, ChevronDown } from "lucide-react";
+import type {
+  PaginationState,
+  RowSelectionState,
+  SortingState,
+  Updater,
+} from "@tanstack/react-table";
+import { Archive, ChevronDown, ListFilter } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
+import { DataTable } from "@/shared/ui/data-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,11 +20,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import Loading from "@/shared/ui/loading";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { createActivityApi } from "../api/pipeline.api";
-import { SOURCE_LABELS } from "../config/pipeline-labels";
 import { stageColors } from "../config/stage-colors";
 import {
   DEAL_LIST_PAGE,
@@ -37,49 +39,12 @@ import type {
   DealListSort,
   Stage,
 } from "../types/pipeline.type";
-import {
-  daysBetween,
-  daysSince,
-  followUpState,
-  formatDay,
-  formatShortDay,
-  lagosToday,
-  snoozeChoices,
-} from "../utils/follow-up-dates";
+import { formatDay, lagosToday, snoozeChoices } from "../utils/follow-up-dates";
 import { initials } from "./deal-card";
-import {
-  DealMenu,
-  UNDO_TOAST_MS,
-  moveNeeds,
-  type DealActions,
-} from "./deal-actions";
+import { UNDO_TOAST_MS, moveNeeds, type DealActions } from "./deal-actions";
+import { dealColumns, makeDealMobileRow } from "./deal-columns";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
 import { PickDateDialog } from "./next-follow-up";
-
-/** A needed-by date this close is flagged, as on the cards. */
-const NEEDED_BY_WARNING_DAYS = 7;
-
-type Column = {
-  sort: DealListSort;
-  label: string;
-  /** The way a first click sorts. */
-  first: "asc" | "desc";
-  align?: "right";
-};
-
-const COLUMNS: Column[] = [
-  { sort: "customer", label: "Deal", first: "asc" },
-  { sort: "stage", label: "Stage", first: "asc" },
-  { sort: "value", label: "Value", first: "desc", align: "right" },
-  { sort: "owner", label: "Owner", first: "asc" },
-  { sort: "next_follow_up", label: "Next follow-up", first: "asc" },
-  { sort: "needed_by", label: "Needed by", first: "asc" },
-  { sort: "source", label: "Source", first: "asc" },
-  { sort: "in_stage", label: "In stage", first: "desc", align: "right" },
-];
-
-export const firstDirFor = (sort: DealListSort) =>
-  COLUMNS.find((c) => c.sort === sort)?.first ?? "asc";
 
 type Props = {
   filters: DealListFilters;
@@ -94,8 +59,9 @@ type Props = {
 const plural = (n: number) => `${n} ${n === 1 ? "deal" : "deals"}`;
 
 /**
- * The same deals as the board, as a table: sorted by any column, and
- * ticked to move, hand over, snooze or archive many at once.
+ * The same deals as the board, in the admin's usual table: sorted by any
+ * heading (on the server, so across every page), paged, and ticked to
+ * move, hand over, snooze or archive many at once.
  */
 export function DealList({
   filters,
@@ -109,22 +75,23 @@ export function DealList({
   const router = useRouter();
   const axios = useAxiosAuth();
   const { wholeFromMinor } = useFormatMoney();
-  const list = useDealList(filters);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: DEAL_LIST_PAGE,
+  });
+  const list = useDealList(filters, pagination);
   const bulk = useBulkDeals();
   const undoMove = useUndoMove();
   const { data: people = [] } = useAssignableUsers(canReadAll ? storeId : null);
-  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [bulkMove, setBulkMove] = useState<{
     target: MoveTarget;
     needsDate: boolean;
   } | null>(null);
   const [pickingDay, setPickingDay] = useState(false);
 
-  const rows = useMemo(
-    () => list.data?.pages.flatMap((p) => p.deals) ?? [],
-    [list.data],
-  );
-  const total = list.data?.pages[0]?.total ?? 0;
+  const rows = useMemo(() => list.data?.deals ?? [], [list.data]);
+  const total = list.data?.total ?? 0;
   const stageById = useMemo(
     () => new Map(stages.map((s) => [s.id, s])),
     [stages],
@@ -132,13 +99,15 @@ export function DealList({
   const colors = useMemo(() => stageColors(stages), [stages]);
   const today = lagosToday();
 
-  // Only what's still on screen counts as ticked: a deal that left the
-  // list after a change drops out of the selection with it.
-  const selected = rows.filter((r) => ticked.has(r.id));
+  // Only what's on this page counts as ticked: a deal that left the list
+  // after a change drops out of the selection with it.
+  const selected = rows.filter((r) => rowSelection[r.id]);
   const archived = !!filters.archived;
+  const closedStage = filters.stageId
+    ? stageById.get(filters.stageId)
+    : undefined;
   const closedView =
-    !!filters.stageId &&
-    ["won", "lost"].includes(stageById.get(filters.stageId)?.type ?? "");
+    closedStage?.type === "won" || closedStage?.type === "lost";
   const canTick = canMove && !archived;
   const liveStages = stages.filter(
     (s) =>
@@ -147,16 +116,43 @@ export function DealList({
   const closedStages = stages.filter(
     (s) => (s.type === "won" || s.type === "lost") && s.id !== filters.stageId,
   );
-  const allTicked = rows.length > 0 && selected.length === rows.length;
+  const clear = () => setRowSelection({});
 
-  const toggle = (id: string) =>
-    setTicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const clear = () => setTicked(new Set());
+  const columns = useMemo(
+    () =>
+      dealColumns({
+        stageById,
+        colors,
+        money: wholeFromMinor,
+        selectable: canTick,
+        actions: canMove ? actions : undefined,
+        archived,
+      }),
+    [stageById, colors, wholeFromMinor, canTick, canMove, actions, archived],
+  );
+  const MobileRow = useMemo(
+    () => makeDealMobileRow({ stageById, colors }),
+    [stageById, colors],
+  );
+
+  // The sort is the server's: a heading click re-asks from page one.
+  const sorting: SortingState = [
+    { id: filters.sort ?? "next_follow_up", desc: filters.dir === "desc" },
+  ];
+  const onSortingChange = (updater: Updater<SortingState>) => {
+    const next = typeof updater === "function" ? updater(sorting) : updater;
+    const by = next[0];
+    onSort(
+      (by?.id as DealListSort) ?? "next_follow_up",
+      by?.desc ? "desc" : "asc",
+    );
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+    clear();
+  };
+  const onPaginationChange = (updater: Updater<PaginationState>) => {
+    setPagination(updater);
+    clear();
+  };
 
   const run = (
     payload: BulkDealAction,
@@ -233,15 +229,6 @@ export function DealList({
       (n) => `${plural(n)} snoozed to ${formatDay(day)}.`,
     );
 
-  const sortBy = (col: Column) => {
-    if (filters.sort === col.sort) {
-      onSort(col.sort, filters.dir === "asc" ? "desc" : "asc");
-    } else {
-      onSort(col.sort, col.first);
-    }
-  };
-
-  if (list.isLoading) return <Loading />;
   if (list.isError) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -251,7 +238,7 @@ export function DealList({
   }
 
   return (
-    <div className="flex flex-col md:h-full md:min-h-0">
+    <div>
       {selected.length > 0 && (
         <div
           role="toolbar"
@@ -379,217 +366,43 @@ export function DealList({
         </div>
       )}
 
-      <div className="overflow-auto rounded-[10px] border md:min-h-0 md:flex-1">
-        <table className="w-full min-w-[1000px] border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
-            <tr className="text-[13px] text-muted-foreground">
-              {canTick && (
-                <th className="w-10 py-2.5 pr-1 pl-3.5 text-left">
-                  <Checkbox
-                    aria-label="Select every deal shown"
-                    checked={
-                      allTicked
-                        ? true
-                        : selected.length
-                          ? "indeterminate"
-                          : false
-                    }
-                    onCheckedChange={() =>
-                      setTicked(
-                        allTicked ? new Set() : new Set(rows.map((r) => r.id)),
-                      )
-                    }
-                    className="rounded-[4px]"
-                  />
-                </th>
-              )}
-              {COLUMNS.map((col) => {
-                const active = filters.sort === col.sort;
-                const Arrow = filters.dir === "asc" ? ArrowUp : ArrowDown;
-                return (
-                  <th
-                    key={col.sort}
-                    aria-sort={
-                      active
-                        ? filters.dir === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : undefined
-                    }
-                    className={cn(
-                      "px-3 py-2.5 font-medium whitespace-nowrap",
-                      col.align === "right" ? "text-right" : "text-left",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => sortBy(col)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                        active && "font-semibold text-foreground",
-                      )}
-                    >
-                      {col.label}
-                      {active && <Arrow className="size-3.5" aria-hidden />}
-                    </button>
-                  </th>
-                );
-              })}
-              <th className="w-12" aria-label="Actions" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((d) => {
-              const stage = stageById.get(d.stageId);
-              const fu = followUpState(d.nextFollowUpAt, today);
-              const neededIn = d.neededBy
-                ? daysBetween(today, d.neededBy)
-                : null;
-              const neededSoon =
-                !stage?.followUpOnNeededBy &&
-                stage?.type !== "won" &&
-                neededIn !== null &&
-                neededIn >= 0 &&
-                neededIn <= NEEDED_BY_WARNING_DAYS;
-              const inStage = daysSince(d.stageEnteredAt, today);
-              const isTicked = ticked.has(d.id);
-              return (
-                <tr
-                  key={d.id}
-                  onClick={() => router.push(`/sales/pipeline/${d.id}`)}
-                  className={cn(
-                    "cursor-pointer border-b transition-colors last:border-b-0",
-                    isTicked ? "bg-primary/[0.07]" : "hover:bg-muted/60",
-                  )}
-                >
-                  {canTick && (
-                    <td
-                      className="py-2.5 pr-1 pl-3.5"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Checkbox
-                        aria-label={`Select ${d.customer.name}`}
-                        checked={isTicked}
-                        onCheckedChange={() => toggle(d.id)}
-                        className="rounded-[4px]"
-                      />
-                    </td>
-                  )}
-                  <td className="max-w-[220px] px-3 py-2.5">
-                    <Link
-                      href={`/sales/pipeline/${d.id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="block truncate font-semibold hover:underline"
-                    >
-                      {d.customer.name}
-                    </Link>
-                    <div className="truncate text-[13px] text-muted-foreground">
-                      {d.title}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {stage ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          aria-hidden
-                          className={cn(
-                            "size-2 shrink-0 rounded-full",
-                            colors.get(stage.id),
-                          )}
-                        />
-                        {stage.name}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-right font-medium whitespace-nowrap tabular-nums">
-                    {wholeFromMinor(d.valueMinor, d.currency)}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {d.owner ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span className="inline-flex size-[22px] items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
-                          {initials(d.owner.name)}
-                        </span>
-                        {d.owner.name}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">Nobody yet</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {fu?.kind === "overdue" ? (
-                      <span className="font-semibold text-destructive">
-                        {fu.label}
-                      </span>
-                    ) : fu?.kind === "today" ? (
-                      <span className="inline-flex items-center gap-1.5 font-semibold">
-                        <span className="size-[7px] rounded-full bg-orange-500 dark:bg-orange-400" />
-                        Today
-                      </span>
-                    ) : fu ? (
-                      fu.label
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td
-                    className={cn(
-                      "px-3 py-2.5 whitespace-nowrap",
-                      neededSoon
-                        ? "font-semibold text-amber-700 dark:text-amber-400"
-                        : !d.neededBy && "text-muted-foreground",
-                    )}
-                  >
-                    {d.neededBy ? formatShortDay(d.neededBy, today) : "—"}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-                    {SOURCE_LABELS[d.source] ?? d.source}
-                  </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                    {inStage} {inStage === 1 ? "day" : "days"}
-                  </td>
-                  <td
-                    className="py-2 pr-2.5 pl-1 text-right"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {canMove && (
-                      <DealMenu
-                        deal={d}
-                        actions={actions}
-                        archived={archived}
-                      />
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-
-        {rows.length === 0 && (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            {archived
-              ? "Nothing archived. Deals you archive land here, out of the way and off everyone's reminders."
-              : "No deals match. Try another filter, or clear the search."}
-          </p>
-        )}
-
-        {list.hasNextPage && (
-          <div className="flex items-center justify-center gap-3 border-t px-4 py-2.5 text-[13px] text-muted-foreground">
-            Showing {rows.length} of {total}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => list.fetchNextPage()}
-              isLoading={list.isFetchingNextPage}
-            >
-              Show {Math.min(DEAL_LIST_PAGE, total - rows.length)} more
-            </Button>
-          </div>
-        )}
-      </div>
+      <DataTable
+        columns={columns}
+        data={rows}
+        isLoading={list.isLoading}
+        showSearch={false}
+        getRowId={(d) => d.id}
+        rowSelection={rowSelection}
+        onRowSelectionChange={setRowSelection}
+        serverSorting={{ sorting, onSortingChange }}
+        serverPagination={{
+          rowCount: total,
+          pagination,
+          onPaginationChange,
+        }}
+        pageSizeOptions={[50, 100]}
+        allowCustomPageSize={false}
+        onRowClick={(d) => router.push(`/sales/pipeline/${d.id}`)}
+        mobileRow={MobileRow}
+        emptyState={
+          archived
+            ? {
+                icon: <Archive />,
+                title: "Nothing archived",
+                description:
+                  "Deals you archive land here, out of the way and off everyone's reminders.",
+              }
+            : {
+                icon: <ListFilter />,
+                title: closedStage
+                  ? `No ${closedStage.name.toLowerCase()} deals yet`
+                  : "No deals match",
+                description: closedStage
+                  ? undefined
+                  : "Try another filter, or clear the search.",
+              }
+        }
+      />
 
       <MoveDialog
         open={!!bulkMove}

@@ -5,7 +5,6 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -157,23 +156,26 @@ export function useBoard(filters: BoardFilters | null) {
   });
 }
 
-export const DEAL_LIST_PAGE = 50;
+export const DEAL_LIST_PAGE = 100;
 
-export function useDealList(filters: DealListFilters | null) {
+/** One page of the list, as the table pages it (offset and limit). */
+export function useDealList(
+  filters: DealListFilters | null,
+  page: { pageIndex: number; pageSize: number },
+) {
   const axios = useAxiosAuth();
   const enabled = useEnabled() && !!filters?.storeId;
-  return useInfiniteQuery({
-    queryKey: keys.listFor(filters ?? { storeId: "" }),
+  const offset = page.pageIndex * page.pageSize;
+  return useQuery({
+    queryKey: [
+      ...keys.listFor(filters ?? { storeId: "" }),
+      offset,
+      page.pageSize,
+    ],
     enabled,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      fetchDealList(axios, {
-        ...filters!,
-        offset: pageParam,
-        limit: DEAL_LIST_PAGE,
-      }),
-    getNextPageParam: (last, pages) =>
-      last.hasMore ? pages.reduce((n, p) => n + p.deals.length, 0) : undefined,
+    queryFn: () =>
+      fetchDealList(axios, { ...filters!, offset, limit: page.pageSize }),
+    // Keep the page on screen while the next one loads.
     placeholderData: (prev) => prev,
     ...LIVE,
   });
@@ -510,24 +512,17 @@ function patchListRows(
   dealId: string,
   patch: (d: DealCard) => DealCard | null,
 ) {
-  qc.setQueriesData<InfiniteData<DealListPage>>(
-    { queryKey: keys.list },
-    (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((page) => {
-          if (!page.deals.some((d) => d.id === dealId)) return page;
-          const deals = page.deals
-            .map((d) => (d.id === dealId ? patch(d) : d))
-            .filter((d): d is DealCard => d !== null);
-          return {
-            ...page,
-            deals,
-            total: page.total - (page.deals.length - deals.length),
-          };
-        }),
-      },
-  );
+  qc.setQueriesData<DealListPage>({ queryKey: keys.list }, (page) => {
+    if (!page?.deals?.some((d) => d.id === dealId)) return page;
+    const deals = page.deals
+      .map((d) => (d.id === dealId ? patch(d) : d))
+      .filter((d): d is DealCard => d !== null);
+    return {
+      ...page,
+      deals,
+      total: page.total - (page.deals.length - deals.length),
+    };
+  });
 }
 
 function refreshDeal(qc: QueryClient, dealId: string) {
