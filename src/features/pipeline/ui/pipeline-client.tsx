@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ import {
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { FilterChips } from "@/shared/ui/filter-chips";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -331,7 +333,6 @@ export function PipelineClient() {
               currentId={pipelineId}
               storeName={storeName}
               currency={data?.currency}
-              canManage={canSettings}
               onPick={(id) => go({ view, pipeline: id })}
             />
           </div>
@@ -518,13 +519,31 @@ export function PipelineClient() {
           form's save bar, so the top stays quiet. The left edge follows
           the sidebar, which narrows in Sales view; the page is sized to
           end above it, so it needs no spacer. A phone shows the figures
-          under the title instead. */}
+          under the title instead. New pipeline and Manage pipelines sit
+          at the left, as Bigin's "+" does: the right end is under the
+          Zuri button. */}
       {data && (
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
           contentClassName="h-11 py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
+          {canSettings && (
+            <>
+              <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
+                <FooterLink href="/sales/pipeline/new" label="New pipeline">
+                  <Plus />
+                </FooterLink>
+                <FooterLink
+                  href={`/sales/pipeline/settings${pipelineId ? `?pipeline=${pipelineId}` : ""}`}
+                  label="Manage pipelines"
+                >
+                  <Settings2 />
+                </FooterLink>
+              </div>
+              <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+            </>
+          )}
           <Figures board={data} />
         </FormActionBar>
       )}
@@ -544,6 +563,35 @@ export function PipelineClient() {
         />
       )}
     </div>
+  );
+}
+
+/** An icon link in the footer, named in a tooltip. */
+function FooterLink({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="size-7 text-muted-foreground hover:text-foreground [&_svg]:size-4"
+        >
+          <Link href={href} aria-label={label}>
+            {children}
+          </Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
