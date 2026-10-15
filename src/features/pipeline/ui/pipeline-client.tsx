@@ -61,6 +61,7 @@ import type {
 import { lagosToday } from "../utils/follow-up-dates";
 import { useDealActions } from "./deal-actions";
 import { PhonePipelineSwitcher, PipelineSwitcher } from "./pipeline-switcher";
+import { NewPipelineSheet } from "./new-pipeline-sheet";
 import { DealList } from "./deal-list";
 import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
 import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
@@ -196,6 +197,7 @@ export function PipelineClient() {
     };
   }, [filters, view, followUpApplies, listStage, listSort]);
 
+  const [newPipeline, setNewPipeline] = useState(false);
   const [quickAdd, setQuickAdd] = useState<{ stageId: string | null } | null>(
     null,
   );
@@ -353,6 +355,7 @@ export function PipelineClient() {
               currency={data?.currency}
               canManage={canSettings}
               onPick={(id) => go({ view, pipeline: id })}
+              onNewPipeline={() => setNewPipeline(true)}
             />
           </div>
         )}
@@ -531,7 +534,10 @@ export function PipelineClient() {
           {canSettings && (
             <>
               <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
-                <FooterLink href="/sales/pipeline/new" label="New pipeline">
+                <FooterLink
+                  onClick={() => setNewPipeline(true)}
+                  label="New pipeline"
+                >
                   <Plus />
                 </FooterLink>
                 <FooterLink
@@ -550,6 +556,21 @@ export function PipelineClient() {
 
       {actions.dialogs}
 
+      {canSettings && (
+        <NewPipelineSheet
+          open={newPipeline}
+          onOpenChange={setNewPipeline}
+          storeId={activeStoreId}
+          storeName={storeName}
+          templates={pipeline.data.templates}
+          pipelines={pipelines}
+          defaultTemplateKey={
+            pipelines.find((p) => p.id === pipelineId)?.templateKey
+          }
+          onCreated={(id) => go({ view, pipeline: id })}
+        />
+      )}
+
       {canCreate && (
         <QuickAddSheet
           open={!!quickAdd}
@@ -566,29 +587,40 @@ export function PipelineClient() {
   );
 }
 
-/** An icon link in the footer, named in a tooltip. */
+/** An icon in the footer, named in a tooltip: a link, or an action. */
 function FooterLink({
   href,
+  onClick,
   label,
   children,
 }: {
-  href: string;
   label: string;
   children: React.ReactNode;
-}) {
+} & (
+  { href: string; onClick?: never } | { onClick: () => void; href?: never }
+)) {
+  const className =
+    "size-7 text-muted-foreground hover:text-foreground [&_svg]:size-4";
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          asChild
-          variant="ghost"
-          size="icon"
-          className="size-7 text-muted-foreground hover:text-foreground [&_svg]:size-4"
-        >
-          <Link href={href} aria-label={label}>
+        {href ? (
+          <Button asChild variant="ghost" size="icon" className={className}>
+            <Link href={href} aria-label={label}>
+              {children}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={className}
+            aria-label={label}
+            onClick={onClick}
+          >
             {children}
-          </Link>
-        </Button>
+          </Button>
+        )}
       </TooltipTrigger>
       <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
