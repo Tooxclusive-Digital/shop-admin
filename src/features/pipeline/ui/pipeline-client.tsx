@@ -59,6 +59,8 @@ import type {
   FollowUpFilter,
 } from "../types/pipeline.type";
 import { lagosToday } from "../utils/follow-up-dates";
+import { ALL_MONTHS, isMonth, monthName, thisMonth } from "../utils/months";
+import { MonthPicker } from "./month-picker";
 import { useDealActions } from "./deal-actions";
 import { PhonePipelineSwitcher, PipelineSwitcher } from "./pipeline-switcher";
 import { NewPipelineSheet } from "./new-pipeline-sheet";
@@ -132,6 +134,25 @@ export function PipelineClient() {
     });
   };
 
+  // The month lives in the address too. Left out, this month: the board
+  // always opens on what came in lately, however many deals are behind.
+  const monthParam = searchParams.get("month");
+  const month =
+    monthParam === ALL_MONTHS
+      ? ALL_MONTHS
+      : isMonth(monthParam)
+        ? monthParam
+        : thisMonth();
+  const setMonth = (next: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === thisMonth()) params.delete("month");
+    else params.set("month", next);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  };
+
   // Null until someone picks: permissions arrive after the first render,
   // so a default fixed then would open a manager's board on "Mine".
   const [whoseChoice, setWhose] = useState<"mine" | "everyone" | null>(null);
@@ -166,13 +187,24 @@ export function PipelineClient() {
             storeId: activeStoreId,
             pipelineId,
             whose: canReadAll ? whose : "mine",
+            ...(month !== ALL_MONTHS ? { month } : {}),
             ...(source !== ALL ? { source } : {}),
             ...(followUp !== ALL ? { followUp } : {}),
             ...(q ? { q } : {}),
             sort,
           }
         : null,
-    [activeStoreId, pipelineId, canReadAll, whose, source, followUp, q, sort],
+    [
+      activeStoreId,
+      pipelineId,
+      canReadAll,
+      whose,
+      month,
+      source,
+      followUp,
+      q,
+      sort,
+    ],
   );
   // Fetched in both views: the figures above either come from it.
   const board = useBoard(filters);
@@ -182,6 +214,7 @@ export function PipelineClient() {
     return {
       storeId: filters.storeId,
       whose: filters.whose,
+      ...(filters.month ? { month: filters.month } : {}),
       ...(filters.source ? { source: filters.source } : {}),
       ...(filters.q ? { q: filters.q } : {}),
       ...(followUpApplies && filters.followUp
@@ -355,6 +388,11 @@ export function PipelineClient() {
             />
           </div>
         )}
+        <MonthPicker
+          className="max-md:order-3"
+          value={month}
+          onChange={setMonth}
+        />
         <span aria-hidden className="flex-1" />
         <span aria-hidden className="order-2 h-0 basis-full md:hidden" />
         {data && (
@@ -495,6 +533,14 @@ export function PipelineClient() {
           </Button>
         )}
       </div>
+
+      {data && (
+        <OtherMonths
+          board={data}
+          searching={!!q}
+          onShowAll={() => setMonth(ALL_MONTHS)}
+        />
+      )}
 
       <div className="md:min-h-0 md:flex-1">
         {view === "list" ? (
@@ -661,9 +707,16 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
     { month: "long", timeZone: "UTC" },
   );
   const plural = (n: number) => (n === 1 ? "deal" : "deals");
+  // A month's figures are its deals': won means won from them, whenever.
+  const shown = board.month ? monthName(board.month) : null;
 
   return (
     <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-4 overflow-x-auto text-[13px] whitespace-nowrap text-muted-foreground">
+      {shown && s.openedCount !== null && (
+        <Figure label={`Opened in ${shown}`} value={String(s.openedCount)}>
+          {plural(s.openedCount)} opened in {shown}
+        </Figure>
+      )}
       <Figure
         label="Open pipeline"
         value={wholeFromMinor(s.openTotalMinor, board.currency)}
@@ -676,12 +729,21 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
       >
         weighted
       </Figure>
-      <Figure
-        label={`Won in ${month}`}
-        value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
-      >
-        won in {month}
-      </Figure>
+      {shown ? (
+        <Figure
+          label={`Won from ${shown}'s deals`}
+          value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
+        >
+          won · {s.wonThisMonthCount} {plural(s.wonThisMonthCount)}
+        </Figure>
+      ) : (
+        <Figure
+          label={`Won in ${month}`}
+          value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
+        >
+          won in {month}
+        </Figure>
+      )}
       <Figure label="Due today" value={String(s.dueToday)}>
         due today
       </Figure>
@@ -719,6 +781,40 @@ function Figure({
         {children}
       </dd>
     </div>
+  );
+}
+
+/**
+ * Live deals the month leaves out, one click from the whole board. At the
+ * start of a month that's most of the work; while searching, matches
+ * from other months.
+ */
+function OtherMonths({
+  board,
+  searching,
+  onShowAll,
+}: {
+  board: Extract<Board, { isSetUp: true }>;
+  searching: boolean;
+  onShowAll: () => void;
+}) {
+  const n = board.otherMonthsOpen;
+  const current = board.month === thisMonth();
+  if (!board.month || !n || (!current && !searching)) return null;
+  const deals = `${n} ${n === 1 ? "open deal" : "open deals"}`;
+  return (
+    <p className="-mt-3 mb-3 text-[13px] text-muted-foreground">
+      {searching
+        ? `${n} more ${n === 1 ? "open deal matches" : "open deals match"} in other months.`
+        : `${deals} from before ${monthName(board.month)}.`}{" "}
+      <button
+        type="button"
+        onClick={onShowAll}
+        className="font-semibold text-primary hover:underline"
+      >
+        Show all deals
+      </button>
+    </p>
   );
 }
 
