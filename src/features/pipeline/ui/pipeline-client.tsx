@@ -358,14 +358,14 @@ export function PipelineClient() {
   return (
     // From md up the board's page is exactly the window's height, ending
     // just above the pinned figures (50px top bar, 22px padding, the
-    // bar's 45px and a 10px gap), so the board fills it with no dead space
+    // bar's 53px and a 10px gap), so the board fills it with no dead space
     // under it and the page never scrolls.
     <div
       className={cn(
         "flex flex-col",
         // The list is a table like the admin's others and scrolls with
         // the page.
-        view === "board" && "md:h-[calc(100dvh-127px)]",
+        view === "board" && "md:h-[calc(100dvh-135px)]",
       )}
     >
       {/* The title and every control on one row, so the board gets the
@@ -594,7 +594,7 @@ export function PipelineClient() {
       {data && (
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
-          contentClassName="h-11 py-0 pr-3 sm:pr-5"
+          contentClassName="h-[52px] py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
           {canSettings && (
