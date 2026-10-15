@@ -27,6 +27,8 @@ import {
   fetchCustomerMatch,
   fetchDeal,
   fetchDealList,
+  fetchFollowUps,
+  fetchFollowUpsDueCount,
   fetchPipeline,
   fetchRemovedStages,
   moveDealApi,
@@ -56,6 +58,8 @@ import type {
   DealListFilters,
   DealListPage,
   DealProductInput,
+  FollowUpFilters,
+  FollowUpPage,
   MoveDealInput,
   Pipeline,
   Stage,
@@ -94,6 +98,12 @@ const keys = {
   list: ["pipeline", "board", "list"] as const,
   listFor: (filters: DealListFilters) =>
     ["pipeline", "board", "list", filters] as const,
+  // Under the board's key too: a move, a snooze or a tick anywhere
+  // changes what's due.
+  followUps: ["pipeline", "board", "follow-ups"] as const,
+  followUpsFor: (filters: FollowUpFilters) =>
+    ["pipeline", "board", "follow-ups", "list", filters] as const,
+  followUpsDue: ["pipeline", "board", "follow-ups", "due-count"] as const,
   deal: (dealId: string) => ["pipeline", "deal", dealId] as const,
   activities: (dealId: string) => ["pipeline", "activities", dealId] as const,
 };
@@ -178,6 +188,36 @@ export function useDealList(
     // Keep the page on screen while the next one loads.
     placeholderData: (prev) => prev,
     ...LIVE,
+  });
+}
+
+export const FOLLOW_UPS_PAGE = 50;
+
+/** One page of follow-ups across stores, as the table pages it. */
+export function useFollowUps(
+  filters: FollowUpFilters,
+  page: { pageIndex: number; pageSize: number },
+) {
+  const axios = useAxiosAuth();
+  const offset = page.pageIndex * page.pageSize;
+  return useQuery({
+    queryKey: [...keys.followUpsFor(filters), offset, page.pageSize],
+    enabled: useEnabled(),
+    queryFn: () =>
+      fetchFollowUps(axios, { ...filters, offset, limit: page.pageSize }),
+    placeholderData: (prev) => prev,
+    ...LIVE,
+  });
+}
+
+/** Yours due today, overdue included: the sidebar's badge. */
+export function useFollowUpsDueCount(enabled: boolean) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: keys.followUpsDue,
+    enabled: useEnabled() && enabled,
+    queryFn: () => fetchFollowUpsDueCount(axios),
+    staleTime: 60_000,
   });
 }
 
@@ -665,6 +705,63 @@ export function useFollowUpActions(dealId: string) {
         snoozeFollowUpApi(axios, dealId, p.activityId, p.dueOn),
       onSuccess: () => refreshDeal(qc, dealId),
       onError: (err) => toast.error(apiMessage(err, "Couldn't snooze that")),
+    }),
+  };
+}
+
+/**
+ * Done and snooze from the Follow-ups list, where each row is a different
+ * deal. The row leaves the list at once; the counts catch up on the
+ * refetch.
+ */
+export function useFollowUpListActions() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  const dropRow = async (activityId: string, tabs: FollowUpPage["tab"][]) => {
+    await qc.cancelQueries({ queryKey: keys.followUps });
+    const snapshots = qc.getQueriesData<FollowUpPage>({
+      queryKey: keys.followUps,
+    });
+    qc.setQueriesData<FollowUpPage>({ queryKey: keys.followUps }, (page) => {
+      if (!page?.followUps || !tabs.includes(page.tab)) return page;
+      const followUps = page.followUps.filter((f) => f.id !== activityId);
+      if (followUps.length === page.followUps.length) return page;
+      return { ...page, followUps, total: page.total - 1 };
+    });
+    return { snapshots };
+  };
+  const restore = (ctx?: { snapshots: [unknown, unknown][] }) => {
+    for (const [key, data] of ctx?.snapshots ?? []) {
+      qc.setQueryData(key as readonly unknown[], data);
+    }
+  };
+
+  return {
+    complete: useMutation({
+      mutationFn: (p: {
+        dealId: string;
+        activityId: string;
+        next?: { dueOn: string; body?: string | null } | null;
+      }) => completeFollowUpApi(axios, p.dealId, p.activityId, p.next),
+      onMutate: (p) => dropRow(p.activityId, ["due", "upcoming"]),
+      onError: (err, _p, ctx) => {
+        restore(ctx);
+        toast.error(apiMessage(err, "Couldn't tick that off"));
+      },
+      onSettled: (_d, _e, p) => refreshDeal(qc, p.dealId),
+    }),
+    snooze: useMutation({
+      mutationFn: (p: { dealId: string; activityId: string; dueOn: string }) =>
+        snoozeFollowUpApi(axios, p.dealId, p.activityId, p.dueOn),
+      // A snooze is always to a later day, so it leaves Due; in Upcoming
+      // it only moves.
+      onMutate: (p) => dropRow(p.activityId, ["due"]),
+      onError: (err, _p, ctx) => {
+        restore(ctx);
+        toast.error(apiMessage(err, "Couldn't snooze that"));
+      },
+      onSettled: (_d, _e, p) => refreshDeal(qc, p.dealId),
     }),
   };
 }

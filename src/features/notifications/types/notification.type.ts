@@ -11,7 +11,9 @@ export type NotificationType =
   | "new_booking"
   | "booking_cancelled"
   | "deposit_received"
-  | "stock_oversold";
+  | "stock_oversold"
+  | "follow_ups_due"
+  | "deals_needed_soon";
 
 export type Notification = {
   id: string;

@@ -13,6 +13,8 @@ import type {
   DealListFilters,
   DealListPage,
   DealProductInput,
+  FollowUpFilters,
+  FollowUpPage,
   LoggableType,
   MoveDealInput,
   Pipeline,
@@ -430,4 +432,22 @@ export async function snoozeFollowUpApi(
     { dueOn },
   );
   return res.data.data as { version: number; nextFollowUpAt: string | null };
+}
+
+// ---------------- Follow-ups ----------------
+
+export async function fetchFollowUps(
+  axios: AxiosInstance,
+  filters: FollowUpFilters & { offset: number; limit?: number },
+): Promise<FollowUpPage> {
+  const res = await axios.get("/api/follow-ups", { params: filters });
+  return res.data.data;
+}
+
+/** Yours due today, overdue included. */
+export async function fetchFollowUpsDueCount(
+  axios: AxiosInstance,
+): Promise<number> {
+  const res = await axios.get("/api/follow-ups/due-count");
+  return Number(res.data.data?.due ?? 0);
 }

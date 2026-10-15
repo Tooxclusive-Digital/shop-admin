@@ -51,6 +51,16 @@ export function notificationRoute(
     case "low_stock":
       return "/inventory";
 
+    // The 8:00 summary.
+    case "follow_ups_due":
+      return "/sales/follow-ups";
+
+    // One deal opens it; several land on the board, soonest needed first.
+    case "deals_needed_soon": {
+      const dealId = data.dealId as string | undefined;
+      return dealId ? `/sales/pipeline/${dealId}` : "/sales/pipeline";
+    }
+
     default:
       return null;
   }
