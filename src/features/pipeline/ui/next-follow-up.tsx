@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarDays, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import {
@@ -29,6 +30,7 @@ import {
   snoozeChoices,
 } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
+import { afterSaleDone } from "../utils/after-sale";
 
 type Props = {
   dealId: string;
@@ -36,9 +38,18 @@ type Props = {
   /** Open and on-hold deals always need a next step. */
   needsNext: boolean;
   disabled?: boolean;
+  /** A won deal's customer: ticking off offers a new deal for them. */
+  afterSale?: { id: string; name: string } | null;
 };
 
-export function NextFollowUp({ dealId, followUp, needsNext, disabled }: Props) {
+export function NextFollowUp({
+  dealId,
+  followUp,
+  needsNext,
+  disabled,
+  afterSale,
+}: Props) {
+  const router = useRouter();
   const { complete, snooze } = useFollowUpActions(dealId);
   const [asking, setAsking] = useState(false);
   const [pickingDate, setPickingDate] = useState(false);
@@ -46,7 +57,14 @@ export function NextFollowUp({ dealId, followUp, needsNext, disabled }: Props) {
 
   const tickOff = () => {
     if (needsNext) setAsking(true);
-    else complete.mutate({ activityId: followUp.id });
+    else
+      complete.mutate(
+        { activityId: followUp.id },
+        {
+          onSuccess: () =>
+            afterSale && afterSaleDone(afterSale, (href) => router.push(href)),
+        },
+      );
   };
 
   return (

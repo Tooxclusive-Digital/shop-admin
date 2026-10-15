@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   ArrowRight,
   CalendarCheck2,
@@ -277,8 +278,34 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
     // Someone added to the deal or taken off it.
     added?: { id: string; name: string };
     removed?: { id: string; name: string };
+    // A move SalesCenta made when the sale moved, and on what.
+    trigger?:
+      "quote_sent" | "quote_converted" | "deposit_paid" | "invoice_paid";
+    source?: { quoteNumber?: string | null; invoiceNumber?: string | null };
+    // A quote started from the deal.
+    quoteId?: string;
+    quoteNumber?: string | null;
   };
   const who = a.createdBy?.name ?? "Someone";
+
+  if (a.type === "stage_change" && meta.trigger) {
+    const quote = meta.source?.quoteNumber ?? "the quote";
+    const why = {
+      quote_sent: `${quote} was sent`,
+      quote_converted: `${quote} became an order`,
+      deposit_paid: "the first payment came in",
+      invoice_paid: `${meta.source?.invoiceNumber ?? "the invoice"} was paid`,
+    }[meta.trigger];
+    return (
+      <>
+        Moved to{" "}
+        <span className="text-foreground">
+          {meta.toStageName ?? "the next stage"}
+        </span>{" "}
+        when {why}
+      </>
+    );
+  }
 
   if (a.type === "stage_change") {
     const to = meta.toStageName ?? "another stage";
@@ -367,6 +394,22 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
         </>
       ) : (
         <>{who} handed this deal over</>
+      );
+    case "quote":
+      return (
+        <>
+          {who} started quote{" "}
+          {meta.quoteId ? (
+            <Link
+              href={`/sales/rfqs/${meta.quoteId}`}
+              className="text-foreground hover:underline"
+            >
+              {meta.quoteNumber ?? "a quote"}
+            </Link>
+          ) : (
+            <span className="text-foreground">{meta.quoteNumber}</span>
+          )}
+        </>
       );
     case "collaborators": {
       const { added, removed } = meta;

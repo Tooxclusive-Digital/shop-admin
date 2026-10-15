@@ -53,6 +53,8 @@ type Props = {
   stageId?: string | null;
   canAssignOthers: boolean;
   currentUserId: string | null;
+  /** Starts on this customer: "New deal for this customer" after a sale. */
+  customerId?: string | null;
 };
 
 /**
@@ -85,6 +87,7 @@ function QuickAddForm({
   stageId,
   canAssignOthers,
   currentUserId,
+  customerId: initialCustomerId,
 }: Props) {
   const router = useRouter();
   const today = lagosToday();
@@ -98,7 +101,7 @@ function QuickAddForm({
 
   // Someone already in Customers, or a new one from a name and number.
   const [mode, setMode] = useState<"existing" | "new">("existing");
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(initialCustomerId ?? "");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [declinedMatch, setDeclinedMatch] = useState<string | null>(null);

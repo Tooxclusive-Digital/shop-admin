@@ -100,6 +100,40 @@ export type RemovedStage = {
 
 export type Person = { id: string; name: string };
 
+/**
+ * A deal's quotes, and the order and invoices they became. Every amount
+ * in minor units (kobo), converted by the server.
+ */
+export type DealSales = {
+  quotes: {
+    id: string;
+    quoteNumber: string | null;
+    status: string;
+    totalMinor: number;
+    currency: string | null;
+    sentAt: string | null;
+    archivedAt: string | null;
+    createdAt: string;
+    convertedOrderId: string | null;
+  }[];
+  orders: {
+    id: string;
+    orderNumber: string;
+    status: string;
+    currency: string;
+    totalMinor: number;
+  }[];
+  invoices: {
+    id: string;
+    number: string | null;
+    status: string;
+    totalMinor: number;
+    paidMinor: number;
+    balanceMinor: number;
+    currency: string;
+  }[];
+};
+
 /** Someone on a deal besides its owner. */
 export type Collaborator = {
   id: string;
@@ -274,6 +308,7 @@ export type DealDetail = {
   };
   /** Everyone else on the deal, in the order they were added. */
   collaborators: Collaborator[];
+  sales: DealSales;
   stage: { id: string; name: string; type: StageType } | null;
   stages: Stage[];
   products: DealProduct[];
@@ -431,6 +466,7 @@ export type FollowUpRow = {
   dueAt: string;
   doneAt: string | null;
   dealTitle: string;
+  customerId: string;
   customerName: string;
   storeId: string;
   storeName: string;
