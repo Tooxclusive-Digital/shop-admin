@@ -460,7 +460,7 @@ function StagesTable({
         onDragEnd={onDragEnd}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1060px] border-collapse text-sm">
+          <table className="w-full min-w-[980px] border-collapse text-sm">
             <thead>
               <tr className="border-b text-left text-[13px] text-muted-foreground">
                 <th className="w-7 py-2">
@@ -619,7 +619,7 @@ function StageRow({
       </td>
       <td className="px-2.5 py-2">
         {stage.type === "open" ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 whitespace-nowrap">
             <div className="flex h-9 w-[92px] items-center rounded-md border px-2.5 focus-within:border-primary">
               <input
                 aria-label="Follow-up days"
@@ -661,7 +661,7 @@ function StageRow({
               save({ trigger: v === NO_TRIGGER ? null : (v as StageTrigger) })
             }
           >
-            <SelectTrigger className="h-9 w-[236px]">
+            <SelectTrigger className="h-9 w-[214px] text-[13px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
