@@ -243,7 +243,7 @@ export function PipelineBoard({
       {/* Won, lost and archived sit under the board for good, like
           Bigin's closed columns: always there to drop on, with what's in
           them, without taking a column each. */}
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {won && (
           <DropZone
             id={`won:${won.id}`}
@@ -333,7 +333,7 @@ function Column({
       ref={setNodeRef}
       aria-label={column.name}
       className={cn(
-        "flex min-h-[max(320px,calc(100vh-440px))] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
+        "flex min-h-[60vh] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
         isOver && "ring-[1.5px] ring-primary ring-inset",
       )}
     >
@@ -429,7 +429,7 @@ function DropZone({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-[52px] items-center gap-2.5 rounded-[10px] border px-4 transition-colors [&_svg]:size-[18px] [&_svg]:shrink-0",
+        "flex h-11 items-center gap-2.5 rounded-[10px] border px-4 transition-colors [&_svg]:size-4 [&_svg]:shrink-0",
         isOver
           ? "border-primary bg-primary/10 text-primary"
           : dragging
