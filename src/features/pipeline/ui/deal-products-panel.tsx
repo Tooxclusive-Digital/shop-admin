@@ -164,12 +164,20 @@ function EditProducts({
           onChange={setLines}
           currency={deal.currency}
         />
-        {!deal.valueFollowsProducts && (
+        {!deal.valueFollowsProducts ? (
           <p className="mt-3 text-[13px] text-muted-foreground">
             The deal&apos;s value was typed in, so it stays as it is. Use
             &ldquo;Use the products&apos; total&rdquo; in Details to follow
             these instead.
           </p>
+        ) : (
+          deal.valueQuote && (
+            <p className="mt-3 text-[13px] text-muted-foreground">
+              The deal&apos;s value follows{" "}
+              {deal.valueQuote.quoteNumber ?? "its quote"}, which is what the
+              customer was sent. Change the prices on the quote to change it.
+            </p>
+          )
         )}
       </div>
       <DialogFooter>

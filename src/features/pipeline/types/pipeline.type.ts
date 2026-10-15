@@ -309,6 +309,16 @@ export type DealDetail = {
     createdAt: string;
     version: number;
     owner: Person | null;
+    /**
+     * The quote the value follows (or would, if it was typed): its latest
+     * priced one. Its total has the tax, discount and shipping in.
+     */
+    valueQuote: {
+      id: string;
+      quoteNumber: string | null;
+      totalMinor: number;
+      taxMinor: number;
+    } | null;
   };
   /** Everyone else on the deal, in the order they were added. */
   collaborators: Collaborator[];
