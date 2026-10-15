@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -80,6 +80,36 @@ export function PipelineBoard({
   const archiveDeal = useArchiveDeal();
   const restoreDeal = useRestoreDeal();
   const [active, setActive] = useState<Deal | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // Like Bigin and Trello: the board fills the window down to the pinned
+  // won/lost bar and each column scrolls on its own, so the page never
+  // does. Measured rather than guessed, since the figures and filters
+  // above can wrap. Written to a CSS variable, not state: nothing else
+  // needs to re-render when the window changes size.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const bar = barRef.current;
+    if (!grid || !bar) return;
+    const measure = () => {
+      const top = grid.getBoundingClientRect().top + window.scrollY;
+      const scroller = grid.parentElement;
+      const scrollbar = scroller
+        ? scroller.offsetHeight - scroller.clientHeight
+        : 0;
+      const h = window.innerHeight - top - scrollbar - bar.offsetHeight - 8;
+      grid.style.setProperty("--column-h", `${Math.max(280, Math.floor(h))}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
   const [pending, setPending] = useState<Pending | null>(null);
 
   const sensors = useSensors(
@@ -217,6 +247,7 @@ export function PipelineBoard({
     >
       <div className="overflow-x-auto pb-1">
         <div
+          ref={gridRef}
           className="grid gap-2.5"
           style={{
             // Wide enough for a customer and product name to read in full;
@@ -240,35 +271,43 @@ export function PipelineBoard({
         </div>
       </div>
 
-      {/* Won, lost and archived sit under the board for good, like
-          Bigin's closed columns: always there to drop on, with what's in
-          them, without taking a column each. */}
-      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        {won && (
-          <DropZone
-            id={`won:${won.id}`}
-            icon={<CheckCircle2 />}
-            label={won.name}
-            detail={closedDetail(won, board.currency)}
-            dragging={!!active}
-          />
-        )}
-        {lost && (
-          <DropZone
-            id={`lost:${lost.id}`}
-            icon={<XCircle />}
-            label={lost.name}
-            detail={closedDetail(lost, board.currency)}
-            dragging={!!active}
-          />
-        )}
-        <DropZone
-          id="archive"
-          icon={<Archive />}
-          label="Archive"
-          detail="Off the board, no reminders"
-          dragging={!!active}
-        />
+      {/* Won, lost and archived, pinned to the foot of the window like a
+          form's save bar: always in reach to drop on, with what's in each,
+          however tall the window or long the board. The left edge follows
+          the sidebar, which narrows in Sales view. */}
+      <div
+        ref={barRef}
+        className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-20 backdrop-blur md:left-[var(--admin-main-ml,255px)] md:pb-0"
+      >
+        <div className="px-3 py-2.5 sm:px-5">
+          <div className="grid w-full grid-cols-3 gap-2.5">
+            {won && (
+              <DropZone
+                id={`won:${won.id}`}
+                icon={<CheckCircle2 />}
+                label={won.name}
+                detail={closedDetail(won, board.currency)}
+                dragging={!!active}
+              />
+            )}
+            {lost && (
+              <DropZone
+                id={`lost:${lost.id}`}
+                icon={<XCircle />}
+                label={lost.name}
+                detail={closedDetail(lost, board.currency)}
+                dragging={!!active}
+              />
+            )}
+            <DropZone
+              id="archive"
+              icon={<Archive />}
+              label="Archive"
+              detail="Off the board, no reminders"
+              dragging={!!active}
+            />
+          </div>
+        </div>
       </div>
 
       <DragOverlay dropAnimation={null}>
@@ -333,7 +372,7 @@ function Column({
       ref={setNodeRef}
       aria-label={column.name}
       className={cn(
-        "flex min-h-[60vh] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
+        "flex h-[var(--column-h,60vh)] min-h-0 flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
         isOver && "ring-[1.5px] ring-primary ring-inset",
       )}
     >
@@ -363,50 +402,54 @@ function Column({
         )}
       </div>
 
-      {emptyHint && (
-        <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
-          No deals yet.
-          {canCreate && (
-            <>
-              {" "}
-              Press{" "}
-              <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
-                N
-              </kbd>{" "}
-              or{" "}
-              <button
-                type="button"
-                onClick={() => onAdd(column.id)}
-                className="font-semibold text-primary hover:underline"
-              >
-                add one here
-              </button>
-              .
-            </>
-          )}
-        </div>
-      )}
+      {/* The cards scroll inside the column, so a long stage never
+          pushes the page down past the bar. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">
+        {emptyHint && (
+          <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+            No deals yet.
+            {canCreate && (
+              <>
+                {" "}
+                Press{" "}
+                <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
+                  N
+                </kbd>{" "}
+                or{" "}
+                <button
+                  type="button"
+                  onClick={() => onAdd(column.id)}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  add one here
+                </button>
+                .
+              </>
+            )}
+          </div>
+        )}
 
-      {column.deals.map((deal) => (
-        <DealCard
-          key={deal.id}
-          deal={deal}
-          confirmed={column.followUpOnNeededBy}
-          disabled={!canMove}
-        />
-      ))}
+        {column.deals.map((deal) => (
+          <DealCard
+            key={deal.id}
+            deal={deal}
+            confirmed={column.followUpOnNeededBy}
+            disabled={!canMove}
+          />
+        ))}
 
-      {column.hasMore && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground"
-          onClick={() => onLoadMore(column.id)}
-          isLoading={loadingMore}
-        >
-          Show {Math.min(25, column.count - column.deals.length)} more
-        </Button>
-      )}
+        {column.hasMore && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => onLoadMore(column.id)}
+            isLoading={loadingMore}
+          >
+            Show {Math.min(25, column.count - column.deals.length)} more
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
@@ -429,7 +472,7 @@ function DropZone({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-11 items-center gap-2.5 rounded-[10px] border px-4 transition-colors [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-11 min-w-0 items-center gap-2 rounded-[10px] border px-3 transition-colors sm:gap-2.5 sm:px-4 [&_svg]:size-4 [&_svg]:shrink-0",
         isOver
           ? "border-primary bg-primary/10 text-primary"
           : dragging
@@ -440,10 +483,10 @@ function DropZone({
       <span className={isOver ? "text-primary" : "text-muted-foreground"}>
         {icon}
       </span>
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="truncate text-sm font-semibold">{label}</span>
       <span
         className={cn(
-          "ml-auto truncate text-[12.5px] tabular-nums",
+          "ml-auto hidden truncate text-[12.5px] tabular-nums lg:inline",
           isOver ? "text-primary" : "text-muted-foreground",
         )}
       >
