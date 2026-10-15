@@ -715,7 +715,7 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
   const shown = board.month ? monthName(board.month) : null;
 
   return (
-    <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-4 overflow-x-auto text-[13px] whitespace-nowrap text-muted-foreground">
+    <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-5 overflow-x-auto text-[14.5px] whitespace-nowrap text-muted-foreground">
       {shown && s.openedCount !== null && (
         <Figure label={`Opened in ${shown}`} value={String(s.openedCount)}>
           {plural(s.openedCount)} opened in {shown}
@@ -770,7 +770,7 @@ function Figure({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-l pl-4 first:border-l-0 first:pl-0">
+    <div className="border-l pl-5 first:border-l-0 first:pl-0">
       <dt className="sr-only">{label}</dt>
       <dd>
         <span
