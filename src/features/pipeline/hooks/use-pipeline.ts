@@ -103,6 +103,18 @@ export function usePipeline(storeId: string | null) {
   });
 }
 
+/**
+ * How teammates' changes reach an open board, list or deal: a refetch
+ * every minute while the tab is visible (none in the background), on top
+ * of React Query's refetch when the tab gets focus back. Cheaper than a
+ * push for every move, and the version check already stops anyone saving
+ * over a change they haven't seen.
+ */
+const LIVE = {
+  refetchInterval: 60_000,
+  refetchIntervalInBackground: false,
+} as const;
+
 export function useBoard(filters: BoardFilters | null) {
   const axios = useAxiosAuth();
   const enabled = useEnabled() && !!filters?.storeId;
@@ -113,6 +125,7 @@ export function useBoard(filters: BoardFilters | null) {
     // Keep the old board on screen while a filter change loads, rather
     // than flashing a spinner over every column.
     placeholderData: (prev) => prev,
+    ...LIVE,
   });
 }
 
@@ -134,6 +147,7 @@ export function useDealList(filters: DealListFilters | null) {
     getNextPageParam: (last, pages) =>
       last.hasMore ? pages.reduce((n, p) => n + p.deals.length, 0) : undefined,
     placeholderData: (prev) => prev,
+    ...LIVE,
   });
 }
 
@@ -143,6 +157,7 @@ export function useDeal(dealId: string) {
     queryKey: keys.deal(dealId),
     enabled: useEnabled(),
     queryFn: () => fetchDeal(axios, dealId),
+    ...LIVE,
   });
 }
 
@@ -157,6 +172,7 @@ export function useDealActivities(dealId: string) {
       last.hasMore
         ? last.activities[last.activities.length - 1]?.occurredAt
         : undefined,
+    ...LIVE,
   });
 }
 
