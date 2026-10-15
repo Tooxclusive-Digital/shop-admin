@@ -646,6 +646,10 @@ export function PipelineClient() {
           stages={pipeline.data.stages}
           stageId={quickAdd?.stageId}
           customerId={quickAdd?.customerId}
+          // On an earlier month, a deal added goes to that month.
+          openedMonth={
+            month !== ALL_MONTHS && month < thisMonth() ? month : null
+          }
           canAssignOthers={canReadAll}
           currentUserId={session?.user?.id ?? null}
         />

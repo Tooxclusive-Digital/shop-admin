@@ -33,6 +33,7 @@ import {
   lagosToday,
 } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
+import { lastDayOf, monthLabel } from "../utils/months";
 import { initials } from "./deal-card";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import {
@@ -55,6 +56,11 @@ type Props = {
   currentUserId: string | null;
   /** Starts on this customer: "New deal for this customer" after a sale. */
   customerId?: string | null;
+  /**
+   * YYYY-MM: the earlier month the board is on. The deal is added to it,
+   * on a day picked there, rather than to today's month.
+   */
+  openedMonth?: string | null;
 };
 
 /**
@@ -88,6 +94,7 @@ function QuickAddForm({
   canAssignOthers,
   currentUserId,
   customerId: initialCustomerId,
+  openedMonth,
 }: Props) {
   const router = useRouter();
   const today = lagosToday();
@@ -114,6 +121,9 @@ function QuickAddForm({
   const [owner, setOwner] = useState(currentUserId ?? "");
   const [day, setDay] = useState(() =>
     addDays(today, firstStage?.followUpDays ?? 1),
+  );
+  const [openedOn, setOpenedOn] = useState(() =>
+    openedMonth ? lastDayOf(openedMonth) : null,
   );
 
   const debouncedPhone = useDebounceValue(phone, 300);
@@ -183,6 +193,7 @@ function QuickAddForm({
         stageId: stage,
         ownerUserId: owner || null,
         nextFollowUpOn: day,
+        ...(openedOn ? { openedOn } : {}),
       });
       onOpenChange(false);
       toast.success(`Added ${created.customer?.displayName ?? "the deal"}`, {
@@ -206,6 +217,25 @@ function QuickAddForm({
       submitLabel="Add deal"
     >
       <div className="flex flex-col gap-[18px] pb-2">
+        {openedMonth && openedOn && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="qa-opened">
+              Came in{" "}
+              <span className="font-normal text-muted-foreground">
+                · adding to {monthLabel(openedMonth)}
+              </span>
+            </Label>
+            <DayPickerButton
+              id="qa-opened"
+              value={openedOn}
+              onChange={setOpenedOn}
+              fromDay={`${openedMonth}-01`}
+              untilDay={lastDayOf(openedMonth)}
+              className="self-start"
+            />
+          </div>
+        )}
+
         {mode === "existing" ? (
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between">
