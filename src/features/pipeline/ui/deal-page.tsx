@@ -38,7 +38,7 @@ import { DealProductsPanel } from "./deal-products-panel";
 import { DealTimeline } from "./deal-timeline";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
 import { NextFollowUp } from "./next-follow-up";
-import { UNDO_TOAST_MS } from "./pipeline-board";
+import { UNDO_TOAST_MS } from "./deal-actions";
 import { StageBar } from "./stage-bar";
 
 export function DealPage({ dealId }: { dealId: string }) {
@@ -105,8 +105,6 @@ function DealView({ detail }: { detail: DealDetail }) {
         dealId: deal.id,
         stageId: target.id,
         version: deal.version,
-        toColumn:
-          target.type === "won" || target.type === "lost" ? "off" : "live",
         ...payload,
       },
       {

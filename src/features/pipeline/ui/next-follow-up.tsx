@@ -209,7 +209,7 @@ function WhatsNext({
   );
 }
 
-function PickDateDialog({
+export function PickDateDialog({
   open,
   title,
   onCancel,

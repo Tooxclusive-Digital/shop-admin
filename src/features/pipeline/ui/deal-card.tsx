@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { DealCard as Deal } from "../types/pipeline.type";
 import { onHoldLabel } from "../config/pipeline-labels";
+import { DealMenu, type DealActions } from "./deal-actions";
 import {
   daysBetween,
   daysSince,
@@ -31,9 +32,19 @@ type Props = {
   /** Whether the deal's stage counts as confirmed, which silences needed-by. */
   confirmed?: boolean;
   disabled?: boolean;
+  /** Given, the card has a "⋯" menu for moving it without a drag. */
+  actions?: DealActions;
+  /** In the archived column, where the menu offers Restore. */
+  archived?: boolean;
 };
 
-export function DealCard({ deal, confirmed, disabled }: Props) {
+export function DealCard({
+  deal,
+  confirmed,
+  disabled,
+  actions,
+  archived,
+}: Props) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: deal.id,
     data: { deal },
@@ -46,7 +57,7 @@ export function DealCard({ deal, confirmed, disabled }: Props) {
       {...attributes}
       {...listeners}
       className={cn(
-        "touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "group relative touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
         // The overlay draws the card under the pointer; the original
         // stays as a dashed outline where it came from.
         isDragging && "opacity-40",
@@ -60,6 +71,16 @@ export function DealCard({ deal, confirmed, disabled }: Props) {
       >
         <DealCardBody deal={deal} confirmed={confirmed} dashed={isDragging} />
       </Link>
+      {actions && !isDragging && (
+        // Shows on hover or focus; always there on a touch screen,
+        // which has no hover.
+        <DealMenu
+          deal={deal}
+          actions={actions}
+          archived={archived}
+          className="absolute top-1.5 right-1.5 bg-card opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100 dark:bg-muted"
+        />
+      )}
     </div>
   );
 }
@@ -96,7 +117,7 @@ export function DealCardBody({
           "-rotate-2 border-primary shadow-[0_16px_32px_rgba(16,24,40,.18)]",
       )}
     >
-      <div className="truncate text-[13.5px] font-semibold">
+      <div className="truncate pr-6 text-[13.5px] font-semibold">
         {deal.customer.name}
       </div>
       <div className="-mt-1 truncate text-[12.5px] text-muted-foreground">

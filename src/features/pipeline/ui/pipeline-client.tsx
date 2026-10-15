@@ -1,22 +1,35 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
+import {
+  Archive,
+  CheckCircle2,
+  Kanban,
+  List,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Settings2,
+  User,
+  Users,
+  XCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { FilterChips } from "@/shared/ui/filter-chips";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -31,35 +44,30 @@ import {
   usePipeline,
   useSetupPipeline,
 } from "../hooks/use-pipeline";
-import { SOURCE_LABELS } from "../config/pipeline-labels";
 import type {
   Board,
   BoardFilters,
+  CardPile,
   BoardSort,
+  DealListFilters,
+  DealListSort,
   DealSource,
   FollowUpFilter,
 } from "../types/pipeline.type";
 import { lagosToday } from "../utils/follow-up-dates";
-import { PipelineBoard } from "./pipeline-board";
+import { useDealActions } from "./deal-actions";
+import { DealList } from "./deal-list";
+import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
+import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
 import { QuickAddSheet } from "./quick-add-sheet";
 import { TemplatePicker } from "./template-picker";
 
-const ALL = "all";
-
-const SORT_LABELS: Record<BoardSort, string> = {
-  next_follow_up: "Next follow-up",
-  value: "Value",
-  newest: "Newest",
-  needed_by: "Needed by",
-};
-
-const FOLLOW_UP_LABELS: Record<FollowUpFilter, string> = {
-  overdue: "Overdue",
-  today: "Due today",
-  upcoming: "Upcoming",
-};
+type View = "board" | "list";
 
 export function PipelineClient() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const qc = useQueryClient();
@@ -77,6 +85,30 @@ export function PipelineClient() {
 
   const pipeline = usePipeline(activeStoreId);
   const setup = useSetupPipeline(activeStoreId);
+  const stages = useMemo(
+    () => pipeline.data?.stages ?? [],
+    [pipeline.data?.stages],
+  );
+  const actions = useDealActions(stages);
+
+  // The view and the list's stage live in the address, so a link (or a
+  // refresh) opens the same thing.
+  const view: View = searchParams.get("view") === "list" ? "list" : "board";
+  const listStage = searchParams.get("stage") ?? ALL;
+  const go = (next: { view: View; stage?: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next.view === "list") params.set("view", "list");
+    else params.delete("view");
+    if (next.view === "list" && next.stage && next.stage !== ALL) {
+      params.set("stage", next.stage);
+    } else {
+      params.delete("stage");
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  };
 
   // Null until someone picks: permissions arrive after the first render,
   // so a default fixed then would open a manager's board on "Mine".
@@ -85,8 +117,25 @@ export function PipelineClient() {
   const [source, setSource] = useState<DealSource | typeof ALL>(ALL);
   const [followUp, setFollowUp] = useState<FollowUpFilter | typeof ALL>(ALL);
   const [sort, setSort] = useState<BoardSort>("next_follow_up");
+  const [listSort, setListSort] = useState<{
+    sort: DealListSort;
+    dir: "asc" | "desc";
+  }>({ sort: "next_follow_up", dir: "asc" });
   const [search, setSearch] = useState("");
   const q = useDebounceValue(search.trim(), 250);
+
+  const listStageType =
+    listStage === ARCHIVED
+      ? ARCHIVED
+      : stages.find((s) => s.id === listStage)?.type;
+  // Won, lost and archived deals have no follow-ups to filter by.
+  const followUpApplies =
+    view === "board" ||
+    !(
+      listStageType === "won" ||
+      listStageType === "lost" ||
+      listStageType === ARCHIVED
+    );
 
   const filters: BoardFilters | null = useMemo(
     () =>
@@ -111,7 +160,28 @@ export function PipelineClient() {
       sort,
     ],
   );
+  // Fetched in both views: the figures above either come from it.
   const board = useBoard(filters);
+
+  const listFilters: DealListFilters | null = useMemo(() => {
+    if (!filters || view !== "list") return null;
+    return {
+      storeId: filters.storeId,
+      whose: filters.whose,
+      ...(filters.source ? { source: filters.source } : {}),
+      ...(filters.q ? { q: filters.q } : {}),
+      ...(followUpApplies && filters.followUp
+        ? { followUp: filters.followUp }
+        : {}),
+      ...(listStage === ARCHIVED
+        ? { archived: true }
+        : listStage !== ALL
+          ? { stageId: listStage }
+          : {}),
+      sort: listSort.sort,
+      dir: listSort.dir,
+    };
+  }, [filters, view, followUpApplies, listStage, listSort]);
 
   const [quickAdd, setQuickAdd] = useState<{ stageId: string | null } | null>(
     null,
@@ -139,39 +209,46 @@ export function PipelineClient() {
     return () => window.removeEventListener("keydown", onKey);
   }, [canCreate, pipeline.data?.isSetUp]);
 
-  const loadMore = async (stageId: string) => {
+  // The next page of any column: a stage's, live or closed, or the
+  // archived one.
+  const loadMore = async (columnKey: string) => {
     if (!filters) return;
     const key = ["pipeline", "board", filters];
     const current = qc.getQueryData<Board>(key);
     if (!current?.isSetUp) return;
-    const col = current.stages.find((s) => s.id === stageId);
-    if (!col) return;
-    setLoadingMore(stageId);
+    const isArchived = columnKey === ARCHIVED_COLUMN;
+    const pile = isArchived
+      ? current.archived
+      : (current.stages.find((st) => st.id === columnKey) ??
+        current.closedStages.find((st) => st.id === columnKey));
+    if (!pile) return;
+    setLoadingMore(columnKey);
     try {
       const page = await fetchColumnPage(axios, {
         ...filters,
-        stageId,
-        offset: col.deals.length,
+        ...(isArchived ? { archived: true } : { stageId: columnKey }),
+        offset: pile.deals.length,
         limit: 25,
+      });
+      const extend = <C extends CardPile>(col: C): C => ({
+        ...col,
+        deals: [
+          ...col.deals,
+          ...page.deals.filter((d) => !col.deals.some((x) => x.id === d.id)),
+        ],
+        hasMore: page.hasMore,
       });
       qc.setQueryData<Board>(key, (prev) =>
         prev?.isSetUp
           ? {
               ...prev,
-              stages: prev.stages.map((s) =>
-                s.id === stageId
-                  ? {
-                      ...s,
-                      deals: [
-                        ...s.deals,
-                        ...page.deals.filter(
-                          (d) => !s.deals.some((x) => x.id === d.id),
-                        ),
-                      ],
-                      hasMore: page.hasMore,
-                    }
-                  : s,
+              stages: prev.stages.map((st) =>
+                st.id === columnKey ? extend(st) : st,
               ),
+              closedStages: prev.closedStages.map((st) =>
+                st.id === columnKey ? extend(st) : st,
+              ),
+              archived: isArchived ? extend(prev.archived) : prev.archived,
             }
           : prev,
       );
@@ -211,95 +288,57 @@ export function PipelineClient() {
   }
 
   const data = board.data?.isSetUp ? board.data : null;
+  const won = stages.find((st) => st.type === "won");
+  const lost = stages.find((st) => st.type === "lost");
 
   return (
-    <>
-      <PageHeader title="Pipeline">
-        {canSettings && (
-          <Button variant="outline" size="icon" asChild>
-            <Link
-              href="/sales/pipeline/settings"
-              aria-label="Pipeline settings"
-            >
-              <SlidersHorizontal />
-            </Link>
-          </Button>
-        )}
-        {canCreate && (
-          <Button onClick={() => setQuickAdd({ stageId: null })}>
-            <Plus />
-            Add deal
-            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[11px] font-semibold">
-              N
-            </kbd>
-          </Button>
-        )}
-      </PageHeader>
-
-      {data ? <Figures board={data} /> : <div className="h-[62px]" />}
-
-      <div className="mb-3.5 flex flex-wrap items-center gap-2">
+    // From md up the page is exactly the window's height, ending just
+    // above the pinned figures (50px top bar, 22px padding, the bar's 45px
+    // and a 10px gap), so the board and the list fill it with no dead
+    // space under them and the page never scrolls.
+    <div className="flex flex-col md:h-[calc(100dvh-127px)]">
+      {/* The title and every control on one row, so the board gets the
+          height. A narrow window wraps the controls under the title. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+          Pipeline
+        </h1>
+        <FilterChips
+          iconOnly
+          compact
+          value={view}
+          onChange={(v) => go({ view: v, stage: listStage })}
+          chips={[
+            { value: "board", label: "Board", icon: <Kanban /> },
+            { value: "list", label: "List", icon: <List /> },
+          ]}
+        />
         {canReadAll && (
           <FilterChips
+            iconOnly
+            compact
             value={whose}
             onChange={setWhose}
             chips={[
-              { value: "mine", label: "Mine" },
-              { value: "everyone", label: "Everyone" },
+              { value: "mine", label: "My deals", icon: <User /> },
+              { value: "everyone", label: "Everyone's deals", icon: <Users /> },
             ]}
           />
         )}
-        <Select
-          value={source}
-          onValueChange={(v) => setSource(v as DealSource | typeof ALL)}
-        >
-          <SelectTrigger className="h-[38px] w-auto gap-1.5 font-semibold">
-            <SelectValue>
-              {source === ALL ? "Source" : SOURCE_LABELS[source]}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Any source</SelectItem>
-            {(Object.keys(SOURCE_LABELS) as DealSource[]).map((s) => (
-              <SelectItem key={s} value={s}>
-                {SOURCE_LABELS[s]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={followUp}
-          onValueChange={(v) => setFollowUp(v as FollowUpFilter | typeof ALL)}
-        >
-          <SelectTrigger className="h-[38px] w-auto gap-1.5 font-semibold">
-            <SelectValue>
-              {followUp === ALL ? "Follow-up" : FOLLOW_UP_LABELS[followUp]}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Any follow-up</SelectItem>
-            {(Object.keys(FOLLOW_UP_LABELS) as FollowUpFilter[]).map((f) => (
-              <SelectItem key={f} value={f}>
-                {FOLLOW_UP_LABELS[f]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(v) => setSort(v as BoardSort)}>
-          <SelectTrigger className="h-[38px] w-auto gap-1.5">
-            <span className="text-muted-foreground">Sort:</span>
-            <span className="font-semibold">{SORT_LABELS[sort]}</span>
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(SORT_LABELS) as BoardSort[]).map((s) => (
-              <SelectItem key={s} value={s}>
-                {SORT_LABELS[s]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <span className="flex-1" />
-        <label className="flex h-[38px] w-full items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground sm:w-60">
+        <FilterMenu
+          view={view}
+          sort={sort}
+          onSort={setSort}
+          followUpApplies={followUpApplies}
+          followUp={followUp}
+          onFollowUp={setFollowUp}
+          source={source}
+          onSource={setSource}
+          stage={listStage}
+          stages={stages}
+          onStage={(stage) => go({ view: "list", stage })}
+        />
+        <label className="flex h-[38px] w-full items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground sm:w-52">
           <Search className="size-3.5" aria-hidden />
           <input
             type="search"
@@ -310,20 +349,113 @@ export function PipelineClient() {
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
           />
         </label>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="More"
+              className="size-[38px]"
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            {won && (
+              <DropdownMenuItem
+                onSelect={() => go({ view: "list", stage: won.id })}
+              >
+                <CheckCircle2 />
+                {won.name} deals
+              </DropdownMenuItem>
+            )}
+            {lost && (
+              <DropdownMenuItem
+                onSelect={() => go({ view: "list", stage: lost.id })}
+              >
+                <XCircle />
+                {lost.name} deals
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onSelect={() => go({ view: "list", stage: ARCHIVED })}
+            >
+              <Archive />
+              Archived deals
+            </DropdownMenuItem>
+            {canSettings && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => router.push("/sales/pipeline/settings")}
+                >
+                  <Settings2 />
+                  Stages and follow-ups
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {canCreate && (
+          <Button
+            className="h-[38px]"
+            onClick={() => setQuickAdd({ stageId: null })}
+          >
+            <Plus />
+            Add deal
+            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[11px] font-semibold">
+              N
+            </kbd>
+          </Button>
+        )}
       </div>
 
-      {data ? (
-        <PipelineBoard
-          board={data}
-          canMove={canMove}
-          canCreate={canCreate}
-          onAdd={(stageId) => setQuickAdd({ stageId })}
-          onLoadMore={loadMore}
-          loadingMore={loadingMore}
-        />
-      ) : (
-        <Loading />
+      <div className="md:min-h-0 md:flex-1">
+        {view === "list" ? (
+          listFilters && (
+            <DealList
+              // A new set of deals starts with nothing ticked; a new sort
+              // of the same ones keeps what's ticked.
+              key={JSON.stringify({ ...listFilters, sort: 0, dir: 0 })}
+              filters={listFilters}
+              stages={stages}
+              actions={actions}
+              storeId={activeStoreId}
+              canMove={canMove}
+              canReadAll={canReadAll}
+              onSort={(s, dir) => setListSort({ sort: s, dir })}
+            />
+          )
+        ) : data ? (
+          <PipelineBoard
+            board={data}
+            actions={actions}
+            canMove={canMove}
+            canCreate={canCreate}
+            onAdd={(stageId) => setQuickAdd({ stageId })}
+            onLoadMore={loadMore}
+            loadingMore={loadingMore}
+          />
+        ) : (
+          <Loading />
+        )}
+      </div>
+
+      {/* The pipeline's figures, pinned to the foot of the window like a
+          form's save bar, so the top stays quiet. The left edge follows
+          the sidebar, which narrows in Sales view; the page is sized to
+          end above it from md up, so it needs no spacer there. */}
+      {data && (
+        <FormActionBar
+          className="md:left-[var(--admin-main-ml,255px)]"
+          contentClassName="h-11 py-0 pr-3 sm:pr-5"
+          spacerClassName="md:hidden"
+        >
+          <Figures board={data} />
+        </FormActionBar>
       )}
+
+      {actions.dialogs}
 
       {canCreate && (
         <QuickAddSheet
@@ -336,11 +468,15 @@ export function PipelineClient() {
           currentUserId={session?.user?.id ?? null}
         />
       )}
-    </>
+    </div>
   );
 }
 
-/** One plain row of figures, the open total leading. */
+/**
+ * The pipeline's figures as one line: the number bold, what it is in grey.
+ * Overdue turns red when there is any. A narrow window scrolls the line
+ * sideways rather than stacking it.
+ */
 function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
   const { wholeFromMinor } = useFormatMoney();
   const s = board.summary;
@@ -351,52 +487,61 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
   const plural = (n: number) => (n === 1 ? "deal" : "deals");
 
   return (
-    <div className="mb-[18px] flex flex-wrap items-end gap-y-3">
-      <div className="pr-7">
-        <div className="text-[12.5px] text-muted-foreground">
-          Open pipeline · {s.openCount} {plural(s.openCount)}
-        </div>
-        <div className="text-2xl font-semibold tracking-tight tabular-nums">
-          {wholeFromMinor(s.openTotalMinor, board.currency)}
-        </div>
-      </div>
-      <Figure label="Weighted">
-        {wholeFromMinor(s.weightedMinor, board.currency)}
+    <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-4 overflow-x-auto text-[13px] whitespace-nowrap text-muted-foreground">
+      <Figure
+        label="Open pipeline"
+        value={wholeFromMinor(s.openTotalMinor, board.currency)}
+      >
+        open · {s.openCount} {plural(s.openCount)}
       </Figure>
       <Figure
-        label={`Won in ${month} · ${s.wonThisMonthCount} ${plural(s.wonThisMonthCount)}`}
+        label="Weighted"
+        value={wholeFromMinor(s.weightedMinor, board.currency)}
       >
-        {wholeFromMinor(s.wonThisMonthMinor, board.currency)}
+        weighted
       </Figure>
-      <Figure label="Due today">{s.dueToday}</Figure>
-      <Figure label="Overdue" danger={s.overdue > 0}>
-        {s.overdue}
+      <Figure
+        label={`Won in ${month}`}
+        value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
+      >
+        won in {month}
       </Figure>
-    </div>
+      <Figure label="Due today" value={String(s.dueToday)}>
+        due today
+      </Figure>
+      <Figure label="Overdue" value={String(s.overdue)} danger={s.overdue > 0}>
+        overdue
+      </Figure>
+    </dl>
   );
 }
 
 function Figure({
   label,
+  value,
   danger,
   children,
 }: {
   label: string;
+  value: string;
   danger?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-l px-7">
-      <div className="text-[12.5px] text-muted-foreground">{label}</div>
-      <div
-        className={
-          danger
-            ? "text-base font-semibold text-destructive tabular-nums"
-            : "text-base font-semibold tabular-nums"
-        }
-      >
+    <div className="border-l pl-4 first:border-l-0 first:pl-0">
+      <dt className="sr-only">{label}</dt>
+      <dd>
+        <span
+          className={
+            danger
+              ? "font-semibold text-destructive tabular-nums"
+              : "font-semibold text-foreground tabular-nums"
+          }
+        >
+          {value}
+        </span>{" "}
         {children}
-      </div>
+      </dd>
     </div>
   );
 }
