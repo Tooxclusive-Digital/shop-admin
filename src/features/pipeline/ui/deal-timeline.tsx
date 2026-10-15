@@ -271,6 +271,12 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
     field?: string;
     from?: string | number | null;
     to?: string | number | null;
+    // A hand-over: the names as they were.
+    fromName?: string | null;
+    toName?: string | null;
+    // Someone added to the deal or taken off it.
+    added?: { id: string; name: string };
+    removed?: { id: string; name: string };
   };
   const who = a.createdBy?.name ?? "Someone";
 
@@ -353,7 +359,36 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
         </>
       );
     case "ownerUserId":
-      return <>{who} handed this deal over</>;
+      return meta.toName ? (
+        <>
+          {who} handed this deal to{" "}
+          <span className="text-foreground">{meta.toName}</span>
+          {meta.fromName && `. ${meta.fromName} stays on it`}
+        </>
+      ) : (
+        <>{who} handed this deal over</>
+      );
+    case "collaborators": {
+      const { added, removed } = meta;
+      if (added) {
+        return (
+          <>
+            {who} added <span className="text-foreground">{added.name}</span> to
+            the deal
+          </>
+        );
+      }
+      if (removed && removed.id === a.createdBy?.id) {
+        return <>{who} left the deal</>;
+      }
+      return (
+        <>
+          {who} took{" "}
+          <span className="text-foreground">{removed?.name ?? "someone"}</span>{" "}
+          off the deal
+        </>
+      );
+    }
     case "productInterest":
       return <>{who} updated what they want</>;
     case "archivedAt":

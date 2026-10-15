@@ -42,6 +42,7 @@ import {
 import { CustomerPanel } from "./customer-panel";
 import { DealComposer, type DealComposerHandle } from "./deal-composer";
 import { DealDetails } from "./deal-details";
+import { DealPeople } from "./deal-people";
 import { DealProductsPanel } from "./deal-products-panel";
 import { DealTimeline } from "./deal-timeline";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
@@ -336,6 +337,12 @@ function DealView({ detail }: { detail: DealDetail }) {
               ref={composer}
               dealId={deal.id}
               disabled={!canChange}
+              people={{
+                storeId: deal.storeId,
+                owner: deal.owner,
+                collaborators: detail.collaborators,
+                canAddPeople: detail.can.managePeople,
+              }}
             />
           </div>
           <DealTimeline
@@ -346,6 +353,7 @@ function DealView({ detail }: { detail: DealDetail }) {
 
         <aside className="flex min-w-0 max-w-[420px] flex-[1_1_320px] flex-col gap-7">
           <DealDetails detail={detail} />
+          <DealPeople detail={detail} />
           <CustomerPanel
             detail={detail}
             onReachOut={(how) =>

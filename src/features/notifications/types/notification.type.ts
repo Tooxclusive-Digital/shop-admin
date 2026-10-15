@@ -13,7 +13,9 @@ export type NotificationType =
   | "deposit_received"
   | "stock_oversold"
   | "follow_ups_due"
-  | "deals_needed_soon";
+  | "deals_needed_soon"
+  | "added_to_deal"
+  | "follow_up_assigned";
 
 export type Notification = {
   id: string;
