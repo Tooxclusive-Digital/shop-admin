@@ -66,6 +66,7 @@ import type {
 import { formatDay, lagosDayOf } from "../utils/follow-up-dates";
 import { RemoveStageDialog, cantRemoveReason } from "./stage-menu";
 import { NewPipelineSheet } from "./new-pipeline-sheet";
+import { WebsiteLeadsSettings } from "./website-leads-settings";
 
 export function PipelineSettings() {
   const router = useRouter();
@@ -165,6 +166,16 @@ export function PipelineSettings() {
         pipelineName={current?.name ?? "this pipeline"}
         mutations={m}
       />
+
+      {/* Left out against a backend from before website leads. */}
+      {data.websiteLeads && (
+        <WebsiteLeadsSettings
+          storeId={activeStoreId}
+          storeName={storeName}
+          pipelines={data.pipelines}
+          value={data.websiteLeads}
+        />
+      )}
     </section>
   );
 }

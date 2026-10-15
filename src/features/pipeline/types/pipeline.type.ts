@@ -69,6 +69,17 @@ export type PipelineSummary = {
   /** Open and on-hold deals this person can see, and their total. */
   liveDealCount: number;
   liveTotalMinor: number;
+  /** Where the store's website enquiries open deals. */
+  websiteLeads: boolean;
+};
+
+/**
+ * Website enquiries and quote requests: the pipeline they open deals in
+ * (null: they don't), and who owns them (null: nobody, to hand out).
+ */
+export type WebsiteLeads = {
+  pipelineId: string | null;
+  ownerUserId: string | null;
 };
 
 /** The store's pipelines and one pipeline's stages. */
@@ -82,6 +93,7 @@ export type Pipeline =
       templateKey: string;
       templates: PipelineTemplate[];
       stages: Stage[];
+      websiteLeads: WebsiteLeads;
     }
   | {
       storeId: string;
@@ -91,6 +103,7 @@ export type Pipeline =
       pipelines: PipelineSummary[];
       pipelineId: null;
       stages: Stage[];
+      websiteLeads: WebsiteLeads;
     };
 
 /** A stage taken out of a pipeline, which can be restored. */
