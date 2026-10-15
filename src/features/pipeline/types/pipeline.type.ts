@@ -88,6 +88,20 @@ export type DealCard = {
   version: number;
 };
 
+/** What every column of the board carries. */
+export type CardPile = {
+  count: number;
+  totalMinor: number;
+  deals: DealCard[];
+  hasMore: boolean;
+};
+
+export type ClosedColumn = CardPile & {
+  id: string;
+  name: string;
+  type: StageType;
+};
+
 export type BoardColumn = Stage & {
   count: number;
   totalMinor: number;
@@ -114,13 +128,10 @@ export type Board =
       whose: "mine" | "everyone";
       canReadAll: boolean;
       summary: BoardSummary;
-      closedStages: {
-        id: string;
-        name: string;
-        type: StageType;
-        count: number;
-        totalMinor: number;
-      }[];
+      /** Won and lost, the board's last columns, latest closed first. */
+      closedStages: ClosedColumn[];
+      /** Archived deals, whatever their stage, in a column after those. */
+      archived: CardPile;
       stages: BoardColumn[];
     };
 
@@ -134,6 +145,43 @@ export type BoardFilters = {
   followUp?: FollowUpFilter;
   q?: string;
   sort?: BoardSort;
+};
+
+export type DealListSort =
+  BoardSort | "customer" | "stage" | "owner" | "source" | "in_stage";
+
+export type DealListFilters = Omit<BoardFilters, "sort"> & {
+  /** One stage of any kind; left out, every live stage. */
+  stageId?: string;
+  archived?: boolean;
+  sort?: DealListSort;
+  dir?: "asc" | "desc";
+};
+
+export type DealListPage = {
+  deals: DealCard[];
+  total: number;
+  hasMore: boolean;
+};
+
+/** What to do to every ticked deal. */
+export type BulkDealAction =
+  | ({ action: "move"; stageId: string } & Omit<
+      MoveDealInput,
+      "stageId" | "version"
+    >)
+  | { action: "owner"; ownerUserId: string | null }
+  | { action: "snooze"; dueOn: string }
+  | { action: "archive" };
+
+export type BulkDealsInput = BulkDealAction & {
+  /** Each with the version shown; one changed since is skipped. */
+  deals: { id: string; version: number }[];
+};
+
+export type BulkDealsResult = {
+  done: { id: string; moveId: string | null }[];
+  failed: { id: string; message: string }[];
 };
 
 export type DealProduct = {

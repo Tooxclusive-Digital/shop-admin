@@ -4,10 +4,14 @@ import type {
   AssignableUser,
   Board,
   BoardFilters,
+  BulkDealsInput,
+  BulkDealsResult,
   CreateDealInput,
   CustomerMatch,
   DealCard,
   DealDetail,
+  DealListFilters,
+  DealListPage,
   DealProductInput,
   LoggableType,
   MoveDealInput,
@@ -98,9 +102,31 @@ export async function fetchBoard(
 
 export async function fetchColumnPage(
   axios: AxiosInstance,
-  filters: BoardFilters & { stageId: string; offset: number; limit?: number },
+  filters: BoardFilters & {
+    /** A stage's column, or the archived one. */
+    stageId?: string;
+    archived?: boolean;
+    offset: number;
+    limit?: number;
+  },
 ): Promise<{ deals: DealCard[]; hasMore: boolean }> {
   const res = await axios.get("/api/deals/column", { params: filters });
+  return res.data.data;
+}
+
+export async function fetchDealList(
+  axios: AxiosInstance,
+  filters: DealListFilters & { offset: number; limit?: number },
+): Promise<DealListPage> {
+  const res = await axios.get("/api/deals/list", { params: filters });
+  return res.data.data;
+}
+
+export async function bulkDealsApi(
+  axios: AxiosInstance,
+  payload: BulkDealsInput,
+): Promise<BulkDealsResult> {
+  const res = await axios.post("/api/deals/bulk", payload);
   return res.data.data;
 }
 
@@ -186,6 +212,19 @@ export async function restoreDealApi(
 ): Promise<DealDetail> {
   const res = await axios.post(`/api/deals/${dealId}/restore`, {
     nextFollowUpOn,
+  });
+  return res.data.data;
+}
+
+export async function snoozeDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  dueOn: string,
+  version?: number,
+): Promise<{ version: number; nextFollowUpAt: string | null }> {
+  const res = await axios.post(`/api/deals/${dealId}/snooze`, {
+    dueOn,
+    version,
   });
   return res.data.data;
 }

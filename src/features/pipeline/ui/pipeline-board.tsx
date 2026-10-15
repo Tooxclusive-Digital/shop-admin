@@ -17,40 +17,26 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { Archive, CheckCircle2, Plus, XCircle } from "lucide-react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
-import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { createActivityApi } from "../api/pipeline.api";
-import {
-  useArchiveDeal,
-  useMoveDeal,
-  useRestoreDeal,
-  useUndoMove,
-} from "../hooks/use-pipeline";
-import type {
-  Board,
-  BoardColumn,
-  DealCard as Deal,
-} from "../types/pipeline.type";
-import {
-  addDays,
-  formatDay,
-  lagosDayOf,
-  lagosToday,
-} from "../utils/follow-up-dates";
+import { ARCHIVED_COLOR, stageColors } from "../config/stage-colors";
+import type { Board, CardPile, DealCard as Deal } from "../types/pipeline.type";
 import { DealCard, DealCardBody } from "./deal-card";
-import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
+import type { DealActions } from "./deal-actions";
 
 type ReadyBoard = Extract<Board, { isSetUp: true }>;
 
+/** A column's key for paging: its stage, or the archived column. */
+export const ARCHIVED_COLUMN = "archived";
+
 type Props = {
   board: ReadyBoard;
+  actions: DealActions;
   canMove: boolean;
   canCreate: boolean;
   onAdd: (stageId: string) => void;
-  onLoadMore: (stageId: string) => void;
+  onLoadMore: (columnKey: string) => void;
   loadingMore: string | null;
 };
 
@@ -61,26 +47,32 @@ const collisions: CollisionDetection = (args) => {
   return within.length ? within : rectIntersection(args);
 };
 
-type Pending = { deal: Deal; target: MoveTarget; needsDate: boolean };
-
-// Long enough to notice a mistake and reach for Undo.
-export const UNDO_TOAST_MS = 10_000;
+type ColumnSpec = {
+  key: string;
+  dropId: string;
+  name: string;
+  pile: CardPile;
+  kind: "live" | "closed" | "archived";
+  /** The strip along the column's top, as a background class. */
+  color?: string;
+  icon?: React.ReactNode;
+  /** Live columns: whether a needed-by date counts as confirmed here. */
+  confirmed?: boolean;
+  canAdd?: boolean;
+  /** What an empty column says. */
+  emptyText?: string;
+};
 
 export function PipelineBoard({
   board,
+  actions,
   canMove,
   canCreate,
   onAdd,
   onLoadMore,
   loadingMore,
 }: Props) {
-  const axios = useAxiosAuth();
-  const moveDeal = useMoveDeal();
-  const undoMove = useUndoMove();
-  const archiveDeal = useArchiveDeal();
-  const restoreDeal = useRestoreDeal();
   const [active, setActive] = useState<Deal | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
 
   const sensors = useSensors(
     // A few pixels before a drag starts, so a click still opens the deal.
@@ -95,8 +87,50 @@ export function PipelineBoard({
   const boardEmpty =
     board.summary.openCount === 0 && board.stages.every((s) => !s.count);
 
-  const won = board.closedStages.find((s) => s.type === "won");
-  const lost = board.closedStages.find((s) => s.type === "lost");
+  const colors = stageColors(actions.stages);
+
+  // The live stages, then won and lost, then archived: every deal has a
+  // column to be dragged to and found in, as in Bigin.
+  const columns: ColumnSpec[] = [
+    ...board.stages.map((s) => ({
+      key: s.id,
+      dropId: `stage:${s.id}`,
+      name: s.name,
+      pile: s,
+      kind: "live" as const,
+      color: colors.get(s.id),
+      confirmed: s.followUpOnNeededBy,
+      canAdd: canCreate && s.type === "open",
+    })),
+    ...board.closedStages.map((s) => ({
+      key: s.id,
+      dropId: `stage:${s.id}`,
+      name: s.name,
+      pile: s,
+      kind: "closed" as const,
+      color: colors.get(s.id),
+      icon: s.type === "won" ? <CheckCircle2 /> : <XCircle />,
+      emptyText:
+        s.type === "won"
+          ? `Drag a deal here once it's ${s.name.toLowerCase()}.`
+          : "Drag a deal here when it's lost. You'll be asked why.",
+    })),
+    ...(board.archived
+      ? [
+          {
+            key: ARCHIVED_COLUMN,
+            dropId: "archive",
+            name: "Archived",
+            pile: board.archived,
+            kind: "archived" as const,
+            color: ARCHIVED_COLOR,
+            icon: <Archive />,
+            emptyText:
+              "Drag a deal here to take it off the board without closing it. Nobody is reminded about it.",
+          },
+        ]
+      : []),
+  ];
 
   const onDragStart = (e: DragStartEvent) =>
     setActive((e.active.data.current?.deal as Deal) ?? null);
@@ -107,99 +141,10 @@ export function PipelineBoard({
     const overId = e.over?.id ? String(e.over.id) : null;
     if (!deal || !overId) return;
 
-    if (overId === "archive") return archive(deal);
-
-    const [kind, stageId] = overId.split(":");
-    if (kind === "won" && won) return move(deal, won, {});
-    if (kind === "lost" && lost) {
-      return setPending({ deal, target: lost, needsDate: false });
-    }
-    if (kind !== "stage" || stageId === deal.stageId) return;
-
-    const column = board.stages.find((s) => s.id === stageId);
-    if (!column) return;
-    const target = { id: column.id, name: column.name, type: column.type };
-    const hasDefault =
-      column.followUpDays !== null || column.followUpOnNeededBy;
-
-    if (column.type === "on_hold" || !hasDefault) {
-      setPending({ deal, target, needsDate: column.type !== "on_hold" });
-      return;
-    }
-    move(deal, target, {}, defaultDay(column, deal));
+    if (overId === "archive") return actions.archive(deal);
+    const [, stageId] = overId.split(":");
+    if (stageId) actions.requestMove(deal, stageId);
   };
-
-  const move = (
-    deal: Deal,
-    target: MoveTarget,
-    details: MoveDetails,
-    shownDay?: string | null,
-  ) => {
-    const { note, ...payload } = details;
-    moveDeal.mutate(
-      {
-        dealId: deal.id,
-        stageId: target.id,
-        version: deal.version,
-        toColumn:
-          target.type === "won" || target.type === "lost" ? "off" : "live",
-        ...payload,
-      },
-      {
-        onSuccess: async (res) => {
-          setPending(null);
-          if (note) {
-            await createActivityApi(axios, deal.id, {
-              type: "note",
-              body: note,
-            }).catch(() => toast.error("The move saved, but the note didn't"));
-          }
-          const day = details.nextFollowUpOn ?? shownDay;
-          const message =
-            target.type === "won"
-              ? `${deal.customer.name} marked as won.`
-              : target.type === "lost"
-                ? `${deal.customer.name} marked as lost.`
-                : `${deal.customer.name} moved to ${target.name}.${day ? ` Next follow-up ${formatDay(day)}.` : ""}`;
-          toast.success(message, {
-            duration: UNDO_TOAST_MS,
-            action: res.moveId
-              ? {
-                  label: "Undo",
-                  onClick: () =>
-                    undoMove.mutate({ dealId: deal.id, moveId: res.moveId! }),
-                }
-              : undefined,
-          });
-        },
-      },
-    );
-  };
-
-  const archive = (deal: Deal) =>
-    archiveDeal.mutate(
-      { dealId: deal.id, version: deal.version },
-      {
-        onSuccess: () =>
-          toast.success(`${deal.customer.name} archived.`, {
-            duration: UNDO_TOAST_MS,
-            action: {
-              label: "Undo",
-              // Back with the follow-up it had, if that day hasn't gone;
-              // otherwise the stage's default.
-              onClick: () => {
-                const day = deal.nextFollowUpAt
-                  ? lagosDayOf(deal.nextFollowUpAt)
-                  : null;
-                restoreDeal.mutate({
-                  dealId: deal.id,
-                  nextFollowUpOn: day && day >= lagosToday() ? day : null,
-                });
-              },
-            },
-          }),
-      },
-    );
 
   return (
     <DndContext
@@ -215,101 +160,45 @@ export function PipelineBoard({
         },
       }}
     >
-      <div className="overflow-x-auto pb-1">
+      {/* From md up the board is exactly as tall as the room it's given
+          and each column scrolls its own cards, so the stage names and
+          the sideways scrollbar stay in view however long a column gets. */}
+      <div className="overflow-x-auto pb-1 md:h-full">
         <div
-          className="grid gap-2.5"
+          className="grid gap-2.5 md:h-full"
           style={{
             // Wide enough for a customer and product name to read in full;
             // the board scrolls sideways rather than squeeze the columns.
-            gridTemplateColumns: `repeat(${board.stages.length}, minmax(264px, 1fr))`,
-            minWidth: board.stages.length * 274,
+            gridTemplateColumns: `repeat(${columns.length}, minmax(264px, 1fr))`,
+            minWidth: columns.length * 274,
           }}
         >
-          {board.stages.map((col, i) => (
+          {columns.map((col, i) => (
             <Column
-              key={col.id}
-              column={col}
+              key={col.key}
+              spec={col}
+              actions={actions}
               emptyHint={i === 0 && boardEmpty}
               canMove={canMove}
               canCreate={canCreate}
               onAdd={onAdd}
               onLoadMore={onLoadMore}
-              loadingMore={loadingMore === col.id}
+              loadingMore={loadingMore === col.key}
             />
           ))}
         </div>
       </div>
 
-      {/* Won, lost and archived sit under the board for good, like
-          Bigin's closed columns: always there to drop on, with what's in
-          them, without taking a column each. */}
-      <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        {won && (
-          <DropZone
-            id={`won:${won.id}`}
-            icon={<CheckCircle2 />}
-            label={won.name}
-            detail={closedDetail(won, board.currency)}
-            dragging={!!active}
-          />
-        )}
-        {lost && (
-          <DropZone
-            id={`lost:${lost.id}`}
-            icon={<XCircle />}
-            label={lost.name}
-            detail={closedDetail(lost, board.currency)}
-            dragging={!!active}
-          />
-        )}
-        <DropZone
-          id="archive"
-          icon={<Archive />}
-          label="Archive"
-          detail="Off the board, no reminders"
-          dragging={!!active}
-        />
-      </div>
-
       <DragOverlay dropAnimation={null}>
         {active ? <DealCardBody deal={active} lifted /> : null}
       </DragOverlay>
-
-      <MoveDialog
-        open={!!pending}
-        target={pending?.target ?? null}
-        needsDate={pending?.needsDate}
-        deal={
-          pending
-            ? {
-                customerName: pending.deal.customer.name,
-                title: pending.deal.title,
-                valueMinor: pending.deal.valueMinor,
-                currency: pending.deal.currency,
-              }
-            : null
-        }
-        isSubmitting={moveDeal.isPending}
-        onCancel={() => setPending(null)}
-        onConfirm={(details) =>
-          pending && move(pending.deal, pending.target, details)
-        }
-      />
     </DndContext>
   );
 }
 
-/** What the server will pick when no date is given, to say so in the toast. */
-function defaultDay(column: BoardColumn, deal: Deal): string | null {
-  const today = lagosToday();
-  if (column.followUpOnNeededBy && deal.neededBy && deal.neededBy >= today) {
-    return deal.neededBy;
-  }
-  return addDays(today, column.followUpDays ?? 3);
-}
-
 function Column({
-  column,
+  spec,
+  actions,
   emptyHint,
   canMove,
   canCreate,
@@ -317,45 +206,58 @@ function Column({
   onLoadMore,
   loadingMore,
 }: {
-  column: BoardColumn;
+  spec: ColumnSpec;
+  actions: DealActions;
   emptyHint?: boolean;
   canMove: boolean;
   canCreate: boolean;
   onAdd: (stageId: string) => void;
-  onLoadMore: (stageId: string) => void;
+  onLoadMore: (columnKey: string) => void;
   loadingMore: boolean;
 }) {
   const { wholeFromMinor } = useFormatMoney();
-  const { setNodeRef, isOver } = useDroppable({ id: `stage:${column.id}` });
+  const { setNodeRef, isOver } = useDroppable({ id: spec.dropId });
+  const { pile } = spec;
 
   return (
     <section
       ref={setNodeRef}
-      aria-label={column.name}
+      aria-label={spec.name}
       className={cn(
-        "flex min-h-[60vh] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
+        "flex min-h-[300px] flex-col overflow-hidden rounded-[10px] bg-muted transition-shadow md:h-full md:min-h-0 dark:bg-background",
         isOver && "ring-[1.5px] ring-primary ring-inset",
       )}
     >
-      <div className="flex items-start justify-between gap-2 px-1 pt-1 pb-1.5">
+      {spec.color && (
+        <div aria-hidden className={cn("h-[3px] shrink-0", spec.color)} />
+      )}
+      <div className="flex items-start justify-between gap-2 border-b px-3 pt-2.5 pb-2.5">
         <div className="min-w-0">
-          <div className="flex items-baseline gap-1.5">
+          <div className="flex items-center gap-1.5">
+            {spec.icon && (
+              <span
+                aria-hidden
+                className="text-muted-foreground [&_svg]:size-3.5"
+              >
+                {spec.icon}
+              </span>
+            )}
             <span className="truncate text-[13.5px] font-semibold">
-              {column.name}
+              {spec.name}
             </span>
             <span className="text-[12.5px] text-muted-foreground tabular-nums">
-              {column.count}
+              {pile.count}
             </span>
           </div>
           <div className="mt-0.5 text-[12.5px] text-muted-foreground tabular-nums">
-            {wholeFromMinor(column.totalMinor)}
+            {wholeFromMinor(pile.totalMinor)}
           </div>
         </div>
-        {canCreate && column.type === "open" && (
+        {spec.canAdd && (
           <button
             type="button"
-            aria-label={`Add a deal to ${column.name}`}
-            onClick={() => onAdd(column.id)}
+            aria-label={`Add a deal to ${spec.name}`}
+            onClick={() => onAdd(spec.key)}
             className="inline-flex size-[26px] items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           >
             <Plus className="size-3.5" />
@@ -363,116 +265,62 @@ function Column({
         )}
       </div>
 
-      {emptyHint && (
-        <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
-          No deals yet.
-          {canCreate && (
-            <>
-              {" "}
-              Press{" "}
-              <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
-                N
-              </kbd>{" "}
-              or{" "}
-              <button
-                type="button"
-                onClick={() => onAdd(column.id)}
-                className="font-semibold text-primary hover:underline"
-              >
-                add one here
-              </button>
-              .
-            </>
-          )}
-        </div>
-      )}
+      <div className="flex flex-col gap-2 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
+        {emptyHint && (
+          <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+            No deals yet.
+            {canCreate && (
+              <>
+                {" "}
+                Press{" "}
+                <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
+                  N
+                </kbd>{" "}
+                or{" "}
+                <button
+                  type="button"
+                  onClick={() => onAdd(spec.key)}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  add one here
+                </button>
+                .
+              </>
+            )}
+          </div>
+        )}
 
-      {column.deals.map((deal) => (
-        <DealCard
-          key={deal.id}
-          deal={deal}
-          confirmed={column.followUpOnNeededBy}
-          disabled={!canMove}
-        />
-      ))}
+        {spec.emptyText && pile.count === 0 && (
+          <p className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+            {spec.emptyText}
+          </p>
+        )}
 
-      {column.hasMore && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground"
-          onClick={() => onLoadMore(column.id)}
-          isLoading={loadingMore}
-        >
-          Show {Math.min(25, column.count - column.deals.length)} more
-        </Button>
-      )}
+        {pile.deals.map((deal) => (
+          <DealCard
+            key={deal.id}
+            deal={deal}
+            // A closed deal's needed-by date no longer needs watching.
+            confirmed={spec.kind === "live" ? spec.confirmed : true}
+            // An archived deal comes back with Restore, not a drag.
+            disabled={!canMove || spec.kind === "archived"}
+            archived={spec.kind === "archived"}
+            actions={canMove ? actions : undefined}
+          />
+        ))}
+
+        {pile.hasMore && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => onLoadMore(spec.key)}
+            isLoading={loadingMore}
+          >
+            Show {Math.min(25, pile.count - pile.deals.length)} more
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
-
-function DropZone({
-  id,
-  icon,
-  label,
-  detail,
-  dragging,
-}: {
-  id: string;
-  icon: React.ReactNode;
-  label: string;
-  detail: React.ReactNode;
-  dragging: boolean;
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-  return (
-    <div
-      ref={setNodeRef}
-      className={cn(
-        "flex h-11 items-center gap-2.5 rounded-[10px] border px-4 transition-colors [&_svg]:size-4 [&_svg]:shrink-0",
-        isOver
-          ? "border-primary bg-primary/10 text-primary"
-          : dragging
-            ? "border-dashed border-primary/60 bg-background"
-            : "bg-muted dark:bg-background",
-      )}
-    >
-      <span className={isOver ? "text-primary" : "text-muted-foreground"}>
-        {icon}
-      </span>
-      <span className="text-sm font-semibold">{label}</span>
-      <span
-        className={cn(
-          "ml-auto truncate text-[12.5px] tabular-nums",
-          isOver ? "text-primary" : "text-muted-foreground",
-        )}
-      >
-        {detail}
-      </span>
-    </div>
-  );
-}
-
-/** "4 deals · ₦6,350,000", like the open columns' headers. */
-function ClosedDetail({
-  stage,
-  currency,
-}: {
-  stage: { count: number; totalMinor: number };
-  currency: string;
-}) {
-  const { wholeFromMinor } = useFormatMoney();
-  // A backend from before these counts sends none; say nothing then.
-  if (stage.count === undefined) return null;
-  return (
-    <>
-      {stage.count} {stage.count === 1 ? "deal" : "deals"} ·{" "}
-      {wholeFromMinor(stage.totalMinor, currency)}
-    </>
-  );
-}
-
-const closedDetail = (
-  stage: { count: number; totalMinor: number },
-  currency: string,
-) => <ClosedDetail stage={stage} currency={currency} />;

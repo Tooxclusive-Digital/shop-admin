@@ -3,10 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 export type FilterChip<T extends string> = {
   value: T;
   label: string;
+  icon?: React.ReactNode;
   count?: number;
   showZero?: boolean;
   disabled?: boolean;
@@ -20,6 +22,12 @@ interface FilterChipsProps<T extends string> {
   /** layout */
   wrap?: boolean; // default true
   scrollable?: boolean; // horizontal scroll instead of wrap
+
+  /** Icons alone, each label in a tooltip (and read out by a screen
+   *  reader). Every chip needs an icon. */
+  iconOnly?: boolean;
+  /** As tall as a select beside it (38px) rather than a search input. */
+  compact?: boolean;
 
   className?: string;
 }
@@ -35,6 +43,8 @@ export function FilterChips<T extends string>({
   chips,
   wrap = true,
   scrollable = false,
+  iconOnly = false,
+  compact = false,
   className,
 }: FilterChipsProps<T>) {
   // Each instance gets its own layout group, so two controls on one
@@ -122,15 +132,18 @@ export function FilterChips<T extends string>({
 
                 // h-8 / md:h-10 plus the track's padding makes the control
                 // exactly as tall as the search Input beside it.
-                return (
+                const button = (
                   <button
                     key={c.value}
                     type="button"
                     aria-pressed={active}
+                    aria-label={iconOnly ? c.label : undefined}
                     disabled={disabled}
                     onClick={() => onChange(c.value)}
                     className={cn(
                       "relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[13px] font-medium md:h-10 md:px-3.5 md:text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+                      compact && "h-[30px] md:h-[30px]",
+                      iconOnly && "px-2.5 md:px-2.5",
                       active
                         ? "text-primary-foreground"
                         : "text-muted-foreground hover:text-foreground",
@@ -150,7 +163,18 @@ export function FilterChips<T extends string>({
                         }
                       />
                     )}
-                    <span className="relative">{c.label}</span>
+                    {c.icon && (
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "relative [&_svg]:shrink-0",
+                          iconOnly ? "[&_svg]:size-4" : "[&_svg]:size-3.5",
+                        )}
+                      >
+                        {c.icon}
+                      </span>
+                    )}
+                    {!iconOnly && <span className="relative">{c.label}</span>}
                     {typeof c.count === "number" && (
                       <span
                         className={cn(
@@ -164,6 +188,15 @@ export function FilterChips<T extends string>({
                       </span>
                     )}
                   </button>
+                );
+                if (!iconOnly) return button;
+                return (
+                  <Tooltip key={c.value}>
+                    <TooltipTrigger asChild>{button}</TooltipTrigger>
+                    <TooltipContent side="bottom" sideOffset={6}>
+                      {c.label}
+                    </TooltipContent>
+                  </Tooltip>
                 );
               })}
           </LayoutGroup>

@@ -5,6 +5,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
@@ -13,6 +14,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
   archiveDealApi,
   archiveStageApi,
+  bulkDealsApi,
   completeFollowUpApi,
   createActivityApi,
   createDealApi,
@@ -22,6 +24,7 @@ import {
   fetchBoard,
   fetchCustomerMatch,
   fetchDeal,
+  fetchDealList,
   fetchPipeline,
   moveDealApi,
   refreshDealPricesApi,
@@ -29,6 +32,7 @@ import {
   reorderStagesApi,
   restoreDealApi,
   setupPipelineApi,
+  snoozeDealApi,
   snoozeFollowUpApi,
   undoMoveApi,
   updateDealApi,
@@ -39,8 +43,12 @@ import {
 import type {
   Board,
   BoardFilters,
+  BulkDealsInput,
+  CardPile,
   CreateDealInput,
   DealCard,
+  DealListFilters,
+  DealListPage,
   DealProductInput,
   MoveDealInput,
   Pipeline,
@@ -69,6 +77,11 @@ const keys = {
     ["pipeline", "stages", storeId] as const,
   board: ["pipeline", "board"] as const,
   boardFor: (filters: BoardFilters) => ["pipeline", "board", filters] as const,
+  // Under the board's key, so everything that refreshes the board after
+  // a change refreshes the list too.
+  list: ["pipeline", "board", "list"] as const,
+  listFor: (filters: DealListFilters) =>
+    ["pipeline", "board", "list", filters] as const,
   deal: (dealId: string) => ["pipeline", "deal", dealId] as const,
   activities: (dealId: string) => ["pipeline", "activities", dealId] as const,
 };
@@ -99,6 +112,27 @@ export function useBoard(filters: BoardFilters | null) {
     queryFn: () => fetchBoard(axios, filters!),
     // Keep the old board on screen while a filter change loads, rather
     // than flashing a spinner over every column.
+    placeholderData: (prev) => prev,
+  });
+}
+
+export const DEAL_LIST_PAGE = 50;
+
+export function useDealList(filters: DealListFilters | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled() && !!filters?.storeId;
+  return useInfiniteQuery({
+    queryKey: keys.listFor(filters ?? { storeId: "" }),
+    enabled,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      fetchDealList(axios, {
+        ...filters!,
+        offset: pageParam,
+        limit: DEAL_LIST_PAGE,
+      }),
+    getNextPageParam: (last, pages) =>
+      last.hasMore ? pages.reduce((n, p) => n + p.deals.length, 0) : undefined,
     placeholderData: (prev) => prev,
   });
 }
@@ -242,11 +276,7 @@ export function useUpdateDeal(dealId: string) {
   });
 }
 
-type MoveVars = MoveDealInput & {
-  dealId: string;
-  /** Where the card lands on the board, for the instant update. */
-  toColumn: "live" | "off";
-};
+type MoveVars = MoveDealInput & { dealId: string };
 
 /**
  * Moves a card the moment it's dropped, then lets the server confirm.
@@ -270,8 +300,23 @@ export function useMoveDeal() {
       await qc.cancelQueries({ queryKey: keys.board });
       const snapshots = qc.getQueriesData<Board>({ queryKey: keys.board });
       for (const [key, board] of snapshots) {
-        if (board?.isSetUp) qc.setQueryData(key, moveCard(board, vars));
+        if (board?.isSetUp) {
+          qc.setQueryData(
+            key,
+            moveCard(board, vars.dealId, {
+              stageId: vars.stageId,
+              onHoldReason: vars.onHoldReason,
+            }),
+          );
+        }
       }
+      // The list shows the new stage at once; the refetch drops the row
+      // if it no longer matches.
+      patchListRows(qc, vars.dealId, (d) => ({
+        ...d,
+        stageId: vars.stageId,
+        stageEnteredAt: new Date().toISOString(),
+      }));
       return { snapshots };
     },
     onError: (err, _vars, ctx) => {
@@ -282,40 +327,85 @@ export function useMoveDeal() {
   });
 }
 
-function moveCard(board: Extract<Board, { isSetUp: true }>, vars: MoveVars) {
+type ReadyBoard = Extract<Board, { isSetUp: true }>;
+
+/**
+ * Takes a card out of whichever column holds it and puts it at the top of
+ * the one it's going to: a stage's (live, won or lost), or the archived
+ * one when `to` is "archived".
+ */
+function moveCard(
+  board: ReadyBoard,
+  dealId: string,
+  to:
+    | { stageId: string; onHoldReason?: MoveDealInput["onHoldReason"] }
+    | "archived",
+): ReadyBoard {
   let moving: DealCard | undefined;
-  const stages = board.stages.map((col) => {
-    const card = col.deals.find((d) => d.id === vars.dealId);
+  const take = <C extends CardPile>(col: C): C => {
+    const card = col.deals.find((d) => d.id === dealId);
     if (!card) return col;
     moving = card;
     return {
       ...col,
-      deals: col.deals.filter((d) => d.id !== vars.dealId),
+      deals: col.deals.filter((d) => d.id !== dealId),
       count: col.count - 1,
       totalMinor: col.totalMinor - card.valueMinor,
     };
-  });
-  if (!moving || vars.toColumn === "off") return { ...board, stages };
+  };
+  let stages = board.stages.map(take);
+  let closedStages = board.closedStages.map(take);
+  let archived = board.archived ? take(board.archived) : board.archived;
+  if (!moving) return { ...board, stages, closedStages, archived };
 
-  const moved: DealCard = {
-    ...moving,
-    stageId: vars.stageId,
-    stageEnteredAt: new Date().toISOString(),
-    onHoldReason: vars.onHoldReason ?? null,
-  };
-  return {
-    ...board,
-    stages: stages.map((col) =>
-      col.id === vars.stageId
-        ? {
-            ...col,
-            deals: [moved, ...col.deals],
-            count: col.count + 1,
-            totalMinor: col.totalMinor + moved.valueMinor,
-          }
-        : col,
-    ),
-  };
+  const moved: DealCard =
+    to === "archived"
+      ? moving
+      : {
+          ...moving,
+          stageId: to.stageId,
+          stageEnteredAt: new Date().toISOString(),
+          onHoldReason: to.onHoldReason ?? null,
+        };
+  const put = <C extends CardPile>(col: C): C => ({
+    ...col,
+    deals: [moved, ...col.deals],
+    count: col.count + 1,
+    totalMinor: col.totalMinor + moved.valueMinor,
+  });
+  if (to === "archived") {
+    if (archived) archived = put(archived);
+  } else {
+    stages = stages.map((c) => (c.id === to.stageId ? put(c) : c));
+    closedStages = closedStages.map((c) => (c.id === to.stageId ? put(c) : c));
+  }
+  return { ...board, stages, closedStages, archived };
+}
+
+/** Changes (or, given null, removes) one deal's row in every cached list. */
+function patchListRows(
+  qc: QueryClient,
+  dealId: string,
+  patch: (d: DealCard) => DealCard | null,
+) {
+  qc.setQueriesData<InfiniteData<DealListPage>>(
+    { queryKey: keys.list },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => {
+          if (!page.deals.some((d) => d.id === dealId)) return page;
+          const deals = page.deals
+            .map((d) => (d.id === dealId ? patch(d) : d))
+            .filter((d): d is DealCard => d !== null);
+          return {
+            ...page,
+            deals,
+            total: page.total - (page.deals.length - deals.length),
+          };
+        }),
+      },
+  );
 }
 
 function refreshDeal(qc: QueryClient, dealId: string) {
@@ -346,16 +436,10 @@ export function useArchiveDeal() {
       const snapshots = qc.getQueriesData<Board>({ queryKey: keys.board });
       for (const [key, board] of snapshots) {
         if (board?.isSetUp) {
-          qc.setQueryData(
-            key,
-            moveCard(board, {
-              dealId: vars.dealId,
-              stageId: "",
-              toColumn: "off",
-            }),
-          );
+          qc.setQueryData(key, moveCard(board, vars.dealId, "archived"));
         }
       }
+      patchListRows(qc, vars.dealId, () => null);
       return { snapshots };
     },
     onError: (err, _v, ctx) => {
@@ -374,6 +458,32 @@ export function useRestoreDeal() {
       restoreDealApi(axios, p.dealId, p.nextFollowUpOn),
     onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
     onError: (err) => toast.error(apiMessage(err, "Couldn't restore the deal")),
+  });
+}
+
+/** Puts off a deal's next follow-up, from the board or the list. */
+export function useSnoozeDeal() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { dealId: string; dueOn: string; version?: number }) =>
+      snoozeDealApi(axios, p.dealId, p.dueOn, p.version),
+    onSettled: (_d, _e, vars) => refreshDeal(qc, vars.dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't snooze that")),
+  });
+}
+
+/** One action over the deals ticked in the list. */
+export function useBulkDeals() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: BulkDealsInput) => bulkDealsApi(axios, payload),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.board });
+      qc.invalidateQueries({ queryKey: ["pipeline", "deal"] });
+    },
+    onError: (err) => toast.error(apiMessage(err, "Couldn't do that")),
   });
 }
 

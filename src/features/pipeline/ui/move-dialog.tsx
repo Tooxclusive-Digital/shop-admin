@@ -43,6 +43,8 @@ type Props = {
     valueMinor: number;
     currency: string;
   } | null;
+  /** In place of one deal's line, for a move of several ("3 deals"). */
+  description?: string;
   /** A move into an open stage with no default follow-up needs a date. */
   needsDate?: boolean;
   isSubmitting?: boolean;
@@ -56,14 +58,19 @@ type Props = {
  * this — they move on the drop.
  */
 export function MoveDialog(props: Props) {
-  const { open, target, deal, onCancel } = props;
-  if (!target || !deal) return null;
+  const { open, target, deal, description, onCancel } = props;
+  if (!target || (!deal && !description)) return null;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <DialogContent className="max-w-[520px] bg-background p-0">
         {/* Keyed so each opening starts fresh, not with the last deal's
             answers. */}
-        {open && <MoveForm key={`${target.id}:${deal.title}`} {...props} />}
+        {open && (
+          <MoveForm
+            key={`${target.id}:${deal?.title ?? description}`}
+            {...props}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -72,6 +79,7 @@ export function MoveDialog(props: Props) {
 function MoveForm({
   target,
   deal,
+  description,
   needsDate,
   isSubmitting,
   onCancel,
@@ -122,8 +130,9 @@ function MoveForm({
           {isLost ? "Mark as lost" : `Move to ${target!.name}`}
         </DialogTitle>
         <DialogDescription>
-          {deal!.customerName} · {deal!.title} ·{" "}
-          {wholeFromMinor(deal!.valueMinor, deal!.currency)}
+          {deal
+            ? `${deal.customerName} · ${deal.title} · ${wholeFromMinor(deal.valueMinor, deal.currency)}`
+            : description}
         </DialogDescription>
       </DialogHeader>
 

@@ -1,0 +1,40 @@
+import type { Stage, StageType } from "../types/pipeline.type";
+
+// Open stages take these in pipeline order; the others always have their
+// own, so won reads green and lost reads red on every board. Mid-tone
+// (500) hues, which hold up on the light and the dark theme alike.
+const OPEN_COLORS = [
+  "bg-sky-500",
+  "bg-violet-500",
+  "bg-teal-500",
+  "bg-indigo-500",
+  "bg-pink-500",
+  "bg-orange-500",
+  "bg-cyan-500",
+  "bg-lime-500",
+];
+
+const TYPE_COLORS: Record<Exclude<StageType, "open">, string> = {
+  on_hold: "bg-amber-500",
+  won: "bg-emerald-500",
+  lost: "bg-rose-500",
+};
+
+export const ARCHIVED_COLOR = "bg-slate-400";
+
+/** Each stage's colour, as a background class, by stage id. */
+export function stageColors(
+  stages: Pick<Stage, "id" | "type">[],
+): Map<string, string> {
+  const out = new Map<string, string>();
+  let open = 0;
+  for (const s of stages) {
+    out.set(
+      s.id,
+      s.type === "open"
+        ? OPEN_COLORS[open++ % OPEN_COLORS.length]
+        : TYPE_COLORS[s.type],
+    );
+  }
+  return out;
+}

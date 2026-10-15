@@ -20,10 +20,14 @@ export function FormActionBar({
   children,
   className,
   contentClassName,
+  spacerClassName,
 }: {
   children: React.ReactNode;
   /** The fixed bar itself — positioning and background. */
   className?: string;
+  /** The spacer that reserves the bar's height, for a page that sizes
+   *  itself to end above the bar and so doesn't need it. */
+  spacerClassName?: string;
   /** The row the buttons sit in, for layouts that need more than a
    *  left-aligned group (a wizard putting Back opposite Continue). */
   contentClassName?: string;
@@ -35,7 +39,7 @@ export function FormActionBar({
           under a fixed bar on mobile — close enough that the last field
           reads as touching it. A spacer keeps that independent of the
           shell's padding, so neither has to know about the other. */}
-      <div aria-hidden className="h-20 md:h-16" />
+      <div aria-hidden className={cn("h-20 md:h-16", spacerClassName)} />
 
       <div
         className={cn(
