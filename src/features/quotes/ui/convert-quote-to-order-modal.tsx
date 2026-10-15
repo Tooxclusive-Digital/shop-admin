@@ -31,7 +31,6 @@ import {
   ConvertQuoteSchema,
 } from "../schema/convert-quote.schema";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/config/channel-options";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
@@ -79,7 +78,6 @@ export function ConvertQuoteToOrderModal({
       customerId: defaultCustomerId,
       shippingAddress: null,
       billingAddress: null,
-      skipDraft: false,
     },
     mode: "onChange",
   });
@@ -116,7 +114,6 @@ export function ConvertQuoteToOrderModal({
         customerId: defaultCustomerId,
         shippingAddress: null,
         billingAddress: null,
-        skipDraft: false,
       });
     }
     wasOpenRef.current = open;
@@ -332,28 +329,6 @@ export function ConvertQuoteToOrderModal({
               )}
             />
           </div>
-          {/* Skip Draft */}
-          <FormField
-            control={form.control}
-            name="skipDraft"
-            render={({ field }) => (
-              <FormItem className="flex items-start gap-3 rounded-lg border p-3">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-0.5">
-                  <FormLabel>Ready to invoice</FormLabel>
-                  <FormDescription>
-                    Skip the draft stage and start the order as Pending, ready
-                    for payment.
-                  </FormDescription>
-                </div>
-              </FormItem>
-            )}
-          />
         </div>
       </Form>
     </FormSheet>
