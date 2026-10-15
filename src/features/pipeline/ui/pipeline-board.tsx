@@ -219,10 +219,10 @@ export function PipelineBoard({
         <div
           className="grid gap-2.5"
           style={{
-            // 180px fits six columns beside the sidebar at 1440 wide; more
-            // than that scrolls sideways.
-            gridTemplateColumns: `repeat(${board.stages.length}, minmax(180px, 1fr))`,
-            minWidth: board.stages.length * 190,
+            // Wide enough for a customer and product name to read in full;
+            // the board scrolls sideways rather than squeeze the columns.
+            gridTemplateColumns: `repeat(${board.stages.length}, minmax(264px, 1fr))`,
+            minWidth: board.stages.length * 274,
           }}
         >
           {board.stages.map((col, i) => (
