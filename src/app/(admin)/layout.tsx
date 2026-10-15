@@ -35,13 +35,12 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                 button that ends it. */}
             <SupportAccessBanner />
 
-            {/* Bottom padding clears the Zuri button, and no more: the
-                last thing on a page ends just above it.
-                Below md: the button sits on the tab bar at bottom-20
-                (80px) and is h-14 (56px), so 136px plus a small gap.
-                From md: bottom-6 (24px) plus 56px. The breakpoint is md,
-                where the button moves, not sm. */}
-            <div className="px-3 py-3 pb-36 sm:px-5 md:pb-20">
+            {/* A normal margin at the foot of every page. Below md it
+                also clears the fixed tab bar (about 62px), which only
+                shows there. The Zuri button appears on Overview alone, so
+                that page reserves its own room for it rather than every
+                page carrying it. */}
+            <div className="px-3 py-3 pb-20 sm:px-5 md:pb-6">
               <div>
                 <SubscriptionGate>{children}</SubscriptionGate>
               </div>
