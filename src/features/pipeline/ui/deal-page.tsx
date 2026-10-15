@@ -43,6 +43,7 @@ import { CustomerPanel } from "./customer-panel";
 import { DealComposer, type DealComposerHandle } from "./deal-composer";
 import { DealDetails } from "./deal-details";
 import { DealPeople } from "./deal-people";
+import { DealSalesPanel } from "./deal-sales-panel";
 import { DealProductsPanel } from "./deal-products-panel";
 import { DealTimeline } from "./deal-timeline";
 import { MoveDialog, type MoveDetails, type MoveTarget } from "./move-dialog";
@@ -320,6 +321,14 @@ function DealView({ detail }: { detail: DealDetail }) {
               followUp={detail.nextFollowUp}
               needsNext={!isClosed}
               disabled={!canChange}
+              afterSale={
+                stage?.type === "won" && detail.customer
+                  ? {
+                      id: detail.customer.id,
+                      name: detail.customer.displayName,
+                    }
+                  : null
+              }
             />
           ) : (
             !isClosed &&
@@ -331,6 +340,7 @@ function DealView({ detail }: { detail: DealDetail }) {
           )}
 
           <DealProductsPanel detail={detail} />
+          <DealSalesPanel detail={detail} />
 
           <div className="mt-5">
             <DealComposer

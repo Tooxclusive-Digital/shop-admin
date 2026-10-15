@@ -475,3 +475,21 @@ export async function removeCollaboratorApi(
 ) {
   await axios.delete(`/api/deals/${dealId}/collaborators/${userId}`);
 }
+
+// ---------------- Quotes from a deal ----------------
+
+export type DealQuoteInput = {
+  /** Needed when the customer has no email on file. */
+  customerEmail?: string;
+  customerName?: string;
+};
+
+/** A quote for the deal's customer and products, linked to the deal. */
+export async function createDealQuoteApi(
+  axios: AxiosInstance,
+  dealId: string,
+  payload: DealQuoteInput,
+): Promise<{ quoteId: string }> {
+  const res = await axios.post(`/api/deals/${dealId}/quotes`, payload);
+  return res.data.data;
+}

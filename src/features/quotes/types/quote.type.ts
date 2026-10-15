@@ -47,6 +47,8 @@ export type Quote = {
   customerName: string;
   customerNote: string | null;
   paymentTerms: string | null;
+  /** The Follow-ups deal it was made for, if any. */
+  dealId?: string | null;
 
   meta: unknown | null;
 

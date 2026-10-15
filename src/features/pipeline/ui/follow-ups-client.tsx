@@ -42,6 +42,7 @@ import type {
 } from "../types/pipeline.type";
 import { formatDay, lagosToday } from "../utils/follow-up-dates";
 import { useIsPhone } from "../utils/use-is-phone";
+import { afterSaleDone } from "../utils/after-sale";
 import { followUpColumns, makeFollowUpMobileRow } from "./follow-up-columns";
 import { PickDateDialog, WhatsNext } from "./next-follow-up";
 
@@ -123,6 +124,14 @@ export function FollowUpsClient() {
       {
         onSuccess: () => {
           setAsking(null);
+          // A won deal's follow-up is the moment to sell again.
+          if (row.stageType === "won") {
+            afterSaleDone(
+              { id: row.customerId, name: row.customerName },
+              (href) => router.push(href),
+            );
+            return;
+          }
           toast.success(
             next
               ? `${row.customerName} done. Next follow-up ${formatDay(next.dueOn, today)}.`
@@ -149,8 +158,7 @@ export function FollowUpsClient() {
     showStore: manyStores && storeId === ALL_STORES,
     showWhose: filters.whose === "everyone",
     canAct,
-    onDone: (row: FollowUpRow) =>
-      row.isLast ? setAsking(row) : tickOff(row),
+    onDone: (row: FollowUpRow) => (row.isLast ? setAsking(row) : tickOff(row)),
     onSnooze: putOff,
     onPickDay: setPicking,
   };
@@ -236,7 +244,10 @@ export function FollowUpsClient() {
         {manyStores && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="max-w-[200px] max-md:order-3">
+              <Button
+                variant="outline"
+                className="max-w-[200px] max-md:order-3"
+              >
                 <span className="truncate">{storeName ?? "All stores"}</span>
                 <ChevronDown className="text-muted-foreground" />
               </Button>

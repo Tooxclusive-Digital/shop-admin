@@ -32,6 +32,7 @@ import { useConvertQuoteToOrder } from "../hooks/use-convert-quote-to-order";
 import { useSendQuoteToZoho } from "../hooks/use-send-quote-to-zoho";
 import { ConvertQuoteToOrderModal } from "./convert-quote-to-order-modal";
 import { QuoteItemsTable } from "./quote-items-table";
+import { QuoteDealLink } from "@/features/pipeline/ui/quote-deal-link";
 import {
   ArrowRight,
   ChevronDown,
@@ -422,6 +423,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
           </div>
         )}
       </PageHeader>
+      <QuoteDealLink dealId={quote.dealId ?? null} />
 
       <div>
         {/* Invoice-style header: who it's for on the left, the quote's own

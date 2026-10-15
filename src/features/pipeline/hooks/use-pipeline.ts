@@ -19,6 +19,7 @@ import {
   bulkDealsApi,
   completeFollowUpApi,
   createActivityApi,
+  createDealQuoteApi,
   createDealApi,
   createPipelineApi,
   createStageApi,
@@ -47,6 +48,7 @@ import {
   undoMoveApi,
   updateDealApi,
   updateStageApi,
+  type DealQuoteInput,
   type NewActivity,
   type StagePatch,
 } from "../api/pipeline.api";
@@ -230,6 +232,20 @@ export function useDeal(dealId: string) {
     enabled: useEnabled(),
     queryFn: () => fetchDeal(axios, dealId),
     ...LIVE,
+  });
+}
+
+/**
+ * A deal named elsewhere (the quote it was made for). Quiet: no retries
+ * and no polling, and a deal this person can't see simply isn't shown.
+ */
+export function useLinkedDeal(dealId: string | null, enabled: boolean) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: keys.deal(dealId ?? ""),
+    enabled: useEnabled() && !!dealId && enabled,
+    queryFn: () => fetchDeal(axios, dealId!),
+    retry: false,
   });
 }
 
@@ -789,4 +805,16 @@ export function useDealPeople(dealId: string) {
         toast.error(apiMessage(err, "Couldn't take them off the deal")),
     }),
   };
+}
+
+/** Starts a quote from the deal; the caller opens it. */
+export function useCreateDealQuote(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: DealQuoteInput) =>
+      createDealQuoteApi(axios, dealId, payload),
+    onSuccess: () => refreshDeal(qc, dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't start the quote")),
+  });
 }
