@@ -1,6 +1,7 @@
 "use client";
 
 import { ListFilter } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import {
@@ -55,6 +56,7 @@ type Props = {
   stage: string;
   stages: Stage[];
   onStage: (stage: string) => void;
+  className?: string;
 };
 
 /**
@@ -74,6 +76,7 @@ export function FilterMenu({
   stage,
   stages,
   onStage,
+  className,
 }: Props) {
   const live = stages.filter((s) => s.type === "open" || s.type === "on_hold");
   const closed = stages.filter((s) => s.type === "won" || s.type === "lost");
@@ -112,7 +115,7 @@ export function FilterMenu({
                 (view === "board" ? "Filter and sort" : "Filter") +
                 (active ? `, ${active} on` : "")
               }
-              className="relative size-[38px]"
+              className={cn("relative size-[38px]", className)}
             >
               <ListFilter />
               {active > 0 && (
