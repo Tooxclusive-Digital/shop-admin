@@ -114,7 +114,13 @@ export type Board =
       whose: "mine" | "everyone";
       canReadAll: boolean;
       summary: BoardSummary;
-      closedStages: { id: string; name: string; type: StageType }[];
+      closedStages: {
+        id: string;
+        name: string;
+        type: StageType;
+        count: number;
+        totalMinor: number;
+      }[];
       stages: BoardColumn[];
     };
 

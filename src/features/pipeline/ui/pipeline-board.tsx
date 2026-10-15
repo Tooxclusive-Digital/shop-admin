@@ -240,26 +240,36 @@ export function PipelineBoard({
         </div>
       </div>
 
-      {/* Fixed to the bottom of the window, so the zones are there however
-          far the board is scrolled, and showing them doesn't push the page
-          around mid-drag. */}
-      {active && (
-        <div className="fixed right-5 bottom-5 left-5 z-40 grid grid-cols-3 gap-2.5 md:left-[calc(var(--admin-main-ml,0px)+20px)]">
-          {won && (
-            <DropZone id={`won:${won.id}`} icon={<CheckCircle2 />}>
-              {won.name}
-            </DropZone>
-          )}
-          {lost && (
-            <DropZone id={`lost:${lost.id}`} icon={<XCircle />}>
-              {lost.name}
-            </DropZone>
-          )}
-          <DropZone id="archive" icon={<Archive />}>
-            Archive
-          </DropZone>
-        </div>
-      )}
+      {/* Won, lost and archived sit under the board for good, like
+          Bigin's closed columns: always there to drop on, with what's in
+          them, without taking a column each. */}
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {won && (
+          <DropZone
+            id={`won:${won.id}`}
+            icon={<CheckCircle2 />}
+            label={won.name}
+            detail={closedDetail(won, board.currency)}
+            dragging={!!active}
+          />
+        )}
+        {lost && (
+          <DropZone
+            id={`lost:${lost.id}`}
+            icon={<XCircle />}
+            label={lost.name}
+            detail={closedDetail(lost, board.currency)}
+            dragging={!!active}
+          />
+        )}
+        <DropZone
+          id="archive"
+          icon={<Archive />}
+          label="Archive"
+          detail="Off the board, no reminders"
+          dragging={!!active}
+        />
+      </div>
 
       <DragOverlay dropAnimation={null}>
         {active ? <DealCardBody deal={active} lifted /> : null}
@@ -323,7 +333,7 @@ function Column({
       ref={setNodeRef}
       aria-label={column.name}
       className={cn(
-        "flex min-h-[60vh] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
+        "flex min-h-[max(320px,calc(100vh-440px))] flex-col gap-2 rounded-[10px] bg-muted p-2 transition-shadow dark:bg-background",
         isOver && "ring-[1.5px] ring-primary ring-inset",
       )}
     >
@@ -404,23 +414,65 @@ function Column({
 function DropZone({
   id,
   icon,
-  children,
+  label,
+  detail,
+  dragging,
 }: {
   id: string;
   icon: React.ReactNode;
-  children: React.ReactNode;
+  label: string;
+  detail: React.ReactNode;
+  dragging: boolean;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        "flex h-[60px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-dashed bg-background/95 text-sm font-semibold text-muted-foreground shadow-sm backdrop-blur transition-colors [&_svg]:size-[18px]",
-        isOver && "border-primary bg-primary/10 text-primary",
+        "flex h-[52px] items-center gap-2.5 rounded-[10px] border px-4 transition-colors [&_svg]:size-[18px] [&_svg]:shrink-0",
+        isOver
+          ? "border-primary bg-primary/10 text-primary"
+          : dragging
+            ? "border-dashed border-primary/60 bg-background"
+            : "bg-muted dark:bg-background",
       )}
     >
-      {icon}
-      {children}
+      <span className={isOver ? "text-primary" : "text-muted-foreground"}>
+        {icon}
+      </span>
+      <span className="text-sm font-semibold">{label}</span>
+      <span
+        className={cn(
+          "ml-auto truncate text-[12.5px] tabular-nums",
+          isOver ? "text-primary" : "text-muted-foreground",
+        )}
+      >
+        {detail}
+      </span>
     </div>
   );
 }
+
+/** "4 deals · ₦6,350,000", like the open columns' headers. */
+function ClosedDetail({
+  stage,
+  currency,
+}: {
+  stage: { count: number; totalMinor: number };
+  currency: string;
+}) {
+  const { wholeFromMinor } = useFormatMoney();
+  // A backend from before these counts sends none; say nothing then.
+  if (stage.count === undefined) return null;
+  return (
+    <>
+      {stage.count} {stage.count === 1 ? "deal" : "deals"} ·{" "}
+      {wholeFromMinor(stage.totalMinor, currency)}
+    </>
+  );
+}
+
+const closedDetail = (
+  stage: { count: number; totalMinor: number },
+  currency: string,
+) => <ClosedDetail stage={stage} currency={currency} />;

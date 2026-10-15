@@ -146,7 +146,9 @@ export function DealProductsEditor({
             >
               <div className="min-w-0">
                 {l.variantId ? (
-                  <div className="line-clamp-2 text-sm font-medium">{l.name}</div>
+                  <div className="line-clamp-2 text-sm font-medium">
+                    {l.name}
+                  </div>
                 ) : (
                   <input
                     autoFocus={!l.name}
