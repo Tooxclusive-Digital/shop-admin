@@ -16,6 +16,7 @@ import {
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
+import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -347,6 +348,7 @@ export function useAdminNavMenu() {
   const canReadOrders = userPermissions.includes("orders.read");
   const canReadQuotes = userPermissions.includes("quotes.read");
   const canReadInventory = userPermissions.includes("inventory.read");
+  const canReadDeals = userPermissions.includes("deals.read");
 
   const { data: ordersCount = 0 } = useOrdersTotalCount(
     session,
@@ -369,6 +371,10 @@ export function useAdminNavMenu() {
   // One call for plan, bookings, plugins and capabilities — see
   // use-nav-context.ts for why these used to be four.
   const { data: nav } = useNavContext(session, axios);
+
+  // Asked only once the company is known to have Follow-ups.
+  const followUpsOn = nav?.plugins?.follow_ups === true && canReadDeals;
+  const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
 
   const planName =
     nav?.plan.status === "trialing" ? "Pro" : (nav?.plan.name ?? "Free");
@@ -458,7 +464,9 @@ export function useAdminNavMenu() {
 
       // A paid add-on most companies don't have, so it waits for the
       // answer rather than flashing up for everyone while it loads.
-      if (title === "Pipeline") return plugins?.follow_ups === true;
+      if (title === "Pipeline" || title === "Follow-ups") {
+        return plugins?.follow_ups === true;
+      }
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
@@ -542,6 +550,7 @@ export function useAdminNavMenu() {
       ordersCount: canReadOrders ? ordersCount : 0,
       quotesCount: canReadQuotes ? quotesCount : 0,
       dispatchesCount: canReadInventory ? dispatchesCount : 0,
+      followUpsDue: followUpsOn ? followUpsDue : 0,
     }),
     [
       canReadOrders,
@@ -550,6 +559,8 @@ export function useAdminNavMenu() {
       quotesCount,
       canReadInventory,
       dispatchesCount,
+      followUpsOn,
+      followUpsDue,
     ],
   );
 
