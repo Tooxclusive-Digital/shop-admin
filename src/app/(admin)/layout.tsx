@@ -35,12 +35,14 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                 button that ends it. */}
             <SupportAccessBanner />
 
-            {/* A normal margin at the foot of every page. Below md it
-                also clears the fixed tab bar (about 62px), which only
-                shows there. The Zuri button appears on Overview alone, so
-                that page reserves its own room for it rather than every
-                page carrying it. */}
-            <div className="px-3 py-3 pb-20 sm:px-5 md:pb-6">
+            {/* 22px above every page's content, under the top bar, and a
+                normal margin at its foot. Below md the foot also clears
+                the fixed tab bar (about 62px), which only shows there.
+                The Zuri button appears on Overview alone, so that page
+                reserves its own room for it rather than every page
+                carrying it. Pages sized to the window (Pipeline, Sales)
+                subtract this padding, so change them with it. */}
+            <div className="px-3 pt-[22px] pb-20 sm:px-5 md:pb-6">
               <div>
                 <SubscriptionGate>{children}</SubscriptionGate>
               </div>
