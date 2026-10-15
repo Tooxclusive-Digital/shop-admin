@@ -464,6 +464,8 @@ export type CreateDealInput = {
   ownerUserId?: string | null;
   nextFollowUpOn?: string | null;
   neededBy?: string | null;
+  /** YYYY-MM-DD: the day it came in, for a deal added after the fact. */
+  openedOn?: string | null;
 };
 
 export type UpdateDealInput = {

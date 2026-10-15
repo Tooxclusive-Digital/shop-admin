@@ -32,6 +32,13 @@ export function monthName(month: string): string {
   });
 }
 
+/** The last day of a YYYY-MM month, as YYYY-MM-DD. */
+export function lastDayOf(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${month}-${String(days).padStart(2, "0")}`;
+}
+
 export function isMonth(value: string | null): value is string {
   return !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
