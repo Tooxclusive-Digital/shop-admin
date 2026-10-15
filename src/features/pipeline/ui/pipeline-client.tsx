@@ -303,17 +303,24 @@ export function PipelineClient() {
   const lost = stages.find((st) => st.type === "lost");
 
   return (
-    // From md up the page is exactly the window's height, ending just
-    // above the pinned figures (50px top bar, 22px padding, the bar's 45px
-    // and a 10px gap), so the board and the list fill it with no dead
-    // space under them and the page never scrolls.
-    <div className="flex flex-col md:h-[calc(100dvh-127px)]">
+    // From md up the board's page is exactly the window's height, ending
+    // just above the pinned figures (50px top bar, 22px padding, the
+    // bar's 45px and a 10px gap), so the board fills it with no dead space
+    // under it and the page never scrolls.
+    <div
+      className={cn(
+        "flex flex-col",
+        // The list is a table like the admin's others and scrolls with
+        // the page.
+        view === "board" && "md:h-[calc(100dvh-127px)]",
+      )}
+    >
       {/* The title and every control on one row, so the board gets the
           height. On a phone, as in the mockup: the title and Add deal,
           then the figures in a line, then the controls (the order classes
           move them; the board/list switch and the stage choice in the
           "⋯" menu give way to the phone board's stage tabs). */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-[22px] flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
           Pipeline
         </h1>
@@ -516,7 +523,7 @@ export function PipelineClient() {
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
           contentClassName="h-11 py-0 pr-3 sm:pr-5"
-          spacerClassName="hidden"
+          spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
           <Figures board={data} />
         </FormActionBar>

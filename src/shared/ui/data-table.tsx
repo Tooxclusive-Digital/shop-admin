@@ -15,6 +15,8 @@ import {
   VisibilityState,
   PaginationState,
   Row,
+  RowSelectionState,
+  OnChangeFn,
   Table as TableType,
 } from "@tanstack/react-table";
 
@@ -120,6 +122,24 @@ interface DataTableProps<TData, TValue> {
     onChange: (value: string) => void;
     placeholder?: string;
   };
+
+  /**
+   * Server-driven sorting (opt in): the sort lives with the caller, which
+   * refetches with it, so a sort covers every page rather than only the
+   * one loaded. SortableHeader works unchanged.
+   */
+  serverSorting?: {
+    sorting: SortingState;
+    onSortingChange: OnChangeFn<SortingState>;
+  };
+
+  /**
+   * Controlled row selection (opt in), for bulk actions the caller runs.
+   * Keyed by `getRowId`, so a selection survives a refetch.
+   */
+  rowSelection?: RowSelectionState;
+  onRowSelectionChange?: OnChangeFn<RowSelectionState>;
+  getRowId?: (row: TData) => string;
 }
 
 function EmptyIconTile({
@@ -167,6 +187,10 @@ export function DataTable<TData, TValue>({
   footerLabel,
   serverPagination,
   serverSearch,
+  serverSorting,
+  rowSelection: controlledSelection,
+  onRowSelectionChange,
+  getRowId,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -193,10 +217,11 @@ export function DataTable<TData, TValue>({
     data: data ?? [],
     columns,
     meta: tableMeta,
-    onSortingChange: setSorting,
+    getRowId,
+    onSortingChange: serverSorting?.onSortingChange ?? setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: onRowSelectionChange ?? setRowSelection,
     onPaginationChange: setPagination,
 
     getCoreRowModel: getCoreRowModel(),
@@ -205,13 +230,14 @@ export function DataTable<TData, TValue>({
     getSortedRowModel: getSortedRowModel(),
 
     manualPagination: !!serverPagination,
+    manualSorting: !!serverSorting,
     rowCount: serverPagination?.rowCount,
 
     state: {
-      sorting,
+      sorting: serverSorting?.sorting ?? sorting,
       columnFilters,
       columnVisibility,
-      rowSelection,
+      rowSelection: controlledSelection ?? rowSelection,
       pagination,
     },
   });
@@ -455,7 +481,11 @@ export function DataTable<TData, TValue>({
       {!disableRowSelection && (
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted-foreground">
-            {table.getFilteredRowModel().rows.length} total record(s)
+            {/* With server paging the loaded rows are one page; the
+                server's count is the total. */}
+            {serverPagination?.rowCount ??
+              table.getFilteredRowModel().rows.length}{" "}
+            total record(s)
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
