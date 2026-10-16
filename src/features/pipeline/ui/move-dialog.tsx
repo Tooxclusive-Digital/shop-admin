@@ -23,7 +23,13 @@ import type {
 import { addDays, lagosToday } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
 
-export type MoveTarget = { id: string; name: string; type: StageType };
+export type MoveTarget = {
+  id: string;
+  name: string;
+  type: StageType;
+  /** Set when the move may take the deal to another pipeline. */
+  pipelineId?: string;
+};
 
 export type MoveDetails = {
   nextFollowUpOn?: string | null;

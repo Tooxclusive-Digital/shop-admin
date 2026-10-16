@@ -27,6 +27,7 @@ export type LostReason =
 
 export type Stage = {
   id: string;
+  pipelineId: string;
   name: string;
   position: number;
   type: StageType;
@@ -54,11 +55,28 @@ export type PipelineTemplate = {
   stages: TemplateStage[];
 };
 
+/** One of a store's pipelines, as the switcher lists it. */
+export type PipelineSummary = {
+  id: string;
+  name: string;
+  templateKey: string;
+  position: number;
+  stageCount: number;
+  /** Open and on-hold deals this person can see, and their total. */
+  liveDealCount: number;
+  liveTotalMinor: number;
+};
+
+/** The store's pipelines and one pipeline's stages. */
 export type Pipeline =
   | {
       storeId: string;
       isSetUp: true;
+      pipelines: PipelineSummary[];
+      /** The pipeline the stages belong to. */
+      pipelineId: string;
       templateKey: string;
+      templates: PipelineTemplate[];
       stages: Stage[];
     }
   | {
@@ -66,8 +84,19 @@ export type Pipeline =
       isSetUp: false;
       suggestedTemplateKey: string;
       templates: PipelineTemplate[];
+      pipelines: PipelineSummary[];
+      pipelineId: null;
       stages: Stage[];
     };
+
+/** A stage taken out of a pipeline, which can be restored. */
+export type RemovedStage = {
+  id: string;
+  name: string;
+  type: StageType;
+  archivedAt: string;
+  archivedBy: string | null;
+};
 
 export type Person = { id: string; name: string };
 
@@ -124,6 +153,7 @@ export type Board =
   | {
       storeId: string;
       isSetUp: true;
+      pipelineId: string;
       currency: string;
       whose: "mine" | "everyone";
       canReadAll: boolean;
@@ -140,6 +170,7 @@ export type FollowUpFilter = "overdue" | "today" | "upcoming";
 
 export type BoardFilters = {
   storeId: string;
+  pipelineId?: string;
   whose?: "mine" | "everyone";
   source?: DealSource;
   followUp?: FollowUpFilter;
@@ -211,6 +242,7 @@ export type DealDetail = {
   deal: {
     id: string;
     storeId: string;
+    pipelineId: string;
     title: string;
     productInterest: string | null;
     valueMinor: number;
@@ -331,6 +363,8 @@ export type AssignableUser = {
 
 export type CreateDealInput = {
   storeId: string;
+  /** Left out, the stage's pipeline, or the store's first. */
+  pipelineId?: string | null;
   customerId?: string | null;
   customer?: { name: string; phone?: string | null; email?: string | null };
   /** Left out, the deal is named after its products. */
