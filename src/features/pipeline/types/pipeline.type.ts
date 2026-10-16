@@ -399,3 +399,55 @@ export type MoveDealInput = {
   lostReason?: LostReason | null;
   lostNote?: string | null;
 };
+
+// ---------------- Follow-ups ----------------
+
+export type FollowUpTab = "due" | "upcoming" | "done";
+
+export type FollowUpFilters = {
+  tab: FollowUpTab;
+  /** Left out, every store the person works in. */
+  storeId?: string;
+  whose?: "mine" | "everyone";
+  q?: string;
+};
+
+export type FollowUpRow = {
+  id: string;
+  dealId: string;
+  body: string | null;
+  dueAt: string;
+  doneAt: string | null;
+  dealTitle: string;
+  customerName: string;
+  storeId: string;
+  storeName: string;
+  pipelineId: string;
+  stageId: string;
+  stageName: string;
+  stageType: StageType;
+  /** Place among the pipeline's open stages, for its colour. */
+  stageOpenRank: number;
+  /** Ticking it off needs the next one: the deal's only open follow-up. */
+  isLast: boolean;
+  whose: { id: string; name: string; isYou: boolean } | null;
+};
+
+export type FollowUpCounts = {
+  overdue: number;
+  today: number;
+  upcoming: number;
+  doneThisWeek: number;
+};
+
+export type FollowUpPage = {
+  tab: FollowUpTab;
+  whose: "mine" | "everyone";
+  canReadAll: boolean;
+  /** Lagos today, as the server sees it. */
+  today: string;
+  counts: FollowUpCounts;
+  total: number;
+  hasMore: boolean;
+  followUps: FollowUpRow[];
+};

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ import {
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { FilterChips } from "@/shared/ui/filter-chips";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -59,6 +61,7 @@ import type {
 import { lagosToday } from "../utils/follow-up-dates";
 import { useDealActions } from "./deal-actions";
 import { PhonePipelineSwitcher, PipelineSwitcher } from "./pipeline-switcher";
+import { NewPipelineSheet } from "./new-pipeline-sheet";
 import { DealList } from "./deal-list";
 import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
 import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
@@ -194,6 +197,7 @@ export function PipelineClient() {
     };
   }, [filters, view, followUpApplies, listStage, listSort]);
 
+  const [newPipeline, setNewPipeline] = useState(false);
   const [quickAdd, setQuickAdd] = useState<{ stageId: string | null } | null>(
     null,
   );
@@ -331,7 +335,6 @@ export function PipelineClient() {
               currentId={pipelineId}
               storeName={storeName}
               currency={data?.currency}
-              canManage={canSettings}
               onPick={(id) => go({ view, pipeline: id })}
             />
           </div>
@@ -352,6 +355,7 @@ export function PipelineClient() {
               currency={data?.currency}
               canManage={canSettings}
               onPick={(id) => go({ view, pipeline: id })}
+              onNewPipeline={() => setNewPipeline(true)}
             />
           </div>
         )}
@@ -518,18 +522,54 @@ export function PipelineClient() {
           form's save bar, so the top stays quiet. The left edge follows
           the sidebar, which narrows in Sales view; the page is sized to
           end above it, so it needs no spacer. A phone shows the figures
-          under the title instead. */}
+          under the title instead. New pipeline and Manage pipelines sit
+          at the left, as Bigin's "+" does: the right end is under the
+          Zuri button. */}
       {data && (
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
           contentClassName="h-11 py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
+          {canSettings && (
+            <>
+              <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
+                <FooterLink
+                  onClick={() => setNewPipeline(true)}
+                  label="New pipeline"
+                >
+                  <Plus />
+                </FooterLink>
+                <FooterLink
+                  href={`/sales/pipeline/settings${pipelineId ? `?pipeline=${pipelineId}` : ""}`}
+                  label="Manage pipelines"
+                >
+                  <Settings2 />
+                </FooterLink>
+              </div>
+              <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+            </>
+          )}
           <Figures board={data} />
         </FormActionBar>
       )}
 
       {actions.dialogs}
+
+      {canSettings && (
+        <NewPipelineSheet
+          open={newPipeline}
+          onOpenChange={setNewPipeline}
+          storeId={activeStoreId}
+          storeName={storeName}
+          templates={pipeline.data.templates}
+          pipelines={pipelines}
+          defaultTemplateKey={
+            pipelines.find((p) => p.id === pipelineId)?.templateKey
+          }
+          onCreated={(id) => go({ view, pipeline: id })}
+        />
+      )}
 
       {canCreate && (
         <QuickAddSheet
@@ -544,6 +584,46 @@ export function PipelineClient() {
         />
       )}
     </div>
+  );
+}
+
+/** An icon in the footer, named in a tooltip: a link, or an action. */
+function FooterLink({
+  href,
+  onClick,
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+} & (
+  { href: string; onClick?: never } | { onClick: () => void; href?: never }
+)) {
+  const className =
+    "size-7 text-muted-foreground hover:text-foreground [&_svg]:size-4";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {href ? (
+          <Button asChild variant="ghost" size="icon" className={className}>
+            <Link href={href} aria-label={label}>
+              {children}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={className}
+            aria-label={label}
+            onClick={onClick}
+          >
+            {children}
+          </Button>
+        )}
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

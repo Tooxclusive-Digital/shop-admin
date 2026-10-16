@@ -40,6 +40,7 @@ import {
   PiShoppingBag,
   PiShoppingCart,
   PiKanban,
+  PiListChecks,
   PiShoppingCartSimple,
   PiSlidersHorizontal,
   PiPuzzlePiece,
@@ -70,7 +71,11 @@ import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
  * Types
  * ------------------------------*/
 export type Permission = string;
-export type BadgeKey = "ordersCount" | "quotesCount" | "dispatchesCount";
+export type BadgeKey =
+  | "ordersCount"
+  | "quotesCount"
+  | "dispatchesCount"
+  | "followUpsDue";
 
 export type NavItem = {
   title: string;
@@ -336,6 +341,14 @@ export const main: readonly MenuItem[] = [
         link: "/sales/pipeline",
         icon: <PiKanban size={22} />,
         permissions: ["deals.read"],
+      },
+      // Yours due today, overdue included, on the badge.
+      {
+        title: "Follow-ups",
+        link: "/sales/follow-ups",
+        icon: <PiListChecks size={22} />,
+        permissions: ["deals.read"],
+        badgeKey: "followUpsDue",
       },
       {
         title: "Quotes",
