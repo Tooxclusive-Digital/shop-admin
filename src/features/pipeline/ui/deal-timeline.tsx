@@ -21,6 +21,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useDealActivities } from "../hooks/use-pipeline";
+import { activityTone } from "../config/activity-colors";
 import {
   lostLabel,
   onHoldLabel,
@@ -150,6 +151,12 @@ function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
   const isLog = a.type in LOG_LABELS || a.type === "created";
   const isFollowUp = a.type === "follow_up";
   const website = fromWebsite(a);
+  // Each way of reaching the customer in its own colour, so a call reads
+  // apart from a WhatsApp down a long timeline.
+  const tone =
+    isLog || isFollowUp
+      ? activityTone(a.type, { done: !!a.doneAt, website: !!website })
+      : null;
 
   return (
     <li className={cn("relative flex gap-3.5", last ? "" : "pb-[22px]")}>
@@ -163,6 +170,7 @@ function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
         className={cn(
           "inline-flex size-8 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-[15px]",
           (isLog || isFollowUp) && "rounded-full border bg-muted",
+          tone && [tone.tile, tone.icon],
           a.type === "stage_change" &&
             "rounded-full bg-primary/10 text-primary",
         )}
