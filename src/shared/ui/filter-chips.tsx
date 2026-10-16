@@ -121,15 +121,15 @@ export function FilterChips<T extends string>({
           role="group"
           layoutScroll
           style={{ maskImage: mask, WebkitMaskImage: mask }}
-          className="no-scrollbar flex min-w-0 gap-[3px] overflow-x-auto"
+          // The row, not each block, is rounded: whatever sits at either
+          // end takes the curve at once, the sliding blue included, with
+          // no corners to animate.
+          className="no-scrollbar flex min-w-0 gap-[3px] overflow-x-auto rounded-lg"
         >
           <LayoutGroup id={groupId}>
-            {shown.map((c, i) => {
+            {shown.map((c) => {
               const active = value === c.value;
               const disabled = isDisabled(c);
-              // Rounded at the two outer ends only, like the stage bar;
-              // the corners between blocks are square.
-              const radius = blockRadius(i === 0, i === shown.length - 1);
               return (
                 <button
                   key={c.value}
@@ -137,7 +137,6 @@ export function FilterChips<T extends string>({
                   aria-pressed={active}
                   disabled={disabled}
                   onClick={() => onChange(c.value)}
-                  style={{ borderRadius: radius }}
                   className={cn(
                     // As tall as the search Input beside it.
                     "relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[13px] whitespace-nowrap transition-colors outline-none select-none md:h-12 md:px-4",
@@ -150,15 +149,12 @@ export function FilterChips<T extends string>({
                       "cursor-not-allowed opacity-50 hover:bg-muted hover:text-foreground/75",
                   )}
                 >
-                  {/* The blue slides to the block picked. Its corners are
-                      set in style, so they ease from one block's shape to
-                      the next instead of stretching. */}
+                  {/* The blue slides to the block picked. */}
                   {active && (
                     <motion.span
                       layoutId="block"
                       aria-hidden
                       className="absolute inset-0 bg-primary shadow-[0_1px_2px_rgb(0_80_163/0.3)]"
-                      style={{ borderRadius: radius }}
                       transition={
                         reduceMotion
                           ? { duration: 0 }
@@ -291,11 +287,4 @@ export function FilterChips<T extends string>({
       </div>
     </div>
   );
-}
-
-/** A block's corners: rounded at the row's two outer ends, square between. */
-function blockRadius(first: boolean, last: boolean): string {
-  const end = "8px";
-  const inner = "0px";
-  return `${first ? end : inner} ${last ? end : inner} ${last ? end : inner} ${first ? end : inner}`;
 }
