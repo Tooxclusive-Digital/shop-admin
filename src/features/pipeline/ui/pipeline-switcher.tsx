@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Check, ChevronDown, Plus, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import {
@@ -29,23 +27,24 @@ type Props = {
   currency?: string;
   canManage: boolean;
   onPick: (pipelineId: string) => void;
+  /** Opens New pipeline over the board. */
+  onNewPipeline?: () => void;
 };
 
 const deals = (n: number) => `${n} ${n === 1 ? "deal" : "deals"}`;
 
 /**
  * Which of the store's pipelines the board shows, beside the title: each
- * with its live deals, then New pipeline and Manage pipelines for people
- * who change pipelines.
+ * with its live deals. New pipeline and Manage pipelines are in the
+ * board's footer.
  */
 export function PipelineSwitcher({
   pipelines,
   currentId,
   storeName,
   currency,
-  canManage,
   onPick,
-}: Props) {
+}: Omit<Props, "canManage" | "onNewPipeline">) {
   const { wholeFromMinor } = useFormatMoney();
   const current = pipelines.find((p) => p.id === currentId);
 
@@ -85,23 +84,6 @@ export function PipelineSwitcher({
             </DropdownMenuItem>
           );
         })}
-        {canManage && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/sales/pipeline/new">
-                <Plus />
-                New pipeline…
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`/sales/pipeline/settings?pipeline=${currentId}`}>
-                <Settings2 />
-                Manage pipelines
-              </Link>
-            </DropdownMenuItem>
-          </>
-        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -109,7 +91,8 @@ export function PipelineSwitcher({
 
 /**
  * The phone's version, as in the mockup: a full-width button above the
- * stage tabs, opening the pipelines as a sheet from the bottom.
+ * stage tabs, opening the pipelines as a sheet from the bottom. A phone
+ * has no footer, so New pipeline stays in the sheet.
  */
 export function PhonePipelineSwitcher({
   pipelines,
@@ -117,6 +100,7 @@ export function PhonePipelineSwitcher({
   currency,
   canManage,
   onPick,
+  onNewPipeline,
 }: Omit<Props, "storeName">) {
   const { wholeFromMinor } = useFormatMoney();
   const [open, setOpen] = useState(false);
@@ -181,14 +165,18 @@ export function PhonePipelineSwitcher({
                 );
               })}
             </div>
-            {canManage && (
-              <Link
-                href="/sales/pipeline/new"
-                className="mt-2.5 flex h-12 items-center justify-center gap-2 rounded-[10px] border text-sm font-semibold active:bg-muted"
+            {canManage && onNewPipeline && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onNewPipeline();
+                }}
+                className="mt-2.5 flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-sm font-semibold active:bg-muted"
               >
                 <Plus className="size-4 text-muted-foreground" />
                 New pipeline
-              </Link>
+              </button>
             )}
           </div>
         </DrawerContent>

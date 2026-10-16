@@ -139,7 +139,7 @@ export function NextFollowUp({ dealId, followUp, needsNext, disabled }: Props) {
 }
 
 /** Ticking a follow-up off asks for the next step in the same breath. */
-function WhatsNext({
+export function WhatsNext({
   isSubmitting,
   onCancel,
   onDone,

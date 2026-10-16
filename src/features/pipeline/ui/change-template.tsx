@@ -29,7 +29,7 @@ import type {
   StageType,
   TemplateStage,
 } from "../types/pipeline.type";
-import { TemplateCard } from "./new-pipeline";
+import { TemplateCard } from "./template-card";
 
 const LIVE: StageType[] = ["open", "on_hold"];
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
