@@ -6,6 +6,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   Form,
@@ -57,6 +59,10 @@ export function ConvertQuoteToOrderModal({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  // Choosing how an order is fulfilled is an Enterprise feature, as on a
+  // new manual order: everyone else's quote orders are stock first.
+  const { data: subscription } = useGetMySubscription(session, axios);
+  const isEnterprise = isEnterprisePlan(subscription?.plan.name);
 
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
@@ -74,7 +80,7 @@ export function ConvertQuoteToOrderModal({
       currency: storeDefaultCurrency,
       channel: "manual",
       originInventoryLocationId: "",
-      fulfillmentModel: "payment_first", // default for quote-derived orders
+      fulfillmentModel: "stock_first",
       customerId: defaultCustomerId,
       shippingAddress: null,
       billingAddress: null,
@@ -110,14 +116,21 @@ export function ConvertQuoteToOrderModal({
         currency: storeDefaultCurrency,
         channel: "manual",
         originInventoryLocationId: "",
-        fulfillmentModel: "payment_first",
+        fulfillmentModel: isEnterprise ? "payment_first" : "stock_first",
         customerId: defaultCustomerId,
         shippingAddress: null,
         billingAddress: null,
       });
     }
     wasOpenRef.current = open;
-  }, [open, form, quoteId, defaultCustomerId, storeDefaultCurrency]);
+  }, [
+    open,
+    form,
+    quoteId,
+    defaultCustomerId,
+    storeDefaultCurrency,
+    isEnterprise,
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -227,33 +240,37 @@ export function ConvertQuoteToOrderModal({
             )}
           />
 
-          {/* Fulfillment Model */}
-          <FormField
-            control={form.control}
-            name="fulfillmentModel"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Fulfillment Model</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select fulfillment model" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="payment_first">Payment First</SelectItem>
-                    <SelectItem value="stock_first">Stock First</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormDescription>
-                  {field.value === "payment_first"
-                    ? "Client pays first, then you procure and fulfil. Stock is checked at fulfillment."
-                    : "Stock must be available before submitting for payment."}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          {/* Fulfillment Model — Enterprise only */}
+          {isEnterprise && (
+            <FormField
+              control={form.control}
+              name="fulfillmentModel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Fulfillment Model</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select fulfillment model" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="payment_first">
+                        Payment First
+                      </SelectItem>
+                      <SelectItem value="stock_first">Stock First</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    {field.value === "payment_first"
+                      ? "Client pays first, then you procure and fulfil. Stock is checked at fulfillment."
+                      : "Stock must be available before submitting for payment."}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           {/* Origin Inventory Location + Currency */}
           <div className="grid grid-cols-2 gap-4">
@@ -319,9 +336,7 @@ export function ConvertQuoteToOrderModal({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value={field.value}>
-                        {field.value}
-                      </SelectItem>
+                      <SelectItem value={field.value}>{field.value}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
