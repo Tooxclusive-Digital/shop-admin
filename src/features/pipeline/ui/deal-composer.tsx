@@ -1,7 +1,18 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { ChevronDown, FileText, Loader2, Paperclip, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  FileText,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  Paperclip,
+  Phone,
+  StickyNote,
+  X,
+} from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -23,13 +34,29 @@ import type {
 } from "../types/pipeline.type";
 import { addDays, lagosToday, snoozeChoices } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
+import { TONES } from "../config/activity-colors";
 
-const TABS: { type: LoggableType; label: string }[] = [
-  { type: "note", label: "Note" },
-  { type: "call", label: "Call" },
-  { type: "whatsapp", label: "WhatsApp" },
-  { type: "visit", label: "Visit" },
-  { type: "follow_up", label: "Follow-up" },
+const TABS: {
+  type: LoggableType;
+  label: string;
+  icon: React.ReactNode;
+  tone: string;
+}[] = [
+  { type: "note", label: "Note", icon: <StickyNote />, tone: TONES.note.icon },
+  { type: "call", label: "Call", icon: <Phone />, tone: TONES.call.icon },
+  {
+    type: "whatsapp",
+    label: "WhatsApp",
+    icon: <MessageCircle />,
+    tone: TONES.whatsapp.icon,
+  },
+  { type: "visit", label: "Visit", icon: <MapPin />, tone: TONES.visit.icon },
+  {
+    type: "follow_up",
+    label: "Follow-up",
+    icon: <CalendarDays />,
+    tone: TONES.follow_up.icon,
+  },
 ];
 
 const PLACEHOLDERS: Record<LoggableType, string> = {
@@ -196,12 +223,15 @@ export const DealComposer = forwardRef<
             aria-selected={type === t.type}
             onClick={() => setType(t.type)}
             className={cn(
-              "h-8 rounded-md px-3 text-[13px] transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors",
               type === t.type
                 ? "bg-primary/10 font-semibold text-primary"
                 : "font-medium text-foreground/75 hover:bg-muted",
             )}
           >
+            <span aria-hidden className={cn("[&_svg]:size-3.5", t.tone)}>
+              {t.icon}
+            </span>
             {t.label}
           </button>
         ))}
