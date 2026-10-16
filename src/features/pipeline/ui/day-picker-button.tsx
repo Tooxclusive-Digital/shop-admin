@@ -13,6 +13,8 @@ type Props = {
   onChange: (day: string) => void;
   /** Earliest pickable day; follow-ups can't be in the past. */
   fromDay?: string | null;
+  /** Latest pickable day, if there is one. */
+  untilDay?: string | null;
   placeholder?: string;
   id?: string;
   className?: string;
@@ -38,6 +40,7 @@ export function DayPickerButton({
   value,
   onChange,
   fromDay = lagosToday(),
+  untilDay = null,
   placeholder = "Pick a date",
   id,
   className,
@@ -69,7 +72,10 @@ export function DayPickerButton({
           mode="single"
           selected={value ? fromDayString(value) : undefined}
           defaultMonth={value ? fromDayString(value) : undefined}
-          disabled={fromDay ? { before: fromDayString(fromDay) } : undefined}
+          disabled={[
+            ...(fromDay ? [{ before: fromDayString(fromDay) }] : []),
+            ...(untilDay ? [{ after: fromDayString(untilDay) }] : []),
+          ]}
           onSelect={(d) => {
             if (!d) return;
             onChange(toDay(d));

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { MessageCircle, Phone } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { TONES } from "../config/activity-colors";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { DealDetail } from "../types/pipeline.type";
 import { formatShortDay, lagosDayOf } from "../utils/follow-up-dates";
@@ -89,18 +91,27 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
               target="_blank"
               rel="noreferrer"
               onClick={() => onReachOut("whatsapp")}
-              className="inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors hover:bg-muted"
+              className={cn(
+                "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors",
+                TONES.whatsapp.hover,
+              )}
             >
-              <MessageCircle className="size-[15px]" aria-hidden />
+              <MessageCircle
+                className={cn("size-[15px]", TONES.whatsapp.icon)}
+                aria-hidden
+              />
               WhatsApp
             </a>
           )}
           <a
             href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}
             onClick={() => onReachOut("call")}
-            className="inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors hover:bg-muted"
+            className={cn(
+              "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors",
+              TONES.call.hover,
+            )}
           >
-            <Phone className="size-[15px]" aria-hidden />
+            <Phone className={cn("size-[15px]", TONES.call.icon)} aria-hidden />
             Call
           </a>
         </div>

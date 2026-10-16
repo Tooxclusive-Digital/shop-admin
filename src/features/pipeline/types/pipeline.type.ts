@@ -204,8 +204,14 @@ export type BoardSummary = {
   weightedMinor: number;
   dueToday: number;
   overdue: number;
+  /**
+   * Won: this calendar month's, or, for a month's deals, those of them
+   * won so far.
+   */
   wonThisMonthCount: number;
   wonThisMonthMinor: number;
+  /** Deals opened in the month shown; null for all deals. */
+  openedCount: number | null;
 };
 
 export type Board =
@@ -217,6 +223,10 @@ export type Board =
       currency: string;
       whose: "mine" | "everyone";
       canReadAll: boolean;
+      /** YYYY-MM: the deals opened that month. Null: every deal. */
+      month: string | null;
+      /** Open and on-hold deals from other months, under the same filters. */
+      otherMonthsOpen: number;
       summary: BoardSummary;
       /** Won and lost, the board's last columns, latest closed first. */
       closedStages: ClosedColumn[];
@@ -230,6 +240,8 @@ export type FollowUpFilter = "overdue" | "today" | "upcoming";
 
 export type BoardFilters = {
   storeId: string;
+  /** YYYY-MM: deals opened that month (Lagos). Left out, every deal. */
+  month?: string;
   pipelineId?: string;
   whose?: "mine" | "everyone";
   source?: DealSource;
@@ -452,6 +464,8 @@ export type CreateDealInput = {
   ownerUserId?: string | null;
   nextFollowUpOn?: string | null;
   neededBy?: string | null;
+  /** YYYY-MM-DD: the day it came in, for a deal added after the fact. */
+  openedOn?: string | null;
 };
 
 export type UpdateDealInput = {
