@@ -10,6 +10,9 @@ const page = async () => {
       <OnboardingDashboardBanner />
       <NudgeBanner />
       <WebsiteOverviewClient />
+      {/* Room for the Zuri button, which floats over the bottom-right
+          corner of this page only (h-14, 56px). */}
+      <div aria-hidden className="h-14" />
     </>
   );
 };

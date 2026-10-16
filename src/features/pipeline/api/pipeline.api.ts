@@ -1,0 +1,342 @@
+import { AxiosInstance } from "axios";
+import type {
+  Activity,
+  AssignableUser,
+  Board,
+  BoardFilters,
+  BulkDealsInput,
+  BulkDealsResult,
+  CreateDealInput,
+  CustomerMatch,
+  DealCard,
+  DealDetail,
+  DealListFilters,
+  DealListPage,
+  DealProductInput,
+  LoggableType,
+  MoveDealInput,
+  Pipeline,
+  Stage,
+  StageTrigger,
+  StageType,
+  UpdateDealInput,
+} from "../types/pipeline.type";
+
+// ---------------- Pipeline ----------------
+
+export async function fetchPipeline(
+  axios: AxiosInstance,
+  storeId: string,
+): Promise<Pipeline> {
+  const res = await axios.get("/api/pipeline", { params: { storeId } });
+  return res.data.data;
+}
+
+export async function setupPipelineApi(
+  axios: AxiosInstance,
+  storeId: string,
+  templateKey: string,
+): Promise<Pipeline> {
+  const res = await axios.post("/api/pipeline/setup", {
+    storeId,
+    templateKey,
+  });
+  return res.data.data;
+}
+
+export type StagePatch = {
+  name?: string;
+  type?: StageType;
+  trigger?: StageTrigger | null;
+  followUpDays?: number | null;
+  followUpOnNeededBy?: boolean;
+  winProbability?: number;
+};
+
+export async function createStageApi(
+  axios: AxiosInstance,
+  payload: StagePatch & { storeId: string; name: string; type: StageType },
+): Promise<Stage[]> {
+  const res = await axios.post("/api/pipeline/stages", payload);
+  return res.data.data;
+}
+
+export async function updateStageApi(
+  axios: AxiosInstance,
+  stageId: string,
+  payload: StagePatch,
+): Promise<Stage[]> {
+  const res = await axios.patch(`/api/pipeline/stages/${stageId}`, payload);
+  return res.data.data;
+}
+
+export async function reorderStagesApi(
+  axios: AxiosInstance,
+  storeId: string,
+  stageIds: string[],
+): Promise<Stage[]> {
+  const res = await axios.put("/api/pipeline/stages/order", {
+    storeId,
+    stageIds,
+  });
+  return res.data.data;
+}
+
+export async function archiveStageApi(
+  axios: AxiosInstance,
+  stageId: string,
+): Promise<Stage[]> {
+  const res = await axios.delete(`/api/pipeline/stages/${stageId}`);
+  return res.data.data;
+}
+
+// ---------------- Board ----------------
+
+export async function fetchBoard(
+  axios: AxiosInstance,
+  filters: BoardFilters,
+): Promise<Board> {
+  const res = await axios.get("/api/deals/board", { params: filters });
+  return res.data.data;
+}
+
+export async function fetchColumnPage(
+  axios: AxiosInstance,
+  filters: BoardFilters & {
+    /** A stage's column, or the archived one. */
+    stageId?: string;
+    archived?: boolean;
+    offset: number;
+    limit?: number;
+  },
+): Promise<{ deals: DealCard[]; hasMore: boolean }> {
+  const res = await axios.get("/api/deals/column", { params: filters });
+  return res.data.data;
+}
+
+export async function fetchDealList(
+  axios: AxiosInstance,
+  filters: DealListFilters & { offset: number; limit?: number },
+): Promise<DealListPage> {
+  const res = await axios.get("/api/deals/list", { params: filters });
+  return res.data.data;
+}
+
+export async function bulkDealsApi(
+  axios: AxiosInstance,
+  payload: BulkDealsInput,
+): Promise<BulkDealsResult> {
+  const res = await axios.post("/api/deals/bulk", payload);
+  return res.data.data;
+}
+
+export async function fetchCustomerMatch(
+  axios: AxiosInstance,
+  storeId: string,
+  phone: string,
+): Promise<CustomerMatch> {
+  const res = await axios.get("/api/deals/customer-match", {
+    params: { storeId, phone },
+  });
+  return res.data.data;
+}
+
+export async function fetchAssignableUsers(
+  axios: AxiosInstance,
+  storeId: string,
+): Promise<AssignableUser[]> {
+  const res = await axios.get("/api/deals/assignable-users", {
+    params: { storeId },
+  });
+  return res.data.data;
+}
+
+// ---------------- Deals ----------------
+
+export async function createDealApi(
+  axios: AxiosInstance,
+  payload: CreateDealInput,
+): Promise<DealDetail> {
+  const res = await axios.post("/api/deals", payload);
+  return res.data.data;
+}
+
+export async function fetchDeal(
+  axios: AxiosInstance,
+  dealId: string,
+): Promise<DealDetail> {
+  const res = await axios.get(`/api/deals/${dealId}`);
+  return res.data.data;
+}
+
+export async function updateDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  payload: UpdateDealInput,
+): Promise<DealDetail> {
+  const res = await axios.patch(`/api/deals/${dealId}`, payload);
+  return res.data.data;
+}
+
+export async function moveDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  payload: MoveDealInput,
+): Promise<{ moveId: string | null; version: number }> {
+  const res = await axios.post(`/api/deals/${dealId}/move`, payload);
+  return res.data.data;
+}
+
+export async function undoMoveApi(
+  axios: AxiosInstance,
+  dealId: string,
+  moveId: string,
+): Promise<{ version: number }> {
+  const res = await axios.post(`/api/deals/${dealId}/undo-move`, { moveId });
+  return res.data.data;
+}
+
+export async function archiveDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  version?: number,
+): Promise<DealDetail> {
+  const res = await axios.post(`/api/deals/${dealId}/archive`, { version });
+  return res.data.data;
+}
+
+export async function restoreDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  nextFollowUpOn?: string | null,
+): Promise<DealDetail> {
+  const res = await axios.post(`/api/deals/${dealId}/restore`, {
+    nextFollowUpOn,
+  });
+  return res.data.data;
+}
+
+export async function snoozeDealApi(
+  axios: AxiosInstance,
+  dealId: string,
+  dueOn: string,
+  version?: number,
+): Promise<{ version: number; nextFollowUpAt: string | null }> {
+  const res = await axios.post(`/api/deals/${dealId}/snooze`, {
+    dueOn,
+    version,
+  });
+  return res.data.data;
+}
+
+// ---------------- Products ----------------
+
+export async function replaceDealProductsApi(
+  axios: AxiosInstance,
+  dealId: string,
+  version: number,
+  items: DealProductInput[],
+): Promise<{ version: number }> {
+  const res = await axios.put(`/api/deals/${dealId}/products`, {
+    version,
+    items,
+  });
+  return res.data.data;
+}
+
+export async function refreshDealPricesApi(
+  axios: AxiosInstance,
+  dealId: string,
+  version: number,
+): Promise<{ version: number; changed: number }> {
+  const res = await axios.post(`/api/deals/${dealId}/products/refresh-prices`, {
+    version,
+  });
+  return res.data.data;
+}
+
+// ---------------- Timeline ----------------
+
+export async function fetchActivities(
+  axios: AxiosInstance,
+  dealId: string,
+  before?: string,
+): Promise<{ activities: Activity[]; hasMore: boolean }> {
+  const res = await axios.get(`/api/deals/${dealId}/activities`, {
+    params: before ? { before } : undefined,
+  });
+  return res.data.data;
+}
+
+export type NewActivity = {
+  type: LoggableType;
+  body?: string | null;
+  dueOn?: string | null;
+  attachments?: { key: string; name: string; contentType: string }[];
+};
+
+export async function createActivityApi(
+  axios: AxiosInstance,
+  dealId: string,
+  payload: NewActivity,
+): Promise<{ id: string; version: number }> {
+  const res = await axios.post(`/api/deals/${dealId}/activities`, payload);
+  return res.data.data;
+}
+
+/**
+ * Sends a file straight to S3 through a presigned PUT and returns what
+ * the timeline entry needs to point at it. Private: the deal page reads
+ * it back through a short-lived signed link.
+ */
+export async function uploadDealAttachment(
+  axios: AxiosInstance,
+  dealId: string,
+  file: File,
+): Promise<{ key: string; name: string; contentType: string }> {
+  const contentType = file.type || "application/octet-stream";
+  const res = await axios.post(`/api/deals/${dealId}/attachments/upload-url`, {
+    fileName: file.name || "screenshot.png",
+    contentType,
+    size: file.size,
+  });
+  const { key, uploadUrl } = res.data.data as {
+    key: string;
+    uploadUrl: string;
+  };
+
+  const put = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body: file,
+  });
+  if (!put.ok) throw new Error(`${file.name || "The file"} didn't upload`);
+
+  return { key, name: file.name || "Screenshot", contentType };
+}
+
+export async function completeFollowUpApi(
+  axios: AxiosInstance,
+  dealId: string,
+  activityId: string,
+  next?: { dueOn: string; body?: string | null } | null,
+) {
+  const res = await axios.post(
+    `/api/deals/${dealId}/follow-ups/${activityId}/complete`,
+    { next: next ?? undefined },
+  );
+  return res.data.data as { version: number; nextFollowUpAt: string | null };
+}
+
+export async function snoozeFollowUpApi(
+  axios: AxiosInstance,
+  dealId: string,
+  activityId: string,
+  dueOn: string,
+) {
+  const res = await axios.post(
+    `/api/deals/${dealId}/follow-ups/${activityId}/snooze`,
+    { dueOn },
+  );
+  return res.data.data as { version: number; nextFollowUpAt: string | null };
+}

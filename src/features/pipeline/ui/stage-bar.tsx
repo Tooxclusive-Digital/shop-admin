@@ -1,0 +1,89 @@
+"use client";
+
+import { PauseCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { Stage } from "../types/pipeline.type";
+
+type Props = {
+  stages: Stage[];
+  currentStageId: string;
+  disabled?: boolean;
+  onPick: (stage: Stage) => void;
+};
+
+/**
+ * The open stages as one chevron bar: where the deal has been, where it
+ * is, what's next. Clicking a stage moves the deal there, through the
+ * same rules as the board. On hold sits beside it, not in the flow.
+ */
+export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
+  const flow = stages.filter((s) => s.type === "open");
+  const onHold = stages.find((s) => s.type === "on_hold");
+  const currentIndex = flow.findIndex((s) => s.id === currentStageId);
+  const isOnHold = onHold?.id === currentStageId;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <div
+        role="group"
+        aria-label="Stage"
+        className="flex min-w-0 flex-[1_1_560px] gap-[3px]"
+      >
+        {flow.map((s, i) => {
+          const first = i === 0;
+          const last = i === flow.length - 1;
+          const current = s.id === currentStageId;
+          const done = currentIndex > -1 && i < currentIndex;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              disabled={disabled || current}
+              aria-current={current ? "step" : undefined}
+              onClick={() => onPick(s)}
+              title={current ? undefined : `Move to ${s.name}`}
+              className={cn(
+                "h-9 min-w-0 flex-1 truncate px-3.5 text-[13px] transition-colors disabled:cursor-default",
+                first ? "rounded-l-lg pl-3" : "pl-[18px]",
+                last && "rounded-r-lg",
+                current
+                  ? "bg-primary font-semibold text-primary-foreground"
+                  : done
+                    ? "bg-primary/10 font-semibold text-primary hover:bg-primary/15"
+                    : "bg-muted font-medium text-foreground/75 hover:bg-secondary",
+              )}
+              style={{
+                clipPath: last
+                  ? first
+                    ? undefined
+                    : "polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)"
+                  : first
+                    ? "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)"
+                    : "polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)",
+              }}
+            >
+              {s.name}
+            </button>
+          );
+        })}
+      </div>
+      {onHold && (
+        <button
+          type="button"
+          disabled={disabled || isOnHold}
+          aria-pressed={isOnHold}
+          onClick={() => onPick(onHold)}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-colors disabled:cursor-default",
+            isOnHold
+              ? "border-primary bg-primary/10 text-primary"
+              : "bg-background hover:bg-muted",
+          )}
+        >
+          <PauseCircle className="size-3.5" aria-hidden />
+          {onHold.name}
+        </button>
+      )}
+    </div>
+  );
+}
