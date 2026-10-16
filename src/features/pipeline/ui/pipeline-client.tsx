@@ -198,9 +198,25 @@ export function PipelineClient() {
   }, [filters, view, followUpApplies, listStage, listSort]);
 
   const [newPipeline, setNewPipeline] = useState(false);
-  const [quickAdd, setQuickAdd] = useState<{ stageId: string | null } | null>(
-    null,
-  );
+  const [quickAdd, setQuickAdd] = useState<{
+    stageId: string | null;
+    customerId?: string | null;
+  } | null>(null);
+
+  // ?add=1 opens the quick-add, with ?customer= picked: "New deal for
+  // this customer" from a won deal's follow-up lands here.
+  useEffect(() => {
+    if (!canCreate || !pipeline.data?.isSetUp) return;
+    if (searchParams.get("add") !== "1") return;
+    setQuickAdd({ stageId: null, customerId: searchParams.get("customer") });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("add");
+    params.delete("customer");
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }, [canCreate, pipeline.data?.isSetUp, searchParams, router, pathname]);
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
 
   // N opens the quick-add from anywhere on the board, unless someone is
@@ -583,6 +599,7 @@ export function PipelineClient() {
           pipelineId={pipelineId}
           stages={pipeline.data.stages}
           stageId={quickAdd?.stageId}
+          customerId={quickAdd?.customerId}
           canAssignOthers={canReadAll}
           currentUserId={session?.user?.id ?? null}
         />

@@ -1,6 +1,10 @@
 export type StageType = "open" | "on_hold" | "won" | "lost";
 export type StageTrigger =
-  "quote_sent" | "quote_converted" | "deposit_paid" | "invoice_paid";
+  | "quote_sent"
+  | "quote_converted"
+  | "deposit_paid"
+  | "invoice_paid"
+  | "order_fulfilled";
 
 export type DealSource =
   | "website"
@@ -99,6 +103,40 @@ export type RemovedStage = {
 };
 
 export type Person = { id: string; name: string };
+
+/**
+ * A deal's quotes, and the order and invoices they became. Every amount
+ * in minor units (kobo), converted by the server.
+ */
+export type DealSales = {
+  quotes: {
+    id: string;
+    quoteNumber: string | null;
+    status: string;
+    totalMinor: number;
+    currency: string | null;
+    sentAt: string | null;
+    archivedAt: string | null;
+    createdAt: string;
+    convertedOrderId: string | null;
+  }[];
+  orders: {
+    id: string;
+    orderNumber: string;
+    status: string;
+    currency: string;
+    totalMinor: number;
+  }[];
+  invoices: {
+    id: string;
+    number: string | null;
+    status: string;
+    totalMinor: number;
+    paidMinor: number;
+    balanceMinor: number;
+    currency: string;
+  }[];
+};
 
 /** Someone on a deal besides its owner. */
 export type Collaborator = {
@@ -271,9 +309,20 @@ export type DealDetail = {
     createdAt: string;
     version: number;
     owner: Person | null;
+    /**
+     * The quote the value follows (or would, if it was typed): its latest
+     * priced one. Its total has the tax, discount and shipping in.
+     */
+    valueQuote: {
+      id: string;
+      quoteNumber: string | null;
+      totalMinor: number;
+      taxMinor: number;
+    } | null;
   };
   /** Everyone else on the deal, in the order they were added. */
   collaborators: Collaborator[];
+  sales: DealSales;
   stage: { id: string; name: string; type: StageType } | null;
   stages: Stage[];
   products: DealProduct[];
@@ -431,6 +480,7 @@ export type FollowUpRow = {
   dueAt: string;
   doneAt: string | null;
   dealTitle: string;
+  customerId: string;
   customerName: string;
   storeId: string;
   storeName: string;

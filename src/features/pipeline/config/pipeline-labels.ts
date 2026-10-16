@@ -2,8 +2,21 @@ import type {
   DealSource,
   LostReason,
   OnHoldReason,
+  StageTrigger,
   StageType,
 } from "../types/pipeline.type";
+
+/**
+ * What moves a deal into a stage by itself, read after "Moves here
+ * when". Forward only, and only deals whose quote was started from them.
+ */
+export const TRIGGER_LABELS: Record<StageTrigger, string> = {
+  quote_sent: "Quote is sent",
+  quote_converted: "Quote becomes an order",
+  deposit_paid: "First payment comes in",
+  invoice_paid: "Invoice is paid in full",
+  order_fulfilled: "Order is fulfilled",
+};
 
 export const SOURCE_LABELS: Record<DealSource, string> = {
   whatsapp: "WhatsApp",
