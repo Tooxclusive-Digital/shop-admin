@@ -128,7 +128,7 @@ export function FilterChips<T extends string>({
               const active = value === c.value;
               const disabled = isDisabled(c);
               // Rounded at the two outer ends only, like the stage bar;
-              // the corners between blocks stay tight.
+              // the corners between blocks are square.
               const radius = blockRadius(i === 0, i === shown.length - 1);
               return (
                 <button
@@ -293,9 +293,9 @@ export function FilterChips<T extends string>({
   );
 }
 
-/** A block's corners: 8px at the row's two outer ends, 3px between. */
+/** A block's corners: rounded at the row's two outer ends, square between. */
 function blockRadius(first: boolean, last: boolean): string {
   const end = "8px";
-  const inner = "3px";
+  const inner = "0px";
   return `${first ? end : inner} ${last ? end : inner} ${last ? end : inner} ${first ? end : inner}`;
 }
