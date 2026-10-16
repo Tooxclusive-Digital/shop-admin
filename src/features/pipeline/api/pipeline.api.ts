@@ -494,6 +494,39 @@ export type DealQuoteInput = {
 };
 
 /** A quote for the deal's customer and products, linked to the deal. */
+/** One of the customer's quotes that could be added to the deal. */
+export type AttachableQuote = {
+  id: string;
+  quoteNumber: string | null;
+  status: string;
+  /** Kobo. */
+  totalMinor: number;
+  currency: string;
+  sentAt: string | null;
+  createdAt: string;
+  /** The stage the deal would move to, for a quote already further on. */
+  moveTo: string | null;
+};
+
+export async function fetchAttachableQuotes(
+  axios: AxiosInstance,
+  dealId: string,
+): Promise<AttachableQuote[]> {
+  const res = await axios.get(`/api/deals/${dealId}/quotes/attachable`);
+  return res.data.data.quotes;
+}
+
+export async function attachDealQuoteApi(
+  axios: AxiosInstance,
+  dealId: string,
+  quoteId: string,
+): Promise<{ quoteId: string; movedTo: string | null }> {
+  const res = await axios.post(`/api/deals/${dealId}/quotes/attach`, {
+    quoteId,
+  });
+  return res.data.data;
+}
+
 export async function createDealQuoteApi(
   axios: AxiosInstance,
   dealId: string,

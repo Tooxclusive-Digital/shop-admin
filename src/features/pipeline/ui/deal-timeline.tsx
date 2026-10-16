@@ -338,9 +338,10 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
       invoiceNumber?: string | null;
       orderNumber?: string | null;
     };
-    // A quote started from the deal.
+    // A quote started from the deal, or an existing one added to it.
     quoteId?: string;
     quoteNumber?: string | null;
+    attached?: boolean;
   };
   const who = a.createdBy?.name ?? "Someone";
 
@@ -455,7 +456,7 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
     case "quote":
       return (
         <>
-          {who} started quote{" "}
+          {who} {meta.attached ? "added" : "started"} quote{" "}
           {meta.quoteId ? (
             <Link
               href={`/sales/rfqs/${meta.quoteId}`}
