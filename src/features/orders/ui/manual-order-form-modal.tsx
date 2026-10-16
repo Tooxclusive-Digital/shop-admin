@@ -32,7 +32,6 @@ import {
   ManualOrderSchema,
 } from "../schema/manual-orders.schema";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
@@ -74,7 +73,6 @@ export function ManualOrderFormSheet({
       customerId: null,
       shippingAddress: null,
       billingAddress: null,
-      skipDraft: false,
     },
     mode: "onChange",
   });
@@ -108,7 +106,6 @@ export function ManualOrderFormSheet({
         customerId: null,
         shippingAddress: null,
         billingAddress: null,
-        skipDraft: false,
       });
     }
   }, [open, mode, order, form, isCustomPlan, storeDefaultCurrency]);
@@ -332,29 +329,6 @@ export function ManualOrderFormSheet({
               )}
             />
           </div>
-
-          {/* Skip Draft */}
-          <FormField
-            control={form.control}
-            name="skipDraft"
-            render={({ field }) => (
-              <FormItem className="flex items-start gap-3 p-3 border rounded-lg">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <div className="space-y-0.5">
-                  <FormLabel>Ready to invoice</FormLabel>
-                  <FormDescription>
-                    Skip the draft stage and start the order as Pending, ready
-                    for payment.
-                  </FormDescription>
-                </div>
-              </FormItem>
-            )}
-          />
         </div>
       </Form>
     </FormSheet>
