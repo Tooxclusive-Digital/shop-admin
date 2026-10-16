@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -76,6 +77,7 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
   )?.winProbability;
   const canEdit = detail.can.update && !deal.archivedAt;
   const update = useUpdateDeal(deal.id);
+  const quote = deal.valueQuote;
 
   if (editing) {
     return (
@@ -116,10 +118,25 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
           {chance !== undefined && (
             <span className="text-muted-foreground"> · {chance}% likely</span>
           )}
-          {detail.products.length > 0 && (
+          {(quote || detail.products.length > 0) && (
             <div className="mt-0.5 text-[12.5px] text-muted-foreground">
               {deal.valueFollowsProducts ? (
-                "From the products"
+                quote ? (
+                  // The quote is the figure the customer was sent.
+                  <>
+                    From{" "}
+                    <Link
+                      href={`/sales/rfqs/${quote.id}`}
+                      className="font-semibold text-foreground hover:underline"
+                    >
+                      {quote.quoteNumber ?? "the quote"}
+                    </Link>
+                    {quote.taxMinor > 0 &&
+                      `, ${wholeFromMinor(quote.taxMinor, deal.currency)} tax included`}
+                  </>
+                ) : (
+                  "From the products"
+                )
               ) : (
                 <>
                   Typed in.{" "}
@@ -134,7 +151,9 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
                       }
                       className="font-semibold text-primary hover:underline"
                     >
-                      Use the products&apos; total
+                      {quote
+                        ? "Use the quote's total"
+                        : "Use the products' total"}
                     </button>
                   )}
                 </>
