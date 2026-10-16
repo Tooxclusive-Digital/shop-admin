@@ -5,19 +5,21 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
+  applyTemplateApi,
   archiveDealApi,
+  archivePipelineApi,
   archiveStageApi,
   bulkDealsApi,
   completeFollowUpApi,
   createActivityApi,
   createDealApi,
+  createPipelineApi,
   createStageApi,
   fetchActivities,
   fetchAssignableUsers,
@@ -26,11 +28,15 @@ import {
   fetchDeal,
   fetchDealList,
   fetchPipeline,
+  fetchRemovedStages,
   moveDealApi,
   refreshDealPricesApi,
+  renamePipelineApi,
+  reorderPipelinesApi,
   replaceDealProductsApi,
   reorderStagesApi,
   restoreDealApi,
+  restoreStageApi,
   setupPipelineApi,
   snoozeDealApi,
   snoozeFollowUpApi,
@@ -73,8 +79,14 @@ export function isConflict(err: unknown) {
 
 const keys = {
   all: ["pipeline"] as const,
-  pipeline: (storeId: string | null) =>
+  // A store's pipelines; then one pipeline's stages ("first" when the
+  // page didn't name one).
+  pipelinesOf: (storeId: string | null) =>
     ["pipeline", "stages", storeId] as const,
+  pipeline: (storeId: string | null, pipelineId?: string | null) =>
+    ["pipeline", "stages", storeId, pipelineId ?? "first"] as const,
+  removedStages: (pipelineId: string | null) =>
+    ["pipeline", "removed-stages", pipelineId] as const,
   board: ["pipeline", "board"] as const,
   boardFor: (filters: BoardFilters) => ["pipeline", "board", filters] as const,
   // Under the board's key, so everything that refreshes the board after
@@ -93,13 +105,28 @@ function useEnabled() {
 
 // ---------------- Reads ----------------
 
-export function usePipeline(storeId: string | null) {
+/** The store's pipelines and one's stages: the one named, or the first. */
+export function usePipeline(
+  storeId: string | null,
+  pipelineId?: string | null,
+) {
   const axios = useAxiosAuth();
   const enabled = useEnabled() && !!storeId;
   return useQuery({
-    queryKey: keys.pipeline(storeId),
+    queryKey: keys.pipeline(storeId, pipelineId),
     enabled,
-    queryFn: () => fetchPipeline(axios, storeId!),
+    queryFn: () => fetchPipeline(axios, storeId!, pipelineId),
+    // Keep the old pipeline on screen while a switch loads.
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useRemovedStages(pipelineId: string | null) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: keys.removedStages(pipelineId),
+    enabled: useEnabled() && !!pipelineId,
+    queryFn: () => fetchRemovedStages(axios, pipelineId!),
   });
 }
 
@@ -129,23 +156,26 @@ export function useBoard(filters: BoardFilters | null) {
   });
 }
 
-export const DEAL_LIST_PAGE = 50;
+export const DEAL_LIST_PAGE = 100;
 
-export function useDealList(filters: DealListFilters | null) {
+/** One page of the list, as the table pages it (offset and limit). */
+export function useDealList(
+  filters: DealListFilters | null,
+  page: { pageIndex: number; pageSize: number },
+) {
   const axios = useAxiosAuth();
   const enabled = useEnabled() && !!filters?.storeId;
-  return useInfiniteQuery({
-    queryKey: keys.listFor(filters ?? { storeId: "" }),
+  const offset = page.pageIndex * page.pageSize;
+  return useQuery({
+    queryKey: [
+      ...keys.listFor(filters ?? { storeId: "" }),
+      offset,
+      page.pageSize,
+    ],
     enabled,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) =>
-      fetchDealList(axios, {
-        ...filters!,
-        offset: pageParam,
-        limit: DEAL_LIST_PAGE,
-      }),
-    getNextPageParam: (last, pages) =>
-      last.hasMore ? pages.reduce((n, p) => n + p.deals.length, 0) : undefined,
+    queryFn: () =>
+      fetchDealList(axios, { ...filters!, offset, limit: page.pageSize }),
+    // Keep the page on screen while the next one loads.
     placeholderData: (prev) => prev,
     ...LIVE,
   });
@@ -205,34 +235,106 @@ export function useSetupPipeline(storeId: string | null) {
   return useMutation({
     mutationFn: (templateKey: string) =>
       setupPipelineApi(axios, storeId!, templateKey),
-    onSuccess: (data) => {
-      qc.setQueryData(keys.pipeline(storeId), data);
-      qc.invalidateQueries({ queryKey: keys.board });
-    },
+    onSuccess: () => refreshPipelines(qc, storeId),
     onError: (err) =>
       toast.error(apiMessage(err, "Couldn't set up the pipeline")),
   });
 }
 
-export function useStageMutations(storeId: string | null) {
+/** Everything that shows a store's pipelines or stages, after a change. */
+function refreshPipelines(qc: QueryClient, storeId: string | null) {
+  qc.invalidateQueries({ queryKey: keys.pipelinesOf(storeId) });
+  qc.invalidateQueries({ queryKey: ["pipeline", "removed-stages"] });
+  qc.invalidateQueries({ queryKey: keys.board });
+}
+
+/** Adding, renaming, reordering and archiving pipelines, and templates. */
+export function usePipelineMutations(storeId: string | null) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  const onSuccess = () => refreshPipelines(qc, storeId);
+  const onError = (fallback: string) => (err: unknown) =>
+    toast.error(apiMessage(err, fallback));
+
+  return {
+    createPipeline: useMutation({
+      mutationFn: (p: {
+        name: string;
+        templateKey?: string;
+        copyFromPipelineId?: string;
+      }) => createPipelineApi(axios, { ...p, storeId: storeId! }),
+      onSuccess,
+      onError: onError("Couldn't add the pipeline"),
+    }),
+    renamePipeline: useMutation({
+      mutationFn: (p: { pipelineId: string; name: string }) =>
+        renamePipelineApi(axios, p.pipelineId, p.name),
+      onSuccess,
+      onError: onError("Couldn't rename the pipeline"),
+    }),
+    reorderPipelines: useMutation({
+      mutationFn: (pipelineIds: string[]) =>
+        reorderPipelinesApi(axios, storeId!, pipelineIds),
+      onSuccess,
+      onError: (err) => {
+        toast.error(apiMessage(err, "Couldn't reorder the pipelines"));
+        onSuccess();
+      },
+    }),
+    archivePipeline: useMutation({
+      mutationFn: (pipelineId: string) => archivePipelineApi(axios, pipelineId),
+      onSuccess,
+      onError: onError("Couldn't archive the pipeline"),
+    }),
+    applyTemplate: useMutation({
+      mutationFn: (p: {
+        pipelineId: string;
+        templateKey: string;
+        moves: { fromStageId: string; toStageName: string }[];
+      }) =>
+        applyTemplateApi(axios, p.pipelineId, {
+          templateKey: p.templateKey,
+          moves: p.moves,
+        }),
+      onSuccess,
+      onError: onError("Couldn't change the template"),
+    }),
+  };
+}
+
+/** One pipeline's stages: add, edit, reorder, remove and restore. */
+export function useStageMutations(
+  storeId: string | null,
+  pipelineId: string | null,
+) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
 
-  // Every stage write returns the store's stages in order, so the cache
-  // takes the answer as it is instead of refetching it.
+  // Every stage write returns the pipeline's stages in order: the cache
+  // takes them at once, then the counts elsewhere refresh.
   const setStages = (stages: Stage[]) => {
-    qc.setQueryData<Pipeline>(keys.pipeline(storeId), (prev) =>
-      prev ? { ...prev, stages } : prev,
+    qc.setQueriesData<Pipeline>(
+      { queryKey: keys.pipelinesOf(storeId) },
+      (prev) =>
+        prev?.isSetUp && prev.pipelineId === pipelineId
+          ? { ...prev, stages }
+          : prev,
     );
-    qc.invalidateQueries({ queryKey: keys.board });
+    refreshPipelines(qc, storeId);
   };
   const onError = (fallback: string) => (err: unknown) =>
     toast.error(apiMessage(err, fallback));
 
   return {
     createStage: useMutation({
-      mutationFn: (p: StagePatch & { name: string; type: StageType }) =>
-        createStageApi(axios, { ...p, storeId: storeId! }),
+      mutationFn: (
+        p: StagePatch & {
+          name: string;
+          type: StageType;
+          afterStageId?: string;
+          beforeStageId?: string;
+        },
+      ) => createStageApi(axios, { ...p, pipelineId: pipelineId! }),
       onSuccess: setStages,
       onError: onError("Couldn't add the stage"),
     }),
@@ -244,17 +346,23 @@ export function useStageMutations(storeId: string | null) {
     }),
     reorderStages: useMutation({
       mutationFn: (stageIds: string[]) =>
-        reorderStagesApi(axios, storeId!, stageIds),
+        reorderStagesApi(axios, pipelineId!, stageIds),
       onSuccess: setStages,
       onError: (err) => {
         toast.error(apiMessage(err, "Couldn't reorder the stages"));
-        qc.invalidateQueries({ queryKey: keys.pipeline(storeId) });
+        refreshPipelines(qc, storeId);
       },
     }),
     archiveStage: useMutation({
-      mutationFn: (stageId: string) => archiveStageApi(axios, stageId),
+      mutationFn: (p: { stageId: string; moveDealsTo?: string }) =>
+        archiveStageApi(axios, p.stageId, p.moveDealsTo),
       onSuccess: setStages,
       onError: onError("Couldn't remove the stage"),
+    }),
+    restoreStage: useMutation({
+      mutationFn: (stageId: string) => restoreStageApi(axios, stageId),
+      onSuccess: setStages,
+      onError: onError("Couldn't restore the stage"),
     }),
   };
 }
@@ -404,24 +512,17 @@ function patchListRows(
   dealId: string,
   patch: (d: DealCard) => DealCard | null,
 ) {
-  qc.setQueriesData<InfiniteData<DealListPage>>(
-    { queryKey: keys.list },
-    (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((page) => {
-          if (!page.deals.some((d) => d.id === dealId)) return page;
-          const deals = page.deals
-            .map((d) => (d.id === dealId ? patch(d) : d))
-            .filter((d): d is DealCard => d !== null);
-          return {
-            ...page,
-            deals,
-            total: page.total - (page.deals.length - deals.length),
-          };
-        }),
-      },
-  );
+  qc.setQueriesData<DealListPage>({ queryKey: keys.list }, (page) => {
+    if (!page?.deals?.some((d) => d.id === dealId)) return page;
+    const deals = page.deals
+      .map((d) => (d.id === dealId ? patch(d) : d))
+      .filter((d): d is DealCard => d !== null);
+    return {
+      ...page,
+      deals,
+      total: page.total - (page.deals.length - deals.length),
+    };
+  });
 }
 
 function refreshDeal(qc: QueryClient, dealId: string) {

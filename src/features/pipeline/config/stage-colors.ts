@@ -22,6 +22,14 @@ const TYPE_COLORS: Record<Exclude<StageType, "open">, string> = {
 
 export const ARCHIVED_COLOR = "bg-slate-400";
 
+/** Colours for stages in order, by their kinds alone (a template's). */
+export function colorsInOrder(types: StageType[]): string[] {
+  let open = 0;
+  return types.map((t) =>
+    t === "open" ? OPEN_COLORS[open++ % OPEN_COLORS.length] : TYPE_COLORS[t],
+  );
+}
+
 /** Each stage's colour, as a background class, by stage id. */
 export function stageColors(
   stages: Pick<Stage, "id" | "type">[],

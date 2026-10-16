@@ -16,6 +16,7 @@ import type {
   LoggableType,
   MoveDealInput,
   Pipeline,
+  RemovedStage,
   Stage,
   StageTrigger,
   StageType,
@@ -27,8 +28,80 @@ import type {
 export async function fetchPipeline(
   axios: AxiosInstance,
   storeId: string,
+  pipelineId?: string | null,
 ): Promise<Pipeline> {
-  const res = await axios.get("/api/pipeline", { params: { storeId } });
+  const res = await axios.get("/api/pipeline", {
+    params: { storeId, ...(pipelineId ? { pipelineId } : {}) },
+  });
+  return res.data.data;
+}
+
+export async function createPipelineApi(
+  axios: AxiosInstance,
+  payload: {
+    storeId: string;
+    name: string;
+    templateKey?: string;
+    copyFromPipelineId?: string;
+  },
+): Promise<Pipeline> {
+  const res = await axios.post("/api/pipeline/pipelines", payload);
+  return res.data.data;
+}
+
+export async function renamePipelineApi(
+  axios: AxiosInstance,
+  pipelineId: string,
+  name: string,
+): Promise<Pipeline> {
+  const res = await axios.patch(`/api/pipeline/pipelines/${pipelineId}`, {
+    name,
+  });
+  return res.data.data;
+}
+
+export async function reorderPipelinesApi(
+  axios: AxiosInstance,
+  storeId: string,
+  pipelineIds: string[],
+): Promise<Pipeline> {
+  const res = await axios.put("/api/pipeline/pipelines/order", {
+    storeId,
+    pipelineIds,
+  });
+  return res.data.data;
+}
+
+export async function archivePipelineApi(
+  axios: AxiosInstance,
+  pipelineId: string,
+): Promise<Pipeline> {
+  const res = await axios.delete(`/api/pipeline/pipelines/${pipelineId}`);
+  return res.data.data;
+}
+
+export async function applyTemplateApi(
+  axios: AxiosInstance,
+  pipelineId: string,
+  payload: {
+    templateKey: string;
+    moves: { fromStageId: string; toStageName: string }[];
+  },
+): Promise<Pipeline> {
+  const res = await axios.post(
+    `/api/pipeline/pipelines/${pipelineId}/apply-template`,
+    payload,
+  );
+  return res.data.data;
+}
+
+export async function fetchRemovedStages(
+  axios: AxiosInstance,
+  pipelineId: string,
+): Promise<RemovedStage[]> {
+  const res = await axios.get(
+    `/api/pipeline/pipelines/${pipelineId}/removed-stages`,
+  );
   return res.data.data;
 }
 
@@ -55,7 +128,13 @@ export type StagePatch = {
 
 export async function createStageApi(
   axios: AxiosInstance,
-  payload: StagePatch & { storeId: string; name: string; type: StageType },
+  payload: StagePatch & {
+    pipelineId: string;
+    name: string;
+    type: StageType;
+    afterStageId?: string;
+    beforeStageId?: string;
+  },
 ): Promise<Stage[]> {
   const res = await axios.post("/api/pipeline/stages", payload);
   return res.data.data;
@@ -72,21 +151,33 @@ export async function updateStageApi(
 
 export async function reorderStagesApi(
   axios: AxiosInstance,
-  storeId: string,
+  pipelineId: string,
   stageIds: string[],
 ): Promise<Stage[]> {
   const res = await axios.put("/api/pipeline/stages/order", {
-    storeId,
+    pipelineId,
     stageIds,
   });
   return res.data.data;
 }
 
+/** Removes a stage; one with deals moves them to `moveDealsTo` first. */
 export async function archiveStageApi(
   axios: AxiosInstance,
   stageId: string,
+  moveDealsTo?: string,
 ): Promise<Stage[]> {
-  const res = await axios.delete(`/api/pipeline/stages/${stageId}`);
+  const res = await axios.delete(`/api/pipeline/stages/${stageId}`, {
+    params: moveDealsTo ? { moveDealsTo } : undefined,
+  });
+  return res.data.data;
+}
+
+export async function restoreStageApi(
+  axios: AxiosInstance,
+  stageId: string,
+): Promise<Stage[]> {
+  const res = await axios.post(`/api/pipeline/stages/${stageId}/restore`);
   return res.data.data;
 }
 

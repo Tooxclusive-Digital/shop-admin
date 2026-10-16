@@ -43,6 +43,7 @@ import {
   apiMessage,
   useBoard,
   usePipeline,
+  useStageMutations,
   useSetupPipeline,
 } from "../hooks/use-pipeline";
 import type {
@@ -57,6 +58,7 @@ import type {
 } from "../types/pipeline.type";
 import { lagosToday } from "../utils/follow-up-dates";
 import { useDealActions } from "./deal-actions";
+import { PhonePipelineSwitcher, PipelineSwitcher } from "./pipeline-switcher";
 import { DealList } from "./deal-list";
 import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
 import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
@@ -86,21 +88,34 @@ export function PipelineClient() {
     stores.find((s: { id: string }) => s.id === activeStoreId)?.name ??
     "this store";
 
-  const pipeline = usePipeline(activeStoreId);
+  // The pipeline on screen lives in the address too; left out, the
+  // store's first. The server answers with the one it picked.
+  const pipelineParam = searchParams.get("pipeline");
+  const pipeline = usePipeline(activeStoreId, pipelineParam);
   const setup = useSetupPipeline(activeStoreId);
   const stages = useMemo(
     () => pipeline.data?.stages ?? [],
     [pipeline.data?.stages],
   );
-  const actions = useDealActions(stages);
+  const pipelineId = pipeline.data?.isSetUp ? pipeline.data.pipelineId : null;
+  const pipelines = useMemo(
+    () => pipeline.data?.pipelines ?? [],
+    [pipeline.data?.pipelines],
+  );
+  const actions = useDealActions(stages, {
+    storeId: activeStoreId,
+    pipelines,
+  });
+  const stageMutations = useStageMutations(activeStoreId, pipelineId);
   const isPhone = useIsPhone();
 
   // The view and the list's stage live in the address, so a link (or a
   // refresh) opens the same thing.
   const view: View = searchParams.get("view") === "list" ? "list" : "board";
   const listStage = searchParams.get("stage") ?? ALL;
-  const go = (next: { view: View; stage?: string }) => {
+  const go = (next: { view: View; stage?: string; pipeline?: string }) => {
     const params = new URLSearchParams(searchParams.toString());
+    if (next.pipeline) params.set("pipeline", next.pipeline);
     if (next.view === "list") params.set("view", "list");
     else params.delete("view");
     if (next.view === "list" && next.stage && next.stage !== ALL) {
@@ -143,9 +158,10 @@ export function PipelineClient() {
 
   const filters: BoardFilters | null = useMemo(
     () =>
-      activeStoreId && pipeline.data?.isSetUp
+      activeStoreId && pipelineId
         ? {
             storeId: activeStoreId,
+            pipelineId,
             whose: canReadAll ? whose : "mine",
             ...(source !== ALL ? { source } : {}),
             ...(followUp !== ALL ? { followUp } : {}),
@@ -153,16 +169,7 @@ export function PipelineClient() {
             sort,
           }
         : null,
-    [
-      activeStoreId,
-      pipeline.data?.isSetUp,
-      canReadAll,
-      whose,
-      source,
-      followUp,
-      q,
-      sort,
-    ],
+    [activeStoreId, pipelineId, canReadAll, whose, source, followUp, q, sort],
   );
   // Fetched in both views: the figures above either come from it.
   const board = useBoard(filters);
@@ -296,26 +303,57 @@ export function PipelineClient() {
   const lost = stages.find((st) => st.type === "lost");
 
   return (
-    // From md up the page is exactly the window's height, ending just
-    // above the pinned figures (50px top bar, 22px padding, the bar's 45px
-    // and a 10px gap), so the board and the list fill it with no dead
-    // space under them and the page never scrolls.
-    <div className="flex flex-col md:h-[calc(100dvh-127px)]">
+    // From md up the board's page is exactly the window's height, ending
+    // just above the pinned figures (50px top bar, 22px padding, the
+    // bar's 45px and a 10px gap), so the board fills it with no dead space
+    // under it and the page never scrolls.
+    <div
+      className={cn(
+        "flex flex-col",
+        // The list is a table like the admin's others and scrolls with
+        // the page.
+        view === "board" && "md:h-[calc(100dvh-127px)]",
+      )}
+    >
       {/* The title and every control on one row, so the board gets the
           height. On a phone, as in the mockup: the title and Add deal,
           then the figures in a line, then the controls (the order classes
           move them; the board/list switch and the stage choice in the
           "⋯" menu give way to the phone board's stage tabs). */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+      <div className="mb-[22px] flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
           Pipeline
         </h1>
+        {pipelineId && (
+          <div className="ml-1 max-md:hidden">
+            <PipelineSwitcher
+              pipelines={pipelines}
+              currentId={pipelineId}
+              storeName={storeName}
+              currency={data?.currency}
+              canManage={canSettings}
+              onPick={(id) => go({ view, pipeline: id })}
+            />
+          </div>
+        )}
+        <span aria-hidden className="flex-1" />
         <span aria-hidden className="order-2 h-0 basis-full md:hidden" />
         {data && (
           <PhoneFigures
             board={data}
             className="order-2 -mt-1 mb-1 basis-full md:hidden"
           />
+        )}
+        {pipelineId && (
+          <div className="order-2 mb-1 basis-full md:hidden">
+            <PhonePipelineSwitcher
+              pipelines={pipelines}
+              currentId={pipelineId}
+              currency={data?.currency}
+              canManage={canSettings}
+              onPick={(id) => go({ view, pipeline: id })}
+            />
+          </div>
         )}
         <FilterChips
           className="max-md:hidden"
@@ -407,10 +445,14 @@ export function PipelineClient() {
               <>
                 <DropdownMenuSeparator className="max-md:hidden" />
                 <DropdownMenuItem
-                  onSelect={() => router.push("/sales/pipeline/settings")}
+                  onSelect={() =>
+                    router.push(
+                      `/sales/pipeline/settings${pipelineId ? `?pipeline=${pipelineId}` : ""}`,
+                    )
+                  }
                 >
                   <Settings2 />
-                  Stages and follow-ups
+                  Pipelines and stages
                 </DropdownMenuItem>
               </>
             )}
@@ -463,6 +505,9 @@ export function PipelineClient() {
             onAdd={(stageId) => setQuickAdd({ stageId })}
             onLoadMore={loadMore}
             loadingMore={loadingMore}
+            editing={
+              canSettings ? { stages, mutations: stageMutations } : undefined
+            }
           />
         ) : (
           <Loading />
@@ -478,7 +523,7 @@ export function PipelineClient() {
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
           contentClassName="h-11 py-0 pr-3 sm:pr-5"
-          spacerClassName="hidden"
+          spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
           <Figures board={data} />
         </FormActionBar>
@@ -491,6 +536,7 @@ export function PipelineClient() {
           open={!!quickAdd}
           onOpenChange={(open) => !open && setQuickAdd(null)}
           storeId={activeStoreId}
+          pipelineId={pipelineId}
           stages={pipeline.data.stages}
           stageId={quickAdd?.stageId}
           canAssignOthers={canReadAll}

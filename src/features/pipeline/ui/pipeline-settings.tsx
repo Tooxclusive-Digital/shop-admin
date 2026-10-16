@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import {
   DndContext,
   KeyboardSensor,
@@ -43,11 +46,26 @@ import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
-import { usePipeline, useStageMutations } from "../hooks/use-pipeline";
+import {
+  usePipeline,
+  usePipelineMutations,
+  useRemovedStages,
+  useStageMutations,
+} from "../hooks/use-pipeline";
 import { STAGE_TYPE_LABELS } from "../config/pipeline-labels";
-import type { Stage, StageType } from "../types/pipeline.type";
+import { stageColors } from "../config/stage-colors";
+import type {
+  Pipeline,
+  PipelineSummary,
+  Stage,
+  StageType,
+} from "../types/pipeline.type";
+import { formatDay, lagosDayOf } from "../utils/follow-up-dates";
+import { RemoveStageDialog, cantRemoveReason } from "./stage-menu";
 
 export function PipelineSettings() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { permissions } = useAuthPermissions();
   const canSettings = hasPermission(permissions, ["deals.settings"]);
   const { activeStoreId } = useStoreScope();
@@ -55,8 +73,10 @@ export function PipelineSettings() {
   const storeName =
     stores.find((s: { id: string }) => s.id === activeStoreId)?.name ??
     "this store";
-  const pipeline = usePipeline(activeStoreId);
-  const m = useStageMutations(activeStoreId);
+  const pipeline = usePipeline(activeStoreId, searchParams.get("pipeline"));
+  const pipelineId = pipeline.data?.isSetUp ? pipeline.data.pipelineId : null;
+  const m = useStageMutations(activeStoreId, pipelineId);
+  const pm = usePipelineMutations(activeStoreId);
 
   if (!activeStoreId || pipeline.isLoading) return <Loading />;
 
@@ -64,7 +84,7 @@ export function PipelineSettings() {
     return (
       <>
         <BackButton href="/sales/pipeline" label="Pipeline" />
-        <PageHeader title="Pipeline settings" />
+        <PageHeader title="Pipelines" />
         <EmptyState
           icon={<Kanban />}
           title={
@@ -83,19 +103,307 @@ export function PipelineSettings() {
     );
   }
 
+  const data = pipeline.data;
+  const current = data.pipelines.find((p) => p.id === data.pipelineId);
+  const select = (id: string) =>
+    router.replace(`/sales/pipeline/settings?pipeline=${id}`, {
+      scroll: false,
+    });
+
   return (
     <section className="max-w-[1080px]">
-      <BackButton href="/sales/pipeline" label="Pipeline" />
-      <PageHeader
-        title="Pipeline settings"
-        description={`For ${storeName}. Each store has its own stages, and changes save as you make them.`}
+      <BackButton
+        href={`/sales/pipeline?pipeline=${data.pipelineId}`}
+        label="Pipeline"
       />
-      <StagesTable stages={pipeline.data.stages} mutations={m} />
+      <PageHeader
+        title="Pipelines"
+        description={`For ${storeName}. Each pipeline has its own stages and deals, and changes save as you make them.`}
+      >
+        <Button asChild>
+          <Link href="/sales/pipeline/new">
+            <Plus />
+            New pipeline
+          </Link>
+        </Button>
+      </PageHeader>
+
+      <PipelinesTable data={data} mutations={pm} onSelect={select} />
+
+      <section aria-labelledby="s-stages" className="mt-8">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="s-stages" className="text-lg font-semibold">
+            Stages in {current?.name ?? "this pipeline"}
+          </h2>
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/sales/pipeline/settings/template?pipeline=${data.pipelineId}`}
+            >
+              Change template
+            </Link>
+          </Button>
+        </div>
+        <StagesTable key={data.pipelineId} stages={data.stages} mutations={m} />
+      </section>
+
+      <RemovedStages
+        pipelineId={data.pipelineId}
+        pipelineName={current?.name ?? "this pipeline"}
+        mutations={m}
+      />
     </section>
   );
 }
 
 type Mutations = ReturnType<typeof useStageMutations>;
+type PipelineMutations = ReturnType<typeof usePipelineMutations>;
+type ReadyPipeline = Extract<Pipeline, { isSetUp: true }>;
+
+/** The store's pipelines: pick one to edit, rename, reorder, archive. */
+function PipelinesTable({
+  data,
+  mutations: pm,
+  onSelect,
+}: {
+  data: ReadyPipeline;
+  mutations: PipelineMutations;
+  onSelect: (id: string) => void;
+}) {
+  const [order, setOrder] = useState<string[] | null>(null);
+  const ids = order ?? data.pipelines.map((p) => p.id);
+  const byId = new Map(data.pipelines.map((p) => [p.id, p]));
+  const rows = ids
+    .map((id) => byId.get(id))
+    .filter(Boolean) as PipelineSummary[];
+  const templateName = (key: string) =>
+    data.templates.find((t) => t.key === key)?.name ?? key;
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const next = arrayMove(
+      ids,
+      ids.indexOf(String(e.active.id)),
+      ids.indexOf(String(e.over.id)),
+    );
+    setOrder(next);
+    pm.reorderPipelines.mutate(next, { onSettled: () => setOrder(null) });
+  };
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={onDragEnd}
+    >
+      <div className="overflow-x-auto rounded-[10px] border">
+        <table className="w-full min-w-[720px] border-collapse text-sm">
+          <thead>
+            <tr className="text-left text-[13px] text-muted-foreground">
+              <th className="w-7 py-2">
+                <span className="sr-only">Reorder</span>
+              </th>
+              <th className="px-2.5 py-2.5 font-medium">Name</th>
+              <th className="px-2.5 py-2.5 font-medium">Started from</th>
+              <th className="px-2.5 py-2.5 text-right font-medium">Stages</th>
+              <th className="px-2.5 py-2.5 text-right font-medium">
+                Live deals
+              </th>
+              <th className="w-11">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+            <tbody>
+              {rows.map((p) => (
+                <PipelineRow
+                  key={p.id}
+                  pipeline={p}
+                  template={templateName(p.templateKey)}
+                  current={p.id === data.pipelineId}
+                  only={rows.length === 1}
+                  mutations={pm}
+                  onSelect={() => onSelect(p.id)}
+                />
+              ))}
+            </tbody>
+          </SortableContext>
+        </table>
+      </div>
+    </DndContext>
+  );
+}
+
+function PipelineRow({
+  pipeline: p,
+  template,
+  current,
+  only,
+  mutations: pm,
+  onSelect,
+}: {
+  pipeline: PipelineSummary;
+  template: string;
+  current: boolean;
+  only: boolean;
+  mutations: PipelineMutations;
+  onSelect: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: p.id });
+  const [name, setName] = useState(p.name);
+  const blocked = only
+    ? "A store keeps at least one pipeline"
+    : p.liveDealCount > 0
+      ? `Move its ${p.liveDealCount} live ${p.liveDealCount === 1 ? "deal" : "deals"} to another pipeline first`
+      : null;
+
+  return (
+    <tr
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      onClick={onSelect}
+      aria-selected={current}
+      className={cn(
+        "cursor-pointer border-t bg-background",
+        current && "bg-primary/[0.07]",
+        isDragging && "relative z-10 shadow-lg",
+      )}
+    >
+      <td className="py-2" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          aria-label={`Move ${p.name}`}
+          className="inline-flex h-8 w-7 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="size-4" />
+        </button>
+      </td>
+      <td className="px-2.5 py-2" onClick={(e) => e.stopPropagation()}>
+        <input
+          aria-label="Pipeline name"
+          value={name}
+          maxLength={60}
+          onFocus={onSelect}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            const next = name.trim();
+            if (!next) return setName(p.name);
+            if (next !== p.name) {
+              pm.renamePipeline.mutate(
+                { pipelineId: p.id, name: next },
+                { onError: () => setName(p.name) },
+              );
+            }
+          }}
+          className="h-9 w-full min-w-[160px] rounded-md border bg-background px-2.5 font-semibold outline-none focus:border-primary"
+        />
+      </td>
+      <td className="px-2.5 py-2 text-muted-foreground">{template}</td>
+      <td className="px-2.5 py-2 text-right tabular-nums">{p.stageCount}</td>
+      <td className="px-2.5 py-2 text-right tabular-nums">{p.liveDealCount}</td>
+      <td className="py-2 pr-1.5" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`More for ${p.name}`}
+              className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+            >
+              <MoreHorizontal className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem asChild>
+              <Link href={`/sales/pipeline?pipeline=${p.id}`}>
+                Open its board
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!!blocked}
+              title={blocked ?? undefined}
+              variant="destructive"
+              onSelect={() =>
+                pm.archivePipeline.mutate(p.id, {
+                  onSuccess: () => toast.success(`${p.name} archived.`),
+                })
+              }
+            >
+              Archive pipeline
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </td>
+    </tr>
+  );
+}
+
+/** Stages taken out of this pipeline, each with Restore. */
+function RemovedStages({
+  pipelineId,
+  pipelineName,
+  mutations: m,
+}: {
+  pipelineId: string;
+  pipelineName: string;
+  mutations: Mutations;
+}) {
+  const removed = useRemovedStages(pipelineId);
+  const rows = removed.data ?? [];
+  if (!rows.length) return null;
+
+  return (
+    <section aria-labelledby="s-removed" className="mt-8">
+      <h2 id="s-removed" className="text-lg font-semibold">
+        Removed from {pipelineName}
+      </h2>
+      <p className="mb-2.5 text-sm text-muted-foreground">
+        Restored stages go back where they were, empty.
+      </p>
+      <ul className="divide-y rounded-[10px] border">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center gap-3 px-3.5 py-3">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{r.name}</span>
+              <span className="block text-[12.5px] text-muted-foreground">
+                Removed on {formatDay(lagosDayOf(r.archivedAt))}
+                {r.archivedBy ? ` by ${r.archivedBy}` : ""}
+              </span>
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              isLoading={
+                m.restoreStage.isPending && m.restoreStage.variables === r.id
+              }
+              onClick={() =>
+                m.restoreStage.mutate(r.id, {
+                  onSuccess: () => toast.success(`${r.name} is back.`),
+                })
+              }
+            >
+              Restore
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function StagesTable({
   stages,
@@ -105,6 +413,7 @@ function StagesTable({
   mutations: Mutations;
 }) {
   const [order, setOrder] = useState<string[] | null>(null);
+  const [removing, setRemoving] = useState<Stage | null>(null);
   const ids = order ?? stages.map((s) => s.id);
   const byId = new Map(stages.map((s) => [s.id, s]));
   const rows = ids.map((id) => byId.get(id)).filter(Boolean) as Stage[];
@@ -128,10 +437,7 @@ function StagesTable({
   };
 
   return (
-    <section aria-labelledby="s-stages">
-      <h2 id="s-stages" className="mb-2.5 text-lg font-semibold">
-        Stages
-      </h2>
+    <>
       {/* Outside the table: the drag context renders a hidden description
           element, which isn't allowed inside <table>. */}
       <DndContext
@@ -159,7 +465,13 @@ function StagesTable({
             <SortableContext items={ids} strategy={verticalListSortingStrategy}>
               <tbody>
                 {rows.map((s) => (
-                  <StageRow key={s.id} stage={s} m={m} />
+                  <StageRow
+                    key={s.id}
+                    stage={s}
+                    stages={stages}
+                    m={m}
+                    onRemove={() => setRemoving(s)}
+                  />
                 ))}
               </tbody>
             </SortableContext>
@@ -167,11 +479,27 @@ function StagesTable({
         </div>
       </DndContext>
       <AddStage m={m} />
-    </section>
+      <RemoveStageDialog
+        stage={removing}
+        stages={stages}
+        mutations={m}
+        onClose={() => setRemoving(null)}
+      />
+    </>
   );
 }
 
-function StageRow({ stage, m }: { stage: Stage; m: Mutations }) {
+function StageRow({
+  stage,
+  stages,
+  m,
+  onRemove,
+}: {
+  stage: Stage;
+  stages: Stage[];
+  m: Mutations;
+  onRemove: () => void;
+}) {
   const {
     attributes,
     listeners,
@@ -191,6 +519,8 @@ function StageRow({ stage, m }: { stage: Stage; m: Mutations }) {
   ) => m.updateStage.mutate({ stageId: stage.id, patch });
 
   const hasDeals = stage.dealCount > 0;
+  const blocked = cantRemoveReason(stage, stages);
+  const colors = stageColors(stages);
 
   return (
     <tr
@@ -213,18 +543,24 @@ function StageRow({ stage, m }: { stage: Stage; m: Mutations }) {
         </button>
       </td>
       <td className="px-2.5 py-2">
-        <input
-          aria-label="Stage name"
-          value={name}
-          maxLength={60}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => {
-            const next = name.trim();
-            if (!next) return setName(stage.name);
-            if (next !== stage.name) save({ name: next });
-          }}
-          className="h-9 w-full min-w-[140px] rounded-md border bg-background px-2.5 outline-none focus:border-primary"
-        />
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className={cn("size-2 shrink-0 rounded-full", colors.get(stage.id))}
+          />
+          <input
+            aria-label="Stage name"
+            value={name}
+            maxLength={60}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => {
+              const next = name.trim();
+              if (!next) return setName(stage.name);
+              if (next !== stage.name) save({ name: next });
+            }}
+            className="h-9 w-full min-w-[140px] rounded-md border bg-background px-2.5 outline-none focus:border-primary"
+          />
+        </span>
       </td>
       <td className="px-2.5 py-2">
         <Select
@@ -317,25 +653,36 @@ function StageRow({ stage, m }: { stage: Stage; m: Mutations }) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {hasDeals ? (
+            {blocked ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span>
                     <DropdownMenuItem disabled>Remove stage</DropdownMenuItem>
                   </span>
                 </TooltipTrigger>
-                <TooltipContent>
-                  Move its {stage.dealCount}{" "}
-                  {stage.dealCount === 1 ? "deal" : "deals"} to another stage
-                  first
-                </TooltipContent>
+                <TooltipContent>{blocked}</TooltipContent>
               </Tooltip>
             ) : (
               <DropdownMenuItem
-                className="text-destructive"
-                onSelect={() => m.archiveStage.mutate(stage.id)}
+                variant="destructive"
+                onSelect={() =>
+                  hasDeals
+                    ? onRemove()
+                    : m.archiveStage.mutate(
+                        { stageId: stage.id },
+                        {
+                          onSuccess: () =>
+                            toast.success(`${stage.name} removed.`, {
+                              action: {
+                                label: "Undo",
+                                onClick: () => m.restoreStage.mutate(stage.id),
+                              },
+                            }),
+                        },
+                      )
+                }
               >
-                Remove stage
+                {hasDeals ? "Remove stage…" : "Remove stage"}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

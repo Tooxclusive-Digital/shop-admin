@@ -46,6 +46,8 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   storeId: string;
+  /** The pipeline on screen, whose stages these are. */
+  pipelineId?: string | null;
   stages: Stage[];
   /** A column's + button starts the deal there. */
   stageId?: string | null;
@@ -78,6 +80,7 @@ function QuickAddForm({
   open,
   onOpenChange,
   storeId,
+  pipelineId,
   stages,
   stageId,
   canAssignOthers,
@@ -162,6 +165,7 @@ function QuickAddForm({
     try {
       const created = await createDeal.mutateAsync({
         storeId,
+        pipelineId: pipelineId ?? null,
         ...(mode === "existing"
           ? { customerId }
           : matched
