@@ -18,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
@@ -59,6 +60,8 @@ import { useDealActions } from "./deal-actions";
 import { DealList } from "./deal-list";
 import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
 import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
+import { PhoneBoard } from "./phone-board";
+import { useIsPhone } from "../utils/use-is-phone";
 import { QuickAddSheet } from "./quick-add-sheet";
 import { TemplatePicker } from "./template-picker";
 
@@ -90,6 +93,7 @@ export function PipelineClient() {
     [pipeline.data?.stages],
   );
   const actions = useDealActions(stages);
+  const isPhone = useIsPhone();
 
   // The view and the list's stage live in the address, so a link (or a
   // refresh) opens the same thing.
@@ -298,12 +302,23 @@ export function PipelineClient() {
     // space under them and the page never scrolls.
     <div className="flex flex-col md:h-[calc(100dvh-127px)]">
       {/* The title and every control on one row, so the board gets the
-          height. A narrow window wraps the controls under the title. */}
+          height. On a phone, as in the mockup: the title and Add deal,
+          then the figures in a line, then the controls (the order classes
+          move them; the board/list switch and the stage choice in the
+          "⋯" menu give way to the phone board's stage tabs). */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
           Pipeline
         </h1>
+        <span aria-hidden className="order-2 h-0 basis-full md:hidden" />
+        {data && (
+          <PhoneFigures
+            board={data}
+            className="order-2 -mt-1 mb-1 basis-full md:hidden"
+          />
+        )}
         <FilterChips
+          className="max-md:hidden"
           iconOnly
           compact
           value={view}
@@ -315,6 +330,7 @@ export function PipelineClient() {
         />
         {canReadAll && (
           <FilterChips
+            className="max-md:order-3"
             iconOnly
             compact
             value={whose}
@@ -326,6 +342,7 @@ export function PipelineClient() {
           />
         )}
         <FilterMenu
+          className="max-md:order-3"
           view={view}
           sort={sort}
           onSort={setSort}
@@ -338,7 +355,7 @@ export function PipelineClient() {
           stages={stages}
           onStage={(stage) => go({ view: "list", stage })}
         />
-        <label className="flex h-[38px] w-full items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground sm:w-52">
+        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground max-md:order-3 md:w-52 md:flex-none">
           <Search className="size-3.5" aria-hidden />
           <input
             type="search"
@@ -355,7 +372,7 @@ export function PipelineClient() {
               variant="outline"
               size="icon"
               aria-label="More"
-              className="size-[38px]"
+              className="size-[38px] max-md:order-3"
             >
               <MoreHorizontal />
             </Button>
@@ -363,6 +380,7 @@ export function PipelineClient() {
           <DropdownMenuContent align="end" className="w-52">
             {won && (
               <DropdownMenuItem
+                className="max-md:hidden"
                 onSelect={() => go({ view: "list", stage: won.id })}
               >
                 <CheckCircle2 />
@@ -371,6 +389,7 @@ export function PipelineClient() {
             )}
             {lost && (
               <DropdownMenuItem
+                className="max-md:hidden"
                 onSelect={() => go({ view: "list", stage: lost.id })}
               >
                 <XCircle />
@@ -378,6 +397,7 @@ export function PipelineClient() {
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
+              className="max-md:hidden"
               onSelect={() => go({ view: "list", stage: ARCHIVED })}
             >
               <Archive />
@@ -385,7 +405,7 @@ export function PipelineClient() {
             </DropdownMenuItem>
             {canSettings && (
               <>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator className="max-md:hidden" />
                 <DropdownMenuItem
                   onSelect={() => router.push("/sales/pipeline/settings")}
                 >
@@ -398,12 +418,12 @@ export function PipelineClient() {
         </DropdownMenu>
         {canCreate && (
           <Button
-            className="h-[38px]"
+            className="h-[38px] max-md:order-1"
             onClick={() => setQuickAdd({ stageId: null })}
           >
             <Plus />
             Add deal
-            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[11px] font-semibold">
+            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[11px] font-semibold max-md:hidden">
               N
             </kbd>
           </Button>
@@ -426,6 +446,14 @@ export function PipelineClient() {
               onSort={(s, dir) => setListSort({ sort: s, dir })}
             />
           )
+        ) : data && isPhone ? (
+          <PhoneBoard
+            board={data}
+            actions={actions}
+            canMove={canMove}
+            onLoadMore={loadMore}
+            loadingMore={loadingMore}
+          />
         ) : data ? (
           <PipelineBoard
             board={data}
@@ -444,12 +472,13 @@ export function PipelineClient() {
       {/* The pipeline's figures, pinned to the foot of the window like a
           form's save bar, so the top stays quiet. The left edge follows
           the sidebar, which narrows in Sales view; the page is sized to
-          end above it from md up, so it needs no spacer there. */}
+          end above it, so it needs no spacer. A phone shows the figures
+          under the title instead. */}
       {data && (
         <FormActionBar
-          className="md:left-[var(--admin-main-ml,255px)]"
+          className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
           contentClassName="h-11 py-0 pr-3 sm:pr-5"
-          spacerClassName="md:hidden"
+          spacerClassName="hidden"
         >
           <Figures board={data} />
         </FormActionBar>
@@ -543,5 +572,31 @@ function Figure({
         {children}
       </dd>
     </div>
+  );
+}
+
+/** The phone's one line of figures: open, overdue (red when any), due today. */
+function PhoneFigures({
+  board,
+  className,
+}: {
+  board: Extract<Board, { isSetUp: true }>;
+  className?: string;
+}) {
+  const { wholeFromMinor } = useFormatMoney();
+  const s = board.summary;
+  return (
+    <p className={cn("text-[13px] text-muted-foreground", className)}>
+      <span className="font-semibold text-foreground tabular-nums">
+        {wholeFromMinor(s.openTotalMinor, board.currency)}
+      </span>{" "}
+      open ·{" "}
+      <span
+        className={s.overdue > 0 ? "font-semibold text-destructive" : undefined}
+      >
+        {s.overdue} overdue
+      </span>{" "}
+      · {s.dueToday} due today
+    </p>
   );
 }
