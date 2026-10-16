@@ -142,11 +142,6 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
             </div>
           )}
         </Row>
-        <Row label="Owner">
-          {deal.owner?.name ?? (
-            <span className="text-muted-foreground">Nobody yet</span>
-          )}
-        </Row>
         <Row label="Needed by">
           {deal.neededBy ? (
             <>

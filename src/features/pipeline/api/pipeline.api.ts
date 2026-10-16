@@ -6,6 +6,7 @@ import type {
   BoardFilters,
   BulkDealsInput,
   BulkDealsResult,
+  Collaborator,
   CreateDealInput,
   CustomerMatch,
   DealCard,
@@ -365,6 +366,8 @@ export type NewActivity = {
   type: LoggableType;
   body?: string | null;
   dueOn?: string | null;
+  /** Follow-ups: who it's for, when not the owner. */
+  assignedToUserId?: string | null;
   attachments?: { key: string; name: string; contentType: string }[];
 };
 
@@ -450,4 +453,25 @@ export async function fetchFollowUpsDueCount(
 ): Promise<number> {
   const res = await axios.get("/api/follow-ups/due-count");
   return Number(res.data.data?.due ?? 0);
+}
+
+// ---------------- People on a deal ----------------
+
+export async function addCollaboratorApi(
+  axios: AxiosInstance,
+  dealId: string,
+  userId: string,
+) {
+  const res = await axios.post(`/api/deals/${dealId}/collaborators`, {
+    userId,
+  });
+  return res.data.data as Collaborator[];
+}
+
+export async function removeCollaboratorApi(
+  axios: AxiosInstance,
+  dealId: string,
+  userId: string,
+) {
+  await axios.delete(`/api/deals/${dealId}/collaborators/${userId}`);
 }

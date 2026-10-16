@@ -321,7 +321,7 @@ function PipelineRow({
               );
             }
           }}
-          className="h-9 w-full min-w-[160px] rounded-md border bg-background px-2.5 font-semibold outline-none focus:border-primary"
+          className="h-9 w-full min-w-40 rounded-md border bg-background px-2.5 font-semibold outline-none focus:border-primary"
         />
       </td>
       <td className="px-2.5 py-2 text-muted-foreground">{template}</td>

@@ -1,4 +1,7 @@
-import type { Notification, RealtimeNotificationEvent } from "../types/notification.type";
+import type {
+  Notification,
+  RealtimeNotificationEvent,
+} from "../types/notification.type";
 
 /**
  * Resolves the admin route a notification should navigate to when
@@ -55,6 +58,10 @@ export function notificationRoute(
     case "follow_ups_due":
       return "/sales/follow-ups";
 
+    // A deal or a follow-up made yours: the deal. A bulk hand-over has
+    // no one deal, so it lands on the board.
+    case "added_to_deal":
+    case "follow_up_assigned":
     // One deal opens it; several land on the board, soonest needed first.
     case "deals_needed_soon": {
       const dealId = data.dealId as string | undefined;

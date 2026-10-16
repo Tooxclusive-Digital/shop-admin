@@ -1,13 +1,26 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import { FileText, Loader2, Paperclip, X } from "lucide-react";
+import { ChevronDown, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { uploadDealAttachment } from "../api/pipeline.api";
-import { useCreateActivity } from "../hooks/use-pipeline";
-import type { LoggableType } from "../types/pipeline.type";
+import { useAssignableUsers, useCreateActivity } from "../hooks/use-pipeline";
+import type {
+  Collaborator,
+  LoggableType,
+  Person,
+} from "../types/pipeline.type";
 import { addDays, lagosToday, snoozeChoices } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
 
@@ -42,6 +55,15 @@ type Upload = {
 
 export type DealComposerHandle = { startLog: (type: LoggableType) => void };
 
+/** Who a follow-up can be for: the people on the deal. */
+type DealPeopleProp = {
+  storeId: string;
+  owner: Person | null;
+  collaborators: Collaborator[];
+  /** The owner or a manager, who can hand one to someone not on it yet. */
+  canAddPeople: boolean;
+};
+
 /**
  * Logging what happened on a deal. A screenshot pasted from WhatsApp is
  * the common case here, so pasting and dropping files work anywhere in
@@ -49,13 +71,15 @@ export type DealComposerHandle = { startLog: (type: LoggableType) => void };
  */
 export const DealComposer = forwardRef<
   DealComposerHandle,
-  { dealId: string; disabled?: boolean }
->(function DealComposer({ dealId, disabled }, ref) {
+  { dealId: string; disabled?: boolean; people?: DealPeopleProp }
+>(function DealComposer({ dealId, disabled, people }, ref) {
   const axios = useAxiosAuth();
   const create = useCreateActivity(dealId);
   const [type, setType] = useState<LoggableType>("note");
   const [body, setBody] = useState("");
   const [dueOn, setDueOn] = useState(() => addDays(lagosToday(), 3));
+  // Who the follow-up is for; null is the owner.
+  const [forUser, setForUser] = useState<string | null>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -123,7 +147,7 @@ export const DealComposer = forwardRef<
         type,
         body: body.trim() || null,
         ...(isFollowUp
-          ? { dueOn }
+          ? { dueOn, assignedToUserId: forUser }
           : { attachments: ready.map((u) => u.result!) }),
       },
       {
@@ -131,7 +155,10 @@ export const DealComposer = forwardRef<
           setBody("");
           uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
           setUploads([]);
-          if (isFollowUp) setType("note");
+          if (isFollowUp) {
+            setType("note");
+            setForUser(null);
+          }
         },
       },
     );
@@ -252,6 +279,13 @@ export const DealComposer = forwardRef<
       <div className="flex flex-wrap items-center gap-2 border-t py-2 pr-2 pl-3">
         {isFollowUp ? (
           <div className="flex flex-wrap items-center gap-1.5">
+            {people && (
+              <ForPicker
+                people={people}
+                value={forUser}
+                onChange={setForUser}
+              />
+            )}
             {snoozeChoices().map((c) => (
               <button
                 key={c.label}
@@ -307,3 +341,85 @@ export const DealComposer = forwardRef<
     </div>
   );
 });
+
+/**
+ * Who a follow-up is for: the owner unless picked. The owner or a manager
+ * can also pick someone not on the deal yet, which adds them to it.
+ */
+function ForPicker({
+  people,
+  value,
+  onChange,
+}: {
+  people: DealPeopleProp;
+  value: string | null;
+  onChange: (userId: string | null) => void;
+}) {
+  const assignable = useAssignableUsers(
+    people.canAddPeople ? people.storeId : null,
+  );
+  const onDeal = [
+    ...(people.owner ? [{ ...people.owner, role: "Owner" }] : []),
+    ...people.collaborators.map((c) => ({ id: c.id, name: c.name, role: "" })),
+  ];
+  const others = (assignable.data ?? []).filter(
+    (u) => !onDeal.some((p) => p.id === u.id),
+  );
+  // Nobody to choose between: the owner it is, without a control.
+  if (onDeal.length < 2 && !others.length) return null;
+
+  const pickedId = value ?? people.owner?.id ?? "";
+  const picked =
+    onDeal.find((p) => p.id === pickedId) ??
+    others.find((u) => u.id === pickedId);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex h-8 max-w-[180px] items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium hover:bg-muted"
+        >
+          <span className="text-muted-foreground">For</span>
+          <span className="truncate font-semibold">
+            {picked?.name ?? "the owner"}
+          </span>
+          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-60">
+        <DropdownMenuRadioGroup
+          value={pickedId}
+          onValueChange={(id) => onChange(id === people.owner?.id ? null : id)}
+        >
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+            On this deal
+          </DropdownMenuLabel>
+          {onDeal.map((p) => (
+            <DropdownMenuRadioItem key={p.id} value={p.id}>
+              <span className="truncate">{p.name}</span>
+              {p.role && (
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {p.role}
+                </span>
+              )}
+            </DropdownMenuRadioItem>
+          ))}
+          {others.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                Also adds them to the deal
+              </DropdownMenuLabel>
+              {others.map((u) => (
+                <DropdownMenuRadioItem key={u.id} value={u.id}>
+                  <span className="truncate">{u.name}</span>
+                </DropdownMenuRadioItem>
+              ))}
+            </>
+          )}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
