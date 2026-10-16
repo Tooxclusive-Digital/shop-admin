@@ -35,14 +35,14 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                 button that ends it. */}
             <SupportAccessBanner />
 
-            {/* Bottom padding clears the floating chrome rather than
-                letting it overlap the end of a page.
-                Mobile: the tab bar plus the FAB at bottom-20 (80px) and
-                h-14 (56px). Desktop: no tab bar, but the FAB still sits
-                at bottom-6 with the same height — sm:pb-10 (40px) was
-                half what it needs, so anything at the foot of a page sat
-                underneath it. */}
-            <div className="px-3 py-3 pb-40 sm:px-5 sm:pb-28">
+            {/* 22px above every page's content, under the top bar, and a
+                normal margin at its foot. Below md the foot also clears
+                the fixed tab bar (about 62px), which only shows there.
+                The Zuri button appears on Overview alone, so that page
+                reserves its own room for it rather than every page
+                carrying it. Pages sized to the window (Pipeline, Sales)
+                subtract this padding, so change them with it. */}
+            <div className="px-3 pt-[22px] pb-20 sm:px-5 md:pb-6">
               <div>
                 <SubscriptionGate>{children}</SubscriptionGate>
               </div>

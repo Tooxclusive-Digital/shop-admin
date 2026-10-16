@@ -357,6 +357,17 @@ export const PERMISSION_CATALOG: PermissionModuleCatalog[] = [
       admin: ["quotes.delete"],
     },
   },
+  {
+    // Follow-ups. View is your own deals and the ones you're added to;
+    // admin adds everyone's deals and the pipeline's stages.
+    moduleKey: "deals",
+    label: "Deals (Follow-ups)",
+    levels: {
+      view: ["deals.read"],
+      manage: ["deals.create", "deals.update"],
+      admin: ["deals.read_all", "deals.settings"],
+    },
+  },
 
   {
     moduleKey: "mail",

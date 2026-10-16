@@ -413,8 +413,11 @@ export function SalesTransactionClient() {
     }
   };
 
+  // Fills the window, so the till never scrolls: from md, the top bar's
+  // 50px and the page's 22px top and 24px bottom padding; below md, the
+  // tab bar's clearance as well.
   return (
-    <div className="flex h-[calc(100vh-9rem)] gap-4 sm:h-[calc(100vh-7.5rem)]">
+    <div className="flex h-[calc(100vh-154px)] gap-4 md:h-[calc(100vh-96px)]">
       {/* Product grid */}
       <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-hidden">
         <div className="flex items-end gap-3">

@@ -103,6 +103,22 @@ function compactFromMinor(minor: unknown, currency: string): string {
   return compactMajor(n / 100, currency);
 }
 
+// Whole units, no ".00": for deal values and totals, where kobo is noise
+// and the zeros push the figure off a narrow card.
+function wholeFromMinor(minor: unknown, currency: string): string {
+  if (minor == null) return "—";
+
+  const n = Number(minor);
+  if (Number.isNaN(n)) return "—";
+
+  return new Intl.NumberFormat(localeFor(currency), {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(n / 100));
+}
+
 /**
  * Single source of truth for currency display across the admin app.
  * Falls back to the active store's currency (via StoreScopeProvider) when a
@@ -121,6 +137,8 @@ export function useFormatMoney() {
       compactMajor(value, currency || activeStoreCurrency),
     compactFromMinor: (minor: unknown, currency?: string | null) =>
       compactFromMinor(minor, currency || activeStoreCurrency),
+    wholeFromMinor: (minor: unknown, currency?: string | null) =>
+      wholeFromMinor(minor, currency || activeStoreCurrency),
     symbol: (currency?: string | null) =>
       getCurrencySymbol(currency || activeStoreCurrency),
   };

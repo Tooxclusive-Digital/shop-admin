@@ -456,6 +456,10 @@ export function useAdminNavMenu() {
       // Matched by title: the row is "Payout" (it was "Payouts" under Sales).
       if (hidesPayouts && title === "Payout") return false;
 
+      // A paid add-on most companies don't have, so it waits for the
+      // answer rather than flashing up for everyone while it loads.
+      if (title === "Pipeline") return plugins?.follow_ups === true;
+
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
       // than one that appears a beat late.
