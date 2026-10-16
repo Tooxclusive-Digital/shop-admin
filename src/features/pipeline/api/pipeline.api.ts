@@ -24,6 +24,7 @@ import type {
   StageTrigger,
   StageType,
   UpdateDealInput,
+  WebsiteLeads,
 } from "../types/pipeline.type";
 
 // ---------------- Pipeline ----------------
@@ -80,6 +81,14 @@ export async function archivePipelineApi(
   pipelineId: string,
 ): Promise<Pipeline> {
   const res = await axios.delete(`/api/pipeline/pipelines/${pipelineId}`);
+  return res.data.data;
+}
+
+export async function setWebsiteLeadsApi(
+  axios: AxiosInstance,
+  payload: WebsiteLeads & { storeId: string },
+): Promise<WebsiteLeads> {
+  const res = await axios.put("/api/pipeline/website-leads", payload);
   return res.data.data;
 }
 
