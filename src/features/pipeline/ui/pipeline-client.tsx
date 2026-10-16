@@ -378,7 +378,11 @@ export function PipelineClient() {
             value={whose}
             onChange={setWhose}
             chips={[
-              { value: "mine", label: "My deals", icon: <User /> },
+              {
+                value: "mine",
+                label: "Deals I own or am on",
+                icon: <User />,
+              },
               { value: "everyone", label: "Everyone's deals", icon: <Users /> },
             ]}
           />

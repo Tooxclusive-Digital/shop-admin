@@ -100,6 +100,15 @@ export type RemovedStage = {
 
 export type Person = { id: string; name: string };
 
+/** Someone on a deal besides its owner. */
+export type Collaborator = {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+  addedAt: string;
+};
+
 export type DealCard = {
   id: string;
   stageId: string;
@@ -263,6 +272,8 @@ export type DealDetail = {
     version: number;
     owner: Person | null;
   };
+  /** Everyone else on the deal, in the order they were added. */
+  collaborators: Collaborator[];
   stage: { id: string; name: string; type: StageType } | null;
   stages: Stage[];
   products: DealProduct[];
@@ -281,7 +292,8 @@ export type DealDetail = {
     dueAt: string;
     assignee: Person | null;
   } | null;
-  can: { update: boolean; changeOwner: boolean };
+  /** managePeople: the owner or a manager, on a deal that isn't archived. */
+  can: { update: boolean; changeOwner: boolean; managePeople: boolean };
 };
 
 export type CustomerStats = {

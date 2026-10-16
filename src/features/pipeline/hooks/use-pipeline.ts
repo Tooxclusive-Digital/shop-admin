@@ -11,6 +11,7 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import {
+  addCollaboratorApi,
   applyTemplateApi,
   archiveDealApi,
   archivePipelineApi,
@@ -33,6 +34,7 @@ import {
   fetchRemovedStages,
   moveDealApi,
   refreshDealPricesApi,
+  removeCollaboratorApi,
   renamePipelineApi,
   reorderPipelinesApi,
   replaceDealProductsApi,
@@ -762,6 +764,29 @@ export function useFollowUpListActions() {
         toast.error(apiMessage(err, "Couldn't snooze that"));
       },
       onSettled: (_d, _e, p) => refreshDeal(qc, p.dealId),
+    }),
+  };
+}
+
+/**
+ * Adding people to a deal and taking them off. Either way the deal, its
+ * timeline and the boards refresh: who can see it has changed.
+ */
+export function useDealPeople(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return {
+    add: useMutation({
+      mutationFn: (userId: string) => addCollaboratorApi(axios, dealId, userId),
+      onSuccess: () => refreshDeal(qc, dealId),
+      onError: (err) => toast.error(apiMessage(err, "Couldn't add them")),
+    }),
+    remove: useMutation({
+      mutationFn: (userId: string) =>
+        removeCollaboratorApi(axios, dealId, userId),
+      onSuccess: () => refreshDeal(qc, dealId),
+      onError: (err) =>
+        toast.error(apiMessage(err, "Couldn't take them off the deal")),
     }),
   };
 }
