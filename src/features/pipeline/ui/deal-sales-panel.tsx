@@ -22,6 +22,7 @@ import { useFormatMoney } from "@/shared/utils/format-money";
 import { useCreateDealQuote } from "../hooks/use-pipeline";
 import type { DealDetail } from "../types/pipeline.type";
 import { formatDay, lagosDayOf } from "../utils/follow-up-dates";
+import { AttachQuoteDialog } from "./attach-quote-dialog";
 
 /** "partially_paid" → "Partially paid". */
 const words = (status: string) => {
@@ -31,8 +32,9 @@ const words = (status: string) => {
 
 /**
  * The deal's quotes, and the order and invoices they became: the part a
- * standalone CRM can't show. A quote started here is linked to the deal,
- * so sending it, converting it and taking payment move the deal along.
+ * standalone CRM can't show. A quote started here, or one of the
+ * customer's existing quotes added here, is linked to the deal, so
+ * sending it, converting it and taking payment move the deal along.
  */
 export function DealSalesPanel({ detail }: { detail: DealDetail }) {
   const router = useRouter();
@@ -43,8 +45,14 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
     detail.can.update &&
     !deal.archivedAt &&
     hasPermission(permissions, ["quotes.create"]);
+  // Adding an existing quote needs only to see quotes, not make one.
+  const canAttach =
+    detail.can.update &&
+    !deal.archivedAt &&
+    hasPermission(permissions, ["quotes.read"]);
   const create = useCreateDealQuote(deal.id);
   const [askEmail, setAskEmail] = useState(false);
+  const [attaching, setAttaching] = useState(false);
   const [email, setEmail] = useState("");
 
   const start = (customerEmail?: string) =>
@@ -102,33 +110,55 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
         >
           Quotes and orders
         </h2>
-        {canQuote && rows.length > 0 && (
-          <button
-            type="button"
-            onClick={newQuote}
-            disabled={create.isPending}
-            className="text-[13px] font-semibold text-primary hover:underline"
-          >
-            New quote
-          </button>
+        {rows.length > 0 && (canAttach || canQuote) && (
+          <span className="flex items-baseline gap-3">
+            {canAttach && (
+              <button
+                type="button"
+                onClick={() => setAttaching(true)}
+                className="text-[13px] font-semibold text-primary hover:underline"
+              >
+                Add existing quote
+              </button>
+            )}
+            {canQuote && (
+              <button
+                type="button"
+                onClick={newQuote}
+                disabled={create.isPending}
+                className="text-[13px] font-semibold text-primary hover:underline"
+              >
+                New quote
+              </button>
+            )}
+          </span>
         )}
       </div>
 
       {rows.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-dashed px-4 py-3.5 text-sm text-muted-foreground">
           <span>
-            No quote yet. One started here moves the deal along as it&apos;s
-            sent, accepted and paid.
+            No quote yet. One started or added here moves the deal along as
+            it&apos;s sent, accepted and paid.
           </span>
-          {canQuote && (
-            <Button
-              variant="outline"
-              onClick={newQuote}
-              isLoading={create.isPending}
-            >
-              <FileText />
-              New quote
-            </Button>
+          {(canAttach || canQuote) && (
+            <span className="flex flex-wrap items-center gap-2">
+              {canAttach && (
+                <Button variant="clean" onClick={() => setAttaching(true)}>
+                  Add existing quote
+                </Button>
+              )}
+              {canQuote && (
+                <Button
+                  variant="outline"
+                  onClick={newQuote}
+                  isLoading={create.isPending}
+                >
+                  <FileText />
+                  New quote
+                </Button>
+              )}
+            </span>
           )}
         </div>
       ) : (
@@ -152,6 +182,15 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {canAttach && (
+        <AttachQuoteDialog
+          dealId={deal.id}
+          customerName={customer?.displayName ?? "This customer"}
+          open={attaching}
+          onOpenChange={setAttaching}
+        />
       )}
 
       <Dialog open={askEmail} onOpenChange={setAskEmail}>

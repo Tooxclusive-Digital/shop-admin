@@ -20,7 +20,9 @@ import {
   bulkDealsApi,
   completeFollowUpApi,
   createActivityApi,
+  attachDealQuoteApi,
   createDealQuoteApi,
+  fetchAttachableQuotes,
   createDealApi,
   createPipelineApi,
   createStageApi,
@@ -816,6 +818,26 @@ export function useDealPeople(dealId: string) {
 }
 
 /** Starts a quote from the deal; the caller opens it. */
+/** The customer's quotes that could be added to the deal, when asked. */
+export function useAttachableQuotes(dealId: string, enabled: boolean) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: [...keys.deal(dealId), "attachable-quotes"],
+    enabled: useEnabled() && enabled,
+    queryFn: () => fetchAttachableQuotes(axios, dealId),
+  });
+}
+
+export function useAttachDealQuote(dealId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (quoteId: string) => attachDealQuoteApi(axios, dealId, quoteId),
+    onSuccess: () => refreshDeal(qc, dealId),
+    onError: (err) => toast.error(apiMessage(err, "Couldn't add the quote")),
+  });
+}
+
 export function useCreateDealQuote(dealId: string) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
