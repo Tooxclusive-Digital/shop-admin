@@ -33,9 +33,13 @@ interface FilterChipsProps<T extends string> {
 }
 
 /**
- * The status filter above a list (All · Paid · Fulfilled …), as one
- * segmented control: a quiet track with a brand-blue thumb that slides to
- * the selected filter, rather than a row of separate pills.
+ * The status filter above a list (All · Paid · Fulfilled …), in the
+ * manner of the deal page's stage bar: joined grey blocks, the selected
+ * one solid brand blue, the blue sliding to the block picked. Square
+ * blocks rather than the stage bar's chevrons: filters aren't steps.
+ *
+ * Icon-only controls (board or list, mine or everyone's) keep a quiet
+ * track with a brand-blue thumb that slides to the selected icon.
  */
 export function FilterChips<T extends string>({
   value,
@@ -53,8 +57,10 @@ export function FilterChips<T extends string>({
   const reduceMotion = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
   // A row that doesn't wrap scrolls sideways rather than running off
-  // the screen, whichever of the two props asked for it.
-  const scrolls = scrollable || !wrap;
+  // the screen, whichever of the two props asked for it. Blocks never
+  // wrap: a row of joined blocks broken over two lines reads as two
+  // controls, so they scroll like the stage bar does.
+  const scrolls = !iconOnly || scrollable || !wrap;
   // Which ends of a scrolling row have filters hidden past them.
   const [hidden, setHidden] = useState({ start: false, end: false });
 
@@ -101,6 +107,95 @@ export function FilterChips<T extends string>({
     ? `linear-gradient(to right, ${hidden.start ? "transparent" : "black"}, black ${fade}px, black calc(100% - ${fade}px), ${hidden.end ? "transparent" : "black"})`
     : undefined;
 
+  const shown = chips.filter(
+    (c) => c.showZero !== false || (c.count ?? 0) > 0 || c.value === value,
+  );
+  const isDisabled = (c: FilterChip<T>) =>
+    c.disabled ?? (c.showZero === false && (c.count ?? 0) === 0);
+
+  if (!iconOnly) {
+    return (
+      <div className={cn("max-w-full min-w-0", className)}>
+        <motion.div
+          ref={trackRef}
+          role="group"
+          layoutScroll
+          style={{ maskImage: mask, WebkitMaskImage: mask }}
+          className="no-scrollbar flex min-w-0 gap-[3px] overflow-x-auto"
+        >
+          <LayoutGroup id={groupId}>
+            {shown.map((c, i) => {
+              const active = value === c.value;
+              const disabled = isDisabled(c);
+              // Rounded at the two outer ends only, like the stage bar;
+              // the corners between blocks stay tight.
+              const radius = blockRadius(i === 0, i === shown.length - 1);
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={disabled}
+                  onClick={() => onChange(c.value)}
+                  style={{ borderRadius: radius }}
+                  className={cn(
+                    // As tall as the search Input beside it.
+                    "relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[13px] whitespace-nowrap transition-colors outline-none select-none md:h-12 md:px-4",
+                    "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    compact && "h-[38px] md:h-[38px] md:px-3.5",
+                    active
+                      ? "font-semibold text-primary-foreground"
+                      : "font-medium text-foreground/75 hover:bg-secondary hover:text-foreground",
+                    disabled &&
+                      "cursor-not-allowed opacity-50 hover:bg-muted hover:text-foreground/75",
+                  )}
+                >
+                  {/* The blue slides to the block picked. Its corners are
+                      set in style, so they ease from one block's shape to
+                      the next instead of stretching. */}
+                  {active && (
+                    <motion.span
+                      layoutId="block"
+                      aria-hidden
+                      className="absolute inset-0 bg-primary shadow-[0_1px_2px_rgb(0_80_163/0.3)]"
+                      style={{ borderRadius: radius }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 500, damping: 38 }
+                      }
+                    />
+                  )}
+                  {c.icon && (
+                    <span
+                      aria-hidden
+                      className="relative [&_svg]:size-3.5 [&_svg]:shrink-0"
+                    >
+                      {c.icon}
+                    </span>
+                  )}
+                  <span className="relative">{c.label}</span>
+                  {typeof c.count === "number" && (
+                    <span
+                      className={cn(
+                        "relative min-w-5 rounded-full px-1.5 text-center text-[11px] leading-[18px] font-semibold tabular-nums",
+                        active
+                          ? "bg-white/20 text-primary-foreground"
+                          : "bg-foreground/[0.06] text-muted-foreground",
+                      )}
+                    >
+                      {c.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </LayoutGroup>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("max-w-full min-w-0", className)}>
       {/* The track stays put; only the buttons inside scroll and fade,
@@ -118,90 +213,89 @@ export function FilterChips<T extends string>({
           )}
         >
           <LayoutGroup id={groupId}>
-            {chips
-              .filter(
-                (c) =>
-                  c.showZero !== false ||
-                  (c.count ?? 0) > 0 ||
-                  c.value === value,
-              )
-              .map((c) => {
-                const active = value === c.value;
-                const disabled =
-                  c.disabled ?? (c.showZero === false && (c.count ?? 0) === 0);
+            {shown.map((c) => {
+              const active = value === c.value;
+              const disabled = isDisabled(c);
 
-                // h-8 / md:h-10 plus the track's padding makes the control
-                // exactly as tall as the search Input beside it.
-                const button = (
-                  <button
-                    key={c.value}
-                    type="button"
-                    aria-pressed={active}
-                    aria-label={iconOnly ? c.label : undefined}
-                    disabled={disabled}
-                    onClick={() => onChange(c.value)}
-                    className={cn(
-                      "relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[13px] font-medium md:h-10 md:px-3.5 md:text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
-                      compact && "h-[30px] md:h-[30px]",
-                      iconOnly && "px-2.5 md:px-2.5",
-                      active
-                        ? "text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                      disabled &&
-                        "cursor-not-allowed opacity-50 hover:text-muted-foreground",
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="thumb"
-                        aria-hidden
-                        className="absolute inset-0 rounded-md bg-primary shadow-[0_1px_2px_rgb(0_80_163/0.3)]"
-                        transition={
-                          reduceMotion
-                            ? { duration: 0 }
-                            : { type: "spring", stiffness: 500, damping: 38 }
-                        }
-                      />
-                    )}
-                    {c.icon && (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "relative [&_svg]:shrink-0",
-                          iconOnly ? "[&_svg]:size-4" : "[&_svg]:size-3.5",
-                        )}
-                      >
-                        {c.icon}
-                      </span>
-                    )}
-                    {!iconOnly && <span className="relative">{c.label}</span>}
-                    {typeof c.count === "number" && (
-                      <span
-                        className={cn(
-                          "relative min-w-5 rounded-full px-1.5 text-center text-[11px] leading-[18px] font-semibold tabular-nums",
-                          active
-                            ? "bg-white/20 text-primary-foreground"
-                            : "bg-foreground/[0.06] text-muted-foreground",
-                        )}
-                      >
-                        {c.count}
-                      </span>
-                    )}
-                  </button>
-                );
-                if (!iconOnly) return button;
-                return (
-                  <Tooltip key={c.value}>
-                    <TooltipTrigger asChild>{button}</TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={6}>
-                      {c.label}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
+              // h-8 / md:h-10 plus the track's padding makes the control
+              // exactly as tall as the search Input beside it.
+              const button = (
+                <button
+                  key={c.value}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={iconOnly ? c.label : undefined}
+                  disabled={disabled}
+                  onClick={() => onChange(c.value)}
+                  className={cn(
+                    "relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[13px] font-medium md:h-10 md:px-3.5 md:text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+                    compact && "h-[30px] md:h-[30px]",
+                    iconOnly && "px-2.5 md:px-2.5",
+                    active
+                      ? "text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                    disabled &&
+                      "cursor-not-allowed opacity-50 hover:text-muted-foreground",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="thumb"
+                      aria-hidden
+                      className="absolute inset-0 rounded-md bg-primary shadow-[0_1px_2px_rgb(0_80_163/0.3)]"
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 500, damping: 38 }
+                      }
+                    />
+                  )}
+                  {c.icon && (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "relative [&_svg]:shrink-0",
+                        iconOnly ? "[&_svg]:size-4" : "[&_svg]:size-3.5",
+                      )}
+                    >
+                      {c.icon}
+                    </span>
+                  )}
+                  {!iconOnly && <span className="relative">{c.label}</span>}
+                  {typeof c.count === "number" && (
+                    <span
+                      className={cn(
+                        "relative min-w-5 rounded-full px-1.5 text-center text-[11px] leading-[18px] font-semibold tabular-nums",
+                        active
+                          ? "bg-white/20 text-primary-foreground"
+                          : "bg-foreground/[0.06] text-muted-foreground",
+                      )}
+                    >
+                      {c.count}
+                    </span>
+                  )}
+                </button>
+              );
+              if (!iconOnly) return button;
+              return (
+                <Tooltip key={c.value}>
+                  <TooltipTrigger asChild>{button}</TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>
+                    {c.label}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
           </LayoutGroup>
         </motion.div>
       </div>
     </div>
   );
+}
+
+/** A block's corners: 8px at the row's two outer ends, 3px between. */
+function blockRadius(first: boolean, last: boolean): string {
+  const end = "8px";
+  const inner = "3px";
+  return `${first ? end : inner} ${last ? end : inner} ${last ? end : inner} ${first ? end : inner}`;
 }
