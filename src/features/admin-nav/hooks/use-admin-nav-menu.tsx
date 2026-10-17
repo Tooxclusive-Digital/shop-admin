@@ -68,7 +68,7 @@ export function lockTooltipText(item: NavItem) {
 /** The one divider the sidebar renders as a control rather than a label. */
 export const MORE_DIVIDER_TITLE = "More";
 
-/** Whether the merchant last left "More" expanded. */
+/** Whether "More" is expanded, for this tab's session only. */
 const MORE_OPEN_KEY = "admin-nav:more-open";
 
 /**
@@ -624,15 +624,17 @@ export function useAdminNavMenu() {
     [moreTitles, filteredMenu, pathname],
   );
 
-  // Remembered across sessions: a merchant who works out of Storefront
-  // or Store Setup should not have to reopen More on every visit, and
-  // one who never does should not keep seeing it open.
+  // Remembered for the tab's session only: it stays open across pages and
+  // reloads while the merchant is working, and a new tab or browser
+  // session starts with it closed.
   //
   // Starts closed on the server and on first paint regardless of what is
   // stored — usePersistedState restores after hydration — so the markup
   // matches. That means a brief collapsed frame for someone who left it
   // open; the alternative is a hydration mismatch on every page load.
-  const [moreOpen, setMoreOpen] = usePersistedState(MORE_OPEN_KEY, false);
+  const [moreOpen, setMoreOpen] = usePersistedState(MORE_OPEN_KEY, false, {
+    storage: "session",
+  });
   // A page under More opens it, but a click still wins: "Less" closes it
   // on this page (until the merchant moves on), rather than doing nothing
   // because the page holds it open.
