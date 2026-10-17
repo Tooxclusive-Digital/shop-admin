@@ -18,9 +18,10 @@ import type { PipelineSummary, WebsiteLeads } from "../types/pipeline.type";
 const NOBODY = "nobody";
 
 /**
- * Whether the store's website enquiries and quote requests open deals,
- * in which pipeline, and whose they are. One setting for the store, not
- * per pipeline: an enquiry goes to one place.
+ * Whether the store's website quote requests open deals, in which
+ * pipeline, and whose they are. One setting for the store, not per
+ * pipeline: a request goes to one place. Contact form messages never open
+ * deals: most aren't sales.
  */
 export function WebsiteLeadsSettings({
   storeId,
@@ -43,15 +44,16 @@ export function WebsiteLeadsSettings({
   return (
     <section aria-labelledby="s-website" className="mt-8">
       <h2 id="s-website" className="text-lg font-semibold">
-        Website enquiries
+        Website quote requests
       </h2>
       <p className="mb-2.5 text-sm text-muted-foreground">
-        Messages from {storeName}&apos;s contact form, and its quote requests.
+        Quotes your customers ask for on {storeName}&apos;s website. Contact
+        form messages don&apos;t open deals.
       </p>
       <div className="divide-y rounded-[10px] border">
         <Row
-          label="Open a deal for each one"
-          hint="At the first stage, with its follow-up. Someone who already has a live deal gets the message on that deal instead."
+          label="Open a deal for each request"
+          hint="At the first stage, with the quote's products and total and a follow-up. Someone who already has a live deal gets the request on that deal instead."
           htmlFor="website-leads"
         >
           <Switch
@@ -64,8 +66,8 @@ export function WebsiteLeadsSettings({
                   ? { pipelineId: pipelines[0].id, ownerUserId: null }
                   : { pipelineId: null, ownerUserId: null },
                 checked
-                  ? "Website enquiries now open deals."
-                  : "Website enquiries no longer open deals.",
+                  ? "Website quote requests now open deals."
+                  : "Website quote requests no longer open deals.",
               )
             }
           />
@@ -78,7 +80,7 @@ export function WebsiteLeadsSettings({
               onValueChange={(pipelineId) =>
                 save(
                   { pipelineId, ownerUserId: value.ownerUserId },
-                  `Website enquiries go to ${pipelines.find((p) => p.id === pipelineId)?.name ?? "that pipeline"}.`,
+                  `Website quote requests go to ${pipelines.find((p) => p.id === pipelineId)?.name ?? "that pipeline"}.`,
                 )
               }
             >
@@ -109,8 +111,8 @@ export function WebsiteLeadsSettings({
                 save(
                   { pipelineId: value.pipelineId, ownerUserId },
                   name
-                    ? `New website enquiries go to ${name}.`
-                    : "New website enquiries go to nobody.",
+                    ? `New website quote requests go to ${name}.`
+                    : "New website quote requests go to nobody.",
                 );
               }}
             >
