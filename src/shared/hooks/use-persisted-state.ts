@@ -3,7 +3,11 @@
 import { useCallback, useRef, useSyncExternalStore } from "react";
 
 /**
- * State backed by localStorage, surviving reloads.
+ * State backed by browser storage, surviving reloads.
+ *
+ * localStorage by default: kept until the merchant changes it. Pass
+ * `{ storage: "session" }` for state that should last only as long as the
+ * tab, so a new tab starts from the default.
  *
  * useSyncExternalStore rather than useState + a restore effect: the
  * effect version has to setState during hydration, which the React
@@ -40,9 +44,16 @@ function emit(key: string) {
   listeners.get(key)?.forEach((fn) => fn());
 }
 
+export type PersistedStorage = "local" | "session";
+
+function storageFor(kind: PersistedStorage): Storage {
+  return kind === "session" ? window.sessionStorage : window.localStorage;
+}
+
 export function usePersistedState<T>(
   key: string,
   defaultValue: T,
+  { storage = "local" }: { storage?: PersistedStorage } = {},
 ): [T, (v: T) => void] {
   // getSnapshot must return a stable reference for an unchanged value,
   // or React re-renders forever. The raw string is what's compared;
@@ -55,7 +66,7 @@ export function usePersistedState<T>(
   const getSnapshot = useCallback(() => {
     let raw: string | null = null;
     try {
-      raw = window.localStorage.getItem(key);
+      raw = storageFor(storage).getItem(key);
     } catch {
       // Private mode, or site data blocked — fall through to the default.
       return defaultValue;
@@ -73,7 +84,7 @@ export function usePersistedState<T>(
       // during render.
       return defaultValue;
     }
-  }, [key, defaultValue]);
+  }, [key, defaultValue, storage]);
 
   const value = useSyncExternalStore(
     useCallback((onChange: () => void) => subscribe(key, onChange), [key]),
@@ -84,14 +95,14 @@ export function usePersistedState<T>(
   const set = useCallback(
     (v: T) => {
       try {
-        window.localStorage.setItem(key, JSON.stringify(v));
+        storageFor(storage).setItem(key, JSON.stringify(v));
       } catch {
         // Quota or private mode: the write is lost, but emitting still
         // updates this session so the UI responds to the click.
       }
       emit(key);
     },
-    [key],
+    [key, storage],
   );
 
   return [value, set];
