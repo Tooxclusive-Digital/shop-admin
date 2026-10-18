@@ -464,7 +464,7 @@ export function useAdminNavMenu() {
 
       // A paid add-on most companies don't have, so it waits for the
       // answer rather than flashing up for everyone while it loads.
-      if (title === "Pipeline" || title === "Follow-ups") {
+      if (title === "Deals" || title === "Pipeline" || title === "Follow-ups") {
         return plugins?.follow_ups === true;
       }
 
@@ -495,7 +495,13 @@ export function useAdminNavMenu() {
     // in all but name — recreated each render, but never changing — so
     // depending on them would only defeat the memo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingsEnabled, hidesProductSide, hidesTransfers, hidesPayouts, plugins]);
+  }, [
+    bookingsEnabled,
+    hidesProductSide,
+    hidesTransfers,
+    hidesPayouts,
+    plugins,
+  ]);
 
   // Remembered per browser so a counter PC stays narrowed across
   // reloads. Like More, it starts false on the server and on first
