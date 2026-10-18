@@ -23,6 +23,8 @@ import {
   attachDealQuoteApi,
   createDealQuoteApi,
   fetchAttachableQuotes,
+  fetchQuoteDealOptions,
+  newDealFromQuoteApi,
   createDealApi,
   createPipelineApi,
   createStageApi,
@@ -818,6 +820,47 @@ export function useDealPeople(dealId: string) {
 }
 
 /** Starts a quote from the deal; the caller opens it. */
+/** From a quote's page: the deals it could join, when asked. */
+export function useQuoteDealOptions(quoteId: string, enabled: boolean) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: ["pipeline", "quote-options", quoteId],
+    enabled: useEnabled() && enabled,
+    queryFn: () => fetchQuoteDealOptions(axios, quoteId),
+  });
+}
+
+/**
+ * Adds a quote to one of its customer's deals, or to a new deal opened
+ * from it. Either way the quote page and the boards refresh.
+ */
+export function useAddQuoteToDeal(quoteId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      to:
+        | { dealId: string }
+        | { newDeal: { pipelineId?: string; ownerUserId?: string } },
+    ) =>
+      "dealId" in to
+        ? attachDealQuoteApi(axios, to.dealId, quoteId).then((r) => ({
+            dealId: to.dealId,
+            movedTo: r.movedTo,
+          }))
+        : newDealFromQuoteApi(axios, quoteId, to.newDeal),
+    onSuccess: ({ dealId }) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({
+        queryKey: ["pipeline", "quote-options", quoteId],
+      });
+      refreshDeal(qc, dealId);
+    },
+    onError: (err) =>
+      toast.error(apiMessage(err, "Couldn't add the quote to a deal")),
+  });
+}
+
 /** The customer's quotes that could be added to the deal, when asked. */
 export function useAttachableQuotes(dealId: string, enabled: boolean) {
   const axios = useAxiosAuth();

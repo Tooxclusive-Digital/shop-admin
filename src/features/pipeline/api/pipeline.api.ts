@@ -527,6 +527,42 @@ export async function attachDealQuoteApi(
   return res.data.data;
 }
 
+/** From a quote's page: deals it could join, and pipelines to open one in. */
+export type QuoteDealOptions = {
+  quoteId: string;
+  /** Set when the quote is on a deal already. */
+  dealId: string | null;
+  deals: {
+    id: string;
+    title: string;
+    stageName: string;
+    /** Kobo. */
+    valueMinor: number;
+    currency: string;
+    ownerName: string | null;
+    /** The stage the deal would move to, for a quote already further on. */
+    moveTo: string | null;
+  }[];
+  pipelines: { id: string; name: string; moveTo: string | null }[];
+};
+
+export async function fetchQuoteDealOptions(
+  axios: AxiosInstance,
+  quoteId: string,
+): Promise<QuoteDealOptions> {
+  const res = await axios.get(`/api/deals/quote-options/${quoteId}`);
+  return res.data.data;
+}
+
+export async function newDealFromQuoteApi(
+  axios: AxiosInstance,
+  quoteId: string,
+  payload: { pipelineId?: string; ownerUserId?: string },
+): Promise<{ dealId: string; movedTo: string | null }> {
+  const res = await axios.post(`/api/deals/from-quote/${quoteId}`, payload);
+  return res.data.data;
+}
+
 export async function createDealQuoteApi(
   axios: AxiosInstance,
   dealId: string,
