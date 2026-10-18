@@ -423,7 +423,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
           </div>
         )}
       </PageHeader>
-      <QuoteDealLink dealId={quote.dealId ?? null} />
+      <QuoteDealLink quote={quote} />
 
       <div>
         {/* Invoice-style header: who it's for on the left, the quote's own
