@@ -39,6 +39,7 @@ import {
   PiReceiptX,
   PiShoppingBag,
   PiShoppingCart,
+  PiHandshake,
   PiKanban,
   PiListChecks,
   PiShoppingCartSimple,
@@ -72,10 +73,7 @@ import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
  * ------------------------------*/
 export type Permission = string;
 export type BadgeKey =
-  | "ordersCount"
-  | "quotesCount"
-  | "dispatchesCount"
-  | "followUpsDue";
+  "ordersCount" | "quotesCount" | "dispatchesCount" | "followUpsDue";
 
 export type NavItem = {
   title: string;
@@ -334,22 +332,6 @@ export const main: readonly MenuItem[] = [
         badgeKey: "ordersCount",
         planFeature: "orders",
       },
-      // A paid add-on: shown only once the company has Follow-ups on
-      // (see useAdminNavMenu), and only to roles that can see deals.
-      {
-        title: "Pipeline",
-        link: "/sales/pipeline",
-        icon: <PiKanban size={22} />,
-        permissions: ["deals.read"],
-      },
-      // Yours due today, overdue included, on the badge.
-      {
-        title: "Follow-ups",
-        link: "/sales/follow-ups",
-        icon: <PiListChecks size={22} />,
-        permissions: ["deals.read"],
-        badgeKey: "followUpsDue",
-      },
       {
         title: "Quotes",
         link: "/sales/rfqs",
@@ -383,6 +365,35 @@ export const main: readonly MenuItem[] = [
         icon: <PiShoppingCartSimple size={22} />,
         permissions: ["orders.read"],
         planFeature: "abandonedCarts",
+      },
+    ],
+  },
+
+  // ── Deals ─────────────────────────────────────────────────
+  // The work before a sale, apart from Sales, which is sales already
+  // moving (orders, quotes, invoices, payments). A paid add-on, so the
+  // group shows only once the company has Follow-ups on (see
+  // useAdminNavMenu), and only to roles that can see deals. The pages
+  // keep their /sales addresses, which emails and notifications link to.
+  {
+    title: "Deals",
+    icon: <PiHandshake size={22} />,
+    link: "/sales/pipeline",
+    permissions: ["deals.read"],
+    subItems: [
+      {
+        title: "Pipeline",
+        link: "/sales/pipeline",
+        icon: <PiKanban size={22} />,
+        permissions: ["deals.read"],
+      },
+      // Yours due today, overdue included, on the badge.
+      {
+        title: "Follow-ups",
+        link: "/sales/follow-ups",
+        icon: <PiListChecks size={22} />,
+        permissions: ["deals.read"],
+        badgeKey: "followUpsDue",
       },
     ],
   },
