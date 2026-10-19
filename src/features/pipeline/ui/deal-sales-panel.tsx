@@ -41,12 +41,19 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
   const { deal, sales, customer } = detail;
   const { wholeFromMinor } = useFormatMoney();
   const { permissions } = useAuthPermissions();
+  // A deal has one quote: once it has one that isn't archived, changes
+  // go on that quote, and neither button shows.
+  const hasQuote = sales.quotes.some(
+    (q) => !q.archivedAt && q.status !== "archived",
+  );
   const canQuote =
+    !hasQuote &&
     detail.can.update &&
     !deal.archivedAt &&
     hasPermission(permissions, ["quotes.create"]);
   // Adding an existing quote needs only to see quotes, not make one.
   const canAttach =
+    !hasQuote &&
     detail.can.update &&
     !deal.archivedAt &&
     hasPermission(permissions, ["quotes.read"]);
