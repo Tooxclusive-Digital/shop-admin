@@ -348,6 +348,25 @@ export const PERMISSION_CATALOG: PermissionModuleCatalog[] = [
     },
   },
 
+  // Reports: every report, or one side of the catalogue. Finance is
+  // sales, receivables, payments, tax and expenses; inventory is stock
+  // and the catalogue.
+  {
+    moduleKey: "reports",
+    label: "All reports",
+    levels: { view: ["reports.read"], manage: [], admin: [] },
+  },
+  {
+    moduleKey: "reports-finance",
+    label: "Finance reports",
+    levels: { view: ["reports.finance"], manage: [], admin: [] },
+  },
+  {
+    moduleKey: "reports-inventory",
+    label: "Inventory reports",
+    levels: { view: ["reports.inventory"], manage: [], admin: [] },
+  },
+
   {
     moduleKey: "quotes",
     label: "Quotes",
