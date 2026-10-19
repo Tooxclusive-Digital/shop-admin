@@ -80,6 +80,8 @@ export type NavItem = {
   link?: string;
   icon?: ReactNode;
   permissions?: readonly Permission[];
+  /** Shown when the user holds at least one of these (on top of `permissions`). */
+  anyPermissions?: readonly Permission[];
   planFeature?: PlanFeatureKey;
   subItems?: readonly MenuItem[];
   badgeKey?: BadgeKey;
@@ -134,7 +136,11 @@ export function filterMenu(
       // Missing permission: keep the item visible but disabled — no lock
       // icon, no tooltip, just non-interactive. Distinct from plan-gated
       // items, which stay clickable-to-upgrade with an explanatory tooltip.
-      if (!hasPermission(userPermissions, item.permissions)) {
+      if (
+        !hasPermission(userPermissions, item.permissions) ||
+        (item.anyPermissions?.length &&
+          !item.anyPermissions.some((p) => userPermissions.includes(p)))
+      ) {
         return {
           ...item,
           locked: true,
@@ -633,7 +639,9 @@ export const main: readonly MenuItem[] = [
     title: "Reports",
     icon: <PiChartLine size={22} />,
     link: "/reports",
-    permissions: ["reports.read"],
+    // Any one side of the catalogue is enough; the page lists only the
+    // reports the person may run.
+    anyPermissions: ["reports.read", "reports.finance", "reports.inventory"],
     planFeature: "comprehensiveReports",
   },
 
