@@ -1,0 +1,17 @@
+# Installed and built inside the image, never copied from the machine
+# running `docker build`.
+node_modules
+.next
+*.tsbuildinfo
+
+# Local secrets stay out of the image; runtime values are passed to the
+# container, build-time ones as --build-arg.
+.env*
+
+.git
+.github
+.playwright-mcp
+coverage
+npm-debug.log*
+Dockerfile
+.dockerignore
