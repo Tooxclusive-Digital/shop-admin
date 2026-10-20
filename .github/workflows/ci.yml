@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A newer push to the same branch replaces a run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Type-check, lint & build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # The base commit is needed to work out which files a PR changed.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit -p tsconfig.json
+
+      # Only the files this PR changes: main still has lint errors from
+      # before CI, and new code shouldn't add to them.
+      - name: Lint changed files
+        if: github.event_name == 'pull_request'
+        run: |
+          git diff -z --name-only --diff-filter=ACMR \
+            ${{ github.event.pull_request.base.sha }} HEAD \
+            -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' \
+            | xargs -0 -r npx eslint --no-warn-ignored
+
+      - name: Build
+        run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_TELEMETRY_DISABLED: '1'
