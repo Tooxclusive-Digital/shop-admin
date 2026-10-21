@@ -586,10 +586,24 @@ export async function newDealFromQuoteApi(
 
 /** Something a person logged on a deal, for the team's activity page. */
 export type TeamActivity = {
+  /** A ticked-off follow-up's id ends ":done". */
   id: string;
-  type: "note" | "call" | "whatsapp" | "instagram" | "email" | "visit";
+  type:
+    | "note"
+    | "call"
+    | "whatsapp"
+    | "instagram"
+    | "email"
+    | "visit"
+    | "follow_up";
+  /** Logged, or a follow-up set or ticked off. */
+  event: "logged" | "set" | "done";
   body: string | null;
   occurredAt: string;
+  /** Follow-ups: the day it's for. */
+  dueAt: string | null;
+  /** A follow-up closed when the deal moved on. */
+  cancelled: boolean;
   attachments: number;
   deal: { id: string; title: string; stageName: string };
   customerName: string;

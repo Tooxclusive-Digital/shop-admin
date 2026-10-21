@@ -73,7 +73,8 @@ export function FollowUpsClient() {
   const tabParam = searchParams.get("tab");
   const tab: FollowUpTab = isTab(tabParam) ? tabParam : "due";
 
-  const [whose, setWhose] = useState<"mine" | "everyone">("mine");
+  // Everyone's first for those who see every deal; a rep only has theirs.
+  const [whose, setWhose] = useState<"mine" | "everyone">("everyone");
   const [storeId, setStoreId] = useState(ALL_STORES);
   const [search, setSearch] = useState("");
   const q = useDebounceValue(search, 400);
@@ -231,12 +232,12 @@ export function FollowUpsClient() {
               setWhose(v);
             }}
             chips={[
-              { value: "mine", label: "My follow-ups", icon: <User /> },
               {
                 value: "everyone",
                 label: "Everyone's follow-ups",
                 icon: <Users />,
               },
+              { value: "mine", label: "My follow-ups", icon: <User /> },
             ]}
           />
         )}

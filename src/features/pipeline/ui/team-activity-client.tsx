@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity as ActivityIcon,
+  CalendarCheck2,
+  CalendarDays,
   ChevronDown,
   Instagram,
   Mail,
@@ -32,7 +34,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAssignableUsers, useTeamActivity } from "../hooks/use-pipeline";
 import type { TeamActivity, TeamActivityFilters } from "../api/pipeline.api";
 import { activityTone } from "../config/activity-colors";
-import { lagosToday } from "../utils/follow-up-dates";
+import { formatDay, lagosDayOf, lagosToday } from "../utils/follow-up-dates";
 
 type Kind = TeamActivity["type"];
 type Period = NonNullable<TeamActivityFilters["period"]>;
@@ -42,6 +44,7 @@ const EVERYONE = "everyone";
 
 const KINDS: { value: Kind | typeof ALL; label: string }[] = [
   { value: ALL, label: "All" },
+  { value: "follow_up", label: "Follow-ups" },
   { value: "call", label: "Calls" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "visit", label: "Visits" },
@@ -65,10 +68,11 @@ const ICONS: Record<Kind, React.ReactNode> = {
   instagram: <Instagram />,
   email: <Mail />,
   visit: <MapPin />,
+  follow_up: <CalendarDays />,
 };
 
 /** "logged a call", after the person's name. */
-const VERBS: Record<Kind, string> = {
+const VERBS: Record<Exclude<Kind, "follow_up">, string> = {
   note: "added a note",
   call: "logged a call",
   whatsapp: "logged a WhatsApp",
@@ -76,6 +80,15 @@ const VERBS: Record<Kind, string> = {
   email: "logged an email",
   visit: "logged a visit",
 };
+
+/** "set a follow-up for Thu 23 Oct", "ticked off a follow-up". */
+function verb(a: TeamActivity) {
+  if (a.type !== "follow_up") return VERBS[a.type];
+  if (a.event === "done") return "ticked off a follow-up";
+  return a.dueAt
+    ? `set a follow-up for ${formatDay(lagosDayOf(a.dueAt))}`
+    : "set a follow-up";
+}
 
 /** "Today, 14:05" or "Thu 15 Oct, 18:00", in Lagos. */
 function when(at: string) {
@@ -97,10 +110,11 @@ function when(at: string) {
 }
 
 /**
- * What the team logged across the store's deals, newest first: calls,
- * WhatsApps, visits, emails and notes, by who logged them. For owners
- * and managers, to see the work being done without opening each deal.
- * The store is the one picked at the top, as on the board.
+ * What the team did across the store's deals, newest first: follow-ups
+ * set and ticked off, and calls, WhatsApps, visits, emails and notes
+ * logged, by who did them. For owners and managers, to see the work
+ * being done without opening each deal. The store is the one picked at
+ * the top, as on the board.
  */
 export function TeamActivityClient() {
   const { activeStoreId } = useStoreScope();
@@ -218,7 +232,7 @@ export function TeamActivityClient() {
           description={
             filtered
               ? "Try someone else, another kind, or a longer period."
-              : "Calls, WhatsApps, visits and notes your team logs on deals show here, newest first, with what they write as they tick off a follow-up."
+              : "Follow-ups your team sets and ticks off, and the calls, WhatsApps, visits and notes they log on deals, show here, newest first."
           }
         />
       ) : (
@@ -246,7 +260,8 @@ export function TeamActivityClient() {
 }
 
 function Row({ activity: a }: { activity: TeamActivity }) {
-  const tone = activityTone(a.type);
+  const done = a.event === "done";
+  const tone = activityTone(a.type, { done });
   const body = a.body?.trim();
   return (
     <li className="flex gap-3.5 px-4 py-3.5">
@@ -258,14 +273,15 @@ function Row({ activity: a }: { activity: TeamActivity }) {
           tone?.icon,
         )}
       >
-        {ICONS[a.type]}
+        {done ? <CalendarCheck2 /> : ICONS[a.type]}
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[13px] text-muted-foreground">
           <span className="font-semibold text-foreground">
             {a.person.isYou ? "You" : a.person.name}
           </span>{" "}
-          {VERBS[a.type]} · {when(a.occurredAt)}
+          {verb(a)} · {when(a.occurredAt)}
+          {a.cancelled && " · closed when the deal moved on"}
         </div>
         <Link
           href={`/sales/pipeline/${a.deal.id}`}
