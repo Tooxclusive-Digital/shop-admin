@@ -264,7 +264,8 @@ function EditDetails({
       >
         Edit details
       </SectionHeading>
-      <div className="flex flex-col gap-3.5 pt-1.5">
+      {/* A line between fields, as between the rows it edits. */}
+      <div className="flex flex-col divide-y [&>*]:py-3 [&>*:first-child]:pt-1.5 [&>*:last-child]:pb-0">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="d-title">What it&apos;s for</Label>
           <Input
