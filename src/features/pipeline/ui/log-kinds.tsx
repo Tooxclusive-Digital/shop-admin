@@ -41,7 +41,7 @@ export function LogKindTabs<T extends LoggableType>({
   value: T;
   onChange: (type: T) => void;
   label: string;
-  /** Tighter, so six fit across a dialog. */
+  /** Tighter, so they fit on one row in a dialog or the deal's column. */
   compact?: boolean;
   className?: string;
 }) {

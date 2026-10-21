@@ -193,6 +193,7 @@ export const DealComposer = forwardRef<
           types={types}
           value={type}
           onChange={setType}
+          compact
           className="px-2 pt-2"
         />
       )}
@@ -200,7 +201,7 @@ export const DealComposer = forwardRef<
       <textarea
         ref={textRef}
         aria-label={LOG_KINDS.find((k) => k.type === type)?.label ?? "Note"}
-        rows={5}
+        rows={8}
         value={body}
         disabled={disabled}
         onChange={(e) => setBody(e.target.value)}
