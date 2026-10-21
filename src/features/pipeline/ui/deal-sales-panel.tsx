@@ -179,14 +179,9 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
                 <span className="text-muted-foreground [&_svg]:size-4">
                   {r.icon}
                 </span>
-                {/* Two lines: the side column is too narrow for one. */}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">
-                    {r.label}
-                  </span>
-                  <span className="block truncate text-[12.5px] text-muted-foreground">
-                    {r.note}
-                  </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="font-semibold">{r.label}</span>
+                  <span className="text-muted-foreground"> · {r.note}</span>
                 </span>
                 <span className="tabular-nums">{r.amount}</span>
                 <ChevronRight className="size-4 text-muted-foreground" />

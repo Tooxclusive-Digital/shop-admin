@@ -220,7 +220,7 @@ export function WhatsNext({
           <textarea
             aria-label="What happened"
             autoFocus
-            rows={3}
+            rows={4}
             value={what}
             onChange={(e) => setWhat(e.target.value)}
             onKeyDown={(e) => {

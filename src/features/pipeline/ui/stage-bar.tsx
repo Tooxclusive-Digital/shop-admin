@@ -13,14 +13,19 @@ type Props = {
 };
 
 /**
- * The open stages as one chevron bar: where the deal has been, where it
- * is, what's next. Clicking a stage moves the deal there, through the
- * same rules as the board. On hold sits beside it, not in the flow.
- * On a phone the stages keep their full names and the bar scrolls
- * sideways, starting at the current one.
+ * The open stages as one chevron bar, ending at the won stage (Delivered,
+ * say): where the deal has been, where it is, what's next. Clicking a
+ * stage moves the deal there, through the same rules as the board; the
+ * last one is the same as Mark won. On hold sits beside it, not in the
+ * flow, and lost stays a button. On a phone the stages keep their full
+ * names and the bar scrolls sideways, starting at the current one.
  */
 export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
-  const flow = stages.filter((s) => s.type === "open");
+  const won = stages.find((s) => s.type === "won");
+  const flow = [
+    ...stages.filter((s) => s.type === "open"),
+    ...(won ? [won] : []),
+  ];
   const onHold = stages.find((s) => s.type === "on_hold");
   const currentIndex = flow.findIndex((s) => s.id === currentStageId);
   const isOnHold = onHold?.id === currentStageId;
