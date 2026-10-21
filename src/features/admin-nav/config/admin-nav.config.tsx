@@ -405,8 +405,8 @@ export const main: readonly MenuItem[] = [
       // What the team logged across the store's deals: owners and
       // managers only, the people who see every deal.
       {
-        title: "Activity",
-        link: "/sales/activity",
+        title: "Activities",
+        link: "/sales/activities",
         icon: <PiPulse size={22} />,
         permissions: ["deals.read_all"],
       },

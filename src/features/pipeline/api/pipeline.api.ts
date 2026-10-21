@@ -18,11 +18,14 @@ import type {
   FollowUpPage,
   LoggableType,
   MoveDealInput,
+  OutcomeType,
   Pipeline,
   RemovedStage,
   Stage,
   StageTrigger,
   StageType,
+  TimelineCounts,
+  TimelineTab,
   UpdateDealInput,
   WebsiteLeads,
 } from "../types/pipeline.type";
@@ -363,10 +366,19 @@ export async function refreshDealPricesApi(
 export async function fetchActivities(
   axios: AxiosInstance,
   dealId: string,
+  tab: TimelineTab,
   before?: string,
-): Promise<{ activities: Activity[]; hasMore: boolean }> {
+): Promise<{
+  activities: Activity[];
+  hasMore: boolean;
+  /** With the first page only. */
+  counts?: TimelineCounts;
+}> {
   const res = await axios.get(`/api/deals/${dealId}/activities`, {
-    params: before ? { before } : undefined,
+    params: {
+      ...(tab !== "timeline" ? { tab } : {}),
+      ...(before ? { before } : {}),
+    },
   });
   return res.data.data;
 }
@@ -420,15 +432,24 @@ export async function uploadDealAttachment(
   return { key, name: file.name || "Screenshot", contentType };
 }
 
+export type FollowUpDone = {
+  next?: { dueOn: string; body?: string | null } | null;
+  /** What happened, logged on the deal. */
+  outcome?: { type: OutcomeType; body: string } | null;
+};
+
 export async function completeFollowUpApi(
   axios: AxiosInstance,
   dealId: string,
   activityId: string,
-  next?: { dueOn: string; body?: string | null } | null,
+  done: FollowUpDone = {},
 ) {
   const res = await axios.post(
     `/api/deals/${dealId}/follow-ups/${activityId}/complete`,
-    { next: next ?? undefined },
+    {
+      next: done.next ?? undefined,
+      outcome: done.outcome ?? undefined,
+    },
   );
   return res.data.data as { version: number; nextFollowUpAt: string | null };
 }

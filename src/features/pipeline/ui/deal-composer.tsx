@@ -1,18 +1,7 @@
 "use client";
 
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
-import {
-  CalendarDays,
-  ChevronDown,
-  FileText,
-  Loader2,
-  MapPin,
-  MessageCircle,
-  Paperclip,
-  Phone,
-  StickyNote,
-  X,
-} from "lucide-react";
+import { ChevronDown, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -34,30 +23,10 @@ import type {
 } from "../types/pipeline.type";
 import { addDays, lagosToday, snoozeChoices } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
-import { TONES } from "../config/activity-colors";
+import { LOG_KINDS, LogKindTabs } from "./log-kinds";
 
-const TABS: {
-  type: LoggableType;
-  label: string;
-  icon: React.ReactNode;
-  tone: string;
-}[] = [
-  { type: "note", label: "Note", icon: <StickyNote />, tone: TONES.note.icon },
-  { type: "call", label: "Call", icon: <Phone />, tone: TONES.call.icon },
-  {
-    type: "whatsapp",
-    label: "WhatsApp",
-    icon: <MessageCircle />,
-    tone: TONES.whatsapp.icon,
-  },
-  { type: "visit", label: "Visit", icon: <MapPin />, tone: TONES.visit.icon },
-  {
-    type: "follow_up",
-    label: "Follow-up",
-    icon: <CalendarDays />,
-    tone: TONES.follow_up.icon,
-  },
-];
+/** Everything the composer can put on a deal, as on the Timeline tab. */
+export const ALL_LOGS: LoggableType[] = LOG_KINDS.map((k) => k.type);
 
 const PLACEHOLDERS: Record<LoggableType, string> = {
   note: "What happened? Paste a screenshot or drop files here.",
@@ -98,11 +67,19 @@ type DealPeopleProp = {
  */
 export const DealComposer = forwardRef<
   DealComposerHandle,
-  { dealId: string; disabled?: boolean; people?: DealPeopleProp }
->(function DealComposer({ dealId, disabled, people }, ref) {
+  {
+    dealId: string;
+    disabled?: boolean;
+    people?: DealPeopleProp;
+    /** The kinds on offer, as the timeline's tab allows; one hides the row. */
+    types?: LoggableType[];
+  }
+>(function DealComposer({ dealId, disabled, people, types = ALL_LOGS }, ref) {
   const axios = useAxiosAuth();
   const create = useCreateActivity(dealId);
-  const [type, setType] = useState<LoggableType>("note");
+  const [picked, setType] = useState<LoggableType>("note");
+  // A tab that doesn't offer the last kind picked starts on its first.
+  const type = types.includes(picked) ? picked : types[0];
   const [body, setBody] = useState("");
   const [dueOn, setDueOn] = useState(() => addDays(lagosToday(), 3));
   // Who the follow-up is for; null is the owner.
@@ -210,36 +187,19 @@ export const DealComposer = forwardRef<
         addFiles(Array.from(e.dataTransfer.files));
       }}
     >
-      <div
-        role="tablist"
-        aria-label="What to log"
-        className="flex flex-wrap gap-0.5 px-2 pt-2"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.type}
-            type="button"
-            role="tab"
-            aria-selected={type === t.type}
-            onClick={() => setType(t.type)}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors",
-              type === t.type
-                ? "bg-primary/10 font-semibold text-primary"
-                : "font-medium text-foreground/75 hover:bg-muted",
-            )}
-          >
-            <span aria-hidden className={cn("[&_svg]:size-3.5", t.tone)}>
-              {t.icon}
-            </span>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {types.length > 1 && (
+        <LogKindTabs
+          label="What to log"
+          types={types}
+          value={type}
+          onChange={setType}
+          className="px-2 pt-2"
+        />
+      )}
 
       <textarea
         ref={textRef}
-        aria-label={TABS.find((t) => t.type === type)?.label ?? "Note"}
+        aria-label={LOG_KINDS.find((k) => k.type === type)?.label ?? "Note"}
         rows={3}
         value={body}
         disabled={disabled}
