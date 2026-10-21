@@ -563,6 +563,36 @@ export async function newDealFromQuoteApi(
   return res.data.data;
 }
 
+/** Something a person logged on a deal, for the team's activity page. */
+export type TeamActivity = {
+  id: string;
+  type: "note" | "call" | "whatsapp" | "instagram" | "email" | "visit";
+  body: string | null;
+  occurredAt: string;
+  attachments: number;
+  deal: { id: string; title: string; stageName: string };
+  customerName: string;
+  person: { id: string; name: string; isYou: boolean };
+};
+
+export type TeamActivityFilters = {
+  storeId: string;
+  personId?: string;
+  type?: TeamActivity["type"];
+  period?: "today" | "this_week" | "last_week" | "this_month";
+};
+
+export async function fetchTeamActivity(
+  axios: AxiosInstance,
+  filters: TeamActivityFilters,
+  offset: number,
+): Promise<{ activities: TeamActivity[]; hasMore: boolean }> {
+  const res = await axios.get("/api/follow-ups/activity", {
+    params: { ...filters, offset, limit: 50 },
+  });
+  return res.data.data;
+}
+
 export async function createDealQuoteApi(
   axios: AxiosInstance,
   dealId: string,

@@ -23,6 +23,8 @@ import {
   attachDealQuoteApi,
   createDealQuoteApi,
   fetchAttachableQuotes,
+  fetchTeamActivity,
+  type TeamActivityFilters,
   fetchQuoteDealOptions,
   newDealFromQuoteApi,
   createDealApi,
@@ -265,6 +267,25 @@ export function useDealActivities(dealId: string) {
     getNextPageParam: (last) =>
       last.hasMore
         ? last.activities[last.activities.length - 1]?.occurredAt
+        : undefined,
+    ...LIVE,
+  });
+}
+
+/**
+ * What the team logged across a store's deals, newest first, fifty at a
+ * time: for owners and managers.
+ */
+export function useTeamActivity(filters: TeamActivityFilters | null) {
+  const axios = useAxiosAuth();
+  return useInfiniteQuery({
+    queryKey: ["pipeline", "board", "team-activity", filters],
+    enabled: useEnabled() && !!filters,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => fetchTeamActivity(axios, filters!, pageParam),
+    getNextPageParam: (last, pages) =>
+      last.hasMore
+        ? pages.reduce((n, p) => n + p.activities.length, 0)
         : undefined,
     ...LIVE,
   });

@@ -41,6 +41,7 @@ import {
   PiShoppingCart,
   PiHandshake,
   PiKanban,
+  PiPulse,
   PiListChecks,
   PiShoppingCartSimple,
   PiSlidersHorizontal,
@@ -400,6 +401,14 @@ export const main: readonly MenuItem[] = [
         icon: <PiListChecks size={22} />,
         permissions: ["deals.read"],
         badgeKey: "followUpsDue",
+      },
+      // What the team logged across the store's deals: owners and
+      // managers only, the people who see every deal.
+      {
+        title: "Activity",
+        link: "/sales/activity",
+        icon: <PiPulse size={22} />,
+        permissions: ["deals.read_all"],
       },
     ],
   },
