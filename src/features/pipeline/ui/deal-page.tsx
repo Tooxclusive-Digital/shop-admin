@@ -373,11 +373,8 @@ function DealView({ detail }: { detail: DealDetail }) {
             )
           )}
 
-          <DealProductsPanel detail={detail} />
-          <DealSalesPanel detail={detail} />
-
           <FilterChips<TimelineTab>
-            className="mt-7"
+            className="mt-5"
             value={tab}
             onChange={setTab}
             scrollable
@@ -433,8 +430,12 @@ function DealView({ detail }: { detail: DealDetail }) {
           />
         </section>
 
+        {/* What the deal is for sits beside the conversation, so a quote
+            with twenty lines doesn't push the timeline down the page. */}
         <aside className="flex min-w-0 max-w-[420px] flex-[1_1_320px] flex-col gap-7">
           <DealDetails detail={detail} />
+          <DealProductsPanel detail={detail} />
+          <DealSalesPanel detail={detail} />
           <DealPeople detail={detail} />
           <CustomerPanel
             detail={detail}
