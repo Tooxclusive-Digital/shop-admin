@@ -153,7 +153,7 @@ export function TeamActivityClient() {
       {/* As on Follow-ups: the title and the controls on one row. */}
       <div className="mb-[22px] flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
-          Activity
+          Activities
         </h1>
         <span aria-hidden className="flex-1" />
         <DropdownMenu>
@@ -218,7 +218,7 @@ export function TeamActivityClient() {
           description={
             filtered
               ? "Try someone else, another kind, or a longer period."
-              : "Calls, WhatsApps, visits and notes your team logs on deals show here, newest first."
+              : "Calls, WhatsApps, visits and notes your team logs on deals show here, newest first, with what they write as they tick off a follow-up."
           }
         />
       ) : (

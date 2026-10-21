@@ -33,6 +33,7 @@ import type {
   LostReason,
   OnHoldReason,
   StageTrigger,
+  TimelineTab,
 } from "../types/pipeline.type";
 import { followUpState, formatShortDay } from "../utils/follow-up-dates";
 
@@ -78,17 +79,30 @@ function day(at: string) {
   });
 }
 
+/** What an empty tab says. */
+const EMPTY: Record<TimelineTab, string> = {
+  timeline: "Nothing here yet.",
+  notes: "No notes yet. What you write here stays with the deal.",
+  activities: "No calls, WhatsApps, visits or emails logged yet.",
+  follow_ups: "No follow-ups yet.",
+  stages: "No moves yet.",
+  files: "No files yet. Paste a screenshot or drop a file in a note.",
+};
+
 export function DealTimeline({
   dealId,
+  tab = "timeline",
   hideFollowUpId,
 }: {
   dealId: string;
+  tab?: TimelineTab;
   /** The follow-up already shown in the block above the composer. */
   hideFollowUpId?: string | null;
 }) {
-  const q = useDealActivities(dealId);
+  const q = useDealActivities(dealId, tab);
+  // The Follow-ups tab is the full list, the one coming up included.
   const items = (q.data?.pages.flatMap((p) => p.activities) ?? []).filter(
-    (a) => a.id !== hideFollowUpId,
+    (a) => tab === "follow_ups" || a.id !== hideFollowUpId,
   );
 
   if (q.isLoading) {
@@ -107,13 +121,21 @@ export function DealTimeline({
     );
   }
 
+  if (!items.length) {
+    return <p className="mt-6 text-sm text-muted-foreground">{EMPTY[tab]}</p>;
+  }
+
   return (
     <>
-      <ol className="mt-6">
-        {items.map((a, i) => (
-          <Entry key={a.id} activity={a} last={i === items.length - 1} />
-        ))}
-      </ol>
+      {tab === "files" ? (
+        <Files activities={items} />
+      ) : (
+        <ol className="mt-6">
+          {items.map((a, i) => (
+            <Entry key={a.id} activity={a} last={i === items.length - 1} />
+          ))}
+        </ol>
+      )}
       {q.hasNextPage && (
         <Button
           variant="ghost"
@@ -125,6 +147,49 @@ export function DealTimeline({
         </Button>
       )}
     </>
+  );
+}
+
+/** Every file on the deal, newest first, with who added it and when. */
+function Files({ activities }: { activities: Activity[] }) {
+  const files = activities.flatMap((a) =>
+    a.attachments.map((f, i) => ({ ...f, key: `${a.id}-${i}`, a })),
+  );
+  return (
+    <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+      {files.map((f) => (
+        <li key={f.key} className="min-w-0">
+          <a
+            href={f.url ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="block h-[104px] overflow-hidden rounded-lg border bg-muted hover:border-ring"
+          >
+            {f.contentType.startsWith("image/") && f.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={f.url}
+                alt={f.name}
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="flex size-full flex-col items-center justify-center gap-1.5 px-3 text-center">
+                <FileText className="size-5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">
+                  {(f.size / (1024 * 1024)).toFixed(1)} MB
+                </span>
+              </span>
+            )}
+          </a>
+          <p className="mt-1.5 truncate text-[13px] font-medium" title={f.name}>
+            {f.name}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {f.a.createdBy?.name ?? "Someone"} · {day(f.a.occurredAt)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

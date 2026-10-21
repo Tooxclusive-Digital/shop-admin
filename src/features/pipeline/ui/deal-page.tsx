@@ -15,6 +15,7 @@ import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { FilterChips } from "@/shared/ui/filter-chips";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,13 +27,19 @@ import {
   useArchiveDeal,
   useCreateActivity,
   useDeal,
+  useDealActivities,
   usePipeline,
   useMoveDeal,
   useRestoreDeal,
   useUndoMove,
 } from "../hooks/use-pipeline";
 import { lostLabel, onHoldLabel } from "../config/pipeline-labels";
-import type { DealDetail, Stage } from "../types/pipeline.type";
+import type {
+  DealDetail,
+  LoggableType,
+  Stage,
+  TimelineTab,
+} from "../types/pipeline.type";
 import {
   daysSince,
   formatDay,
@@ -40,7 +47,11 @@ import {
   lagosToday,
 } from "../utils/follow-up-dates";
 import { CustomerPanel } from "./customer-panel";
-import { DealComposer, type DealComposerHandle } from "./deal-composer";
+import {
+  ALL_LOGS,
+  DealComposer,
+  type DealComposerHandle,
+} from "./deal-composer";
 import { DealDetails } from "./deal-details";
 import { DealPeople } from "./deal-people";
 import { DealSalesPanel } from "./deal-sales-panel";
@@ -77,6 +88,17 @@ export function DealPage({ dealId }: { dealId: string }) {
 
 type Pending = { target: MoveTarget; needsDate: boolean };
 
+/** What each timeline tab's composer writes; none on Stage history. */
+const COMPOSER: Record<TimelineTab, LoggableType[] | null> = {
+  timeline: ALL_LOGS,
+  notes: ["note"],
+  activities: ["call", "whatsapp", "visit", "email", "instagram"],
+  follow_ups: ["follow_up"],
+  stages: null,
+  // A file goes on with a note.
+  files: ["note"],
+};
+
 function DealView({ detail }: { detail: DealDetail }) {
   const { wholeFromMinor } = useFormatMoney();
   const { deal, stage } = detail;
@@ -90,6 +112,13 @@ function DealView({ detail }: { detail: DealDetail }) {
   const [reached, setReached] = useState<"whatsapp" | "call" | null>(null);
   const [askLog, setAskLog] = useState<"whatsapp" | "call" | null>(null);
   const [crossing, setCrossing] = useState(false);
+  const [tab, setTab] = useState<TimelineTab>("timeline");
+  // Each tab's first page brings every tab's count; switching keeps the
+  // last ones while the new tab loads.
+  const timeline = useDealActivities(deal.id, tab);
+  const fresh = timeline.data?.pages[0]?.counts;
+  const [counts, setCounts] = useState(fresh);
+  if (fresh && fresh !== counts) setCounts(fresh);
   // The store's pipelines, for "Move to another pipeline…".
   const store = usePipeline(deal.storeId, deal.pipelineId);
   const pipelines = store.data?.pipelines ?? [];
@@ -301,7 +330,12 @@ function DealView({ detail }: { detail: DealDetail }) {
               <div className="flex gap-2">
                 <Button
                   onClick={() => {
-                    composer.current?.startLog(askLog);
+                    // Back to a tab whose composer logs it.
+                    if (!COMPOSER[tab]?.includes(askLog)) setTab("timeline");
+                    // After the tab's composer has rendered.
+                    requestAnimationFrame(() =>
+                      composer.current?.startLog(askLog),
+                    );
                     setAskLog(null);
                   }}
                 >
@@ -342,21 +376,59 @@ function DealView({ detail }: { detail: DealDetail }) {
           <DealProductsPanel detail={detail} />
           <DealSalesPanel detail={detail} />
 
-          <div className="mt-5">
-            <DealComposer
-              ref={composer}
-              dealId={deal.id}
-              disabled={!canChange}
-              people={{
-                storeId: deal.storeId,
-                owner: deal.owner,
-                collaborators: detail.collaborators,
-                canAddPeople: detail.can.managePeople,
-              }}
-            />
-          </div>
+          <FilterChips<TimelineTab>
+            className="mt-7"
+            value={tab}
+            onChange={setTab}
+            scrollable
+            chips={[
+              { value: "timeline", label: "Timeline" },
+              {
+                value: "notes",
+                label: "Notes",
+                count: counts?.notes || undefined,
+              },
+              {
+                value: "activities",
+                label: "Activities",
+                count: counts?.activities || undefined,
+              },
+              {
+                value: "follow_ups",
+                label: "Follow-ups",
+                count: counts?.followUps || undefined,
+              },
+              {
+                value: "stages",
+                label: "Stage history",
+                count: counts?.stages || undefined,
+              },
+              {
+                value: "files",
+                label: "Files",
+                count: counts?.files || undefined,
+              },
+            ]}
+          />
+          {COMPOSER[tab] && (
+            <div className="mt-4">
+              <DealComposer
+                ref={composer}
+                dealId={deal.id}
+                disabled={!canChange}
+                types={COMPOSER[tab]}
+                people={{
+                  storeId: deal.storeId,
+                  owner: deal.owner,
+                  collaborators: detail.collaborators,
+                  canAddPeople: detail.can.managePeople,
+                }}
+              />
+            </div>
+          )}
           <DealTimeline
             dealId={deal.id}
+            tab={tab}
             hideFollowUpId={detail.nextFollowUp?.id ?? null}
           />
         </section>

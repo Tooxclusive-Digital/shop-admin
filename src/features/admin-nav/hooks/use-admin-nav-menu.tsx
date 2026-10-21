@@ -468,7 +468,7 @@ export function useAdminNavMenu() {
         title === "Deals" ||
         title === "Pipeline" ||
         title === "Follow-ups" ||
-        title === "Activity"
+        title === "Activities"
       ) {
         return plugins?.follow_ups === true;
       }

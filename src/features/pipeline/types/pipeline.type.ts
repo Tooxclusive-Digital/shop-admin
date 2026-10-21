@@ -426,6 +426,23 @@ export type Activity = {
 export type LoggableType =
   "note" | "call" | "whatsapp" | "instagram" | "email" | "visit" | "follow_up";
 
+/** What gets logged when a follow-up is ticked off: anything but another. */
+export type OutcomeType = Exclude<LoggableType, "follow_up">;
+
+/** A deal timeline's tabs. */
+export type TimelineTab =
+  "timeline" | "notes" | "activities" | "follow_ups" | "stages" | "files";
+
+/** How much is under each of the timeline's tabs. */
+export type TimelineCounts = {
+  notes: number;
+  activities: number;
+  followUps: number;
+  stages: number;
+  /** Files, not the entries they came on. */
+  files: number;
+};
+
 export type CustomerMatch =
   | { customer: null }
   | {

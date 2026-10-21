@@ -44,7 +44,7 @@ import { formatDay, lagosToday } from "../utils/follow-up-dates";
 import { useIsPhone } from "../utils/use-is-phone";
 import { afterSaleDone } from "../utils/after-sale";
 import { followUpColumns, makeFollowUpMobileRow } from "./follow-up-columns";
-import { PickDateDialog, WhatsNext } from "./next-follow-up";
+import { PickDateDialog, WhatsNext, type Ticked } from "./next-follow-up";
 
 const ALL_STORES = "all";
 const TABS: FollowUpTab[] = ["due", "upcoming", "done"];
@@ -115,12 +115,10 @@ export function FollowUpsClient() {
   const manyStores = stores.length > 1;
   const storeName = stores.find((s: { id: string }) => s.id === storeId)?.name;
 
-  const tickOff = (
-    row: FollowUpRow,
-    next?: { dueOn: string; body: string | null },
-  ) =>
-    complete.mutate(
-      { dealId: row.dealId, activityId: row.id, next },
+  const tickOff = (row: FollowUpRow, done?: Ticked) => {
+    const next = done?.next;
+    return complete.mutate(
+      { dealId: row.dealId, activityId: row.id, ...done },
       {
         onSuccess: () => {
           setAsking(null);
@@ -140,6 +138,7 @@ export function FollowUpsClient() {
         },
       },
     );
+  };
 
   const putOff = (row: FollowUpRow, day: string) =>
     snooze.mutate(
@@ -331,12 +330,12 @@ export function FollowUpsClient() {
       />
 
       <Dialog open={!!asking} onOpenChange={(o) => !o && setAsking(null)}>
-        <DialogContent className="max-w-[460px] bg-background">
+        <DialogContent className="bg-background sm:max-w-[540px]">
           {asking && (
             <WhatsNext
               isSubmitting={complete.isPending}
               onCancel={() => setAsking(null)}
-              onDone={(next) => tickOff(asking, next)}
+              onDone={(done) => tickOff(asking, done)}
             />
           )}
         </DialogContent>
