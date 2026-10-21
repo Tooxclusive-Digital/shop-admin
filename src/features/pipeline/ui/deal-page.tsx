@@ -318,8 +318,9 @@ function DealView({ detail }: { detail: DealDetail }) {
         <p className="mt-2 text-[13px] text-muted-foreground">{status}</p>
       )}
 
-      {/* Seven to five, as on the product page; one column below lg. */}
-      <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      {/* Eight to four: the conversation gets the room; one column below
+          lg. */}
+      <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <section aria-label="Timeline" className="min-w-0">
           {askLog && canChange && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-primary bg-primary/10 px-4 py-3 text-sm">
