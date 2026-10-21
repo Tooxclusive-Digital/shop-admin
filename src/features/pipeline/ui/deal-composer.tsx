@@ -200,7 +200,7 @@ export const DealComposer = forwardRef<
       <textarea
         ref={textRef}
         aria-label={LOG_KINDS.find((k) => k.type === type)?.label ?? "Note"}
-        rows={3}
+        rows={5}
         value={body}
         disabled={disabled}
         onChange={(e) => setBody(e.target.value)}
