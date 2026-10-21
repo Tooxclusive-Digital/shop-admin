@@ -320,8 +320,8 @@ function DealView({ detail }: { detail: DealDetail }) {
 
       {/* Eight to four: the conversation gets the room; one column below
           lg. */}
-      <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-        <section aria-label="Timeline" className="min-w-0">
+      <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:gap-0">
+        <section aria-label="Timeline" className="min-w-0 lg:pr-6">
           {askLog && canChange && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-primary bg-primary/10 px-4 py-3 text-sm">
               <span className="font-medium text-primary">
@@ -439,7 +439,8 @@ function DealView({ detail }: { detail: DealDetail }) {
         {/* The products sit beside the conversation, folded once there
             are many, so a quote with twenty lines doesn't push the
             timeline down the page. */}
-        <aside className="flex min-w-0 flex-col gap-7">
+        {/* A line down between the columns, the full height of the page. */}
+        <aside className="flex min-w-0 flex-col gap-7 lg:self-stretch lg:border-l lg:pl-6">
           <DealDetails detail={detail} />
           <DealProductsPanel detail={detail} />
           <DealPeople detail={detail} />
