@@ -239,7 +239,31 @@ function EditDetails({
 
   return (
     <form onSubmit={save} aria-labelledby="deal-details-edit">
-      <SectionHeading id="deal-details-edit">Edit details</SectionHeading>
+      {/* Save and Cancel where Edit was as well as below, so a long form
+          needn't be scrolled to the end to finish. */}
+      <SectionHeading
+        id="deal-details-edit"
+        action={
+          <span className="flex items-baseline gap-3">
+            <button
+              type="button"
+              onClick={onDone}
+              className="text-[13px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={update.isPending}
+              className="text-[13px] font-semibold text-primary hover:underline disabled:opacity-60"
+            >
+              {update.isPending ? "Saving…" : "Save"}
+            </button>
+          </span>
+        }
+      >
+        Edit details
+      </SectionHeading>
       <div className="flex flex-col gap-3.5 pt-1.5">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="d-title">What it&apos;s for</Label>

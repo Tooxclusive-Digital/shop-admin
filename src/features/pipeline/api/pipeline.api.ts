@@ -18,11 +18,14 @@ import type {
   FollowUpPage,
   LoggableType,
   MoveDealInput,
+  OutcomeType,
   Pipeline,
   RemovedStage,
   Stage,
   StageTrigger,
   StageType,
+  TimelineCounts,
+  TimelineTab,
   UpdateDealInput,
   WebsiteLeads,
 } from "../types/pipeline.type";
@@ -363,10 +366,19 @@ export async function refreshDealPricesApi(
 export async function fetchActivities(
   axios: AxiosInstance,
   dealId: string,
+  tab: TimelineTab,
   before?: string,
-): Promise<{ activities: Activity[]; hasMore: boolean }> {
+): Promise<{
+  activities: Activity[];
+  hasMore: boolean;
+  /** With the first page only. */
+  counts?: TimelineCounts;
+}> {
   const res = await axios.get(`/api/deals/${dealId}/activities`, {
-    params: before ? { before } : undefined,
+    params: {
+      ...(tab !== "timeline" ? { tab } : {}),
+      ...(before ? { before } : {}),
+    },
   });
   return res.data.data;
 }
@@ -420,15 +432,24 @@ export async function uploadDealAttachment(
   return { key, name: file.name || "Screenshot", contentType };
 }
 
+export type FollowUpDone = {
+  next?: { dueOn: string; body?: string | null } | null;
+  /** What happened, logged on the deal. */
+  outcome?: { type: OutcomeType; body: string } | null;
+};
+
 export async function completeFollowUpApi(
   axios: AxiosInstance,
   dealId: string,
   activityId: string,
-  next?: { dueOn: string; body?: string | null } | null,
+  done: FollowUpDone = {},
 ) {
   const res = await axios.post(
     `/api/deals/${dealId}/follow-ups/${activityId}/complete`,
-    { next: next ?? undefined },
+    {
+      next: done.next ?? undefined,
+      outcome: done.outcome ?? undefined,
+    },
   );
   return res.data.data as { version: number; nextFollowUpAt: string | null };
 }
@@ -560,6 +581,50 @@ export async function newDealFromQuoteApi(
   payload: { pipelineId?: string; ownerUserId?: string },
 ): Promise<{ dealId: string; movedTo: string | null }> {
   const res = await axios.post(`/api/deals/from-quote/${quoteId}`, payload);
+  return res.data.data;
+}
+
+/** Something a person logged on a deal, for the team's activity page. */
+export type TeamActivity = {
+  /** A ticked-off follow-up's id ends ":done". */
+  id: string;
+  type:
+    | "note"
+    | "call"
+    | "whatsapp"
+    | "instagram"
+    | "email"
+    | "visit"
+    | "follow_up";
+  /** Logged, or a follow-up set or ticked off. */
+  event: "logged" | "set" | "done";
+  body: string | null;
+  occurredAt: string;
+  /** Follow-ups: the day it's for. */
+  dueAt: string | null;
+  /** A follow-up closed when the deal moved on. */
+  cancelled: boolean;
+  attachments: number;
+  deal: { id: string; title: string; stageName: string };
+  customerName: string;
+  person: { id: string; name: string; isYou: boolean };
+};
+
+export type TeamActivityFilters = {
+  storeId: string;
+  personId?: string;
+  type?: TeamActivity["type"];
+  period?: "today" | "this_week" | "last_week" | "this_month";
+};
+
+export async function fetchTeamActivity(
+  axios: AxiosInstance,
+  filters: TeamActivityFilters,
+  offset: number,
+): Promise<{ activities: TeamActivity[]; hasMore: boolean }> {
+  const res = await axios.get("/api/follow-ups/activity", {
+    params: { ...filters, offset, limit: 50 },
+  });
   return res.data.data;
 }
 

@@ -22,7 +22,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/lib/utils";
 import { useFollowUpActions } from "../hooks/use-pipeline";
-import type { DealDetail } from "../types/pipeline.type";
+import type { DealDetail, OutcomeType } from "../types/pipeline.type";
 import {
   addDays,
   followUpState,
@@ -31,6 +31,7 @@ import {
 } from "../utils/follow-up-dates";
 import { DayPickerButton } from "./day-picker-button";
 import { afterSaleDone } from "../utils/after-sale";
+import { LogKindTabs } from "./log-kinds";
 
 type Props = {
   dealId: string;
@@ -137,14 +138,14 @@ export function NextFollowUp({
       />
 
       <Dialog open={asking} onOpenChange={setAsking}>
-        <DialogContent className="max-w-[460px] bg-background">
+        <DialogContent className="bg-background sm:max-w-[540px]">
           {asking && (
             <WhatsNext
               isSubmitting={complete.isPending}
               onCancel={() => setAsking(false)}
-              onDone={(next) =>
+              onDone={(done) =>
                 complete.mutate(
-                  { activityId: followUp.id, next },
+                  { activityId: followUp.id, ...done },
                   { onSuccess: () => setAsking(false) },
                 )
               }
@@ -156,7 +157,26 @@ export function NextFollowUp({
   );
 }
 
-/** Ticking a follow-up off asks for the next step in the same breath. */
+/** What ticking a follow-up off puts on the deal. */
+export type Ticked = {
+  next: { dueOn: string; body: string | null };
+  outcome: { type: OutcomeType; body: string } | null;
+};
+
+const OUTCOMES: OutcomeType[] = [
+  "note",
+  "call",
+  "whatsapp",
+  "visit",
+  "email",
+  "instagram",
+];
+
+/**
+ * Ticking a follow-up off asks what happened, then the next step, in the
+ * same breath. What happened goes on the deal as a call, a WhatsApp or a
+ * note of its own: written in the next step, it would read as a plan.
+ */
 export function WhatsNext({
   isSubmitting,
   onCancel,
@@ -164,29 +184,59 @@ export function WhatsNext({
 }: {
   isSubmitting: boolean;
   onCancel: () => void;
-  onDone: (next: { dueOn: string; body: string | null }) => void;
+  onDone: (done: Ticked) => void;
 }) {
   const today = lagosToday();
+  const [kind, setKind] = useState<OutcomeType>("note");
+  const [what, setWhat] = useState("");
   const [day, setDay] = useState(addDays(today, 3));
   const [body, setBody] = useState("");
+
+  const save = () =>
+    onDone({
+      next: { dueOn: day, body: body.trim() || null },
+      outcome: what.trim() ? { type: kind, body: what.trim() } : null,
+    });
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Done. What&apos;s next?</DialogTitle>
+        <DialogTitle>Done. What happened?</DialogTitle>
         <DialogDescription>
-          An open deal always has a next step, so nobody has to remember it.
+          It goes on the deal for the team to see. Then the next step: an open
+          deal always has one.
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-4">
+        <div className="rounded-[10px] border focus-within:border-ring">
+          <LogKindTabs
+            label="How it happened"
+            types={OUTCOMES}
+            value={kind}
+            onChange={setKind}
+            compact
+            className="px-1.5 pt-1.5"
+          />
+          <textarea
+            aria-label="What happened"
+            autoFocus
+            rows={4}
+            value={what}
+            onChange={(e) => setWhat(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
+            }}
+            placeholder="He'll pay on Friday, once his manager signs off."
+            className="block w-full resize-none bg-transparent px-3 py-2.5 text-[14px] leading-relaxed outline-none placeholder:text-muted-foreground"
+          />
+        </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="next-body">Next step</Label>
           <Input
             id="next-body"
-            autoFocus
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Call to check they got the samples"
+            placeholder="Call to check the payment came in"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -216,10 +266,7 @@ export function WhatsNext({
         <Button variant="clean" onClick={onCancel} disabled={isSubmitting}>
           Cancel
         </Button>
-        <Button
-          onClick={() => onDone({ dueOn: day, body: body.trim() || null })}
-          isLoading={isSubmitting}
-        >
+        <Button onClick={save} isLoading={isSubmitting}>
           Save
         </Button>
       </DialogFooter>

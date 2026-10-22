@@ -23,6 +23,8 @@ import {
   attachDealQuoteApi,
   createDealQuoteApi,
   fetchAttachableQuotes,
+  fetchTeamActivity,
+  type TeamActivityFilters,
   fetchQuoteDealOptions,
   newDealFromQuoteApi,
   createDealApi,
@@ -54,6 +56,7 @@ import {
   updateDealApi,
   updateStageApi,
   type DealQuoteInput,
+  type FollowUpDone,
   type NewActivity,
   type StagePatch,
 } from "../api/pipeline.api";
@@ -73,6 +76,7 @@ import type {
   Pipeline,
   Stage,
   StageType,
+  TimelineTab,
   UpdateDealInput,
   WebsiteLeads,
 } from "../types/pipeline.type";
@@ -116,6 +120,8 @@ const keys = {
   followUpsDue: ["pipeline", "board", "follow-ups", "due-count"] as const,
   deal: (dealId: string) => ["pipeline", "deal", dealId] as const,
   activities: (dealId: string) => ["pipeline", "activities", dealId] as const,
+  timeline: (dealId: string, tab: TimelineTab) =>
+    ["pipeline", "activities", dealId, tab] as const,
 };
 
 function useEnabled() {
@@ -255,16 +261,39 @@ export function useLinkedDeal(dealId: string | null, enabled: boolean) {
   });
 }
 
-export function useDealActivities(dealId: string) {
+/** One of the deal timeline's tabs, newest first, with each tab's count. */
+export function useDealActivities(
+  dealId: string,
+  tab: TimelineTab = "timeline",
+) {
   const axios = useAxiosAuth();
   return useInfiniteQuery({
-    queryKey: keys.activities(dealId),
+    queryKey: keys.timeline(dealId, tab),
     enabled: useEnabled(),
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => fetchActivities(axios, dealId, pageParam),
+    queryFn: ({ pageParam }) => fetchActivities(axios, dealId, tab, pageParam),
     getNextPageParam: (last) =>
       last.hasMore
         ? last.activities[last.activities.length - 1]?.occurredAt
+        : undefined,
+    ...LIVE,
+  });
+}
+
+/**
+ * What the team logged across a store's deals, newest first, fifty at a
+ * time: for owners and managers.
+ */
+export function useTeamActivity(filters: TeamActivityFilters | null) {
+  const axios = useAxiosAuth();
+  return useInfiniteQuery({
+    queryKey: ["pipeline", "board", "team-activity", filters],
+    enabled: useEnabled() && !!filters,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => fetchTeamActivity(axios, filters!, pageParam),
+    getNextPageParam: (last, pages) =>
+      last.hasMore
+        ? pages.reduce((n, p) => n + p.activities.length, 0)
         : undefined,
     ...LIVE,
   });
@@ -723,10 +752,11 @@ export function useFollowUpActions(dealId: string) {
   const qc = useQueryClient();
   return {
     complete: useMutation({
-      mutationFn: (p: {
-        activityId: string;
-        next?: { dueOn: string; body?: string | null } | null;
-      }) => completeFollowUpApi(axios, dealId, p.activityId, p.next),
+      mutationFn: ({
+        activityId,
+        ...done
+      }: { activityId: string } & FollowUpDone) =>
+        completeFollowUpApi(axios, dealId, activityId, done),
       onSuccess: () => refreshDeal(qc, dealId),
       onError: (err) => toast.error(apiMessage(err, "Couldn't tick that off")),
     }),
@@ -769,11 +799,12 @@ export function useFollowUpListActions() {
 
   return {
     complete: useMutation({
-      mutationFn: (p: {
-        dealId: string;
-        activityId: string;
-        next?: { dueOn: string; body?: string | null } | null;
-      }) => completeFollowUpApi(axios, p.dealId, p.activityId, p.next),
+      mutationFn: ({
+        dealId,
+        activityId,
+        ...done
+      }: { dealId: string; activityId: string } & FollowUpDone) =>
+        completeFollowUpApi(axios, dealId, activityId, done),
       onMutate: (p) => dropRow(p.activityId, ["due", "upcoming"]),
       onError: (err, _p, ctx) => {
         restore(ctx);
