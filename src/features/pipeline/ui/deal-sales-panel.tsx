@@ -109,8 +109,8 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
   ];
 
   return (
-    <section aria-labelledby="deal-sales" className="mt-5">
-      <div className="mb-2 flex items-baseline justify-between">
+    <section aria-labelledby="deal-sales">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2
           id="deal-sales"
           className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase"
@@ -179,7 +179,7 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
                 <span className="text-muted-foreground [&_svg]:size-4">
                   {r.icon}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 truncate">
                   <span className="font-semibold">{r.label}</span>
                   <span className="text-muted-foreground"> · {r.note}</span>
                 </span>

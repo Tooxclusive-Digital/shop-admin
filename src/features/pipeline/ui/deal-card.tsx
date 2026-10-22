@@ -123,9 +123,6 @@ export function DealCardBody({
       <div className="-mt-1 truncate text-[12.5px] text-muted-foreground">
         {deal.title}
       </div>
-      <div className="text-[13px] font-semibold tabular-nums">
-        {wholeFromMinor(deal.valueMinor, deal.currency)}
-      </div>
 
       {deal.neededBy && (
         <div
@@ -147,30 +144,40 @@ export function DealCardBody({
         </div>
       )}
 
-      <div className="mt-0.5 flex items-center gap-1.5">
+      {/* Three lines: who, what, then the value, the follow-up and
+          whose it is on one. */}
+      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+        <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+          {wholeFromMinor(deal.valueMinor, deal.currency)}
+        </span>
+        {fu && (
+          <span aria-hidden className="text-xs text-muted-foreground">
+            ·
+          </span>
+        )}
         {fu?.kind === "overdue" && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive">
-            <Clock className="size-[13px]" aria-hidden />
-            {fu.label}
+          <span className="inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-destructive">
+            <Clock className="size-[13px] shrink-0" aria-hidden />
+            <span className="truncate">{fu.label}</span>
           </span>
         )}
         {fu?.kind === "today" && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-            <span className="size-[7px] rounded-full bg-orange-500 dark:bg-orange-400" />
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+            <span className="size-[7px] shrink-0 rounded-full bg-orange-500 dark:bg-orange-400" />
             Today
           </span>
         )}
         {fu?.kind === "upcoming" && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CalendarDays className="size-[13px]" aria-hidden />
-            {fu.label}
+          <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+            <CalendarDays className="size-[13px] shrink-0" aria-hidden />
+            <span className="truncate">{fu.label}</span>
           </span>
         )}
         <span className="flex-1" />
         {inStage >= STALE_AFTER_DAYS && (
           <span
             title={`${inStage} days in this stage`}
-            className="text-[11.5px] text-muted-foreground tabular-nums"
+            className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums"
           >
             {inStage}d
           </span>
@@ -178,14 +185,14 @@ export function DealCardBody({
         {deal.owner ? (
           <span
             title={deal.owner.name}
-            className="inline-flex size-[22px] items-center justify-center rounded-full bg-secondary text-[10px] font-semibold"
+            className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold"
           >
             {initials(deal.owner.name)}
           </span>
         ) : (
           <span
             title="Nobody yet"
-            className="inline-flex size-[22px] items-center justify-center rounded-full border border-dashed text-[10px] text-muted-foreground"
+            className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border border-dashed text-[10px] text-muted-foreground"
           >
             ?
           </span>
