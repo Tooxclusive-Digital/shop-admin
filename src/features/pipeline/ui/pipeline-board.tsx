@@ -196,8 +196,8 @@ export function PipelineBoard({
           style={{
             // Wide enough for a customer and product name to read in full;
             // the board scrolls sideways rather than squeeze the columns.
-            gridTemplateColumns: `repeat(${columns.length}, minmax(264px, 1fr))`,
-            minWidth: columns.length * 274,
+            gridTemplateColumns: `repeat(${columns.length}, minmax(300px, 1fr))`,
+            minWidth: columns.length * 310,
           }}
         >
           {columns.map((col, i) => (
