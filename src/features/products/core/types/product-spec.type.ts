@@ -30,3 +30,18 @@ export type SpecDraft = {
   value: string;
   unit: string;
 };
+
+/** The product's dimensions diagram, as saved. */
+export type DimensionsImage = { url: string };
+
+/**
+ * A diagram already uploaded to storage but not yet attached to a
+ * product: on Add Product there is no product to attach it to until the
+ * form has been submitted.
+ */
+export type PendingDimensionsImage = {
+  key: string;
+  mimeType: string;
+  /** The uploaded file's public address, for the preview. */
+  url: string;
+};
