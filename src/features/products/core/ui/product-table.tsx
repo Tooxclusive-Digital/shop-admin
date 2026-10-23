@@ -21,6 +21,10 @@ import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProductImportModal } from "./product-import-modal";
+import {
+  ALL_CATEGORIES,
+  ProductCategoryFilter,
+} from "./product-category-filter";
 
 type StatusTab = "active" | "draft" | "archived";
 
@@ -65,6 +69,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
   // Local state for which status tab is active
   const [statusTab, setStatusTab] = useState<StatusTab>("active");
   const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 100,
@@ -77,8 +82,13 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
     resetPage();
     setStatusTab(next);
   };
+  const handleCategoryChange = (next: string) => {
+    resetPage();
+    setCategoryId(next);
+  };
 
-  // Server-driven: one page at a time, search + status on the backend.
+  // Server-driven: one page at a time, search + status + category on the
+  // backend.
   const query = useMemo(
     () => ({
       storeId: activeStoreId || undefined,
@@ -86,8 +96,9 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
       offset: pagination.pageIndex * pagination.pageSize,
       search: debouncedSearch.trim() || undefined,
       status: statusTab === "active" ? undefined : statusTab,
+      categoryId: categoryId === ALL_CATEGORIES ? undefined : categoryId,
     }),
-    [statusTab, activeStoreId, pagination, debouncedSearch],
+    [statusTab, activeStoreId, pagination, debouncedSearch, categoryId],
   );
 
   const { data: list, isLoading: isListLoading } = useGetProducts(
@@ -186,17 +197,24 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
         }
         emptyState={{
           title: "No products in this view",
-          description: "Try a different status tab or search term.",
+          description: "Try a different status tab, category or search term.",
         }}
         toolbarLeft={
           !data.length ? (
-            <div data-tour="products-status-tabs">
-              {/* ✅ Mobile chips */}
-              <FilterChips<StatusTab>
-                value={statusTab}
-                onChange={handleTabChange}
-                chips={chips}
-                wrap
+            <div className="flex flex-wrap items-center gap-2">
+              <div data-tour="products-status-tabs">
+                {/* ✅ Mobile chips */}
+                <FilterChips<StatusTab>
+                  value={statusTab}
+                  onChange={handleTabChange}
+                  chips={chips}
+                  wrap
+                />
+              </div>
+              <ProductCategoryFilter
+                session={session}
+                value={categoryId}
+                onChange={handleCategoryChange}
               />
             </div>
           ) : null
