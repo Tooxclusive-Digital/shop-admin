@@ -23,8 +23,14 @@ import { CreateProductPayload } from "../types/product.type";
 import { useCreateProduct } from "../hooks/use-product";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { ProductSpecsSection } from "./product-specs-section";
-import { replaceProductSpecs } from "../api/product-specs.api";
-import type { SpecDraft } from "../types/product-spec.type";
+import {
+  replaceProductSpecs,
+  setDimensionsImage,
+} from "../api/product-specs.api";
+import type {
+  PendingDimensionsImage,
+  SpecDraft,
+} from "../types/product-spec.type";
 import { SimpleProductFields } from "./simple-product-fields";
 import { ProductTypeCard } from "./product-type-card";
 import Image from "next/image";
@@ -113,6 +119,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   // returns — so they are collected here and saved immediately after,
   // the same shape as the image upload above.
   const [specRows, setSpecRows] = useState<SpecDraft[]>([]);
+  const [dimensionsImage, setDimensionsImageDraft] =
+    useState<PendingDimensionsImage | null>(null);
   const [localImages, setLocalImages] = useState<LocalImage[]>([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const video = useProductVideo();
@@ -524,6 +532,21 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
           }
         }
 
+        // Same rule as the specs above: the product exists now, so a
+        // failure here warns rather than failing the submit.
+        if (dimensionsImage) {
+          try {
+            await setDimensionsImage(axios, productId, {
+              key: dimensionsImage.key,
+              mimeType: dimensionsImage.mimeType,
+            });
+          } catch {
+            toast.error(
+              "Product created, but its dimensions diagram did not save. Add it from the product page.",
+            );
+          }
+        }
+
         const isSimple = (values.productType ?? "variable") === "simple";
         const next = afterCreatePath
           ? afterCreatePath(productId)
@@ -892,7 +915,12 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
               {/* Specs */}
               <div className="rounded-lg border p-4 space-y-4">
-                <ProductSpecsSection value={specRows} onChange={setSpecRows} />
+                <ProductSpecsSection
+                  value={specRows}
+                  onChange={setSpecRows}
+                  dimensionsImage={dimensionsImage}
+                  onDimensionsImageChange={setDimensionsImageDraft}
+                />
               </div>
 
               {/* SEO */}
