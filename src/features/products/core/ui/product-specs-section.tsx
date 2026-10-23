@@ -19,7 +19,11 @@ import {
   isKnownSpecGroup,
 } from "../config/spec-groups";
 import { useProductSpecs } from "../hooks/use-product-specs";
-import type { SpecDraft } from "../types/product-spec.type";
+import type {
+  PendingDimensionsImage,
+  SpecDraft,
+} from "../types/product-spec.type";
+import { DimensionsDiagramField } from "./dimensions-diagram-field";
 
 const newRow = (): SpecDraft => ({
   rowId: Math.random().toString(36).slice(2),
@@ -45,6 +49,8 @@ export function ProductSpecsSection({
   productId,
   value,
   onChange,
+  dimensionsImage,
+  onDimensionsImageChange,
 }: {
   /** Absent on the create page — there is no product to save against yet. */
   productId?: string;
@@ -55,6 +61,9 @@ export function ProductSpecsSection({
    */
   value?: SpecDraft[];
   onChange?: (rows: SpecDraft[]) => void;
+  /** Controlled mode's dimensions diagram, attached by the parent too. */
+  dimensionsImage?: PendingDimensionsImage | null;
+  onDimensionsImageChange?: (next: PendingDimensionsImage | null) => void;
 }) {
   const controlled = !!onChange;
   const { specs, isLoading: loadingSpecs, save } = useProductSpecs(productId);
@@ -338,6 +347,12 @@ export function ProductSpecsSection({
           </Button>
         </div>
       )}
+
+      <DimensionsDiagramField
+        productId={controlled ? undefined : productId}
+        pending={dimensionsImage}
+        onPendingChange={onDimensionsImageChange}
+      />
     </div>
   );
 }
