@@ -13,6 +13,8 @@ export type GetProductsParams = {
   search?: string;
   status?: string;
   productType?: "simple" | "variable" | "bundle";
+  /** Includes the category's subcategories. */
+  categoryId?: string;
   limit?: number;
   offset?: number;
   storeId?: string | null;
@@ -38,6 +40,7 @@ export function useGetProducts(
     search: params.search?.trim() || undefined,
     status: params.status || undefined,
     productType: params.productType || undefined,
+    categoryId: params.categoryId || undefined,
     limit: params.limit ?? 50,
     offset: params.offset ?? 0,
     storeId: params.storeId || undefined,
