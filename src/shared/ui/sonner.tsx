@@ -10,13 +10,33 @@ import {
 import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+/**
+ * Status toasts in solid colours, from the --toast-* tokens in
+ * globals.css, which carry a light and a dark set.
+ *
+ * Set through sonner's own colour variables rather than Tailwind classes:
+ * sonner injects its stylesheet unlayered, so its rich-colour rules beat
+ * any utility class and the bg-* classes that used to sit here never
+ * applied. An inline variable on the toaster outranks sonner's per-theme
+ * defaults, and pointing it at a token lets the theme switch the colour
+ * with no JavaScript. Plain and loading toasts keep sonner's own light and
+ * dark styling.
+ */
+const statusColours = Object.fromEntries(
+  (["success", "error", "warning", "info"] as const).flatMap((status) => [
+    [`--${status}-bg`, `var(--toast-${status})`],
+    [`--${status}-border`, `var(--toast-${status}-border)`],
+    [`--${status}-text`, "var(--toast-foreground)"],
+  ]),
+);
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme();
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      richColors // ✅ REQUIRED for background colors
+      richColors // what applies the --success-bg etc. colours below
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
@@ -29,19 +49,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
         classNames: {
           toast:
             "rounded-lg border shadow-md px-4 py-3 text-sm flex items-start gap-3",
-
-          success: "bg-emerald-600 text-white border-emerald-700",
-
-          error: "bg-red-600 text-white border-red-700",
-
-          warning: "bg-amber-500 text-white border-amber-600",
-
-          info: "bg-blue-600 text-white border-blue-700",
         },
       }}
       style={
         {
           "--border-radius": "var(--radius)",
+          ...statusColours,
         } as React.CSSProperties
       }
       {...props}
