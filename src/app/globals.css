@@ -86,6 +86,17 @@
   --destructive: #d8351e;
   --destructive-foreground: #ffffff;
 
+  /* Status toasts: solid, deep enough for white text to pass 4.5:1. */
+  --toast-success: #047857;
+  --toast-success-border: #065f46;
+  --toast-error: #b91c1c;
+  --toast-error-border: #991b1b;
+  --toast-warning: #b45309;
+  --toast-warning-border: #92400e;
+  --toast-info: #1d4ed8;
+  --toast-info-border: #1e40af;
+  --toast-foreground: #ffffff;
+
   /* Borders & Inputs */
   --border: #e3e8ee;
   --input: #e3e8ee;
@@ -143,6 +154,18 @@
   /* Destructive */
   --destructive: #f3432a;
   --destructive-foreground: #ffffff;
+
+  /* Status toasts: a step darker than light mode, so they sit on the
+     dark surfaces without glaring; white text stays above 7:1. */
+  --toast-success: #065f46;
+  --toast-success-border: #047857;
+  --toast-error: #991b1b;
+  --toast-error-border: #b91c1c;
+  --toast-warning: #92400e;
+  --toast-warning-border: #b45309;
+  --toast-info: #1e40af;
+  --toast-info-border: #1d4ed8;
+  --toast-foreground: #ffffff;
 
   --border: #202c42;
   --input: #202c42;
