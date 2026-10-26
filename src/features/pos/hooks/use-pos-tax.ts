@@ -22,7 +22,14 @@ export function usePOSTax(storeId: string | null) {
       const res = await axios.get("/api/orders/pos-tax", {
         params: { storeId },
       });
-      return (res.data?.data ?? res.data ?? null) as POSTax | null;
+      // The body is { status, data }, and data is null when no tax
+      // applies to the till. `res.data?.data ?? res.data` fell back to
+      // the envelope itself then, which the till read as a tax with no
+      // name or rate: "Apply (NaN%)".
+      const body = res.data;
+      const tax =
+        body && typeof body === "object" && "data" in body ? body.data : body;
+      return tax && typeof tax.rateBps === "number" ? (tax as POSTax) : null;
     },
     staleTime: 60_000,
   });
