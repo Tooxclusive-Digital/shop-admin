@@ -9,6 +9,7 @@ import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { Button } from "@/shared/ui/button";
@@ -85,8 +86,39 @@ export function SalesTransactionClient() {
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
 
-  const [locationId, setLocationId] = useState<string>("");
-  const effectiveLocationId = locationId || locations[0]?.locationId || "";
+  // The till's settings belong to the machine it stands on, like sales
+  // view (see SALES_VIEW_KEY): this browser keeps its location, tax choice
+  // and order type per store, so a counter PC opens set up for its own
+  // shop floor every time.
+  const tillKey = `pos-till:${activeStoreId ?? "none"}`;
+  const [savedLocationId, setLocationId] = usePersistedState(
+    `${tillKey}:location`,
+    "",
+  );
+  const [taxChoice, setTaxChoice] = usePersistedState<"" | "apply" | "none">(
+    `${tillKey}:tax`,
+    "",
+  );
+  const [fulfillmentModel, setFulfillmentModel] = usePersistedState<
+    "stock_first" | "payment_first"
+  >(`${tillKey}:order-type`, "stock_first");
+
+  // Retail locations only, when the store has any: the till sells off the
+  // shop floor, and listing warehouses invites ringing a walk-in up
+  // against stock that isn't there. A store with no retail location sells
+  // from its warehouse, so then those are the list. Never inactive ones.
+  const tillLocations = useMemo(() => {
+    const active = locations.filter((l) => l.isActive !== false);
+    const retail = active.filter(
+      (l) => l.type === "retail" || l.type === "store",
+    );
+    return retail.length ? retail : active;
+  }, [locations]);
+  const effectiveLocationId =
+    tillLocations.find((l) => l.locationId === savedLocationId)?.locationId ??
+    tillLocations.find((l) => l.isPrimary)?.locationId ??
+    tillLocations[0]?.locationId ??
+    "";
 
   const {
     variants,
@@ -134,24 +166,9 @@ export function SalesTransactionClient() {
   // field most sales don't even use (walk-in is the common case).
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<POSPaymentMethod>("cash");
-  const [applyVat, setApplyVat] = useState(false);
-  const [fulfillmentModel, setFulfillmentModel] = useState<
-    "stock_first" | "payment_first"
-  >("stock_first");
-  // Both default to a real value (false / stock_first) for checkout's
-  // sake, so the select can't just infer "unselected" from the value
-  // itself the way Location can (empty string with nothing chosen yet).
-  // These track whether the cashier has actually touched the control —
-  // until they have, the trigger shows its label ("Add Tax"/"Order
-  // Type") as a placeholder instead of the untouched default value,
-  // which otherwise looked like the actual choice.
-  const [taxTouched, setTaxTouched] = useState(false);
-  const [fulfillmentTouched, setFulfillmentTouched] = useState(false);
-  // Stays false until the merchant actually tries to check out without
-  // picking an order type — only then does the Order Type select show
-  // any error styling. Flagging it red from the moment the panel loads
-  // reads as something already being wrong before they've done anything.
-  const [orderTypeAttempted, setOrderTypeAttempted] = useState(false);
+  // Until the cashier picks, the tax select shows its "Add Tax" label
+  // rather than "No tax", so an untouched default doesn't read as a choice.
+  const applyVat = taxChoice === "apply" && !!posTax;
 
   // Custom item / discount / shipping all use the same shared modals the
   // standalone order page uses (CustomItemModal, DiscountAmountModal,
@@ -313,15 +330,11 @@ export function SalesTransactionClient() {
   const total = Math.max(subtotal + tax + shippingFee - discountTotal, 0);
   const totalLineCount = cart.length + customItems.length;
 
-  // Non-Enterprise plans never see the Order Type picker at all — their
-  // effective model is always stock_first (see createManualOrder's own
-  // Enterprise-only gate on the backend), so the checkout button always
-  // reads as the immediate-fulfillment case for them. Enterprise must
-  // actually pick a type before checkout is even allowed, since the two
-  // options behave differently enough (fulfilled now vs. sent to
-  // invoice with stock deferred to a later dispatch) that letting an
-  // untouched default silently decide would be picking one for them.
-  const orderTypeReady = !isCustomPlan || fulfillmentTouched;
+  // Non-Enterprise plans never see the Order Type picker: their model is
+  // always stock_first (see createManualOrder's Enterprise-only gate on
+  // the backend). Enterprise starts on Stock First, a walk-in sale paid
+  // and handed over at the counter, and keeps whatever this machine last
+  // picked; the select shows it, so Payment First is never a surprise.
   const isPaymentFirst = isCustomPlan && fulfillmentModel === "payment_first";
   const completeButtonLabel = isPaymentFirst
     ? "Confirm Order"
@@ -349,10 +362,6 @@ export function SalesTransactionClient() {
   const handleMakeOrder = async () => {
     if (!activeStoreId || !effectiveLocationId) {
       setError("Select a store and location before confirming payment");
-      return;
-    }
-    if (!orderTypeReady) {
-      setError("Select an order type before confirming payment");
       return;
     }
     setIsSubmitting(true);
@@ -429,7 +438,7 @@ export function SalesTransactionClient() {
             />
           </div>
           <Select
-            value={effectiveLocationId}
+            value={effectiveLocationId || undefined}
             onValueChange={setLocationId}
             disabled={locationsLoading}
           >
@@ -441,7 +450,7 @@ export function SalesTransactionClient() {
               />
             </SelectTrigger>
             <SelectContent>
-              {locations.map((loc) => (
+              {tillLocations.map((loc) => (
                 <SelectItem key={loc.locationId} value={loc.locationId}>
                   {loc.name}
                 </SelectItem>
@@ -449,11 +458,8 @@ export function SalesTransactionClient() {
             </SelectContent>
           </Select>
           <Select
-            value={taxTouched ? (applyVat ? "apply" : "none") : undefined}
-            onValueChange={(v) => {
-              setApplyVat(v === "apply");
-              setTaxTouched(true);
-            }}
+            value={posTax && taxChoice ? taxChoice : undefined}
+            onValueChange={(v) => setTaxChoice(v as "apply" | "none")}
             disabled={!posTax}
           >
             <SelectTrigger className="w-36">
@@ -470,21 +476,12 @@ export function SalesTransactionClient() {
           </Select>
           {isCustomPlan && (
             <Select
-              value={fulfillmentTouched ? fulfillmentModel : undefined}
-              onValueChange={(v) => {
-                setFulfillmentModel(v as "stock_first" | "payment_first");
-                setFulfillmentTouched(true);
-                setOrderTypeAttempted(false);
-              }}
+              value={fulfillmentModel}
+              onValueChange={(v) =>
+                setFulfillmentModel(v as "stock_first" | "payment_first")
+              }
             >
-              <SelectTrigger
-                className={cn(
-                  "w-40",
-                  orderTypeAttempted &&
-                    !fulfillmentTouched &&
-                    "border-destructive",
-                )}
-              >
+              <SelectTrigger className="w-40">
                 <SelectValue placeholder="Order Type" />
               </SelectTrigger>
               <SelectContent>
@@ -867,12 +864,6 @@ export function SalesTransactionClient() {
               <PiX size={12} /> {error}
             </p>
           )}
-          {orderTypeAttempted && !orderTypeReady && (
-            <p className="mb-2 flex items-center gap-1 text-xs text-destructive">
-              <PiX size={12} /> Select an order type above before checking
-              out.
-            </p>
-          )}
 
           <div className="flex gap-2">
             {/* All 5 or fewer lines are already fully visible in the cart
@@ -899,10 +890,6 @@ export function SalesTransactionClient() {
               }
               isLoading={isSubmitting && isPaymentFirst}
               onClick={() => {
-                if (!orderTypeReady) {
-                  setOrderTypeAttempted(true);
-                  return;
-                }
                 // payment_first has nothing to pick here — no payment is
                 // taken at the counter, so a payment-method modal would
                 // be asking for something the checkout doesn't act on.
