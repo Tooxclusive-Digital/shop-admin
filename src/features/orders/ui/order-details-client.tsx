@@ -152,6 +152,13 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // now would desync the dispatch record from where goods are picked.
   const canChangeOriginLocation =
     !isLocked && order.status !== "awaiting_dispatch";
+  // Paid in full or with the warehouse: the backend refuses item, discount
+  // and shipping changes then (they would rewrite the invoice the payment
+  // was recorded on), so they aren't offered. Addresses can still change.
+  const totalsLocked =
+    isLocked ||
+    order.status === "paid" ||
+    order.status === "awaiting_dispatch";
 
   const handleCreateManualPayment = () => {
     try {
@@ -173,7 +180,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         description="Order details and actions."
         tooltip="On hold = pending payment. Completed = fulfilled."
       >
-        {order.channel !== "online" && !isLocked && (
+        {order.channel !== "online" && !totalsLocked && (
           <div className="flex flex-wrap gap-2">
             {(order.sourceType === "manual" ||
               order.sourceType === "quote") && (
@@ -396,7 +403,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             currency={order.currency}
             items={order.items ?? []}
             orderId={order.id}
-            isLocked={isLocked}
+            isLocked={totalsLocked}
           />
         </div>
 
