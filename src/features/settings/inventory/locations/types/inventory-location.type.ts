@@ -13,6 +13,8 @@ export type InventoryLocation = {
   postalCode?: string | null;
   country?: string | null;
   isActive: boolean;
+  /** Online orders can ship from here (see the backend's pickOnlineOrigin). */
+  fulfillsOnlineOrders?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,6 +30,7 @@ export type CreateInventoryLocationPayload = {
   postalCode?: string | null;
   country?: string | null;
   isActive?: boolean;
+  fulfillsOnlineOrders?: boolean;
   storeId?: string | null;
 };
 

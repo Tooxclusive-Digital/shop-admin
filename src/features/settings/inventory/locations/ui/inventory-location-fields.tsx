@@ -253,6 +253,34 @@ export function InventoryLocationFields({
               </FormItem>
             )}
           />
+
+          {/* Online orders */}
+          <FormField
+            control={form.control}
+            name="fulfillsOnlineOrders"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center space-x-2">
+                  <FormControl>
+                    <input
+                      type="checkbox"
+                      checked={!!field.value}
+                      onChange={(e) => field.onChange(e.target.checked)}
+                    />
+                  </FormControl>
+                  <FormLabel className="font-normal">
+                    Fulfill online orders from this location
+                  </FormLabel>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  An online order ships from a location in the customer&apos;s
+                  state that has everything in it, otherwise from your
+                  warehouse. Set the state above so orders can be matched.
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
   );
 }
