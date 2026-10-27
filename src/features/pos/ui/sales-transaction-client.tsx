@@ -29,6 +29,7 @@ import { ReviewOrderSheet } from "./review-order-sheet";
 import { CompleteOrderModal } from "./complete-order-modal";
 import { SaleCompleteModal } from "./sale-complete-modal";
 import { PosSearchInput } from "./pos-search-input";
+import { ParkedSalesMenu } from "./parked-sales-menu";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
 import {
   Select,
@@ -37,10 +38,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   PiClipboardText,
   PiMinus,
+  PiPauseCircle,
   PiPencilSimple,
   PiPlus,
   PiTag,
@@ -53,12 +65,14 @@ import { usePOSVariants } from "../hooks/use-pos-variants";
 import { usePOSCategories } from "../hooks/use-pos-categories";
 import { usePOSCheckout } from "../hooks/use-pos-checkout";
 import { usePOSTax } from "../hooks/use-pos-tax";
+import { MAX_PARKED_SALES, useParkedSales } from "../hooks/use-parked-sales";
 import { posVariantTitle, posVariantSubtitle } from "../utils/pos-variant-label";
 import type {
   POSCartLine,
   POSCustomItem,
   POSDiscount,
   POSOrder,
+  POSParkedSale,
   POSPaymentMethod,
   POSVariant,
 } from "../types/pos.type";
@@ -128,6 +142,11 @@ export function SalesTransactionClient() {
   } = usePOSVariants(activeStoreId, effectiveLocationId || null);
   const { categories } = usePOSCategories(activeStoreId);
   const { tax: posTax, rate: taxRate } = usePOSTax(activeStoreId);
+  const {
+    parked,
+    park,
+    remove: removeParked,
+  } = useParkedSales(tillKey, effectiveLocationId);
 
   const [activeCategoryId, setActiveCategoryId] = useState<string | "all">(
     "all",
@@ -188,6 +207,9 @@ export function SalesTransactionClient() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<POSOrder | null>(null);
+  // The parked sale waiting on "what about the cart?" before it can
+  // replace a sale already in progress.
+  const [resuming, setResuming] = useState<POSParkedSale | null>(null);
 
   const checkout = usePOSCheckout();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -359,6 +381,81 @@ export function SalesTransactionClient() {
   const paymentMethodLabel =
     PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod;
 
+  const hasItems = cart.length > 0 || customItems.length > 0;
+
+  const clearSale = () => {
+    setCart([]);
+    setCustomItems([]);
+    setDiscounts([]);
+    setShippingFee(0);
+    setCustomerId(null);
+    setCustomerPickerOpen(false);
+  };
+
+  const currentSale = () => ({
+    cart,
+    customItems,
+    discounts,
+    shippingFee,
+    customerId,
+    customerLabel,
+    total,
+  });
+
+  // Puts the sale aside so the till is free for the next customer, the
+  // same as Hold on the POS app.
+  const handleHold = () => {
+    if (!park(currentSale())) {
+      toast.error(
+        `${MAX_PARKED_SALES} sales are already parked. Resume or discard one first.`,
+      );
+      return;
+    }
+    clearSale();
+    setError(null);
+    toast.success("Sale held. Pick it up again from Parked Sales.");
+  };
+
+  // Lines come back with the product as the grid has it now, where it's
+  // loaded: a line with no price override is charged today's price at
+  // checkout, so the cart should show that, not the price when parked.
+  const restoreSale = (sale: POSParkedSale) => {
+    setCart(
+      sale.cart.map((l) => ({
+        ...l,
+        variant: variants.find((v) => v.id === l.variantId) ?? l.variant,
+      })),
+    );
+    setCustomItems(sale.customItems);
+    setDiscounts(sale.discounts);
+    setShippingFee(sale.shippingFee);
+    setCustomerId(sale.customerId);
+    setCustomerPickerOpen(false);
+    setError(null);
+  };
+
+  // Resuming replaces the cart, so a sale already in progress is held or
+  // discarded first, never silently lost.
+  const handleResume = (sale: POSParkedSale) => {
+    if (hasItems) {
+      setResuming(sale);
+      return;
+    }
+    removeParked(sale.id);
+    restoreSale(sale);
+  };
+
+  const resumeReplacing = (holdCurrent: boolean) => {
+    if (!resuming) return;
+    // One write either way: parking the current sale and taking the
+    // resumed one off the list as two would have the second overwrite
+    // the first.
+    if (holdCurrent) park(currentSale(), resuming.id);
+    else removeParked(resuming.id);
+    restoreSale(resuming);
+    setResuming(null);
+  };
+
   const handleMakeOrder = async () => {
     if (!activeStoreId || !effectiveLocationId) {
       setError("Select a store and location before confirming payment");
@@ -399,12 +496,7 @@ export function SalesTransactionClient() {
       // elsewhere in admin (tips-carousel.tsx) for this same hook.
       const order = ((created as { data?: POSOrder })?.data ??
         created) as POSOrder;
-      setCart([]);
-      setCustomItems([]);
-      setDiscounts([]);
-      setShippingFee(0);
-      setCustomerId(null);
-      setCustomerPickerOpen(false);
+      clearSale();
       setCompleteOpen(false);
 
       // payment_first never opens a "paid" confirmation — nothing was
@@ -490,6 +582,12 @@ export function SalesTransactionClient() {
               </SelectContent>
             </Select>
           )}
+          <ParkedSalesMenu
+            parked={parked}
+            currency={currency}
+            onResume={handleResume}
+            onDiscard={removeParked}
+          />
         </div>
 
         <FilterChips
@@ -795,6 +893,17 @@ export function SalesTransactionClient() {
               <PiTruck size={12} className="mr-1" />
               Shipping
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 flex-1 px-2 text-xs"
+              onClick={handleHold}
+              disabled={!hasItems || !effectiveLocationId || isSubmitting}
+            >
+              <PiPauseCircle size={12} className="mr-1" />
+              Hold
+            </Button>
           </div>
 
           <div className="flex items-center justify-between text-xs">
@@ -980,6 +1089,32 @@ export function SalesTransactionClient() {
         onClose={() => setCompletedOrder(null)}
         order={completedOrder}
       />
+      <AlertDialog
+        open={!!resuming}
+        onOpenChange={(open) => !open && setResuming(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace the sale in the cart?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Resuming a parked sale replaces what&apos;s in the cart. Hold the
+              current sale to finish it later, or discard it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="border border-input bg-background text-destructive shadow-sm hover:bg-destructive/10"
+              onClick={() => resumeReplacing(false)}
+            >
+              Discard and resume
+            </AlertDialogAction>
+            <AlertDialogAction onClick={() => resumeReplacing(true)}>
+              Hold and resume
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
