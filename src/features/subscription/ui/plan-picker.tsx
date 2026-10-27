@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { toast } from "sonner";
 import { Users, Store, Zap, Headset, TrendingUp } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
 import {
+  useGetBillingSummary,
   useGetPlans,
   useGetMySubscription,
   useInitiateSubscription,
@@ -35,7 +37,10 @@ import {
   priceForCycle,
   savingsPercent,
 } from "../config/billing-cycle";
-import type { BillingCycle, SubscriptionPlan } from "../types/subscriptions.types";
+import type {
+  BillingCycle,
+  SubscriptionPlan,
+} from "../types/subscriptions.types";
 import { usePaystackCheckout } from "../hooks/use-paystack-checkout";
 import { PlanComparisonTable } from "./plan-comparison-table";
 
@@ -44,6 +49,13 @@ const BILLING_CYCLE_CHIPS: FilterChip<BillingCycle>[] = BILLING_CYCLE_ORDER.map(
 );
 
 const POPULAR_PLAN = "Growth";
+
+const RENEWS_EVERY: Record<BillingCycle, string> = {
+  monthly: "every month",
+  quarterly: "every 3 months",
+  semiannual: "every 6 months",
+  annual: "every year",
+};
 
 /**
  * The actual plan-picking UI (filter chips, cards, what-you-gain,
@@ -58,6 +70,9 @@ export function PlanPicker() {
   const axios = useAxiosAuth();
 
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  // Ticked by default, with the terms beside it; the merchant can untick
+  // it before paying, or turn it off later in Billing.
+  const [autoRenew, setAutoRenew] = useState(true);
   const [upgradingPlanId, setUpgradingPlanId] = useState<string | null>(null);
   const [downgradeTarget, setDowngradeTarget] = useState<{
     id: string;
@@ -69,6 +84,7 @@ export function PlanPicker() {
     axios,
   );
   const { data: subscription } = useGetMySubscription(session, axios);
+  const { data: billingSummary } = useGetBillingSummary(session, axios);
   const initiateSubscription = useInitiateSubscription(session, axios);
   const verifySubscription = useVerifySubscription(session, axios);
   const { resumeCheckout } = usePaystackCheckout(verifySubscription);
@@ -84,6 +100,7 @@ export function PlanPicker() {
   );
 
   const storeName = appStoreBillingName(subscription);
+  const offerAutoRenew = !!billingSummary?.autoRenewAvailable && !storeName;
 
   const runUpgrade = async (planId: string, planName: string) => {
     setUpgradingPlanId(planId);
@@ -92,6 +109,7 @@ export function PlanPicker() {
       const result = await initiateSubscription.mutateAsync({
         planId,
         billingCycle,
+        ...(offerAutoRenew ? { autoRenew } : {}),
       });
 
       await resumeCheckout(result.accessCode, result.reference, {
@@ -128,7 +146,9 @@ export function PlanPicker() {
   const handleUpgrade = (planId: string, planName: string) => {
     const targetIndex = visiblePlans.findIndex((p) => p.id === planId);
     const isDowngrade =
-      currentPlanIndex >= 0 && targetIndex >= 0 && targetIndex < currentPlanIndex;
+      currentPlanIndex >= 0 &&
+      targetIndex >= 0 &&
+      targetIndex < currentPlanIndex;
 
     if (isDowngrade) {
       setDowngradeTarget({ id: planId, name: planName });
@@ -147,13 +167,29 @@ export function PlanPicker() {
         </p>
       )}
 
-      <div className="flex justify-center">
+      <div className="flex flex-col items-center gap-4">
         <FilterChips<BillingCycle>
           value={billingCycle}
           onChange={setBillingCycle}
           chips={BILLING_CYCLE_CHIPS}
           wrap
         />
+
+        {offerAutoRenew && (
+          <label className="flex max-w-xl cursor-pointer items-start gap-2.5 text-sm">
+            <Checkbox
+              checked={autoRenew}
+              onCheckedChange={(checked) => setAutoRenew(checked === true)}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium">Renew automatically by card.</span>
+              <span className="text-muted-foreground">
+                {` Your card is charged the plan price ${RENEWS_EVERY[billingCycle]}, when each period ends. Turn it off any time in Billing. If you pay by bank transfer, you renew by hand.`}
+              </span>
+            </span>
+          </label>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -392,17 +428,23 @@ function PlanCard({
 // thing that meaningfully differs between tiers now, the "what changes"
 // story is just these numbers going up, so it can live inline on the
 // card instead of behind a separate detail view.
-function gainsOver(plan: SubscriptionPlan, current: SubscriptionPlan): string[] {
+function gainsOver(
+  plan: SubscriptionPlan,
+  current: SubscriptionPlan,
+): string[] {
   const gains: string[] = [];
 
-  const teamDelta = plan.features.maxTeamMembers - current.features.maxTeamMembers;
+  const teamDelta =
+    plan.features.maxTeamMembers - current.features.maxTeamMembers;
   if (teamDelta > 0) {
     gains.push(`+${teamDelta.toLocaleString()} more team members`);
   }
 
   const storeDelta = plan.features.maxStores - current.features.maxStores;
   if (storeDelta > 0) {
-    gains.push(`+${storeDelta.toLocaleString()} more store${storeDelta === 1 ? "" : "s"}`);
+    gains.push(
+      `+${storeDelta.toLocaleString()} more store${storeDelta === 1 ? "" : "s"}`,
+    );
   }
 
   const creditDelta = plan.monthlyCredits - current.monthlyCredits;

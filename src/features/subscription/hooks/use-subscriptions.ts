@@ -4,6 +4,7 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type {
+  AutoRenewStatus,
   BillingCycle,
   CompanySubscription,
   CreditBundle,
@@ -12,7 +13,6 @@ import type {
   SubscriptionInvoice,
   SubscriptionPlan,
 } from "../types/subscriptions.types";
-
 
 // ── Plans ─────────────────────────────────────────────────────
 export function useGetPlans(session: Session | null, axios: AxiosInstance) {
@@ -67,6 +67,10 @@ export type BillingSummary = {
   plans: SubscriptionPlan[];
   topups: CreditTopupRequest[];
   invoices: SubscriptionInvoice[];
+  /** Paystack auto-renewal can be chosen at checkout (the backend's
+   *  switch). Absent from an older backend, which reads as off. */
+  autoRenewAvailable?: boolean;
+  autoRenewOn?: boolean;
 };
 
 export function useGetBillingSummary(
@@ -92,6 +96,8 @@ export function useInitiateSubscription(
     mutationFn: async (payload: {
       planId: string;
       billingCycle: BillingCycle;
+      /** The auto-renew checkbox. Only sent when it was shown. */
+      autoRenew?: boolean;
     }): Promise<{
       reference: string;
       authorizationUrl: string;
@@ -236,6 +242,78 @@ export function useRenewSubscription(
     }> => {
       const res = await axios.post("/api/subscriptions/renew");
       return res.data.data;
+    },
+    onError: (err) => {
+      throw new Error(getApiErrorMessage(err));
+    },
+  });
+}
+
+// ── Paystack auto-renewal ─────────────────────────────────────
+export function useAutoRenewStatus(
+  session: Session | null,
+  axios: AxiosInstance,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["subscriptions", "auto-renew"],
+    enabled: enabled && !!session?.backendTokens?.accessToken,
+    queryFn: async (): Promise<AutoRenewStatus> => {
+      const res = await axios.get("/api/subscriptions/auto-renew");
+      return res.data.data;
+    },
+  });
+}
+
+// Both return the fresh billing summary, written straight into the cache.
+function useAutoRenewToggle(
+  session: Session | null,
+  axios: AxiosInstance,
+  action: "on" | "off",
+) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (): Promise<BillingSummary> => {
+      const res = await axios.post(`/api/subscriptions/auto-renew/${action}`);
+      return res.data.data;
+    },
+    onSuccess: (summary) => {
+      if (summary) {
+        qc.setQueryData(["subscriptions", "billing-summary"], summary);
+      }
+      qc.invalidateQueries({ queryKey: ["subscriptions"] });
+    },
+    onError: (err) => {
+      throw new Error(getApiErrorMessage(err));
+    },
+  });
+}
+
+export function useTurnAutoRenewOn(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useAutoRenewToggle(session, axios, "on");
+}
+
+export function useTurnAutoRenewOff(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useAutoRenewToggle(session, axios, "off");
+}
+
+// Paystack's page for replacing the card. Fetched on click, because the
+// link expires after 24 hours.
+export function usePaystackManageLink(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useMutation({
+    mutationFn: async (): Promise<string> => {
+      const res = await axios.post("/api/subscriptions/paystack/manage-link");
+      return res.data.data.link;
     },
     onError: (err) => {
       throw new Error(getApiErrorMessage(err));
