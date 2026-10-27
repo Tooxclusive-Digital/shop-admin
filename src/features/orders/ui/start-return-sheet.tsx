@@ -14,7 +14,8 @@ import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { Package, Minus, Plus } from "lucide-react";
+import { Package } from "lucide-react";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useSession } from "next-auth/react";
@@ -234,30 +235,12 @@ export function StartReturnSheet({
                       </button>
 
                       {isSelected && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setQty(line.id, qty - 1, line.remaining)
-                            }
-                            className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <span className="w-8 text-center text-sm font-medium tabular-nums">
-                            {qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setQty(line.id, qty + 1, line.remaining)
-                            }
-                            disabled={qty >= line.remaining}
-                            className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
-                        </div>
+                        <QuantityStepper
+                          value={qty}
+                          onChange={(n) => setQty(line.id, n, line.remaining)}
+                          max={line.remaining}
+                          itemName={line.name}
+                        />
                       )}
                     </div>
 
