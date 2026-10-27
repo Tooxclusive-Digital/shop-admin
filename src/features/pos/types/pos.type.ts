@@ -33,6 +33,21 @@ export type POSDiscount = {
   amount: number;
 };
 
+/** A sale put aside mid-ring-up so the till can serve someone else (see
+ * useParkedSales). */
+export type POSParkedSale = {
+  id: string;
+  parkedAt: number;
+  cart: POSCartLine[];
+  customItems: POSCustomItem[];
+  discounts: POSDiscount[];
+  shippingFee: number;
+  customerId: string | null;
+  /** Kept so the list can name the sale without a customer fetch per row. */
+  customerLabel: string | null;
+  total: number;
+};
+
 export type POSPaymentMethod = "cash" | "pos_machine" | "bank_transfer";
 
 export type POSCheckoutPayload = {
