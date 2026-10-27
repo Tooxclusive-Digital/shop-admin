@@ -12,7 +12,8 @@ import {
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Button } from "@/shared/ui/button";
 import { useVariantSearch } from "@/shared/hooks/use-variant-search";
-import { Search, Package, Minus, Plus } from "lucide-react";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
+import { Search, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
@@ -48,8 +49,10 @@ type Props = {
   description?: string;
   requireStock?: boolean;
   /** Prevents selecting variants with zero stock at the scoped
-   * location/store — for flows like transfers where you can't move
-   * stock that isn't there. Leave off for orders/quotes, where
+   * location/store, and caps each quantity at that stock — for flows
+   * like transfers where you can't move stock that isn't there. The
+   * cap is on-hand stock; the backend still refuses reserved units.
+   * Leave off for orders/quotes, where
    * out-of-stock items are still legitimately pickable (e.g.
    * payment_first, backorders). */
   disableOutOfStock?: boolean;
@@ -133,7 +136,12 @@ export function VariantPickerSheet({
     }
     setSelected((prev) => ({
       ...prev,
-      [variantId]: { ...prev[variantId], quantity: qty },
+      [variantId]: {
+        ...prev[variantId],
+        quantity: disableOutOfStock
+          ? Math.min(qty, prev[variantId].available)
+          : qty,
+      },
     }));
   };
 
@@ -301,25 +309,12 @@ export function VariantPickerSheet({
 
                     {/* Qty stepper when selected, circle when not */}
                     {isSelected ? (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setQty(v.id, qty - 1)}
-                          className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="w-8 text-center text-sm font-medium tabular-nums">
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setQty(v.id, qty + 1)}
-                          className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </div>
+                      <QuantityStepper
+                        value={qty}
+                        onChange={(n) => setQty(v.id, n)}
+                        max={disableOutOfStock ? v.available : undefined}
+                        itemName={v.productName}
+                      />
                     ) : (
                       <button
                         type="button"
