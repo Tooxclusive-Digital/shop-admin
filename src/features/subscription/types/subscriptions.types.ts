@@ -1,10 +1,6 @@
 // features/subscriptions/types/subscriptions.types.ts
 export type SubscriptionStatus =
-  | "trialing"
-  | "active"
-  | "past_due"
-  | "cancelled"
-  | "expired";
+  "trialing" | "active" | "past_due" | "cancelled" | "expired";
 
 export type BillingCycle = "monthly" | "quarterly" | "semiannual" | "annual";
 
@@ -66,6 +62,24 @@ export type CompanySubscription = {
   updatedAt: string;
   plan: SubscriptionPlan;
 };
+
+/** Paystack auto-renewal, read live from Paystack for the billing page. */
+export type AutoRenewStatus =
+  | { available: boolean; on: false }
+  | {
+      available: boolean;
+      on: true;
+      /** active, attention (a charge failed), non-renewing, cancelled */
+      paystackStatus: string;
+      nextChargeAt: string | null;
+      amountNGN: number | null;
+      card: {
+        brand: string | null;
+        last4: string | null;
+        expMonth: string | null;
+        expYear: string | null;
+      } | null;
+    };
 
 export type CreditBundle = {
   credits: number;
