@@ -12,7 +12,8 @@ import {
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Button } from "@/shared/ui/button";
 import { useProductSearch } from "@/shared/hooks/use-product-search";
-import { Search, Package, Minus, Plus } from "lucide-react";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
+import { Search, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type PickedProduct = {
@@ -226,25 +227,11 @@ export function ProductPickerSheet({
                     </button>
 
                     {isSelected ? (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setQty(p.id, qty - 1)}
-                          className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="w-8 text-center text-sm font-medium tabular-nums">
-                          {qty}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setQty(p.id, qty + 1)}
-                          className="h-7 w-7 rounded-md border flex items-center justify-center hover:bg-muted transition-colors"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </div>
+                      <QuantityStepper
+                        value={qty}
+                        onChange={(n) => setQty(p.id, n)}
+                        itemName={p.name}
+                      />
                     ) : (
                       <button
                         type="button"
