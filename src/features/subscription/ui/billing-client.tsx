@@ -1,7 +1,7 @@
 // features/subscriptions/components/billing-client.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
@@ -21,10 +21,24 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  useAutoRenewStatus,
   useGetBillingSummary,
-  useVerifySubscription,
+  usePaystackManageLink,
   useRenewSubscription,
+  useTurnAutoRenewOff,
+  useTurnAutoRenewOn,
+  useVerifySubscription,
 } from "../hooks/use-subscriptions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { StatusBadge } from "./status-badge";
 import type { CompanySubscription } from "../types/subscriptions.types";
 import { BillingHistory } from "./billing-history";
@@ -92,7 +106,13 @@ export default function BillingClient() {
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
-  const { subscription, topups = [], invoices = [] } = summary ?? {};
+  const {
+    subscription,
+    topups = [],
+    invoices = [],
+    autoRenewAvailable = false,
+    autoRenewOn = false,
+  } = summary ?? {};
 
   return (
     <section className="space-y-8 max-w-4xl">
@@ -108,6 +128,8 @@ export default function BillingClient() {
           onChangePlan={() => router.push("/billing/plans")}
           onRenew={handleRenew}
           isRenewing={renewSubscription.isPending}
+          autoRenewOn={autoRenewOn}
+          autoRenewAvailable={autoRenewAvailable}
         />
       ) : (
         <div className="rounded-lg border border-dashed p-8 text-center space-y-3">
@@ -132,11 +154,15 @@ function CurrentPlanSection({
   onChangePlan,
   onRenew,
   isRenewing,
+  autoRenewOn,
+  autoRenewAvailable,
 }: {
   subscription: CompanySubscription;
   onChangePlan: () => void;
   onRenew: () => void;
   isRenewing: boolean;
+  autoRenewOn: boolean;
+  autoRenewAvailable: boolean;
 }) {
   const { plan, status, billingCycle, currentPeriodEnd, trialEndsAt } =
     subscription;
@@ -151,6 +177,15 @@ function CurrentPlanSection({
   const isExpired = ["expired", "cancelled"].includes(status);
   const isPastDue = status === "past_due";
   const storeName = appStoreBillingName(subscription);
+  // Card auto-renewal applies to self-serve plans paid through Paystack.
+  const selfServePaystack =
+    subscription.billingProvider === "paystack" &&
+    !isCustom &&
+    plan.name !== "Free" &&
+    (status === "active" || isPastDue);
+  // Paystack charges the card at the period end, so paying now as well
+  // would charge twice; the backend refuses it too.
+  const renewsByItself = autoRenewOn && status === "active";
 
   const formattedEnd = (iso: string | null) => {
     if (!iso) return "—";
@@ -237,19 +272,26 @@ function CurrentPlanSection({
           />
         </div>
 
+        {selfServePaystack && (autoRenewOn || autoRenewAvailable) && (
+          <AutoRenewRow
+            on={autoRenewOn}
+            isPastDue={isPastDue}
+            periodEnd={formattedEnd(currentPeriodEnd)}
+          />
+        )}
+
         <div className="px-6 py-4 border-t bg-muted/20 flex items-center gap-3 flex-wrap">
-          {isPastDue && subscription.paystackEmailToken && (
+          {/* A failed renewal is paid off by hand: paying replaces the
+              stuck Paystack subscription, and auto-renew carries on. */}
+          {isPastDue && !isCustom && !storeName && (
             <Button
               size="sm"
               variant="destructive"
-              onClick={() =>
-                window.open(
-                  `https://paystack.com/manage/subscriptions/${subscription.paystackEmailToken}`,
-                  "_blank",
-                )
-              }
+              onClick={onRenew}
+              isLoading={isRenewing}
+              disabled={isRenewing}
             >
-              Fix payment
+              Pay now
             </Button>
           )}
 
@@ -278,19 +320,24 @@ function CurrentPlanSection({
             </Button>
           )}
 
-          {!isTrialing && !isExpired && !isCustom && !storeName && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5"
-              onClick={onRenew}
-              isLoading={isRenewing}
-              disabled={isRenewing}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Renew now
-            </Button>
-          )}
+          {!isTrialing &&
+            !isExpired &&
+            !isPastDue &&
+            !isCustom &&
+            !storeName &&
+            !renewsByItself && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={onRenew}
+                isLoading={isRenewing}
+                disabled={isRenewing}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Renew now
+              </Button>
+            )}
 
           {isCustom && !isPastDue && (
             <p className="text-xs text-muted-foreground">
@@ -301,8 +348,8 @@ function CurrentPlanSection({
           {storeName && (
             <p className="text-xs text-muted-foreground">
               Your plan is billed through {storeName}. To change it, cancel it
-              or update your payment details, use {storeName} on the device
-              you subscribed with.
+              or update your payment details, use {storeName} on the device you
+              subscribed with.
             </p>
           )}
         </div>
@@ -339,4 +386,144 @@ function DetailItem({
       <p className="text-sm font-medium">{value}</p>
     </div>
   );
+}
+
+// ── Auto-renew ───────────────────────────────────────────────
+function AutoRenewRow({
+  on,
+  isPastDue,
+  periodEnd,
+}: {
+  on: boolean;
+  isPastDue: boolean;
+  periodEnd: string;
+}) {
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const { data: live } = useAutoRenewStatus(session, axios, on);
+  const turnOff = useTurnAutoRenewOff(session, axios);
+  const turnOn = useTurnAutoRenewOn(session, axios);
+  const manageLink = usePaystackManageLink(session, axios);
+  const [confirmingOff, setConfirmingOff] = useState(false);
+
+  const card = live?.on ? live.card : null;
+  const cardName = card?.last4
+    ? `${capitalise(card.brand ?? "Card")} •••• ${card.last4}`
+    : "Your card";
+  const nextCharge =
+    live?.on && live.nextChargeAt && isValid(parseISO(live.nextChargeAt))
+      ? format(parseISO(live.nextChargeAt), "MMM d, yyyy")
+      : null;
+  const amount =
+    live?.on && live.amountNGN != null
+      ? `₦${live.amountNGN.toLocaleString()}`
+      : null;
+
+  const description = !on
+    ? "Off. You renew by hand when each period ends."
+    : isPastDue
+      ? "Your last automatic payment didn't go through. Pay now to keep your plan; auto-renew carries on from there."
+      : nextCharge && amount
+        ? `${cardName} is charged ${amount} on ${nextCharge}.`
+        : `${cardName} is charged when each period ends.`;
+
+  // Opened before the request, so the browser doesn't treat it as a pop-up;
+  // the link is fetched on click because it expires after 24 hours.
+  const openCardPage = async () => {
+    const tab = window.open("", "_blank");
+    try {
+      const link = await manageLink.mutateAsync();
+      if (tab) tab.location.href = link;
+      else window.location.href = link;
+    } catch (err: unknown) {
+      tab?.close();
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't open the card page",
+      );
+    }
+  };
+
+  const run = async (
+    action: { mutateAsync: () => Promise<unknown> },
+    done: string,
+  ) => {
+    try {
+      await action.mutateAsync();
+      toast.success(done);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Something went wrong");
+    }
+  };
+
+  return (
+    <div className="px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1 min-w-0">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <RefreshCw className="h-4 w-4" />
+          <p className="text-xs">Auto-renew</p>
+        </div>
+        <p className="text-sm">{description}</p>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {on && !isPastDue && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={openCardPage}
+            isLoading={manageLink.isPending}
+            disabled={manageLink.isPending}
+          >
+            Update card
+          </Button>
+        )}
+        {on ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setConfirmingOff(true)}
+            disabled={turnOff.isPending}
+          >
+            Turn off
+          </Button>
+        ) : (
+          !isPastDue && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => run(turnOn, "Auto-renew is on")}
+              isLoading={turnOn.isPending}
+              disabled={turnOn.isPending}
+            >
+              Turn on
+            </Button>
+          )
+        )}
+      </div>
+
+      <AlertDialog open={confirmingOff} onOpenChange={setConfirmingOff}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Turn off auto-renew?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your plan stays active until {periodEnd}. After that, renew it
+              from this page to keep it running.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it on</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => run(turnOff, "Auto-renew is off")}
+            >
+              Turn off
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function capitalise(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
