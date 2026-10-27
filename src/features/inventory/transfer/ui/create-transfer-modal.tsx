@@ -111,11 +111,13 @@ export function CreateTransferSheet({
   return (
     <VariantPickerSheet
       storeId={activeStoreId}
+      locationId={fromLocationId}
       open={open}
       onClose={handleClose}
       title="Create transfer"
-      description={`Moving stock from ${fromLocationName ?? "this location"}`}
+      description={`Moving stock from ${fromLocationName ?? "this location"}. Stock shown is what's there now.`}
       requireStock={false}
+      disableOutOfStock
       isSubmitting={isSubmitting}
       submitLabel="Create transfer"
       error={error}
