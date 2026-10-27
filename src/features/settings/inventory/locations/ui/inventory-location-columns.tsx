@@ -37,6 +37,18 @@ export const inventoryLocationColumns = (
     ),
   },
   {
+    accessorKey: "fulfillsOnlineOrders",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Online orders" />
+    ),
+    cell: ({ row }) =>
+      row.original.fulfillsOnlineOrders ? (
+        <span className="text-sm">Ships</span>
+      ) : (
+        <span className="text-sm text-muted-foreground">No</span>
+      ),
+  },
+  {
     accessorKey: "isActive",
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => {

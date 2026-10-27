@@ -14,6 +14,7 @@ export const InventoryLocationSchema = z.object({
   // submit. `country` above is the readable name that actually gets saved.
   countryCode: z.string().optional(),
   isActive: z.boolean(),
+  fulfillsOnlineOrders: z.boolean(),
 });
 
 export type InventoryLocationFormValues = z.infer<

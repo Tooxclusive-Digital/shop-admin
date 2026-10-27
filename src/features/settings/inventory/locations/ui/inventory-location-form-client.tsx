@@ -36,6 +36,7 @@ const EMPTY: InventoryLocationFormValues = {
   country: "",
   countryCode: "",
   isActive: true,
+  fulfillsOnlineOrders: true,
 };
 
 export function InventoryLocationFormClient({
@@ -63,6 +64,7 @@ export function InventoryLocationFormClient({
   });
 
   const nameValue = useWatch({ control: form.control, name: "name" });
+  const typeValue = useWatch({ control: form.control, name: "type" });
 
   // Auto-generate the code from the name, on create only — an existing
   // location's code may already be referenced elsewhere.
@@ -76,6 +78,13 @@ export function InventoryLocationFormClient({
       });
     }
   }, [nameValue, isEdit, form]);
+
+  // A new warehouse ships online orders and a new shop doesn't, as on the
+  // backend: picking the type sets the box, which the merchant can change.
+  useEffect(() => {
+    if (isEdit) return;
+    form.setValue("fulfillsOnlineOrders", typeValue === "warehouse");
+  }, [typeValue, isEdit, form]);
 
   useEffect(() => {
     if (!isEdit || !existing) return;
@@ -94,6 +103,8 @@ export function InventoryLocationFormClient({
       // name exactly (true for anything saved after this was introduced).
       countryCode: countryCodeFromName(country) ?? "",
       isActive: existing.isActive,
+      fulfillsOnlineOrders:
+        existing.fulfillsOnlineOrders ?? existing.type === "warehouse",
     });
   }, [existing, isEdit, form]);
 
@@ -122,6 +133,7 @@ export function InventoryLocationFormClient({
       postalCode: values.postalCode || undefined,
       country: values.country || undefined,
       isActive: values.isActive,
+      fulfillsOnlineOrders: values.fulfillsOnlineOrders,
     };
 
     if (isEdit) {
