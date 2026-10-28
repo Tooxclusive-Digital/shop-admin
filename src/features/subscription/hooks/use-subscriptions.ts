@@ -71,6 +71,8 @@ export type BillingSummary = {
    *  switch). Absent from an older backend, which reads as off. */
   autoRenewAvailable?: boolean;
   autoRenewOn?: boolean;
+  /** A card from an earlier card payment is saved, so Turn on can use it. */
+  autoRenewCardOnFile?: boolean;
 };
 
 export function useGetBillingSummary(
