@@ -367,7 +367,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <a
                                     href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/[0.05]"
+                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -385,7 +385,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <Link
                                     href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/[0.05]"
+                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -406,7 +406,7 @@ export function NavMenuList({
                                   "flex items-center justify-between rounded-md px-3 py-1.5 text-[13.5px] transition-colors",
                                   isActiveSub
                                     ? "bg-primary/10 font-semibold text-primary"
-                                    : "font-medium text-sidebar-foreground/70 hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
+                                    : "font-medium text-sidebar-foreground/70 hover:bg-foreground/5 hover:text-sidebar-foreground",
                                 )}
                               >
                                 <span>{sub.title}</span>
