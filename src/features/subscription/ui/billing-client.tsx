@@ -112,6 +112,7 @@ export default function BillingClient() {
     invoices = [],
     autoRenewAvailable = false,
     autoRenewOn = false,
+    autoRenewCardOnFile = false,
   } = summary ?? {};
 
   return (
@@ -130,6 +131,7 @@ export default function BillingClient() {
           isRenewing={renewSubscription.isPending}
           autoRenewOn={autoRenewOn}
           autoRenewAvailable={autoRenewAvailable}
+          autoRenewCardOnFile={autoRenewCardOnFile}
         />
       ) : (
         <div className="rounded-lg border border-dashed p-8 text-center space-y-3">
@@ -156,6 +158,7 @@ function CurrentPlanSection({
   isRenewing,
   autoRenewOn,
   autoRenewAvailable,
+  autoRenewCardOnFile,
 }: {
   subscription: CompanySubscription;
   onChangePlan: () => void;
@@ -163,6 +166,7 @@ function CurrentPlanSection({
   isRenewing: boolean;
   autoRenewOn: boolean;
   autoRenewAvailable: boolean;
+  autoRenewCardOnFile: boolean;
 }) {
   const { plan, status, billingCycle, currentPeriodEnd, trialEndsAt } =
     subscription;
@@ -276,6 +280,7 @@ function CurrentPlanSection({
           <AutoRenewRow
             on={autoRenewOn}
             isPastDue={isPastDue}
+            cardOnFile={autoRenewCardOnFile}
             periodEnd={formattedEnd(currentPeriodEnd)}
           />
         )}
@@ -392,10 +397,12 @@ function DetailItem({
 function AutoRenewRow({
   on,
   isPastDue,
+  cardOnFile,
   periodEnd,
 }: {
   on: boolean;
   isPastDue: boolean;
+  cardOnFile: boolean;
   periodEnd: string;
 }) {
   const { data: session } = useSession();
@@ -419,8 +426,14 @@ function AutoRenewRow({
       ? `₦${live.amountNGN.toLocaleString()}`
       : null;
 
+  // Turn on reuses the card from an earlier card payment, so without one
+  // there's nothing it can use yet.
+  const canTurnOn = !isPastDue && cardOnFile;
+
   const description = !on
-    ? "Off. You renew by hand when each period ends."
+    ? canTurnOn || isPastDue
+      ? "Off. You renew by hand when each period ends."
+      : "Off. Pay by card once to turn this on."
     : isPastDue
       ? "Your last automatic payment didn't go through. Pay now to keep your plan; auto-renew carries on from there."
       : nextCharge && amount
@@ -487,7 +500,7 @@ function AutoRenewRow({
             Turn off
           </Button>
         ) : (
-          !isPastDue && (
+          canTurnOn && (
             <Button
               size="sm"
               variant="outline"
