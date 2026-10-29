@@ -36,9 +36,9 @@ export type NotificationUnreadCount = {
 };
 
 // The event shape RealtimeNotificationsService.emit() sends over Pusher
-// — a subset of Notification's fields (no companyId/storeId/userId/
-// channel/readAt, since the client already knows which channel it came
-// from and a freshly-arrived notification is always unread).
+// — a subset of Notification's fields (no companyId/storeId/channel/
+// readAt, since the client already knows which channel it came from and
+// a freshly-arrived notification is always unread).
 export type RealtimeNotificationEvent = {
   id: string;
   type: NotificationType;
@@ -46,4 +46,9 @@ export type RealtimeNotificationEvent = {
   body: string | null;
   data: Record<string, any> | null;
   createdAt: string;
+  /** The person it's addressed to; null for everyone who can see it.
+   *  Absent from an older backend. */
+  userId?: string | null;
+  /** For company-wide: the permission needed to see it, if any. */
+  permission?: string | null;
 };
