@@ -7,6 +7,7 @@ import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type Pusher from "pusher-js";
 import type { RealtimeNotificationEvent } from "../types/notification.type";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 
 let pusherClient: Pusher | null = null;
 
@@ -67,10 +68,13 @@ export function useRealtimeNotifications(
 ) {
   const qc = useQueryClient();
   const companyId = session?.user?.companyId ?? null;
-  // Ref so the event handler always sees the latest queryClient/toast
-  // without needing to resubscribe the channel on every render.
+  const { permissions } = useAuthPermissions();
+  // Refs so the event handler always sees the latest queryClient, user and
+  // permissions without needing to resubscribe the channel on every render.
   const qcRef = useRef(qc);
   qcRef.current = qc;
+  const viewerRef = useRef({ userId: session?.user?.id, permissions });
+  viewerRef.current = { userId: session?.user?.id, permissions };
 
   useEffect(() => {
     if (!companyId) return;
@@ -79,7 +83,18 @@ export function useRealtimeNotifications(
     let channelNames: string[] = [];
 
     const onNotification = (event: RealtimeNotificationEvent) => {
+      // The bell refetches from the backend, which shows only what's this
+      // person's to see.
       qcRef.current.invalidateQueries({ queryKey: ["notifications"] });
+
+      // Everyone on the store's channel gets every event, so the toast
+      // checks the same rule: addressed to me, or company-wide and my
+      // role can see it.
+      const viewer = viewerRef.current;
+      if (event.userId && event.userId !== viewer.userId) return;
+      if (event.permission && !viewer.permissions.includes(event.permission)) {
+        return;
+      }
       toast.info(event.title, {
         description: event.body ?? undefined,
       });
