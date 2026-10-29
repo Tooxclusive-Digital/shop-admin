@@ -477,11 +477,14 @@ export async function fetchFollowUps(
   return res.data.data;
 }
 
-/** Yours due today, overdue included. */
+/** Yours due today, overdue included, in one store. */
 export async function fetchFollowUpsDueCount(
   axios: AxiosInstance,
+  storeId: string,
 ): Promise<number> {
-  const res = await axios.get("/api/follow-ups/due-count");
+  const res = await axios.get("/api/follow-ups/due-count", {
+    params: { storeId },
+  });
   return Number(res.data.data?.due ?? 0);
 }
 
