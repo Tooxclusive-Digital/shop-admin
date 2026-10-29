@@ -27,7 +27,7 @@ export type Notification = {
   type: NotificationType;
   title: string;
   body: string | null;
-  data: Record<string, any> | null;
+  data: Record<string, unknown> | null;
   channel: string;
 };
 
@@ -44,7 +44,7 @@ export type RealtimeNotificationEvent = {
   type: NotificationType;
   title: string;
   body: string | null;
-  data: Record<string, any> | null;
+  data: Record<string, unknown> | null;
   createdAt: string;
   /** The person it's addressed to; null for everyone who can see it.
    *  Absent from an older backend. */
