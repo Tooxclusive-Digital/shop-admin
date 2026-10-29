@@ -26,8 +26,6 @@ import { initials } from "./deal-card";
 export type FollowUpColumnsContext = {
   tab: FollowUpTab;
   today: string;
-  /** Left out when every row is one store's. */
-  showStore: boolean;
   /** Left out when every row is yours. */
   showWhose: boolean;
   /** Done and Snooze, for people who can change deals. */
@@ -70,18 +68,6 @@ export function followUpColumns(
       },
     },
   ];
-
-  if (ctx.showStore) {
-    columns.push({
-      id: "store",
-      header: "Store",
-      cell: ({ row }) => (
-        <span className="whitespace-nowrap font-normal">
-          {row.original.storeName}
-        </span>
-      ),
-    });
-  }
 
   columns.push(
     {
@@ -265,11 +251,6 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
       >
         <div className="flex items-center justify-between gap-3 text-[12.5px]">
           <WhenCell row={f} ctx={ctx} />
-          {ctx.showStore && (
-            <span className="truncate text-muted-foreground">
-              {f.storeName}
-            </span>
-          )}
         </div>
         <div className="mt-1.5 truncate text-[14.5px] font-semibold">
           {f.customerName}
