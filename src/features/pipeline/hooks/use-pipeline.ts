@@ -10,6 +10,7 @@ import {
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   addCollaboratorApi,
   applyTemplateApi,
@@ -209,7 +210,7 @@ export function useDealList(
 
 export const FOLLOW_UPS_PAGE = 50;
 
-/** One page of follow-ups across stores, as the table pages it. */
+/** One page of a store's follow-ups, as the table pages it. */
 export function useFollowUps(
   filters: FollowUpFilters,
   page: { pageIndex: number; pageSize: number },
@@ -218,7 +219,8 @@ export function useFollowUps(
   const offset = page.pageIndex * page.pageSize;
   return useQuery({
     queryKey: [...keys.followUpsFor(filters), offset, page.pageSize],
-    enabled: useEnabled(),
+    // Waits for the store switcher's store rather than listing every one.
+    enabled: useEnabled() && !!filters.storeId,
     queryFn: () =>
       fetchFollowUps(axios, { ...filters, offset, limit: page.pageSize }),
     placeholderData: (prev) => prev,
@@ -226,13 +228,15 @@ export function useFollowUps(
   });
 }
 
-/** Yours due today, overdue included: the sidebar's badge. */
+/** Yours due today, overdue included, in the store the switcher is on:
+ *  the sidebar's badge, matching the Follow-ups page. */
 export function useFollowUpsDueCount(enabled: boolean) {
   const axios = useAxiosAuth();
+  const { activeStoreId } = useStoreScope();
   return useQuery({
-    queryKey: keys.followUpsDue,
-    enabled: useEnabled() && enabled,
-    queryFn: () => fetchFollowUpsDueCount(axios),
+    queryKey: [...keys.followUpsDue, activeStoreId],
+    enabled: useEnabled() && enabled && !!activeStoreId,
+    queryFn: () => fetchFollowUpsDueCount(axios, activeStoreId!),
     staleTime: 60_000,
   });
 }

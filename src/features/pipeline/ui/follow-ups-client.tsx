@@ -6,7 +6,6 @@ import type { PaginationState } from "@tanstack/react-table";
 import {
   CalendarCheck,
   CalendarClock,
-  ChevronDown,
   ListChecks,
   Search,
   SearchX,
@@ -14,21 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
-import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import {
   FOLLOW_UPS_PAGE,
@@ -46,14 +36,13 @@ import { afterSaleDone } from "../utils/after-sale";
 import { followUpColumns, makeFollowUpMobileRow } from "./follow-up-columns";
 import { PickDateDialog, WhatsNext, type Ticked } from "./next-follow-up";
 
-const ALL_STORES = "all";
 const TABS: FollowUpTab[] = ["due", "upcoming", "done"];
 
 const isTab = (v: string | null): v is FollowUpTab =>
   !!v && (TABS as string[]).includes(v);
 
 /**
- * Everything to chase, across every store you work in: what's due today
+ * Everything to chase in the store the switcher is on: what's due today
  * (overdue first), what's coming, and what got ticked off this week.
  * Done and Snooze work from the row, so a morning's round needs no deal
  * opened unless there's something to read.
@@ -66,7 +55,9 @@ export function FollowUpsClient() {
   const { permissions } = useAuthPermissions();
   const canAct = hasPermission(permissions, ["deals.update"]);
   const canReadAll = hasPermission(permissions, ["deals.read_all"]);
-  const { data: stores = [] } = useAccessibleStores();
+  // The store switcher decides, as on Pipeline: someone working in one
+  // store sees that store's follow-ups, never the rest of the company's.
+  const { activeStoreId } = useStoreScope();
 
   // The tab lives in the address, so the 8:00 email and the sidebar
   // land on Due and a refresh stays where it was.
@@ -75,7 +66,6 @@ export function FollowUpsClient() {
 
   // Everyone's first for those who see every deal; a rep only has theirs.
   const [whose, setWhose] = useState<"mine" | "everyone">("everyone");
-  const [storeId, setStoreId] = useState(ALL_STORES);
   const [search, setSearch] = useState("");
   const q = useDebounceValue(search, 400);
   const [pagination, setPagination] = useState<PaginationState>({
@@ -100,10 +90,10 @@ export function FollowUpsClient() {
     () => ({
       tab,
       whose: canReadAll ? whose : "mine",
-      storeId: storeId === ALL_STORES ? undefined : storeId,
+      storeId: activeStoreId ?? undefined,
       q: q.trim() || undefined,
     }),
-    [tab, canReadAll, whose, storeId, q],
+    [tab, canReadAll, whose, activeStoreId, q],
   );
   const list = useFollowUps(filters, pagination);
   const { complete, snooze } = useFollowUpListActions();
@@ -113,8 +103,6 @@ export function FollowUpsClient() {
   const rows = useMemo(() => list.data?.followUps ?? [], [list.data]);
   const counts = list.data?.counts;
   const today = list.data?.today ?? lagosToday();
-  const manyStores = stores.length > 1;
-  const storeName = stores.find((s: { id: string }) => s.id === storeId)?.name;
 
   const tickOff = (row: FollowUpRow, done?: Ticked) => {
     const next = done?.next;
@@ -155,7 +143,6 @@ export function FollowUpsClient() {
   const ctx = {
     tab,
     today,
-    showStore: manyStores && storeId === ALL_STORES,
     showWhose: filters.whose === "everyone",
     canAct,
     onDone: (row: FollowUpRow) => (row.isLast ? setAsking(row) : tickOff(row)),
@@ -216,9 +203,6 @@ export function FollowUpsClient() {
               </>
             )}
             {counts.today} today
-            {manyStores && storeId === ALL_STORES
-              ? ` · across ${stores.length} stores`
-              : ""}
           </p>
         )}
         {canReadAll && (
@@ -240,38 +224,6 @@ export function FollowUpsClient() {
               { value: "mine", label: "My follow-ups", icon: <User /> },
             ]}
           />
-        )}
-        {manyStores && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="max-w-[200px] max-md:order-3"
-              >
-                <span className="truncate">{storeName ?? "All stores"}</span>
-                <ChevronDown className="text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuRadioGroup
-                value={storeId}
-                onValueChange={(v) => {
-                  firstPage();
-                  setStoreId(v);
-                }}
-              >
-                <DropdownMenuRadioItem value={ALL_STORES}>
-                  All stores
-                </DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
-                {stores.map((s: { id: string; name: string }) => (
-                  <DropdownMenuRadioItem key={s.id} value={s.id}>
-                    {s.name}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
         )}
         <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground max-md:order-3 md:w-52 md:flex-none">
           <Search className="size-3.5" aria-hidden />
