@@ -1,7 +1,7 @@
-import SettingsSection from "@/features/settings/core/ui/settings-sections";
+import SettingsHome from "@/features/settings/core/ui/settings-home";
 
 const page = () => {
-  return <SettingsSection />;
+  return <SettingsHome />;
 };
 
 export default page;
