@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import {
-  PiArrowCircleDown,
   PiArrowCircleUp,
   PiArrowsClockwise,
   PiArrowsLeftRight,
   PiBagSimple,
   PiBank,
+  PiBuildings,
   PiCalendarBlank,
   PiCalendarCheck,
   PiCashRegister,
@@ -17,7 +17,6 @@ import {
   PiCreditCard,
   PiEnvelopeOpen,
   PiEnvelopeSimple,
-  PiFileArrowDown,
   PiFileText,
   PiFiles,
   PiFolderSimple,
@@ -32,11 +31,9 @@ import {
   PiNewspaper,
   PiNote,
   PiPackage,
-  PiPaintBrush,
   PiPercent,
   PiPlugsConnected,
   PiReceipt,
-  PiReceiptX,
   PiShoppingBag,
   PiShoppingCart,
   PiHandshake,
@@ -44,16 +41,14 @@ import {
   PiPulse,
   PiListChecks,
   PiShoppingCartSimple,
-  PiSlidersHorizontal,
   PiPuzzlePiece,
   PiSparkle,
   PiSquaresFour,
   PiStack,
   PiStar,
+  PiStorefront,
   PiTShirt,
-  PiTag,
   PiTicket,
-  PiTrendDown,
   PiTruck,
   PiUserGear,
   PiUsers,
@@ -516,81 +511,19 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // Storefront and Store Setup lead the More section: they are the setup
-  // pages a merchant comes back to most (store design, shipping, payment
-  // methods), so they sit first and second once More is opened rather
-  // than below Credits, Files and Team. More renders in this file's array
-  // order (see OCCASIONAL in use-admin-nav-menu.tsx), which is why they
-  // are placed here, ahead of Credits, and not beside Team further down.
+  // Storefront leads the More section: store design is the setup page
+  // a merchant comes back to most, so it sits first once More is opened
+  // rather than below Credits and Files. More renders in this file's
+  // array order (see OCCASIONAL in use-admin-nav-menu.tsx).
+  //
+  // Domains, Shipping, Payment Methods and the rest of Store Setup used
+  // to sit here too. They are in the settings sidebar now (settingsMenu
+  // below), with every other page a merchant sets once and leaves.
   {
     title: "Storefront",
+    link: "/online-store",
     icon: <PiGlobe size={22} />,
-    subItems: [
-      {
-        title: "Design",
-        link: "/online-store",
-        icon: <PiPaintBrush size={22} />,
-        permissions: ["stores.read"],
-      },
-      // With the storefront rather than in Settings: the address
-      // customers reach the store at is part of the storefront, not
-      // configuration of the business behind it.
-      {
-        title: "Domains",
-        link: "/settings/domains",
-        icon: <PiGlobeHemisphereWest size={22} />,
-        permissions: ["stores.read"],
-      },
-    ],
-  },
-  {
-    title: "Store Setup",
-    icon: <PiSlidersHorizontal size={22} />,
-    subItems: [
-      {
-        title: "Shipping",
-        link: "/settings/shipping",
-        icon: <PiTruck size={22} />,
-        permissions: ["shipping.zones.read"],
-      },
-      {
-        title: "Locations",
-        link: "/settings/locations",
-        icon: <PiMapPinArea size={22} />,
-        permissions: ["locations.read"],
-        planFeature: "multiLocation",
-      },
-      {
-        title: "Payment Methods",
-        link: "/settings/payment-methods",
-        icon: <PiCreditCard size={22} />,
-        permissions: ["payments.read"],
-      },
-      {
-        title: "Bank Accounts",
-        link: "/settings/bank-accounts",
-        icon: <PiBank size={22} />,
-        permissions: ["payments.read"],
-      },
-      {
-        title: "Tax Settings",
-        link: "/settings/tax-settings",
-        icon: <PiPercent size={22} />,
-        permissions: ["billing.taxes.read", "settings.manage_tax"],
-        planFeature: "taxSettings",
-      },
-      // Sat under Marketing for a while on the grounds that it is
-      // campaign-branding a merchant reaches for beside Campaigns. It
-      // reads better here: the sender address and signature go on every
-      // transactional email too — orders, invoices, booking
-      // confirmations — not only campaigns, and the page has always
-      // lived at /settings/email-configuration.
-      {
-        title: "Email Configuration",
-        link: "/settings/email-configuration",
-        icon: <PiEnvelopeOpen size={22} />,
-      },
-    ],
+    permissions: ["stores.read"],
   },
   // Own top-level row rather than nested under Marketing: it used to sit
   // there next to Discounts/Loyalty/Campaigns, but a marketing-send
@@ -685,50 +618,158 @@ export const main: readonly MenuItem[] = [
     link: "/plugins",
     permissions: ["settings.read", "settings.manage_general"],
   },
+];
 
-  // Was reachable only from the account popup at the bottom of the
-  // sidebar (SidebarUserMenu) — easy to miss entirely. Surfaced here too
-  // as the conventional last item; links to the existing /settings hub
-  // page, which already fans out into every category (payments, tax,
-  // domains, staff, ...) with its own permission/plan filtering, so this
-  // doesn't need to duplicate that structure in the nav tree.
-  // Settings itself is not a sidebar row — it lives in the top nav as a
-  // cog, since it is somewhere a merchant goes to change one thing and
-  // leave. These two groups are the exceptions: the pages inside them
-  // are returned to often enough that going Settings → category → page
-  // every time is a tax, so they get a direct door while the rest of
-  // Settings stays behind the cog.
-  // The one Organization page that is recurring work rather than set
-  // once: staff get added and permissions change as a business grows.
-  // Business Details, Stores and Audit Logs stay behind the cog.
-  //
-  // Order under More: Storefront, Store Setup, Credits, Files, Team,
-  // Developer.
+/** -----------------------------
+ * Settings sidebar
+ * ------------------------------*/
+/**
+ * Every page a merchant sets once and comes back to rarely, in one flat
+ * list that replaces the main nav while one of them is open — the way
+ * Shopify's settings work. They used to be split three ways: Store
+ * Setup, Team and Developer under More, Domains under Storefront, and
+ * the rest as tiles on /settings, so finding one meant guessing which.
+ *
+ * No headings and no accordions: the list is short enough to see whole,
+ * and neighbours are ordered so related pages sit together — the
+ * business and who runs it, then selling and delivery, then the
+ * paperwork, then the technical pages, with the audit trail last.
+ *
+ * Items a person lacks permission for are left out rather than shown
+ * disabled (see useSettingsMenu). Plan-gated ones stay visible and
+ * locked, like the main nav, since those are an upgrade.
+ */
+export const settingsMenu: readonly NavItem[] = [
   {
-    title: "Team",
+    title: "Business details",
+    link: "/settings/account",
+    icon: <PiBuildings size={22} />,
+    permissions: ["settings.read", "settings.manage_general"],
+  },
+  {
+    title: "Stores",
+    link: "/settings/stores",
+    icon: <PiStorefront size={22} />,
+    permissions: ["stores.read"],
+  },
+  {
+    title: "Plan & billing",
+    link: "/billing",
+    icon: <PiReceipt size={22} />,
+    permissions: ["subscription.read"],
+  },
+  {
+    title: "Users & access",
     link: "/settings/access-control",
     icon: <PiUserGear size={22} />,
     permissions: ["users.read", "roles.read", "permissions.read"],
   },
-
   {
-    title: "Developer",
-    icon: <PiCode size={22} />,
-    subItems: [
-      {
-        title: "Integrations",
-        link: "/settings/integrations",
-        icon: <PiPlugsConnected size={22} />,
-        permissions: ["integrations.analytics.read", "integrations.zoho.read"],
-        planFeature: "googleAnalytics",
-      },
-      {
-        title: "API & Webhooks",
-        link: "/settings/developers",
-        icon: <PiCode size={22} />,
-        permissions: ["apikeys.read"],
-        planFeature: "apiAccess",
-      },
+    title: "Shipping",
+    link: "/settings/shipping",
+    icon: <PiTruck size={22} />,
+    permissions: ["shipping.zones.read"],
+  },
+  {
+    title: "Locations",
+    link: "/settings/locations",
+    icon: <PiMapPinArea size={22} />,
+    permissions: ["locations.read"],
+    planFeature: "multiLocation",
+  },
+  {
+    title: "Payment methods",
+    link: "/settings/payment-methods",
+    icon: <PiCreditCard size={22} />,
+    permissions: ["payments.read"],
+  },
+  {
+    title: "Bank accounts",
+    link: "/settings/bank-accounts",
+    icon: <PiBank size={22} />,
+    permissions: ["payments.read"],
+  },
+  {
+    title: "Taxes",
+    link: "/settings/tax-settings",
+    icon: <PiPercent size={22} />,
+    permissions: ["billing.taxes.read", "settings.manage_tax"],
+    planFeature: "taxSettings",
+  },
+  {
+    title: "Domains",
+    link: "/settings/domains",
+    icon: <PiGlobeHemisphereWest size={22} />,
+    permissions: ["stores.read"],
+  },
+  // The sender address and signature go on every transactional email
+  // (orders, invoices, booking confirmations), not only campaigns.
+  {
+    title: "Email",
+    link: "/settings/email-configuration",
+    icon: <PiEnvelopeOpen size={22} />,
+  },
+  {
+    title: "Invoice template",
+    link: "/settings/invoice-template",
+    icon: <PiInvoice size={22} />,
+    permissions: [
+      "billing.invoiceTemplates.read",
+      "billing.invoiceBranding.read",
     ],
   },
+  {
+    title: "Quote branding",
+    link: "/settings/quote-branding",
+    icon: <PiFileText size={22} />,
+    permissions: ["quotes.read"],
+  },
+  // Only while the selected store takes bookings (useSettingsMenu), like
+  // every other piece of booking UI.
+  {
+    title: "Bookings",
+    link: "/settings/bookings",
+    icon: <PiCalendarCheck size={22} />,
+    permissions: ["bookings.availability.read"],
+    planFeature: "bookings",
+  },
+  {
+    title: "Integrations",
+    link: "/settings/integrations",
+    icon: <PiPlugsConnected size={22} />,
+    permissions: ["integrations.analytics.read", "integrations.zoho.read"],
+    planFeature: "googleAnalytics",
+  },
+  {
+    title: "API & webhooks",
+    link: "/settings/developers",
+    icon: <PiCode size={22} />,
+    permissions: ["apikeys.read"],
+    planFeature: "apiAccess",
+  },
+  {
+    title: "Audit logs",
+    link: "/settings/audit-logs",
+    icon: <PiClipboardText size={22} />,
+    permissions: ["audit.logs.read"],
+  },
 ];
+
+/** Settings pages that aren't rows of their own: inviting someone is a
+ *  step inside Users & access. */
+const SETTINGS_SUBPAGES = ["/settings/invite"];
+
+/**
+ * Whether this path shows the settings sidebar instead of the main nav.
+ * Only the pages listed above: other /settings routes are redirects left
+ * behind for old links (colours, staff, inventory) and land elsewhere.
+ */
+export function isSettingsPath(pathname: string): boolean {
+  const under = (link: string) =>
+    pathname === link || pathname.startsWith(link + "/");
+  return (
+    pathname === "/settings" ||
+    SETTINGS_SUBPAGES.some(under) ||
+    settingsMenu.some((item) => !!item.link && under(item.link))
+  );
+}

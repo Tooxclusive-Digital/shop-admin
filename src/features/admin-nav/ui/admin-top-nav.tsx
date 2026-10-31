@@ -150,9 +150,8 @@ export function AdminTopNav() {
         {/* Settings lives here rather than in the sidebar: it is a place
             a merchant visits to change something once, not part of the
             daily run of work, and a top-level sidebar row spent on it
-            pushed the everyday screens further down. The pages worth
-            reaching often (Shipping, Payment Methods, Team) are linked
-            directly from the sidebar instead. */}
+            pushed the everyday screens further down. Opening it swaps
+            the sidebar for the settings list (AdminSidebar). */}
         <Tooltip>
           <TooltipTrigger asChild>
             <Link

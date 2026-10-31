@@ -3,8 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
+import { ChevronLeft } from "lucide-react";
+import {
+  LAST_PAGE_OUTSIDE_SETTINGS_KEY,
+  useAdminNavMenu,
+} from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
@@ -26,6 +31,8 @@ export default function AdminSidebar() {
     showMore,
     toggleMore,
     salesView,
+    inSettings,
+    settingsMenu,
   } = useAdminNavMenu();
 
   return (
@@ -39,6 +46,8 @@ export default function AdminSidebar() {
       showMore={showMore}
       toggleMore={toggleMore}
       salesView={salesView}
+      inSettings={inSettings}
+      settingsMenu={settingsMenu}
       user={{
         name: session?.user?.firstName,
         email: session?.user?.email,
@@ -59,6 +68,8 @@ type AdminSidebarViewProps = Pick<
   | "showMore"
   | "toggleMore"
   | "salesView"
+  | "inSettings"
+  | "settingsMenu"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
 };
@@ -78,6 +89,8 @@ export function AdminSidebarView({
   showMore,
   toggleMore,
   salesView,
+  inSettings,
+  settingsMenu,
   user,
 }: AdminSidebarViewProps) {
   // Fade at the top/bottom edge only shows while there's actually more
@@ -102,7 +115,7 @@ export function AdminSidebarView({
   useEffect(() => {
     updateScrollShadows();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showMore]);
+  }, [showMore, inSettings]);
 
   const width = salesView ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
 
@@ -161,7 +174,9 @@ export function AdminSidebarView({
                   className="hidden h-[26px] w-auto dark:block"
                 />
               </Link>
-              <SalesViewToggle />
+              {/* Settings has no sales view of its own (it is always full
+                  width), so the switch would do nothing visible here. */}
+              {!inSettings && <SalesViewToggle />}
             </>
           )}
         </div>
@@ -193,7 +208,19 @@ export function AdminSidebarView({
           })`,
         }}
       >
-        {salesView ? (
+        {inSettings ? (
+          <>
+            <SettingsBackLink />
+            <NavMenuList
+              filteredMenu={settingsMenu}
+              pathname={pathname}
+              getItemBadge={getItemBadge}
+              openSection={openSection}
+              toggleSection={toggleSection}
+              sectionRefs={sectionRefs}
+            />
+          </>
+        ) : salesView ? (
           <NavIconRail
             filteredMenu={filteredMenu}
             pathname={pathname}
@@ -224,5 +251,37 @@ export function AdminSidebarView({
         />
       </div>
     </aside>
+  );
+}
+
+/**
+ * The top row of the settings sidebar, and the way out of it: back to
+ * the page the merchant was on before opening settings. A real link to
+ * the dashboard underneath, so opening it in a new tab still works.
+ */
+function SettingsBackLink() {
+  const router = useRouter();
+
+  return (
+    <Link
+      href="/dashboard"
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        let previous: string | null = null;
+        try {
+          previous = sessionStorage.getItem(LAST_PAGE_OUTSIDE_SETTINGS_KEY);
+        } catch {
+          // Storage unavailable: the link's own /dashboard applies.
+        }
+        if (previous) {
+          e.preventDefault();
+          router.push(previous);
+        }
+      }}
+      className="mb-1 flex items-center gap-2 rounded-lg px-2 py-2 text-[15px] font-semibold text-sidebar-foreground transition-colors hover:bg-foreground/[0.05]"
+    >
+      <ChevronLeft className="size-5 text-muted-foreground" />
+      Settings
+    </Link>
   );
 }
