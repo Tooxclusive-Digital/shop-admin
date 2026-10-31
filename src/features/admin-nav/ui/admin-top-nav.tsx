@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ExternalLink, Settings } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
@@ -146,24 +146,6 @@ export function AdminTopNav() {
         <NotificationBell
           newMessages={canReadContactEmails ? unreadCount : 0}
         />
-
-        {/* Settings lives here rather than in the sidebar: it is a place
-            a merchant visits to change something once, not part of the
-            daily run of work, and a top-level sidebar row spent on it
-            pushed the everyday screens further down. Opening it swaps
-            the sidebar for the settings list (AdminSidebar). */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              href="/settings"
-              className={ICON_BUTTON}
-              aria-label="Settings"
-            >
-              <Settings size={20} />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>Settings</TooltipContent>
-        </Tooltip>
       </div>
     </div>
   );

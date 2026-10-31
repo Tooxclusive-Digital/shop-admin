@@ -27,9 +27,9 @@ export const adminTourSteps: TourStep[] = [
   {
     element: '[data-tour="admin-sidebar"]',
     popover: {
-      title: "This adapts as you go",
+      title: "Your day's work, and Settings at the foot",
       description:
-        "Sections you haven't used yet stay tucked under \"More\" so it doesn't overwhelm on day one — once you actually use something, it moves up here permanently.",
+        "This sidebar holds what you work in every day. Everything you set up once — payments, shipping, your storefront, your team — is under Settings at the bottom.",
       side: "right",
       align: "start",
     },

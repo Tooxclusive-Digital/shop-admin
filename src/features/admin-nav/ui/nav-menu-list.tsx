@@ -13,17 +13,16 @@ import {
 } from "../config/admin-nav.config";
 import {
   ENTERPRISE_CONTACT_EMAIL,
-  MORE_DIVIDER_TITLE,
   isEnterpriseLocked,
   isLinkOrDescendant,
   lockTooltipText,
 } from "../hooks/use-admin-nav-menu";
 
 // The stagger is indexed by position in the whole menu, so without a cap
-// a row near the bottom waits on every row above it — the sections
-// revealed by "More" sit at index 15+, which was most of a second of
-// nothing before they appeared. Capped so the last row starts within
-// ~200ms while the cascade is still visible near the top.
+// a row near the bottom waits on every row above it — at index 15+ that
+// was most of a second of nothing before it appeared. Capped so the
+// last row starts within ~200ms while the cascade is still visible near
+// the top.
 const STAGGER_STEP = 0.02;
 const STAGGER_MAX = 0.2;
 const staggerDelay = (i: number) => Math.min(i * STAGGER_STEP, STAGGER_MAX);
@@ -69,8 +68,6 @@ export function NavMenuList({
   toggleSection,
   sectionRefs,
   onNavigate,
-  showMore = true,
-  toggleMore,
 }: {
   filteredMenu: MenuItem[];
   pathname: string;
@@ -81,55 +78,12 @@ export function NavMenuList({
   /** Fired when a real link is clicked — mobile uses this to close the
    * sheet; desktop leaves it undefined since there's nothing to close. */
   onNavigate?: () => void;
-  /** Whether the sections under "More" are expanded. Defaults to true so
-   * a surface that doesn't pass a toggle (the mobile More sheet, which is
-   * itself already a "more" surface) renders them plainly. */
-  showMore?: boolean;
-  toggleMore?: () => void;
 }) {
-  const moreIndex = filteredMenu.findIndex(
-    (item) => isDivider(item) && item.title === MORE_DIVIDER_TITLE,
-  );
-  const collapsible = moreIndex !== -1 && !!toggleMore;
-
   return (
     <>
       {filteredMenu.map((item, index) => {
-        // Everything after the More divider is hidden while collapsed.
-        if (collapsible && !showMore && index > moreIndex) return null;
-
         if (isDivider(item)) {
           const label = item.name ?? item.title;
-
-          // "More" is a control, not a caption: a full-width row that
-          // reads as one target across the whole sidebar. No chevron —
-          // the label itself swaps to "Less", which says the same thing
-          // without a second glyph competing with the section chevrons
-          // below it, which mean something different.
-          if (collapsible && index === moreIndex) {
-            return (
-              <motion.button
-                key={label}
-                type="button"
-                onClick={toggleMore}
-                aria-expanded={showMore}
-                custom={index}
-                initial="hidden"
-                animate="visible"
-                variants={navItemVariants}
-                className="mt-3 flex w-full cursor-pointer items-center gap-3 rounded-lg border-t border-sidebar-border px-3 pt-3 pb-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-sidebar-foreground"
-              >
-                <span>{showMore ? "Less" : label}</span>
-                <ChevronDown
-                  size={14}
-                  className={cn(
-                    "ml-auto transition-transform",
-                    showMore && "rotate-180",
-                  )}
-                />
-              </motion.button>
-            );
-          }
 
           return (
             <motion.div
