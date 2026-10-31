@@ -71,51 +71,6 @@ export function lockTooltipText(item: NavItem) {
 // gets promoted to sit next to Products once the merchant has actually
 // set up a service (a real usage signal, not just plan entitlement).
 
-/** The one divider the sidebar renders as a control rather than a label. */
-export const MORE_DIVIDER_TITLE = "More";
-
-/** Whether "More" is expanded, for this tab's session only. */
-const MORE_OPEN_KEY = "admin-nav:more-open";
-
-/**
- * Nests the configuration sections under a single collapsed "More".
- *
- * What is left here is the setup half of the admin: how the storefront
- * looks, where you ship and take payment, what is connected to the API.
- * A merchant configures these when something changes and otherwise
- * never opens them, so top-level rows spent on them push the screens
- * that are actually worked in further down the list.
- *
- * Everything that produces or reports on the day's work stays above —
- * Marketing drives sales, Content feeds the storefront, Reports and
- * Analytics are how a merchant checks on both.
- *
- * Whole sections move, not individual items — which is the difference
- * between this and the "More tools" group that was removed earlier.
- * That one pulled Bundles out from under Products and left it living in
- * two places depending on usage; here Storefront stays Storefront, one
- * level deeper. Nothing changes parent, so anything a merchant has
- * already learned the location of is still where they left it.
- */
-// Membership only — this list decides WHICH sections move under More,
-// not the order they render in once there. That order follows
-// admin-nav.config.tsx's own array order, same as the rest of the nav.
-const OCCASIONAL = [
-  // A marketing-send credit balance, topped up occasionally and mostly
-  // left alone between sends — not a screen worked in daily the way
-  // Discounts/Loyalty/Campaigns (its old Marketing siblings) are.
-  "Credits",
-  // Account-wide file storage — real, but reached far less than
-  // Orders/Products, so it does not deserve a permanent top-level row
-  // beside them.
-  "Files",
-  // Editing the storefront, not visiting it — "View store" is already in
-  // the top nav, so the frequent case has its own door and this is the
-  // occasional one. (Store Setup, Team and Developer used to be listed
-  // here too; they are in the settings sidebar now.)
-  "Storefront",
-];
-
 /**
  * The sales view: what someone serving a customer needs, and nothing
  * more.
@@ -214,10 +169,9 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
   // control length; at seven rows there is nothing to control.
   //
   // Dividers are dropped rather than carried through. The config has
-  // none at the top level today — groupOccasional adds the only one, and
-  // it runs after this — but a divider that outlived its whole section
-  // would be left labelling someone else's rows, so a divider is only
-  // emitted once something below it has survived.
+  // none at the top level today, but a divider that outlived its whole
+  // section would be left labelling someone else's rows, so a divider is
+  // only emitted once something below it has survived.
   let pending: MenuItem | null = null;
 
   const push = (item: MenuItem) => {
@@ -251,35 +205,6 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
   }
 
   return result;
-}
-
-export function groupOccasional(menu: MenuItem[]): MenuItem[] {
-  const moved: MenuItem[] = [];
-  const rest: MenuItem[] = [];
-
-  for (const item of menu) {
-    if (!isDivider(item) && OCCASIONAL.includes(item.title)) {
-      moved.push(item);
-    } else {
-      rest.push(item);
-    }
-  }
-
-  if (moved.length < 2) return menu;
-
-  // Dividers that introduced only moved sections have nothing left to
-  // label, so they go with them.
-  const cleaned = rest.filter((item, i) => {
-    if (!isDivider(item)) return true;
-    const next = rest[i + 1];
-    return !!next && !isDivider(next);
-  });
-
-  return [
-    ...cleaned,
-    { type: "divider" as const, title: MORE_DIVIDER_TITLE },
-    ...moved,
-  ];
 }
 
 /**
@@ -520,8 +445,8 @@ export function useAdminNavMenu() {
   ]);
 
   // Remembered per browser so a counter PC stays narrowed across
-  // reloads. Like More, it starts false on the server and on first
-  // paint and is restored after hydration, so the markup matches.
+  // reloads. It starts false on the server and on first paint and is
+  // restored after hydration, so the markup matches.
   const [salesViewOn, setSalesViewOn] = usePersistedState(
     SALES_VIEW_KEY,
     false,
@@ -530,10 +455,6 @@ export function useAdminNavMenu() {
 
   const filteredMenu = useMemo(
     () =>
-      // Narrowing runs before grouping, not after: in sales view every
-      // "More" section is gone, and running groupOccasional first would
-      // leave a "More" divider introducing nothing.
-      groupOccasional(
         salesView(
           promoteBookings(
             flattenSingleSubMenus(
@@ -555,7 +476,6 @@ export function useAdminNavMenu() {
           ),
           salesViewOn,
         ),
-      ),
     [
       menuForCompany,
       userPermissions,
@@ -593,8 +513,12 @@ export function useAdminNavMenu() {
   };
 
   // ── Active section tracking ───────────────────────────────
+  // The list on screen: the settings list on a settings page, so its
+  // accordions open on the page inside them just as the main nav's do.
+  const visibleMenu = inSettings ? settingsMenuItems : filteredMenu;
+
   const activeSectionTitle = useMemo(() => {
-    for (const item of filteredMenu) {
+    for (const item of visibleMenu) {
       if (isDivider(item)) continue;
       const hasActiveSub = (item.subItems ?? []).some(
         (s) =>
@@ -608,76 +532,18 @@ export function useAdminNavMenu() {
       if (hasActiveSub) return item.title;
     }
     return null;
-  }, [filteredMenu, pathname]);
+  }, [visibleMenu, pathname]);
 
   const [openSection, setOpenSection] = useState<string | null>(
     activeSectionTitle,
   );
-
-  // Everything below the "More" divider, which the sidebar keeps
-  // collapsed until asked. Derived rather than stored so it tracks the
-  // menu: what lands under More changes with plan and entitlements.
-  const moreTitles = useMemo(() => {
-    const at = filteredMenu.findIndex(
-      (item) => isDivider(item) && item.title === MORE_DIVIDER_TITLE,
-    );
-    if (at === -1) return [] as string[];
-    return filteredMenu
-      .slice(at + 1)
-      .filter((item): item is NavItem => !isDivider(item))
-      .map((item) => item.title);
-  }, [filteredMenu]);
-
-  // Open when the current page lives under More — collapsing it would
-  // hide the row for the page the merchant is looking at, leaving the
-  // nav with nothing marked active.
-  const activeUnderMore = useMemo(
-    () =>
-      moreTitles.some((title) => {
-        const item = filteredMenu.find(
-          (m): m is NavItem => !isDivider(m) && m.title === title,
-        );
-        if (!item) return false;
-        if (isLinkOrDescendant(pathname, item.link, item.exact)) return true;
-        return (item.subItems ?? []).some(
-          (s) => !isDivider(s) && isLinkOrDescendant(pathname, s.link, s.exact),
-        );
-      }),
-    [moreTitles, filteredMenu, pathname],
-  );
-
-  // Remembered for the tab's session only: it stays open across pages and
-  // reloads while the merchant is working, and a new tab or browser
-  // session starts with it closed.
-  //
-  // Starts closed on the server and on first paint regardless of what is
-  // stored — usePersistedState restores after hydration — so the markup
-  // matches. That means a brief collapsed frame for someone who left it
-  // open; the alternative is a hydration mismatch on every page load.
-  const [moreOpen, setMoreOpen] = usePersistedState(MORE_OPEN_KEY, false, {
-    storage: "session",
-  });
-  // A page under More opens it, but a click still wins: "Less" closes it
-  // on this page (until the merchant moves on), rather than doing nothing
-  // because the page holds it open.
-  const [collapsedOn, setCollapsedOn] = useState<string | null>(null);
-  const collapsedHere = collapsedOn === pathname;
-  const showMore = activeUnderMore ? !collapsedHere : moreOpen;
-  const toggleMore = () => {
-    if (activeUnderMore) {
-      setCollapsedOn(collapsedHere ? null : pathname);
-      setMoreOpen(collapsedHere);
-      return;
-    }
-    setMoreOpen(!moreOpen);
-  };
 
   useEffect(() => {
     if (activeSectionTitle) {
       setOpenSection(activeSectionTitle);
       return;
     }
-    const activeTopNoSub = filteredMenu.find(
+    const activeTopNoSub = visibleMenu.find(
       (m) =>
         !isDivider(m) &&
         !(m as NavItem).subItems?.length &&
@@ -685,11 +551,11 @@ export function useAdminNavMenu() {
     );
     if (activeTopNoSub) setOpenSection(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSectionTitle, filteredMenu, pathname]);
+  }, [activeSectionTitle, visibleMenu, pathname]);
 
   // Each toggleable section registers its own DOM node here so opening one
   // can scroll it into view — without this, expanding a section low in a
-  // long "More" list (or one whose newly-revealed children run past the
+  // long list (or one whose newly-revealed children run past the
   // bottom edge) leaves the new content below the fold with no indication
   // it opened at all, short of the merchant manually scrolling to find it.
   const sectionRefs = useRef(new Map<string, HTMLDivElement | null>());
@@ -770,8 +636,6 @@ export function useAdminNavMenu() {
     openSection,
     toggleSection,
     sectionRefs,
-    showMore,
-    toggleMore,
     // Settings always shows the full-width list, even with sales view on:
     // the rail has no room for it, and the narrowing is about the
     // everyday nav, which settings replaces.

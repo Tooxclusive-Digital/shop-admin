@@ -22,7 +22,6 @@ import {
   PiFolderSimple,
   PiFolders,
   PiGift,
-  PiGlobe,
   PiGlobeHemisphereWest,
   PiInvoice,
   PiLink,
@@ -31,6 +30,7 @@ import {
   PiNewspaper,
   PiNote,
   PiPackage,
+  PiPaintBrush,
   PiPercent,
   PiPlugsConnected,
   PiReceipt,
@@ -511,45 +511,6 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // Storefront leads the More section: store design is the setup page
-  // a merchant comes back to most, so it sits first once More is opened
-  // rather than below Credits and Files. More renders in this file's
-  // array order (see OCCASIONAL in use-admin-nav-menu.tsx).
-  //
-  // Domains, Shipping, Payment Methods and the rest of Store Setup used
-  // to sit here too. They are in the settings sidebar now (settingsMenu
-  // below), with every other page a merchant sets once and leaves.
-  {
-    title: "Storefront",
-    link: "/online-store",
-    icon: <PiGlobe size={22} />,
-    permissions: ["stores.read"],
-  },
-  // Own top-level row rather than nested under Marketing: it used to sit
-  // there next to Discounts/Loyalty/Campaigns, but a marketing-send
-  // credit balance isn't a marketing *tool* the way those are, and "Wallet"
-  // is kept free of this name for a future real-money balance/withdrawal
-  // feature — so this stays "Credits", promoted here purely so it can move
-  // under More via OCCASIONAL in use-admin-nav-menu.tsx.
-  {
-    title: "Credits",
-    link: "/marketing/credits",
-    icon: <PiCoins size={22} />,
-    permissions: ["credits.read"],
-    planFeature: "emailCampaigns",
-  },
-  // Own top-level row, not nested under Content — it holds every file
-  // uploaded to the account (the API is /api/media, not scoped to
-  // content), not just blog/page images. Content's own permission
-  // (blog.posts.read) gated the whole group including this, which was
-  // never right for an account-wide library; gated here on media.upload
-  // instead, the one permission that already exists for it.
-  {
-    title: "Files",
-    link: "/content/files",
-    icon: <PiFiles size={22} />,
-    permissions: ["media.upload"],
-  },
   {
     title: "Content",
     icon: <PiFolderSimple size={22} />,
@@ -624,20 +585,25 @@ export const main: readonly MenuItem[] = [
  * Settings sidebar
  * ------------------------------*/
 /**
- * Every page a merchant sets once and comes back to rarely, in one flat
- * list that replaces the main nav while one of them is open — the way
- * Shopify's settings work. They used to be split three ways: Store
- * Setup, Team and Developer under More, Domains under Storefront, and
- * the rest as tiles on /settings, so finding one meant guessing which.
+ * Every page a merchant sets once and comes back to rarely, in one list
+ * that replaces the main nav while one of them is open — the way
+ * Shopify's settings work. The main sidebar keeps only the day's work;
+ * Settings sits pinned above the account row at its foot.
  *
- * No headings and no accordions: the list is short enough to see whole,
- * and neighbours are ordered so related pages sit together — the
- * business and who runs it, then selling and delivery, then the
- * paperwork, then the technical pages, with the audit trail last.
+ * Ordered by importance: what a store needs to sell first (who it is,
+ * how it gets paid, how orders reach people, tax), then how the store
+ * looks, then the team and the account, then the occasional pages.
+ *
+ * Mostly plain rows. Three groups fold into accordions because their
+ * pages are siblings nobody opens alone: payments (how customers pay,
+ * and where the money lands), what customers receive (emails, invoices,
+ * quotes), and the developer pages. Rows inside a group are drawn as
+ * text; each keeps an icon for when it stands alone (below).
  *
  * Items a person lacks permission for are left out rather than shown
- * disabled (see useSettingsMenu). Plan-gated ones stay visible and
- * locked, like the main nav, since those are an upgrade.
+ * disabled, and a group left with one page collapses to that page's row
+ * (useSettingsMenu). Plan-gated pages stay visible and locked, like the
+ * main nav, since those are an upgrade.
  */
 export const settingsMenu: readonly NavItem[] = [
   {
@@ -653,22 +619,49 @@ export const settingsMenu: readonly NavItem[] = [
     permissions: ["stores.read"],
   },
   {
-    title: "Plan & billing",
-    link: "/billing",
-    icon: <PiReceipt size={22} />,
-    permissions: ["subscription.read"],
-  },
-  {
-    title: "Users & access",
-    link: "/settings/access-control",
-    icon: <PiUserGear size={22} />,
-    permissions: ["users.read", "roles.read", "permissions.read"],
+    title: "Payments",
+    icon: <PiCreditCard size={22} />,
+    subItems: [
+      {
+        title: "Payment methods",
+        link: "/settings/payment-methods",
+        icon: <PiCreditCard size={22} />,
+        permissions: ["payments.read"],
+      },
+      {
+        title: "Bank accounts",
+        link: "/settings/bank-accounts",
+        icon: <PiBank size={22} />,
+        permissions: ["payments.read"],
+      },
+    ],
   },
   {
     title: "Shipping",
     link: "/settings/shipping",
     icon: <PiTruck size={22} />,
     permissions: ["shipping.zones.read"],
+  },
+  {
+    title: "Taxes",
+    link: "/settings/tax-settings",
+    icon: <PiPercent size={22} />,
+    permissions: ["billing.taxes.read", "settings.manage_tax"],
+    planFeature: "taxSettings",
+  },
+  // Designing the storefront, not visiting it: "View store" in the top
+  // nav is the everyday door.
+  {
+    title: "Storefront",
+    link: "/online-store",
+    icon: <PiPaintBrush size={22} />,
+    permissions: ["stores.read"],
+  },
+  {
+    title: "Domains",
+    link: "/settings/domains",
+    icon: <PiGlobeHemisphereWest size={22} />,
+    permissions: ["stores.read"],
   },
   {
     title: "Locations",
@@ -678,51 +671,16 @@ export const settingsMenu: readonly NavItem[] = [
     planFeature: "multiLocation",
   },
   {
-    title: "Payment methods",
-    link: "/settings/payment-methods",
-    icon: <PiCreditCard size={22} />,
-    permissions: ["payments.read"],
+    title: "Users & access",
+    link: "/settings/access-control",
+    icon: <PiUserGear size={22} />,
+    permissions: ["users.read", "roles.read", "permissions.read"],
   },
   {
-    title: "Bank accounts",
-    link: "/settings/bank-accounts",
-    icon: <PiBank size={22} />,
-    permissions: ["payments.read"],
-  },
-  {
-    title: "Taxes",
-    link: "/settings/tax-settings",
-    icon: <PiPercent size={22} />,
-    permissions: ["billing.taxes.read", "settings.manage_tax"],
-    planFeature: "taxSettings",
-  },
-  {
-    title: "Domains",
-    link: "/settings/domains",
-    icon: <PiGlobeHemisphereWest size={22} />,
-    permissions: ["stores.read"],
-  },
-  // The sender address and signature go on every transactional email
-  // (orders, invoices, booking confirmations), not only campaigns.
-  {
-    title: "Email",
-    link: "/settings/email-configuration",
-    icon: <PiEnvelopeOpen size={22} />,
-  },
-  {
-    title: "Invoice template",
-    link: "/settings/invoice-template",
-    icon: <PiInvoice size={22} />,
-    permissions: [
-      "billing.invoiceTemplates.read",
-      "billing.invoiceBranding.read",
-    ],
-  },
-  {
-    title: "Quote branding",
-    link: "/settings/quote-branding",
-    icon: <PiFileText size={22} />,
-    permissions: ["quotes.read"],
+    title: "Plan & billing",
+    link: "/billing",
+    icon: <PiReceipt size={22} />,
+    permissions: ["subscription.read"],
   },
   // Only while the selected store takes bookings (useSettingsMenu), like
   // every other piece of booking UI.
@@ -733,19 +691,71 @@ export const settingsMenu: readonly NavItem[] = [
     permissions: ["bookings.availability.read"],
     planFeature: "bookings",
   },
+  // What customers receive: the sender details on every transactional
+  // email (orders, invoices, booking confirmations), and the look of
+  // invoices and quotes.
   {
-    title: "Integrations",
-    link: "/settings/integrations",
-    icon: <PiPlugsConnected size={22} />,
-    permissions: ["integrations.analytics.read", "integrations.zoho.read"],
-    planFeature: "googleAnalytics",
+    title: "Emails & documents",
+    icon: <PiEnvelopeOpen size={22} />,
+    subItems: [
+      {
+        title: "Email",
+        link: "/settings/email-configuration",
+        icon: <PiEnvelopeOpen size={22} />,
+      },
+      {
+        title: "Invoice template",
+        link: "/settings/invoice-template",
+        icon: <PiInvoice size={22} />,
+        permissions: [
+          "billing.invoiceTemplates.read",
+          "billing.invoiceBranding.read",
+        ],
+      },
+      {
+        title: "Quote branding",
+        link: "/settings/quote-branding",
+        icon: <PiFileText size={22} />,
+        permissions: ["quotes.read"],
+      },
+    ],
+  },
+  // A marketing-send balance, topped up now and then and otherwise left
+  // alone between sends.
+  {
+    title: "Credits",
+    link: "/marketing/credits",
+    icon: <PiCoins size={22} />,
+    permissions: ["credits.read"],
+    planFeature: "emailCampaigns",
+  },
+  // Every file uploaded to the account (the API is /api/media), gated on
+  // media.upload, the one permission that exists for it.
+  {
+    title: "Files",
+    link: "/content/files",
+    icon: <PiFiles size={22} />,
+    permissions: ["media.upload"],
   },
   {
-    title: "API & webhooks",
-    link: "/settings/developers",
+    title: "Developer",
     icon: <PiCode size={22} />,
-    permissions: ["apikeys.read"],
-    planFeature: "apiAccess",
+    subItems: [
+      {
+        title: "Integrations",
+        link: "/settings/integrations",
+        icon: <PiPlugsConnected size={22} />,
+        permissions: ["integrations.analytics.read", "integrations.zoho.read"],
+        planFeature: "googleAnalytics",
+      },
+      {
+        title: "API & webhooks",
+        link: "/settings/developers",
+        icon: <PiCode size={22} />,
+        permissions: ["apikeys.read"],
+        planFeature: "apiAccess",
+      },
+    ],
   },
   {
     title: "Audit logs",
@@ -761,15 +771,20 @@ const SETTINGS_SUBPAGES = ["/settings/invite"];
 
 /**
  * Whether this path shows the settings sidebar instead of the main nav.
- * Only the pages listed above: other /settings routes are redirects left
- * behind for old links (colours, staff, inventory) and land elsewhere.
+ * Only the pages listed above (Storefront, Credits and Files included,
+ * though they live outside /settings): other /settings routes are
+ * redirects left behind for old links (colours, staff, inventory).
  */
 export function isSettingsPath(pathname: string): boolean {
   const under = (link: string) =>
     pathname === link || pathname.startsWith(link + "/");
+  const links = settingsMenu.flatMap((item) => [
+    item.link,
+    ...(item.subItems ?? []).map((sub) => (isDivider(sub) ? undefined : sub.link)),
+  ]);
   return (
     pathname === "/settings" ||
     SETTINGS_SUBPAGES.some(under) ||
-    settingsMenu.some((item) => !!item.link && under(item.link))
+    links.some((link) => !!link && under(link))
   );
 }
