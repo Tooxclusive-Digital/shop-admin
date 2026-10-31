@@ -234,7 +234,7 @@ export function AdminSidebarView({
 
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
-      <div className="shrink-0 border-t border-sidebar-border p-3">
+      <div className="shrink-0 p-3">
         <SidebarSettingsLink active={inSettings} iconOnly={salesView} />
         <SidebarUserMenu
           name={user.name}
