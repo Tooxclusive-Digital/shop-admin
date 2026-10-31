@@ -593,7 +593,7 @@ export function PipelineClient() {
           Zuri button. */}
       {data && (
         <FormActionBar
-          className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
+          className="max-md:hidden md:left-[var(--admin-main-ml,232px)]"
           contentClassName="h-[52px] py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
