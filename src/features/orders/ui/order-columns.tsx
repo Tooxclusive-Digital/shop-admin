@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import type { Order, OrderWithItems } from "../types/order.type";
 import Link from "next/link";
 import { ChannelBadge } from "./order-channel-badge";
+import { OrderDeliveryText } from "./order-delivery-text";
 import {
   getOrderStatusLabel,
   getOrderStatusVariant,
@@ -49,20 +50,17 @@ export function orderColumns(
     cell: ({ row }) => <ChannelBadge channel={row.original.channel} />,
   },
   {
-    accessorKey: "deliveryMethodType",
+    id: "delivery",
     header: "Delivery",
-    cell: ({ row }) => row.original.deliveryMethodType ?? "—",
-  },
-  {
-    accessorKey: "shippingMethodLabel",
-    header: "Method",
-    cell: ({ row }) => row.original.shippingMethodLabel ?? "",
+    cell: ({ row }) => (
+      <OrderDeliveryText order={row.original} truncate className="max-w-56" />
+    ),
   },
   {
     id: "total",
     accessorFn: (o) => Number(o.total ?? 0),
     header: ({ column }) => (
-      <div className="text-right">
+      <div className="flex justify-end">
         <SortableHeader column={column} title="Total" />
       </div>
     ),

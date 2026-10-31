@@ -6,6 +6,7 @@ import type { Order, OrderWithItems } from "../types/order.type";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Badge } from "@/shared/ui/badge";
 import { ChannelBadge } from "./order-channel-badge";
+import { OrderDeliveryText } from "./order-delivery-text";
 import {
   getOrderStatusLabel,
   getOrderStatusVariant,
@@ -70,9 +71,11 @@ export function OrdersMobileRow({
 
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Delivery</span>
-          <span className="text-sm font-medium">
-            {o.deliveryMethodType ?? "—"}
-          </span>
+          <OrderDeliveryText
+            order={o}
+            truncate
+            className="min-w-0 text-sm font-medium"
+          />
         </div>
       </div>
     </div>

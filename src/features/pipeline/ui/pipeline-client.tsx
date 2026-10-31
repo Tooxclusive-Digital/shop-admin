@@ -365,7 +365,7 @@ export function PipelineClient() {
         "flex flex-col",
         // The list is a table like the admin's others and scrolls with
         // the page.
-        view === "board" && "md:h-[calc(100dvh-135px)]",
+        view === "board" && "md:h-[calc(100dvh-129px)]",
       )}
     >
       {/* The title and every control on one row, so the board gets the
@@ -374,7 +374,7 @@ export function PipelineClient() {
           move them; the board/list switch and the stage choice in the
           "⋯" menu give way to the phone board's stage tabs). */}
       <div className="mb-[22px] flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
           Pipeline
         </h1>
         {pipelineId && (
@@ -593,7 +593,7 @@ export function PipelineClient() {
           Zuri button. */}
       {data && (
         <FormActionBar
-          className="max-md:hidden md:left-[var(--admin-main-ml,255px)]"
+          className="max-md:hidden md:left-[var(--admin-main-ml,232px)]"
           contentClassName="h-[52px] py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >

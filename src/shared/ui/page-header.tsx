@@ -37,7 +37,7 @@ const PageHeader = ({
               security" into "Team And Security" and a category called
               "iPhone cases" into "IPhone Cases". */}
           <div className="flex items-center gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
               {title}
             </h1>
             {tooltip && <InfoTooltip content={tooltip} />}

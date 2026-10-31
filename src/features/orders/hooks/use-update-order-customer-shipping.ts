@@ -94,6 +94,42 @@ export function useUpdateShippingFee(
   });
 }
 
+export type SetOrderDeliveryInput = {
+  orderId: string;
+  type: "shipping" | "pickup" | "in_store";
+  methodLabel?: string | null;
+  pickupLocationId?: string | null;
+  /** Shipping only; left out keeps the order's current fee. */
+  fee?: number;
+};
+
+export function useSetOrderDelivery(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ orderId, ...body }: SetOrderDeliveryInput) => {
+      try {
+        const res = await axios.patch(`/api/orders/${orderId}/delivery`, body);
+        return res.data.data;
+      } catch (err) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const e = err as AxiosError<any>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
 export function useUpdateOrderOriginLocation(
   session: Session | null,
   axios: AxiosInstance,
