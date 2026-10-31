@@ -8,6 +8,7 @@ import {
   filterMenu,
   flattenSingleSubMenus,
   isDivider,
+  isSettingsPath,
   main,
   type BadgeKey,
   type MenuItem,
@@ -21,6 +22,7 @@ import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-co
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useNavContext } from "./use-nav-context";
+import { useSettingsMenu } from "./use-settings-menu";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import {
   describeRequiredPlan,
@@ -44,6 +46,10 @@ export const isLinkOrDescendant = (
     : pathname === link || pathname.startsWith(link + "/"));
 
 export const ENTERPRISE_CONTACT_EMAIL = "billing@salescenta.com";
+
+/** Where "← Settings" goes back to: the last page outside settings, kept
+ *  per tab. Falls back to the dashboard. */
+export const LAST_PAGE_OUTSIDE_SETTINGS_KEY = "admin:last-page-outside-settings";
 
 export function isEnterpriseLocked(item: NavItem) {
   return (
@@ -103,22 +109,11 @@ const OCCASIONAL = [
   // Orders/Products, so it does not deserve a permanent top-level row
   // beside them.
   "Files",
-  // Quick doors into the Settings pages worth reaching without going
-  // through the Settings page. Occasional by definition — the reason
-  // they are here and not given top-level rows.
-  "Team",
   // Editing the storefront, not visiting it — "View store" is already in
   // the top nav, so the frequent case has its own door and this is the
-  // occasional one.
+  // occasional one. (Store Setup, Team and Developer used to be listed
+  // here too; they are in the settings sidebar now.)
   "Storefront",
-  "Store Setup",
-  "Developer",
-  // Developer's other child (API & Webhooks) is Enterprise-only, so for
-  // everyone else the section flattens to this single row — and matched
-  // by title, "Developer" no longer does. Both names are listed rather
-  // than suppressing the flatten: a lone Integrations row reads better
-  // than a section header over one item.
-  "Integrations",
 ];
 
 /**
@@ -345,6 +340,22 @@ export function useAdminNavMenu() {
   const pathname = usePathname();
 
   const { permissions: userPermissions } = useAuthPermissions();
+  const { items: settingsMenuItems } = useSettingsMenu();
+
+  // On a settings page the sidebar lists settings instead of the main
+  // nav (AdminSidebar). Remember where the merchant was before, so the
+  // back arrow returns there rather than to the dashboard.
+  const inSettings = isSettingsPath(pathname);
+  useEffect(() => {
+    if (inSettings) return;
+    try {
+      sessionStorage.setItem(LAST_PAGE_OUTSIDE_SETTINGS_KEY, pathname);
+    } catch {
+      // Private mode or blocked storage: the back arrow falls back to the
+      // dashboard.
+    }
+  }, [inSettings, pathname]);
+
   const canReadOrders = userPermissions.includes("orders.read");
   const canReadQuotes = userPermissions.includes("quotes.read");
   const canReadInventory = userPermissions.includes("inventory.read");
@@ -761,7 +772,12 @@ export function useAdminNavMenu() {
     sectionRefs,
     showMore,
     toggleMore,
-    salesView: salesViewOn,
+    // Settings always shows the full-width list, even with sales view on:
+    // the rail has no room for it, and the narrowing is about the
+    // everyday nav, which settings replaces.
+    salesView: salesViewOn && !inSettings,
     toggleSalesView,
+    inSettings,
+    settingsMenu: settingsMenuItems,
   };
 }

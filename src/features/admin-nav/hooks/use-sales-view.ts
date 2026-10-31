@@ -1,8 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { SALES_VIEW_KEY } from "../config/sales-view";
+import { isSettingsPath } from "../config/admin-nav.config";
 
 /** Where turning sales view ON drops the merchant — the fast-checkout
  * screen the whole mode exists for, not wherever they happened to be
@@ -25,6 +26,7 @@ const SALES_VIEW_ENTRY_ROUTE = "/sales/transaction";
  */
 export function useSalesView() {
   const router = useRouter();
+  const pathname = usePathname();
   const [salesView, setSalesView] = usePersistedState(SALES_VIEW_KEY, false);
 
   const toggleSalesView = () => {
@@ -33,5 +35,11 @@ export function useSalesView() {
     if (next) router.push(SALES_VIEW_ENTRY_ROUTE);
   };
 
-  return { salesView, toggleSalesView };
+  // Off while on a settings page, matching useAdminNavMenu: the settings
+  // sidebar is always full width, so the content margin must be too.
+  // The stored preference is untouched and returns on leaving settings.
+  return {
+    salesView: salesView && !isSettingsPath(pathname),
+    toggleSalesView,
+  };
 }
