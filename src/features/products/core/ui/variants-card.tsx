@@ -162,7 +162,8 @@ export function VariantsCard({
       | "salePrice"
       | "costPrice"
       | "stockQuantity"
-      | "lowStockThreshold",
+      | "lowStockThreshold"
+      | "weight",
     next: string | null,
   ) => {
     try {
@@ -350,7 +351,13 @@ export function VariantsCard({
                       runs out.
                     </HeaderHint>
                   </th>
-                  <th className="p-2 font-medium">SKU</th>
+                  <th className="p-2 font-medium">
+                    <HeaderHint label="Weight">
+                      In kilograms. Delivery options priced by weight add up
+                      the cart&apos;s weight, and a variant with none counts
+                      as 0 kg — the lightest band.
+                    </HeaderHint>
+                  </th>
                   <th className="p-2 pr-4 text-right font-medium sr-only">
                     Actions
                   </th>
@@ -397,6 +404,18 @@ export function VariantsCard({
                         <div className="font-medium">
                           {variantLabel(v, groupOptionIndex)}
                         </div>
+                        {/* Under the name rather than a column: it is
+                              read, not edited here, and its width went to
+                              Weight. Truncated because generated SKUs run
+                              past 40 chars; full value on hover. */}
+                        {v.sku ? (
+                          <div
+                            title={v.sku}
+                            className="max-w-56 truncate font-mono text-xs text-muted-foreground"
+                          >
+                            {truncate(v.sku, 32)}
+                          </div>
+                        ) : null}
                       </td>
 
                       <td className="p-2">
@@ -443,6 +462,10 @@ export function VariantsCard({
                         <InlineEditCell
                           ariaLabel={`Stock for ${variantLabel(v, groupOptionIndex)}`}
                           value={v.inventory?.stockQuantity ?? null}
+                          // Narrower than the money cells: a count is a
+                          // few digits, and the width keeps Weight on
+                          // screen at laptop sizes.
+                          className="w-20"
                           onSave={(next) => saveField(v, "stockQuantity", next)}
                         />
                       </td>
@@ -451,6 +474,7 @@ export function VariantsCard({
                         <InlineEditCell
                           ariaLabel={`Low stock alert for ${variantLabel(v, groupOptionIndex)}`}
                           value={v.inventory?.lowStockThreshold ?? null}
+                          className="w-20"
                           onSave={(next) =>
                             saveField(v, "lowStockThreshold", next)
                           }
@@ -458,15 +482,16 @@ export function VariantsCard({
                       </td>
 
                       <td className="p-2">
-                        {/* Truncated: generated SKUs run past 40 chars
-                              and would set this column's width on their
-                              own. Full value on hover. */}
-                        <span
-                          title={v.sku ?? undefined}
-                          className="block max-w-40 truncate font-mono text-xs text-muted-foreground"
-                        >
-                          {v.sku ? truncate(v.sku, 20) : "—"}
-                        </span>
+                        {/* Number() drops the column's trailing zeros,
+                              so 1.500 reads and edits as 1.5. */}
+                        <InlineEditCell
+                          ariaLabel={`Weight for ${variantLabel(v, groupOptionIndex)}`}
+                          value={v.weight == null ? null : Number(v.weight)}
+                          placeholder="0 kg"
+                          format={(x) => `${x} kg`}
+                          className="w-24"
+                          onSave={(next) => saveField(v, "weight", next)}
+                        />
                       </td>
 
                       <td className="p-2 pr-4">
