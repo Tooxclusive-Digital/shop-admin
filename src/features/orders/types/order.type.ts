@@ -37,8 +37,10 @@ export type Order = {
   channel: OrderChannel;
   currency: string;
   sourceType: string;
-  deliveryMethodType?: "shipping" | "pickup" | null;
+  /** Delivery, Pickup or In store; null until someone decides. */
+  deliveryMethodType?: "shipping" | "pickup" | "in_store" | null;
   shippingMethodLabel?: string | null;
+  pickupLocationId?: string | null;
 
   // money strings (per your backend)
   subtotal?: string;
