@@ -29,6 +29,8 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ApplyDiscountSheet } from "./apply-discount-modal";
 import { BackButton } from "@/shared/ui/back-button";
 import { EditShippingFeeModal } from "./edit-shipping-fee-modal";
+import { EditOrderDeliveryModal } from "./edit-order-delivery-modal";
+import { OrderDeliveryText } from "./order-delivery-text";
 import { EditOriginLocationModal } from "./edit-origin-location-modal";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
@@ -62,6 +64,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const [editCustomerShippingOpen, setEditCustomerShippingOpen] =
     useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
   const [startReturnOpen, setStartReturnOpen] = useState(false);
   const { money } = useFormatMoney();
@@ -159,6 +162,9 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
     isLocked ||
     order.status === "paid" ||
     order.status === "awaiting_dispatch";
+  // Delivery, Pickup or In store can still be put right after the sale;
+  // only the fee follows totalsLocked.
+  const canEditDelivery = canUpdate && order.status !== "cancelled";
 
   const handleCreateManualPayment = () => {
     try {
@@ -249,19 +255,20 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
                 <div>
                   <div className="text-xs text-muted-foreground">Delivery</div>
-                  <div className="text-sm">
-                    {order.deliveryMethodType ?? "—"}
+                  <div className="flex items-center gap-2 text-sm">
+                    <OrderDeliveryText order={order} empty="Not set" />
+                    {canEditDelivery && (
+                      <button
+                        type="button"
+                        onClick={() => setDeliveryOpen(true)}
+                        className="text-muted-foreground hover:text-foreground"
+                        aria-label="Edit delivery"
+                      >
+                        <FaRegEdit className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                {order.shippingMethodLabel && (
-                  <div>
-                    <div className="text-xs text-muted-foreground">
-                      Method
-                    </div>
-                    <div className="text-sm">{order.shippingMethodLabel}</div>
-                  </div>
-                )}
 
                 <div>
                   <div className="text-xs text-muted-foreground">Created</div>
@@ -486,6 +493,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         currentShipping={order.shippingTotal}
         currency={order.currency}
       />
+
+      {deliveryOpen && (
+        <EditOrderDeliveryModal
+          onClose={() => setDeliveryOpen(false)}
+          order={order}
+          feeLocked={totalsLocked}
+        />
+      )}
 
       <EditOriginLocationModal
         open={originLocationOpen}

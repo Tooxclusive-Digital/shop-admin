@@ -68,7 +68,7 @@ export function StoreSwitcher({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            className="group justify-between w-full h-10 px-3 bg-transparent shadow-none text-sidebar-foreground hover:bg-accent hover:text-accent-foreground"
+            className="group justify-between w-full h-9 px-3 bg-transparent shadow-none text-sidebar-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <div className="flex items-center min-w-0 gap-3">
               {active?.imageUrl ? (

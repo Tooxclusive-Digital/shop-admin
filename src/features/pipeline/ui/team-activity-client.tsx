@@ -166,7 +166,7 @@ export function TeamActivityClient() {
     <section>
       {/* As on Follow-ups: the title and the controls on one row. */}
       <div className="mb-[22px] flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
           Activities
         </h1>
         <span aria-hidden className="flex-1" />

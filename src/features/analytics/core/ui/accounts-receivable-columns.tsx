@@ -46,7 +46,7 @@ function bucketColumn(
   return {
     accessorKey: key,
     header: ({ column }) => (
-      <div className="text-right">
+      <div className="flex justify-end">
         <SortableHeader column={column} title={label} />
       </div>
     ),
@@ -84,7 +84,7 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
   {
     accessorKey: "outstandingMinor",
     header: ({ column }) => (
-      <div className="text-right">
+      <div className="flex justify-end">
         <SortableHeader column={column} title="Owing" />
       </div>
     ),

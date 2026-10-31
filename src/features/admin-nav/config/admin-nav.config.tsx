@@ -35,6 +35,7 @@ import {
   PiPlugsConnected,
   PiReceipt,
   PiShoppingBag,
+  PiSealPercent,
   PiShoppingCart,
   PiHandshake,
   PiKanban,
@@ -48,7 +49,6 @@ import {
   PiStar,
   PiStorefront,
   PiTShirt,
-  PiTicket,
   PiTruck,
   PiUserGear,
   PiUsers,
@@ -250,9 +250,12 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
     const subs = item.subItems;
     if (subs && subs.length === 1 && !isDivider(subs[0])) {
       const onlyChild = subs[0] as NavItem;
+      // The row takes the child's title, so it takes the child's icon
+      // too: Marketing reduced to Discounts shows a discount icon, not
+      // Marketing's megaphone.
       return {
         ...onlyChild,
-        icon: item.icon ?? onlyChild.icon,
+        icon: onlyChild.icon ?? item.icon,
         subItems: undefined,
       };
     }
@@ -269,45 +272,6 @@ export const main: readonly MenuItem[] = [
     title: "Overview",
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
-  },
-  {
-    title: "Products",
-    icon: <PiShoppingBag size={22} />,
-    subItems: [
-      {
-        title: "Products",
-        link: "/products",
-        icon: <PiTShirt size={22} />,
-        permissions: ["products.catalog.read"],
-        exact: true,
-      },
-      // One row for both: neither is opened often, and each used to
-      // cost its own line for a screen that is mostly "set once, forget
-      // it exists". The page itself is tabs — see
-      // catalog-setup-client.tsx. Gated on Collections' permission,
-      // since that is the tab it opens on; Colours' own permissions.read
-      // check still applies once that tab is reached.
-      {
-        title: "Collections & Colours",
-        link: "/collections",
-        icon: <PiFolders size={22} />,
-        permissions: ["categories.catalog.read"],
-      },
-      {
-        title: "Bundles",
-        link: "/products/bundles",
-        icon: <PiStack size={22} />,
-        permissions: ["products.catalog.read"],
-        planFeature: "bundles",
-      },
-      {
-        title: "Reviews",
-        link: "/reviews",
-        icon: <PiStar size={22} />,
-        permissions: ["reviews.read"],
-        planFeature: "productReviews",
-      },
-    ],
   },
   {
     title: "Sales",
@@ -409,6 +373,45 @@ export const main: readonly MenuItem[] = [
   },
 
   {
+    title: "Products",
+    icon: <PiShoppingBag size={22} />,
+    subItems: [
+      {
+        title: "Products",
+        link: "/products",
+        icon: <PiTShirt size={22} />,
+        permissions: ["products.catalog.read"],
+        exact: true,
+      },
+      // One row for both: neither is opened often, and each used to
+      // cost its own line for a screen that is mostly "set once, forget
+      // it exists". The page itself is tabs — see
+      // catalog-setup-client.tsx. Gated on Collections' permission,
+      // since that is the tab it opens on; Colours' own permissions.read
+      // check still applies once that tab is reached.
+      {
+        title: "Collections & Colours",
+        link: "/collections",
+        icon: <PiFolders size={22} />,
+        permissions: ["categories.catalog.read"],
+      },
+      {
+        title: "Bundles",
+        link: "/products/bundles",
+        icon: <PiStack size={22} />,
+        permissions: ["products.catalog.read"],
+        planFeature: "bundles",
+      },
+      {
+        title: "Reviews",
+        link: "/reviews",
+        icon: <PiStar size={22} />,
+        permissions: ["reviews.read"],
+        planFeature: "productReviews",
+      },
+    ],
+  },
+  {
     title: "Customers",
     icon: <PiUsers size={22} />,
     link: "/customers",
@@ -486,12 +489,12 @@ export const main: readonly MenuItem[] = [
   // merged into one group so they don't each sit at two items apiece.
   {
     title: "Marketing",
-    icon: <PiEnvelopeSimple size={22} />,
+    icon: <PiMegaphone size={22} />,
     subItems: [
       {
         title: "Discounts",
         link: "/marketing/discounts",
-        icon: <PiTicket size={22} />,
+        icon: <PiSealPercent size={22} />,
         planFeature: "discountCodes",
         permissions: ["discounts.manage_view"],
       },
@@ -505,7 +508,7 @@ export const main: readonly MenuItem[] = [
       {
         title: "Campaigns",
         link: "/marketing/campaigns",
-        icon: <PiMegaphone size={22} />,
+        icon: <PiEnvelopeSimple size={22} />,
         permissions: ["campaigns.read"],
         planFeature: "emailCampaigns",
       },
