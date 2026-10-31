@@ -42,6 +42,16 @@ import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import { Switch } from "@/shared/ui/switch";
 import { DataTable } from "@/shared/ui/data-table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/ui/alert-dialog";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import {
   SHIPPING_TAB_CHIPS,
@@ -616,6 +626,9 @@ export default function ShippingOptionsClient({
   const [modalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [selected, setSelected] = useState<ShippingOption | null>(null);
+  // Asked before it goes: a delete from the row used to be instant.
+  const [deleting, setDeleting] = useState<ShippingOption | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const openCreate = () => {
     setMode("create");
@@ -641,12 +654,17 @@ export default function ShippingOptionsClient({
     }
   };
 
-  const handleDelete = async (opt: ShippingOption) => {
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setIsDeleting(true);
     try {
-      await remove(opt.id);
+      await remove(deleting.id);
       toast.success("Option deleted");
+      setDeleting(null);
     } catch {
       toast.error("Failed to delete");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -660,7 +678,7 @@ export default function ShippingOptionsClient({
 
   const columns = shippingOptionColumns({
     onEdit: openEdit,
-    onDelete: handleDelete,
+    onDelete: setDeleting,
     onToggle: handleToggle,
     canUpdate,
     canDelete,
@@ -675,9 +693,10 @@ export default function ShippingOptionsClient({
         filterKey="name"
         filterPlaceholder="Search shipping options..."
         mobileRow={ShippingOptionMobileRow}
+        onRowClick={canUpdate ? openEdit : undefined}
         tableMeta={{
           onEdit: openEdit,
-          onDelete: handleDelete,
+          onDelete: setDeleting,
           onToggle: handleToggle,
           canUpdate,
           canDelete,
@@ -711,6 +730,37 @@ export default function ShippingOptionsClient({
           ) : undefined
         }
       />
+
+      <AlertDialog
+        open={!!deleting}
+        onOpenChange={(open) => !open && !isDeleting && setDeleting(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {deleting?.name ?? "option"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Customers can no longer choose it at checkout. To stop offering
+              it for now, deactivate it instead.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={(e) => {
+                // Kept open until the delete lands, so a failure is seen.
+                e.preventDefault();
+                void handleDelete();
+              }}
+            >
+              {isDeleting ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <OptionFormSheet
         open={modalOpen}

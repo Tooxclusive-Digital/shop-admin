@@ -96,6 +96,7 @@ export default function PickupLocationsClient({
         filterKey="name"
         filterPlaceholder="Filter pickup locations..."
         mobileRow={PickupLocationMobileRow}
+        onRowClick={canUpdate ? openEdit : undefined}
         tableMeta={{ onEdit: openEdit, canEdit: canUpdate }}
         emptyState={{
           title: "No pickup locations yet",
