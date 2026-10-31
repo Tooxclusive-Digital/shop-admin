@@ -10,6 +10,7 @@ import {
 import { FiMoreHorizontal } from "react-icons/fi";
 import { useAdminNavMenu } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
+import { SidebarSettingsLink } from "./sidebar-settings-link";
 
 /**
  * The mobile bottom-nav "More" sheet — now built from the exact same
@@ -21,8 +22,15 @@ import { NavMenuList } from "./nav-menu-list";
  */
 export function MobileMoreNav() {
   const [moreOpen, setMoreOpen] = React.useState(false);
-  const { pathname, filteredMenu, getItemBadge, openSection, toggleSection, sectionRefs } =
-    useAdminNavMenu();
+  const {
+    pathname,
+    filteredMenu,
+    getItemBadge,
+    openSection,
+    toggleSection,
+    sectionRefs,
+    inSettings,
+  } = useAdminNavMenu();
 
   return (
     <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
@@ -55,6 +63,14 @@ export function MobileMoreNav() {
             onNavigate={() => setMoreOpen(false)}
           />
         </nav>
+
+        {/* The phone's way into settings, now the top nav has no cog. */}
+        <div className="shrink-0 border-t p-2">
+          <SidebarSettingsLink
+            active={inSettings}
+            onNavigate={() => setMoreOpen(false)}
+          />
+        </div>
       </SheetContent>
     </Sheet>
   );
