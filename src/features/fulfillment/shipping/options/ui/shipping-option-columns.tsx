@@ -2,12 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
-import { FaPen, FaTrash } from "react-icons/fa6";
 import type { ShippingOption } from "../hooks/use-shipping-options";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import { ShippingFeeSummary } from "./shipping-fee-summary";
 import { shippingCoverageLabel } from "./shipping-coverage";
+import { ShippingOptionActions } from "./shipping-option-actions";
 
 export const shippingOptionColumns = ({
   onEdit,
@@ -46,52 +45,27 @@ export const shippingOptionColumns = ({
   {
     accessorKey: "isActive",
     header: "Status",
-    cell: ({ row }) =>
-      canUpdate ? (
-        <button
-          type="button"
-          onClick={() => onToggle(row.original)}
-          className="focus:outline-none"
-          title={row.original.isActive ? "Click to deactivate" : "Click to activate"}
-        >
-          <Badge
-            variant={getActiveInactiveVariant(row.original.isActive)}
-            className="cursor-pointer"
-          >
-            {row.original.isActive ? "Active" : "Inactive"}
-          </Badge>
-        </button>
-      ) : (
-        <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
-          {row.original.isActive ? "Active" : "Inactive"}
-        </Badge>
-      ),
+    // Read-only: the row opens the editor, so switching an option on or
+    // off is in the row menu rather than on a badge inside the row.
+    cell: ({ row }) => (
+      <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
+        {row.original.isActive ? "Active" : "Inactive"}
+      </Badge>
+    ),
   },
   {
     id: "actions",
-    header: () => <p className="text-right ml-auto pr-1">Actions</p>,
+    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => (
-      <div className="flex items-center justify-end gap-1">
-        {canUpdate && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onEdit(row.original)}
-          >
-            <FaPen className="h-3.5 w-3.5" />
-          </Button>
-        )}
-        {canDelete && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive"
-            onClick={() => onDelete(row.original)}
-          >
-            <FaTrash className="h-3.5 w-3.5" />
-          </Button>
-        )}
+      <div className="flex items-center justify-end pr-4">
+        <ShippingOptionActions
+          opt={row.original}
+          onEdit={onEdit}
+          onToggle={onToggle}
+          onDelete={onDelete}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+        />
       </div>
     ),
   },

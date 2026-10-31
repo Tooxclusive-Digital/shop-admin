@@ -12,9 +12,8 @@ export function shippingFeeLabel(opt: ShippingOption, money: Money): string {
   if (amounts.length === 0) return "By weight";
   const min = Math.min(...amounts);
   const max = Math.max(...amounts);
-  return min === max
-    ? `${money(min)} · by weight`
-    : `${money(min)} – ${money(max)} · by weight`;
+  // The range says it varies; the fee column needs no "by weight" too.
+  return min === max ? money(min) : `${money(min)} – ${money(max)}`;
 }
 
 /** Fee plus a "Free from ₦X" badge when the option has a threshold. */
