@@ -52,7 +52,7 @@ export function SettingsHero({
     <div className="flex flex-col items-start justify-between gap-6 border-b pb-6 lg:flex-row">
       <div className="max-w-2xl space-y-3">
         <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
             {title}
           </h1>
           <p className="text-base font-medium text-muted-foreground">

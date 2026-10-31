@@ -188,7 +188,7 @@ export function FollowUpsClient() {
       {/* As on Pipeline: the title and every control on one row. On a
           phone, the counts under the title, then the controls. */}
       <div className="mb-[22px] flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
           Follow-ups
         </h1>
         <span aria-hidden className="flex-1" />

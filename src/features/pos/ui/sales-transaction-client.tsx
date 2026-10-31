@@ -518,7 +518,7 @@ export function SalesTransactionClient() {
   // 50px and the page's 22px top and 24px bottom padding; below md, the
   // tab bar's clearance as well.
   return (
-    <div className="flex h-[calc(100vh-154px)] gap-4 md:h-[calc(100vh-96px)]">
+    <div className="flex h-[calc(100vh-148px)] gap-4 md:h-[calc(100vh-90px)]">
       {/* Product grid */}
       <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-hidden">
         <div className="flex items-end gap-3">

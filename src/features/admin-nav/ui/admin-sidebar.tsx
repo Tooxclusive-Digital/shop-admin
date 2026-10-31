@@ -131,12 +131,12 @@ export function AdminSidebarView({
           the top nav (single switcher, not duplicated here). Sales view
           swaps in the square icon mark (logo.png) instead of squeezing
           the full wordmark into the narrow rail. */}
-      {/* Exactly the top nav's height (54px), so the logo centres with
+      {/* Exactly the top nav's height (48px), so the logo centres with
           the top nav's contents. Change one, change the other. No rule
           under it: the top nav has none either. */}
       <div className="shrink-0">
         <div
-          className={`flex h-[54px] items-center gap-2 ${
+          className={`flex h-12 items-center gap-2 ${
             salesView ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
