@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import PageHeader from "@/shared/ui/page-header";
 import { NavMenuList } from "@/features/admin-nav/ui/nav-menu-list";
-import { useSettingsMenu } from "@/features/admin-nav/hooks/use-settings-menu";
+import {
+  firstSettingsLink,
+  useSettingsMenu,
+} from "@/features/admin-nav/hooks/use-settings-menu";
 
 /** Tailwind's md breakpoint, where the fixed sidebar appears. */
 const DESKTOP_QUERY = "(min-width: 768px)";
@@ -21,8 +24,12 @@ export default function SettingsHome() {
   const pathname = usePathname();
   const { items, ready } = useSettingsMenu();
   const sectionRefs = useRef(new Map<string, HTMLDivElement | null>());
+  // Groups open in place, one at a time, like the sidebar's.
+  const [openSection, setOpenSection] = useState<string | null>(null);
+  const toggleSection = (title: string) =>
+    setOpenSection((open) => (open === title ? null : title));
 
-  const first = items.find((item) => !item.locked && item.link)?.link;
+  const first = firstSettingsLink(items);
 
   useEffect(() => {
     if (!ready || !first) return;
@@ -46,8 +53,8 @@ export default function SettingsHome() {
           filteredMenu={items}
           pathname={pathname}
           getItemBadge={() => null}
-          openSection={null}
-          toggleSection={() => {}}
+          openSection={openSection}
+          toggleSection={toggleSection}
           sectionRefs={sectionRefs}
         />
       </nav>

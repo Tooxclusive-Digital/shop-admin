@@ -13,6 +13,7 @@ import {
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
+import { SidebarSettingsLink } from "./sidebar-settings-link";
 import { SalesViewToggle } from "./sales-view-toggle";
 import {
   SIDEBAR_WIDTH_PX,
@@ -28,8 +29,6 @@ export default function AdminSidebar() {
     openSection,
     toggleSection,
     sectionRefs,
-    showMore,
-    toggleMore,
     salesView,
     inSettings,
     settingsMenu,
@@ -43,8 +42,6 @@ export default function AdminSidebar() {
       openSection={openSection}
       toggleSection={toggleSection}
       sectionRefs={sectionRefs}
-      showMore={showMore}
-      toggleMore={toggleMore}
       salesView={salesView}
       inSettings={inSettings}
       settingsMenu={settingsMenu}
@@ -65,8 +62,6 @@ type AdminSidebarViewProps = Pick<
   | "openSection"
   | "toggleSection"
   | "sectionRefs"
-  | "showMore"
-  | "toggleMore"
   | "salesView"
   | "inSettings"
   | "settingsMenu"
@@ -86,8 +81,6 @@ export function AdminSidebarView({
   openSection,
   toggleSection,
   sectionRefs,
-  showMore,
-  toggleMore,
   salesView,
   inSettings,
   settingsMenu,
@@ -109,13 +102,14 @@ export function AdminSidebarView({
     setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
   };
 
-  // Expanding or collapsing "More" changes the list's height without any
-  // scrolling, so the onScroll handler never fires and the bottom fade
-  // would be left describing the previous length.
+  // Swapping between the main nav and the settings list, or opening an
+  // accordion, changes the list's height without any scrolling, so the
+  // onScroll handler never fires and the bottom fade would be left
+  // describing the previous length.
   useEffect(() => {
     updateScrollShadows();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showMore, inSettings]);
+  }, [inSettings, openSection]);
 
   const width = salesView ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
 
@@ -234,8 +228,6 @@ export function AdminSidebarView({
             openSection={openSection}
             toggleSection={toggleSection}
             sectionRefs={sectionRefs}
-            showMore={showMore}
-            toggleMore={toggleMore}
           />
         )}
       </nav>
@@ -243,6 +235,7 @@ export function AdminSidebarView({
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
       <div className="shrink-0 border-t border-sidebar-border p-3">
+        <SidebarSettingsLink active={inSettings} iconOnly={salesView} />
         <SidebarUserMenu
           name={user.name}
           email={user.email}
