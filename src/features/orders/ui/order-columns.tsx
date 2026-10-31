@@ -60,7 +60,7 @@ export function orderColumns(
     id: "total",
     accessorFn: (o) => Number(o.total ?? 0),
     header: ({ column }) => (
-      <div className="text-right">
+      <div className="flex justify-end">
         <SortableHeader column={column} title="Total" />
       </div>
     ),
