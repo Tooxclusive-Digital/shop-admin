@@ -384,8 +384,8 @@
    is md:flex/hidden, so there's nothing to clear on mobile. */
 @media (min-width: 768px) {
   .admin-main {
-    margin-left: var(--admin-main-ml, 255px);
-    width: calc(100% - var(--admin-main-ml, 255px));
+    margin-left: var(--admin-main-ml, 232px);
+    width: calc(100% - var(--admin-main-ml, 232px));
   }
 }
 
@@ -395,7 +395,7 @@
    the rail and the account pill (the bug this fixes). */
 @media (min-width: 768px) {
   .admin-top-nav {
-    left: var(--admin-top-nav-left, 255px);
+    left: var(--admin-top-nav-left, 232px);
   }
 }
 
