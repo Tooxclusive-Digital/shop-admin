@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
         hostname: "centa-hr.s3.amazonaws.com",
         port: "",
       },
+      // Uploads before 2026-11 live in centa-hr; new ones go to salescenta.
+      { protocol: "https", hostname: "centa-hr.s3.eu-west-3.amazonaws.com" },
+      { protocol: "https", hostname: "salescenta.s3.eu-west-3.amazonaws.com" },
       { protocol: "https", hostname: "placehold.co" },
     ],
   },
