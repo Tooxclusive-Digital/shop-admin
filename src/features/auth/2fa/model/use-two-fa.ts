@@ -22,18 +22,20 @@ export function useTwoFa(tempToken: string | null) {
 
     try {
       const res = await apiVerifyCode(axiosInstance, { code, tempToken });
+      // verify-code answers like login, unwrapped: { success, user,
+      // backendTokens, permissions, onboardingCompleted }.
       const data = res.data;
 
-      if (data.status === "error") {
+      if (!data?.success || !data.user || !data.backendTokens) {
         setVerifyError("Invalid code");
         return;
       }
 
       const signInRes = await signIn("credentials", {
         redirect: false,
-        user: JSON.stringify(data.data.user),
-        backendTokens: JSON.stringify(data.data.backendTokens),
-        permissions: JSON.stringify(data.data.permissions),
+        user: JSON.stringify(data.user),
+        backendTokens: JSON.stringify(data.backendTokens),
+        permissions: JSON.stringify(data.permissions),
       });
 
       if (signInRes?.error) {
@@ -41,15 +43,18 @@ export function useTwoFa(tempToken: string | null) {
         return;
       }
 
-      if (!data.data.user.onboardingCompleted && data.data.user.role === "owner") {
+      if (!data.onboardingCompleted && data.user.role === "owner") {
         router.push("/setup");
       } else {
         router.push("/dashboard");
       }
     } catch (error) {
       if (isAxiosError(error) && error.response) {
+        // A wrong or expired code is a 400 with { message }.
         setVerifyError(
-          error.response.data?.error?.message ?? "Verification failed"
+          error.response.data?.message ??
+            error.response.data?.error?.message ??
+            "Verification failed"
         );
       } else {
         setVerifyError(getErrorMessage(error));
