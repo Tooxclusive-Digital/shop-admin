@@ -13,14 +13,27 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // Next resizes images again (unoptimized was on): a 128px POS tile or a
+  // table thumbnail downloaded the original photo, a median of 610 KB and
+  // up to 3.7 MB for LSA home. Only these hosts are resized; an image from
+  // any other host comes back broken in production, so a new one goes
+  // here first. Same list as the storefront (shop-storefront #111).
+  // data:, blob: (upload previews) and .svg images are never resized.
   images: {
-    unoptimized: true,
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "centa-hr.s3.amazonaws.com",
-        port: "",
-      },
+      // Our storage: both S3 hostname forms, and the CDN in front.
+      { protocol: "https", hostname: "centa-hr.s3.eu-west-3.amazonaws.com" },
+      { protocol: "https", hostname: "centa-hr.s3.amazonaws.com" },
+      { protocol: "https", hostname: "d12c1lxe8klbdd.cloudfront.net" },
+      // Theme demo photos, shown in the storefront editor.
+      { protocol: "https", hostname: "images.unsplash.com" },
+      // Imported from merchants' old sites, and merchants' own domains.
+      { protocol: "https", hostname: "cdn.shopify.com" },
+      { protocol: "https", hostname: "lsahome.co" },
+      { protocol: "https", hostname: "greysteed.com" },
+      { protocol: "https", hostname: "www.brooklinen.com" },
+      { protocol: "https", hostname: "lsahome.instawp.site" },
+      // Placeholders.
       { protocol: "https", hostname: "placehold.co" },
     ],
   },
