@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -255,11 +256,12 @@ export function AboutEditor({
         {/* Preview */}
         {draft.aboutHero0BgSrc ? (
           <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              fill
+              sizes="400px"
               src={draft.aboutHero0BgSrc}
               alt={draft.aboutHero0BgAlt || "About hero background"}
-              className="h-full w-full object-cover"
+              className="object-cover"
             />
           </div>
         ) : (
@@ -413,11 +415,12 @@ export function AboutEditor({
         {/* Preview */}
         {draft.aboutSplit1ImgSrc ? (
           <div className="relative mb-3 h-40 w-full overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              fill
+              sizes="400px"
               src={draft.aboutSplit1ImgSrc}
               alt={draft.aboutSplit1ImgAlt || "About section image"}
-              className="h-full w-full object-cover"
+              className="object-cover"
             />
           </div>
         ) : (

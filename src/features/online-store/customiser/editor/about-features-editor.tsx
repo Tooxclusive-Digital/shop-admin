@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
@@ -127,8 +128,9 @@ export function AboutFeaturesEditor({
 
           {f.iconSrc ? (
             <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <AppImage
+                width={40}
+                height={40}
                 src={f.iconSrc}
                 alt=""
                 className="size-10 rounded border bg-background object-contain p-1"

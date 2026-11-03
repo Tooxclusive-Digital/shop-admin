@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { X, Image, File } from "lucide-react";
 import { MediaItem, MediaLibrary } from "./media-library";
@@ -62,7 +63,9 @@ export function MediaSelector({
         {value ? (
           <>
             {isImage(value.mimeType) ? (
-              <img
+              <AppImage
+                width={28}
+                height={28}
                 src={value.url}
                 alt={value.fileName}
                 style={{

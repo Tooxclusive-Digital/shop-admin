@@ -1,6 +1,7 @@
 // features/campaigns/components/email-sender-config-client.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
@@ -466,8 +467,7 @@ function FooterPreview({
         style={{ backgroundColor: brandColor }}
       >
         {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logoUrl} alt={fromName} className="h-8 object-contain" />
+          <AppImage width={160} height={32} src={logoUrl} alt={fromName} className="h-8 object-contain w-auto" />
         ) : (
           <span className="text-white font-bold text-sm">{fromName}</span>
         )}

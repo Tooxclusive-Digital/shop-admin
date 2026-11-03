@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import axios from "axios";
 import { Button } from "@/shared/ui/button";
@@ -41,11 +42,12 @@ function ImagePreview({
     <div
       className={`relative mb-3 ${h} w-full overflow-hidden rounded-lg border bg-muted`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <AppImage
+        fill
+        sizes="400px"
         src={src}
         alt={alt || "Preview image"}
-        className="h-full w-full object-contain"
+        className="object-contain"
       />
     </div>
   );

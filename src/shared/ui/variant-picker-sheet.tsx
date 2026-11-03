@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { ReactNode, useEffect, useState } from "react";
 import {
   Sheet,
@@ -257,8 +258,9 @@ export function VariantPickerSheet({
                       className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-background flex items-center justify-center disabled:cursor-not-allowed"
                     >
                       {v.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <AppImage
+                          width={44}
+                          height={44}
                           src={v.imageUrl}
                           alt={v.productName ?? ""}
                           className="h-full w-full object-cover"

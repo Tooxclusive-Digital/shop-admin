@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -159,11 +160,12 @@ function ImageUploadDialog({
 
             {preview ? (
               <div className="w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
+                  width={600}
+                  height={240}
                   src={preview}
                   alt="Preview"
-                  className="w-full max-h-60 object-contain rounded-md border"
+                  className="w-full max-h-60 object-contain rounded-md border h-auto"
                 />
                 <div
                   className="mt-3 flex justify-between gap-2"

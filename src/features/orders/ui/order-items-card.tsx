@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { Trash2, Minus, Plus, Loader2, PenLine } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -160,12 +161,12 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                 {/* Image */}
                 <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <AppImage
+                      width={64}
+                      height={64}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
-                      loading="lazy"
                     />
                   ) : (
                     <div className="h-full w-full" />

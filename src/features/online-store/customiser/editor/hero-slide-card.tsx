@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { ChevronDown, ChevronUp, ImageIcon, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -58,8 +59,9 @@ export function HeroSlideCard({
         <div className="text-xs font-medium">Image</div>
         {slide.imageSrc ? (
           <div className="h-36 w-full overflow-hidden rounded-lg border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              width={480}
+              height={144}
               src={slide.imageSrc}
               alt={slide.imageAlt || "Hero image"}
               className="h-full w-full object-cover"
@@ -95,8 +97,9 @@ export function HeroSlideCard({
       <div className="flex items-start gap-3">
         <div className="h-24 w-16 shrink-0 overflow-hidden rounded-md border bg-muted/30">
           {slide.mobileSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <AppImage
+              width={64}
+              height={96}
               src={slide.mobileSrc}
               alt="Phone hero image"
               className="h-full w-full object-cover"
@@ -195,8 +198,9 @@ export function HeroSlideCard({
         >
           <span className="flex h-10 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
             {slide.imageSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={64}
+                height={40}
                 src={slide.imageSrc}
                 alt=""
                 className="h-full w-full object-cover"

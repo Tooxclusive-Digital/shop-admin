@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useEffect, useState } from "react";
 import {
   Sheet,
@@ -194,8 +195,9 @@ export function ProductPickerSheet({
                       className="h-11 w-11 shrink-0 overflow-hidden rounded-md border bg-background flex items-center justify-center"
                     >
                       {p.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <AppImage
+                          width={44}
+                          height={44}
                           src={p.imageUrl}
                           alt={p.name}
                           className="h-full w-full object-cover"
