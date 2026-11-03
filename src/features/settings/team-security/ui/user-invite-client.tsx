@@ -2,6 +2,7 @@
 // app/(admin)/team-security/invite/user-invite-client.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -310,7 +311,9 @@ export default function UserInviteClient() {
                   >
                     <div className="flex items-center gap-3">
                       {store.imageUrl ? (
-                        <img
+                        <AppImage
+                          width={28}
+                          height={28}
                           src={store.imageUrl}
                           alt={store.name}
                           className="object-cover rounded-md w-7 h-7"

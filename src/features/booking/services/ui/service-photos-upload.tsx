@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, ChevronRight, ImagePlus, X } from "lucide-react";
@@ -68,11 +69,12 @@ export function ServicePhotosUpload({
                 key={photo.id}
                 className="group relative aspect-4/3 overflow-hidden rounded-lg border bg-muted/30"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
+                  fill
+                  sizes="240px"
                   src={photo.url}
                   alt={i === 0 ? "Cover photo" : `Photo ${i + 1}`}
-                  className="h-full w-full object-cover"
+                  className="object-cover"
                 />
                 {i === 0 ? (
                   <span className="absolute left-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">

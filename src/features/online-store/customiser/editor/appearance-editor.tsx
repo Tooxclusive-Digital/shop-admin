@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { DraftState } from "../types/customiser.type";
 import { LabeledColorInput, Panel, useFieldFocus } from "../helpers/helpers";
@@ -59,11 +60,12 @@ export function AppearanceEditor({
         {/* Preview */}
         {draft.logoUrl ? (
           <div className="relative mb-3 h-40 w-full overflow-hidden rounded-xl border bg-muted flex items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              width={220}
+              height={64}
               src={draft.logoUrl ?? resolved.theme.assets.logoUrl}
               alt="Logo preview"
-              className="max-h-16 max-w-[220px] object-contain"
+              className="max-h-16 max-w-[220px] object-contain h-auto w-auto"
             />
           </div>
         ) : (

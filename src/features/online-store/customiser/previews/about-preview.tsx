@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
@@ -87,11 +88,12 @@ export function AboutPreview({
         <section className="rounded-xl border bg-white overflow-hidden">
           <div className="relative h-80 bg-black/10">
             {hero0BgSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                fill
+                sizes="900px"
                 src={hero0BgSrc}
                 alt="About hero background"
-                className="absolute inset-0 h-full w-full object-cover"
+                className="object-cover"
               />
             ) : (
               <div className="absolute inset-0 bg-muted" />
@@ -148,11 +150,12 @@ export function AboutPreview({
               )}
             >
               {splitImgSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  fill
+                  sizes="450px"
                   src={splitImgSrc}
                   alt="About split image"
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="object-cover"
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
@@ -180,8 +183,9 @@ export function AboutPreview({
                     return (
                       <div key={idx} className="flex flex-col items-center gap-2">
                         {f.iconSrc ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <AppImage
+                            width={36}
+                            height={36}
                             src={f.iconSrc}
                             alt=""
                             className="size-9 object-contain"

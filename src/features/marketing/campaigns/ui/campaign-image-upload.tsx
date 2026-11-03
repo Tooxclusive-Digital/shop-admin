@@ -1,6 +1,7 @@
 // features/campaigns/builder/components/campaign-image-upload.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -106,11 +107,12 @@ export function CampaignImageUpload({
               aspectRatio === "hero" ? "h-40" : "h-28",
             )}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              fill
+              sizes="480px"
               src={value}
               alt="Uploaded"
-              className="w-full h-full object-cover"
+              className="object-cover"
             />
             <button
               type="button"

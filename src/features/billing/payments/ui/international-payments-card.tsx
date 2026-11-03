@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import Link from "next/link";
 import {
   FeatureCard,
@@ -37,7 +38,7 @@ export function InternationalPaymentsCard({
       <FeatureCardHeader
         icon={
           typeof cfg.icon === "string" ? (
-            <img src={cfg.icon} alt={cfg.title} />
+            <AppImage width={24} height={24} src={cfg.icon} alt={cfg.title} />
           ) : (
             cfg.icon
           )

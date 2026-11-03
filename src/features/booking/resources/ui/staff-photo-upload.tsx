@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { UserRound } from "lucide-react";
@@ -38,8 +39,9 @@ export function StaffPhotoUpload({
       <div className="flex items-start gap-4">
         <div className="flex aspect-3/4 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/30">
           {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <AppImage
+              width={96}
+              height={128}
               src={photo.url}
               alt="Staff photo"
               className="h-full w-full object-cover"

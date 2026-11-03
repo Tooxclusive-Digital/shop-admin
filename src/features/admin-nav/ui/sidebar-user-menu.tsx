@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
@@ -145,8 +146,9 @@ export function SidebarUserMenu({
       >
         <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
           {avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <AppImage
+              width={36}
+              height={36}
               src={avatar}
               alt={name ?? "Profile"}
               className="h-full w-full object-cover"
@@ -185,8 +187,9 @@ export function SidebarUserMenu({
             <div className="flex flex-col items-center gap-2 px-2 py-3 text-center">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
                 {avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <AppImage
+                    width={48}
+                    height={48}
                     src={avatar}
                     alt={name ?? "Profile"}
                     className="h-full w-full object-cover"

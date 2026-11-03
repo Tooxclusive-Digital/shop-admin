@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { Ruler } from "lucide-react";
 import { toast } from "sonner";
@@ -67,8 +68,9 @@ export function DimensionsDiagramField({
         <div className="flex items-start gap-4">
           <div className="flex aspect-4/3 w-32 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/30">
             {url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={128}
+                height={96}
                 src={url}
                 alt="Dimensions diagram"
                 className="h-full w-full object-contain"

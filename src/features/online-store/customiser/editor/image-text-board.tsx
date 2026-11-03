@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
@@ -201,8 +202,9 @@ export function ImageTextBoard({
             <div className="flex items-center gap-3">
               <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border bg-muted">
                 {hasImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <AppImage
+                    width={96}
+                    height={64}
                     src={s.image.src}
                     alt=""
                     className="h-full w-full object-cover"

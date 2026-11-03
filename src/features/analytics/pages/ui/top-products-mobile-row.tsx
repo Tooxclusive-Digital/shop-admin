@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/top-products-mobile-row.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import Link from "next/link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
@@ -45,12 +46,12 @@ export function TopProductsMobileRow({
           {/* thumb */}
           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border bg-muted/30">
             {r.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={48}
+                height={48}
                 src={r.imageUrl}
                 alt={name}
                 className="h-full w-full object-cover"
-                loading="lazy"
               />
             ) : null}
           </div>
