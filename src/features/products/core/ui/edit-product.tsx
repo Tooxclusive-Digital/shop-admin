@@ -34,7 +34,13 @@ import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { ProductStatusSelect } from "./product-status-select";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useDropzone } from "react-dropzone";
-import { Image as ImageIcon, ImagePlus, UploadCloud, X } from "lucide-react";
+import {
+  Image as ImageIcon,
+  ImagePlus,
+  Star,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { toWebP } from "@/lib/to-webp";
@@ -52,6 +58,8 @@ import { ViewLiveProductButton } from "./view-live-product-button";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
 import { ProductVideoField } from "./product-video-field";
+import { MAX_SIMPLE_IMAGES, MAX_VARIABLE_IMAGES } from "../config/photo-limits";
+import { PHOTO_GRID_CLASS, PreparingPhotoTiles } from "./product-photo-tiles";
 import {
   formatVideoMeta,
   isVideoMime,
@@ -87,13 +95,6 @@ type LocalImage = {
 const photoCount = (images?: any[]) =>
   (images ?? []).filter((img) => !isVideoMime(img.mimeType)).length;
 
-const MAX_SIMPLE_IMAGES = 9;
-// Variable products need enough gallery headroom for one photo per
-// color/variant combination — variants pick from this gallery rather
-// than uploading their own photo, so 3 was too small for anything with
-// more than 3 colors.
-const MAX_VARIABLE_IMAGES = 25;
-
 export function EditProduct({ productId }: Props) {
   const axios = useAxiosAuth();
   const queryClient = useQueryClient();
@@ -114,6 +115,8 @@ export function EditProduct({ productId }: Props) {
   } = useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Photos dropped and still being converted to WebP.
+  const [preparing, setPreparing] = useState(0);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
 
   // new images only (local)
@@ -293,7 +296,7 @@ export function EditProduct({ productId }: Props) {
       if (!acceptedFiles.length) return;
 
       const savedCount = photoCount((product as any)?.images);
-      const remaining = maxImages - savedCount - localImages.length;
+      const remaining = maxImages - savedCount - localImages.length - preparing;
       if (remaining <= 0) return;
 
       const nextFiles = acceptedFiles.slice(0, remaining);
@@ -301,8 +304,15 @@ export function EditProduct({ productId }: Props) {
       // Convert to WebP before storing, matching add-product. Editing
       // skipped this, so a photo added to an existing product stayed a
       // full-size JPEG — about 4x the bytes for no visible difference
-      // (measured 0.75/255 mean pixel delta at render size).
-      const converted = await Promise.all(nextFiles.map((f) => toWebP(f)));
+      // (measured 0.75/255 mean pixel delta at render size). Placeholder
+      // tiles hold their places meanwhile: a batch takes a few seconds.
+      setPreparing((n) => n + nextFiles.length);
+      let converted: File[];
+      try {
+        converted = await Promise.all(nextFiles.map((f) => toWebP(f)));
+      } finally {
+        setPreparing((n) => n - nextFiles.length);
+      }
 
       const newOnes = converted.map((file) => ({
         file,
@@ -311,7 +321,7 @@ export function EditProduct({ productId }: Props) {
 
       setLocalImages((prev) => [...prev, ...newOnes].slice(0, maxImages));
     },
-    [localImages.length, maxImages, product, pickVideo],
+    [localImages.length, maxImages, product, pickVideo, preparing],
   );
 
   const removeImage = useCallback(
@@ -940,7 +950,7 @@ export function EditProduct({ productId }: Props) {
                   variant="outline"
                   size="sm"
                   className="w-full"
-                  disabled={localImages.length >= maxImages}
+                  disabled={localImages.length + preparing >= maxImages}
                   onClick={() => setLibraryOpen(true)}
                 >
                   <ImageIcon className="mr-2 h-4 w-4" />
@@ -955,8 +965,8 @@ export function EditProduct({ productId }: Props) {
                 >
                   <input {...getInputProps()} />
 
-                  {displayImages.length ? (
-                    <div className="grid grid-cols-3 gap-2 w-full">
+                  {displayImages.length || preparing ? (
+                    <div className={PHOTO_GRID_CLASS}>
                       {displayImages.slice(0, maxImages).map((img, idx) => (
                         <div
                           key={img.id ?? idx}
@@ -976,10 +986,10 @@ export function EditProduct({ productId }: Props) {
                               }
                             }}
                             disabled={!!deletingImageId}
-                            className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background disabled:opacity-50"
+                            className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-0.5 hover:bg-background disabled:opacity-50"
                             aria-label="Remove image"
                           >
-                            <X className="h-4 w-4" />
+                            <X className="size-3.5" />
                           </button>
 
                           <button
@@ -988,20 +998,35 @@ export function EditProduct({ productId }: Props) {
                               e.stopPropagation();
                               setDefaultImageIndex(idx);
                             }}
-                            className="absolute bottom-1 left-1 z-10 rounded-md bg-background/80 px-2 py-1 text-xs hover:bg-background"
+                            className="absolute bottom-1 left-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background"
+                            aria-label={
+                              idx === currentDefault
+                                ? "Default image"
+                                : "Set as default image"
+                            }
+                            title={
+                              idx === currentDefault ? "Default" : "Set default"
+                            }
                           >
-                            {idx === currentDefault ? "Default" : "Set default"}
+                            <Star
+                              className={cn(
+                                "size-3",
+                                idx === currentDefault &&
+                                  "fill-primary text-primary",
+                              )}
+                            />
                           </button>
 
                           <Image
                             src={img.src}
                             alt="Product image"
-                            className="h-24 w-full object-cover"
-                            width={220}
-                            height={220}
+                            className="aspect-square w-full object-cover"
+                            width={160}
+                            height={160}
                           />
                         </div>
                       ))}
+                      <PreparingPhotoTiles count={preparing} />
                     </div>
                   ) : (
                     <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
@@ -1014,6 +1039,10 @@ export function EditProduct({ productId }: Props) {
                   <div className="mt-4 text-center text-sm text-muted-foreground">
                     {isDragActive ? (
                       <p className="text-primary">Drop the files here…</p>
+                    ) : preparing ? (
+                      <p role="status">
+                        {`Preparing ${preparing} ${preparing === 1 ? "photo" : "photos"}…`}
+                      </p>
                     ) : (
                       <div className="flex flex-col items-center gap-2">
                         <UploadCloud className="h-5 w-5" />
@@ -1104,10 +1133,14 @@ export function EditProduct({ productId }: Props) {
         <Button
           type="submit"
           form="edit-product-form"
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
+          disabled={isSubmitting || preparing > 0}
+          isLoading={isSubmitting || preparing > 0}
         >
-          {isSubmitting ? "Saving..." : "Save changes"}
+          {isSubmitting
+            ? "Saving..."
+            : preparing
+              ? "Preparing photos..."
+              : "Save changes"}
         </Button>
         <ProductStatusSelect
           value={watchedStatus}
