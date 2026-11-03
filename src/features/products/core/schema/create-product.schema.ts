@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_VARIABLE_IMAGES } from "../config/photo-limits";
 
 const arrayOfStrings = z.preprocess(
   (val) => (Array.isArray(val) ? val : []),
@@ -44,9 +45,15 @@ export const CreateProductSchema = z.object({
     )
     .optional(),
 
-  // Products with options allow 25 photos, so the cover can be any of
+  // Products with options allow 40 photos, so the cover can be any of
   // them; capped at 8, choosing a later one failed validation silently.
-  defaultImageIndex: z.number().int().min(0).max(24).optional().default(0),
+  defaultImageIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_VARIABLE_IMAGES - 1)
+    .optional()
+    .default(0),
 
   links: z.preprocess(
     (val) =>

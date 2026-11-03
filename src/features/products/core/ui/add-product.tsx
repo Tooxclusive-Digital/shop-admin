@@ -41,7 +41,13 @@ import PageHeader from "@/shared/ui/page-header";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { ProductStatusSelect } from "./product-status-select";
 import { useDropzone } from "react-dropzone";
-import { Image as ImageIcon, ImagePlus, UploadCloud, X } from "lucide-react";
+import {
+  Image as ImageIcon,
+  ImagePlus,
+  Star,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
@@ -52,6 +58,8 @@ import { GenerateProductContentButton } from "./generate-product-content-button"
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { ProductVideoField } from "./product-video-field";
+import { MAX_SIMPLE_IMAGES, MAX_VARIABLE_IMAGES } from "../config/photo-limits";
+import { PHOTO_GRID_CLASS, PreparingPhotoTiles } from "./product-photo-tiles";
 import {
   formatVideoMeta,
   isVideoMime,
@@ -87,13 +95,6 @@ type LocalImage = {
   };
 };
 
-const MAX_SIMPLE_IMAGES = 9;
-// Variable products need enough gallery headroom for one photo per
-// color/variant combination — variants pick from this gallery rather
-// than uploading their own photo, so 3 was too small for anything with
-// more than 3 colors.
-const MAX_VARIABLE_IMAGES = 25;
-
 export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const { activeStoreId } = useStoreScope();
   const { data: session } = useSession();
@@ -113,6 +114,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   } = useGenerateProductContent(axios);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Photos dropped and still being converted to WebP.
+  const [preparing, setPreparing] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Specs need a product id, which does not exist until the create call
@@ -203,13 +206,20 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       const acceptedFiles = droppedFiles.filter((f) => !isVideoMime(f.type));
       if (!acceptedFiles.length) return;
 
-      const remaining = maxImages - localImages.length;
+      const remaining = maxImages - localImages.length - preparing;
       if (remaining <= 0) return;
 
       const nextFiles = acceptedFiles.slice(0, remaining);
 
-      // ✅ Convert all to WebP before storing
-      const converted = await Promise.all(nextFiles.map((f) => toWebP(f)));
+      // Convert all to WebP before storing. Placeholder tiles hold their
+      // places meanwhile: a batch of phone photos takes a few seconds.
+      setPreparing((n) => n + nextFiles.length);
+      let converted: File[];
+      try {
+        converted = await Promise.all(nextFiles.map((f) => toWebP(f)));
+      } finally {
+        setPreparing((n) => n - nextFiles.length);
+      }
 
       const newOnes = converted.map((file) => ({
         file,
@@ -218,7 +228,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
 
       setLocalImages((prev) => [...prev, ...newOnes].slice(0, maxImages));
     },
-    [localImages.length, maxImages, pickVideo],
+    [localImages.length, maxImages, pickVideo, preparing],
   );
 
   const addFromLibrary = useCallback(
@@ -715,7 +725,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     variant="outline"
                     size="sm"
                     className="w-full"
-                    disabled={localImages.length >= maxImages}
+                    disabled={localImages.length + preparing >= maxImages}
                     onClick={() => setLibraryOpen(true)}
                   >
                     <ImageIcon className="mr-2 h-4 w-4" />
@@ -730,8 +740,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                   >
                     <input {...getInputProps()} />
 
-                    {localImages.length ? (
-                      <div className="grid grid-cols-3 gap-2 w-full">
+                    {localImages.length || preparing ? (
+                      <div className={PHOTO_GRID_CLASS}>
                         {localImages.map((img, idx) => (
                           <div
                             key={idx}
@@ -748,10 +758,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                                 e.stopPropagation();
                                 removeImage(idx);
                               }}
-                              className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background"
+                              className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-0.5 hover:bg-background"
                               aria-label="Remove image"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="size-3.5" />
                             </button>
 
                             <button
@@ -760,22 +770,37 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                                 e.stopPropagation();
                                 setDefaultImageIndex(idx);
                               }}
-                              className="absolute bottom-1 left-1 z-10 rounded-md bg-background/80 px-2 py-1 text-xs hover:bg-background"
+                              className="absolute bottom-1 left-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background"
+                              aria-label={
+                                idx === currentDefault
+                                  ? "Default image"
+                                  : "Set as default image"
+                              }
+                              title={
+                                idx === currentDefault
+                                  ? "Default"
+                                  : "Set default"
+                              }
                             >
-                              {idx === currentDefault
-                                ? "Default"
-                                : "Set default"}
+                              <Star
+                                className={cn(
+                                  "size-3",
+                                  idx === currentDefault &&
+                                    "fill-primary text-primary",
+                                )}
+                              />
                             </button>
 
                             <Image
                               src={img.previewUrl}
                               alt="Product image"
-                              className="h-24 w-full object-cover"
-                              width={220}
-                              height={220}
+                              className="aspect-square w-full object-cover"
+                              width={160}
+                              height={160}
                             />
                           </div>
                         ))}
+                        <PreparingPhotoTiles count={preparing} />
                       </div>
                     ) : (
                       <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
@@ -788,6 +813,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     <div className="mt-4 text-center text-sm text-muted-foreground">
                       {isDragActive ? (
                         <p className="text-primary">Drop the files here…</p>
+                      ) : preparing ? (
+                        <p role="status">
+                          {`Preparing ${preparing} ${preparing === 1 ? "photo" : "photos"}…`}
+                        </p>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <UploadCloud className="h-5 w-5" />
@@ -1055,7 +1084,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     variant="outline"
                     size="sm"
                     className="w-full"
-                    disabled={localImages.length >= maxImages}
+                    disabled={localImages.length + preparing >= maxImages}
                     onClick={() => setLibraryOpen(true)}
                   >
                     <ImageIcon className="mr-2 h-4 w-4" />
@@ -1070,8 +1099,8 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                   >
                     <input {...getInputProps()} />
 
-                    {localImages.length ? (
-                      <div className="grid grid-cols-3 gap-2 w-full">
+                    {localImages.length || preparing ? (
+                      <div className={PHOTO_GRID_CLASS}>
                         {localImages.map((img, idx) => (
                           <div
                             key={idx}
@@ -1088,10 +1117,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                                 e.stopPropagation();
                                 removeImage(idx);
                               }}
-                              className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background"
+                              className="absolute top-1 right-1 z-10 rounded-full bg-background/80 p-0.5 hover:bg-background"
                               aria-label="Remove image"
                             >
-                              <X className="h-4 w-4" />
+                              <X className="size-3.5" />
                             </button>
 
                             <button
@@ -1100,22 +1129,37 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                                 e.stopPropagation();
                                 setDefaultImageIndex(idx);
                               }}
-                              className="absolute bottom-1 left-1 z-10 rounded-md bg-background/80 px-2 py-1 text-xs hover:bg-background"
+                              className="absolute bottom-1 left-1 z-10 rounded-full bg-background/80 p-1 hover:bg-background"
+                              aria-label={
+                                idx === currentDefault
+                                  ? "Default image"
+                                  : "Set as default image"
+                              }
+                              title={
+                                idx === currentDefault
+                                  ? "Default"
+                                  : "Set default"
+                              }
                             >
-                              {idx === currentDefault
-                                ? "Default"
-                                : "Set default"}
+                              <Star
+                                className={cn(
+                                  "size-3",
+                                  idx === currentDefault &&
+                                    "fill-primary text-primary",
+                                )}
+                              />
                             </button>
 
                             <Image
                               src={img.previewUrl}
                               alt="Product image"
-                              className="h-24 w-full object-cover"
-                              width={220}
-                              height={220}
+                              className="aspect-square w-full object-cover"
+                              width={160}
+                              height={160}
                             />
                           </div>
                         ))}
+                        <PreparingPhotoTiles count={preparing} />
                       </div>
                     ) : (
                       <div className="flex h-40 w-full items-center justify-center rounded-lg bg-muted/30">
@@ -1128,6 +1172,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                     <div className="mt-4 text-center text-sm text-muted-foreground">
                       {isDragActive ? (
                         <p className="text-primary">Drop the files here…</p>
+                      ) : preparing ? (
+                        <p role="status">
+                          {`Preparing ${preparing} ${preparing === 1 ? "photo" : "photos"}…`}
+                        </p>
                       ) : (
                         <div className="flex flex-col items-center gap-2">
                           <UploadCloud className="h-5 w-5" />
@@ -1202,10 +1250,14 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
         <Button
           type="submit"
           form="add-product-form"
-          disabled={isSubmitting}
-          isLoading={isSubmitting}
+          disabled={isSubmitting || preparing > 0}
+          isLoading={isSubmitting || preparing > 0}
         >
-          {isSubmitting ? "Creating..." : "Create & continue"}
+          {isSubmitting
+            ? "Creating..."
+            : preparing
+              ? "Preparing photos..."
+              : "Create & continue"}
         </Button>
         <ProductStatusSelect
           value={statusValue}
