@@ -7,9 +7,11 @@
  * aliases: next.config.ts imports it before they exist.
  */
 export const IMAGE_HOSTS = [
-  // Our storage: both S3 hostname forms, and the CDN in front.
+  // Our storage: both S3 hostname forms, and the CDN in front, under our
+  // own name and its CloudFront one.
   "centa-hr.s3.eu-west-3.amazonaws.com",
   "centa-hr.s3.amazonaws.com",
+  "cdn.salescenta.com",
   "d12c1lxe8klbdd.cloudfront.net",
   // Theme demo photos, shown in the storefront editor.
   "images.unsplash.com",
