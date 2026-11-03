@@ -2,7 +2,8 @@
  * An order's date the way a merchant scanning the list thinks of it:
  * "Today at 6:29 pm", "Yesterday at 5:18 pm", "Saturday at 4:41 pm" for
  * the past week, then "Oct 25 at 3:12 pm" and, from earlier years,
- * "Oct 25, 2025 at 3:12 pm". In the browser's own time zone.
+ * "Oct 25, 2025 at 3:12 pm". In the browser's own time zone; day/month
+ * order follows its locale ("25 Oct" in en-GB).
  */
 export function formatOrderDate(value: string | Date | null | undefined) {
   if (!value) return "—";
@@ -10,8 +11,13 @@ export function formatOrderDate(value: string | Date | null | undefined) {
   if (Number.isNaN(date.getTime())) return "—";
 
   const now = new Date();
+  // 12-hour whatever the locale ("6:29 pm"), as merchants read times.
   const time = date
-    .toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    .toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    })
     .toLowerCase();
 
   const startOfDay = (d: Date) =>
