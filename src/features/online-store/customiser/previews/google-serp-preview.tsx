@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { cn } from "@/lib/utils";
 import { FcGoogle } from "react-icons/fc";
 import { fieldHighlightClass } from "../helpers/helpers";
@@ -46,8 +47,9 @@ export function GoogleSerpPreview({
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <div className="size-4 rounded-full bg-muted flex items-center justify-center">
             {previewFavicon ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={16}
+                height={16}
                 src={previewFavicon}
                 alt={`${name} favicon`}
                 className="h-4 w-4 rounded ml-2"

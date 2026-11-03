@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Search, User, ShoppingCart, Heart, Mail } from "lucide-react";
@@ -137,8 +138,9 @@ export function PreviewShell({
                 {/* Left: Logo */}
                 <div className="flex items-center gap-3 shrink-0">
                   {previewLogo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <AppImage
+                      width={160}
+                      height={28}
                       src={previewLogo}
                       alt={`${storeName} logo`}
                       className="h-7 w-auto"

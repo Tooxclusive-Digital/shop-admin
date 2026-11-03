@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -518,8 +519,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                         >
                           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
                             {c.imageUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
+                              <AppImage
+                                width={36}
+                                height={36}
                                 src={c.imageUrl}
                                 alt={c.productName}
                                 className="h-full w-full object-cover"

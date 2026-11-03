@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { ChevronDown, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -232,8 +233,9 @@ export const DealComposer = forwardRef<
               )}
             >
               {u.preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  width={96}
+                  height={64}
                   src={u.preview}
                   alt=""
                   className="size-full object-cover"
