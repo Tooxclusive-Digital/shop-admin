@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { Package } from "lucide-react";
 import { useMemo } from "react";
 import Link from "next/link";
@@ -72,12 +73,12 @@ export function TopProductsCard({
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border bg-muted/30">
                     {r.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <AppImage
+                        width={36}
+                        height={36}
                         src={r.imageUrl}
                         alt={name}
                         className="h-full w-full object-cover"
-                        loading="lazy"
                       />
                     ) : null}
                   </div>

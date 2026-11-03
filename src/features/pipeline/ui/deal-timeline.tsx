@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -166,8 +167,9 @@ function Files({ activities }: { activities: Activity[] }) {
             className="block h-[104px] overflow-hidden rounded-lg border bg-muted hover:border-ring"
           >
             {f.contentType.startsWith("image/") && f.url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={200}
+                height={104}
                 src={f.url}
                 alt={f.name}
                 className="size-full object-cover"
@@ -326,8 +328,9 @@ function LogEntry({ activity: a }: { activity: Activity }) {
                 rel="noreferrer"
                 className="block h-[92px] w-[132px] overflow-hidden rounded-lg border bg-muted"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <AppImage
+                  width={132}
+                  height={92}
                   src={f.url}
                   alt={f.name}
                   className="size-full object-cover"

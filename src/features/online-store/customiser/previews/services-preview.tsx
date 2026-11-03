@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
@@ -52,11 +53,12 @@ export function ServicesPreview({
         <section className="rounded-xl border bg-white overflow-hidden">
           <div className="relative h-80 bg-black/10">
             {hero0BgSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                fill
+                sizes="900px"
                 src={hero0BgSrc}
                 alt="Services hero background"
-                className="absolute inset-0 h-full w-full object-cover"
+                className="object-cover"
               />
             ) : (
               <div className="absolute inset-0 bg-muted" />

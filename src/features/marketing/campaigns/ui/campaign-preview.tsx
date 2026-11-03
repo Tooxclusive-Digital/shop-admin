@@ -1,6 +1,7 @@
 // features/campaigns/builder/components/campaign-preview.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Monitor, Smartphone } from "lucide-react";
@@ -37,11 +38,12 @@ export function CampaignPreview({
         elements.push(
           <div key={block.id ?? `block-${i}`} className="w-full">
             {block.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={600}
+                height={400}
                 src={block.imageUrl}
                 alt=""
-                className="w-full block"
+                className="w-full block h-auto"
                 style={{ display: "block" }}
               />
             ) : (
@@ -62,11 +64,12 @@ export function CampaignPreview({
           <div key={block.id ?? `block-${i}`} className="flex w-full">
             <div className="w-1/2">
               {block.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  width={300}
+                  height={200}
                   src={block.imageUrl}
                   alt=""
-                  className="w-full block"
+                  className="w-full block h-auto"
                   style={{ display: "block" }}
                 />
               ) : (
@@ -81,11 +84,12 @@ export function CampaignPreview({
             <div className="w-1/2">
               {next ? (
                 next.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <AppImage
+                    width={300}
+                    height={200}
                     src={next.imageUrl}
                     alt=""
-                    className="w-full block"
+                    className="w-full block h-auto"
                     style={{ display: "block" }}
                   />
                 ) : (
@@ -151,11 +155,12 @@ export function CampaignPreview({
             style={{ backgroundColor: color }}
           >
             {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <AppImage
+                width={160}
+                height={32}
                 src={logoUrl}
                 alt={fromName}
-                className="h-8 mx-auto object-contain"
+                className="h-8 mx-auto object-contain w-auto"
               />
             ) : (
               <span className="font-bold text-sm text-white">{fromName}</span>

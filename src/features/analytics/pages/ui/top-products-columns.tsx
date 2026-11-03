@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/top-products-columns.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
@@ -14,12 +15,12 @@ function ProductCell({ row }: { row: CommerceTopProductRow }) {
     <div className="flex items-center gap-3 text-xs">
       <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border bg-muted/30">
         {row.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <AppImage
+            width={36}
+            height={36}
             src={row.imageUrl}
             alt={name}
             className="h-full w-full object-cover"
-            loading="lazy"
           />
         ) : null}
       </div>

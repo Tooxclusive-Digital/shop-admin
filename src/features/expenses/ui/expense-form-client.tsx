@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
@@ -532,8 +533,9 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
                   {/* A photo is worth showing; a PDF has nothing to show,
                       so it gets an icon and its filename instead. */}
                   {receiptPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <AppImage
+                      width={320}
+                      height={176}
                       src={receiptPreview}
                       alt="Receipt"
                       className="max-h-44 w-auto rounded-lg border object-contain shadow-sm"

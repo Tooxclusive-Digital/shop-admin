@@ -1,6 +1,7 @@
 // features/campaigns/components/template-picker.tsx
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { cn } from "@/lib/utils";
 import type { TemplateType } from "../types/campaign.types";
 
@@ -59,12 +60,12 @@ export function TemplatePicker({ value, onChange }: Props) {
             )}
             style={{ height: 220 }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <AppImage
+              fill
+              sizes="320px"
               src={t.previewImage}
               alt={`${t.label} template preview`}
-              className="w-full h-full object-cover object-top
-                transition-transform duration-300 group-hover:scale-105"
+              className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
               onError={(e) => {
                 // fallback if image not found
                 (e.target as HTMLImageElement).style.display = "none";

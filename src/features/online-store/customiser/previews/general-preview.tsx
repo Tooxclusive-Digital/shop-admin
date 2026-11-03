@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -176,11 +177,12 @@ const GeneralPreview = ({
           >
             <div className="aspect-16/6 w-full bg-black/10 relative">
               {previewHeroImageSrc && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  fill
+                  sizes="900px"
                   src={previewHeroImageSrc}
                   alt={previewHeroImageAlt ?? "Hero"}
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="object-cover"
                 />
               )}
 
@@ -427,11 +429,12 @@ function CategoryRailPreview({
           <div key={idx} className="rounded-xl border bg-white overflow-hidden">
             <div className="aspect-4/3 bg-muted relative">
               {src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  fill
+                  sizes="300px"
                   src={src}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="object-cover"
                 />
               ) : (
                 <SkeletonBlock />
@@ -485,11 +488,12 @@ function CategoryGridPreview({
           >
             <div className="aspect-square bg-muted relative">
               {src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  fill
+                  sizes="300px"
                   src={src}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="object-cover"
                 />
               ) : (
                 <SkeletonBlock />
@@ -684,11 +688,12 @@ function ImageTextPreview({
         )}
       >
         {section?.image?.src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <AppImage
+            fill
+            sizes="450px"
             src={section.image.src}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            className="object-cover"
           />
         ) : (
           <SkeletonBlock />
@@ -869,8 +874,9 @@ function BookingSectionPreview({
           {items.length ? (
             <div className="grid auto-rows-[56px] grid-cols-4 gap-1.5">
               {items.slice(0, 5).map((it: any, i: number) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AppImage
+                  width={240}
+                  height={240}
                   key={`${it.src}:${i}`}
                   src={it.src}
                   alt=""

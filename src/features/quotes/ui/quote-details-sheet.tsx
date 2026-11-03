@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -251,8 +252,9 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
                     <div key={it.id} className="flex gap-3">
                       <div className="h-14 w-14 overflow-hidden shrink-0">
                         {it.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <AppImage
+                            width={56}
+                            height={56}
                             src={it.imageUrl}
                             alt={it.nameSnapshot}
                             className="h-full w-full object-cover"

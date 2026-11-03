@@ -1,5 +1,6 @@
 import path from "path";
 import type { NextConfig } from "next";
+import { IMAGE_HOSTS } from "./src/shared/config/image-hosts";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -13,16 +14,16 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // Next resizes images again (unoptimized was on): a 128px POS tile or a
+  // table thumbnail downloaded the original photo, a median of 610 KB and
+  // up to 3.7 MB for LSA home. Only the hosts in IMAGE_HOSTS are resized;
+  // AppImage shows an image from any other host as it is. data:, blob:
+  // (upload previews) and .svg images are never resized.
   images: {
-    unoptimized: true,
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "centa-hr.s3.amazonaws.com",
-        port: "",
-      },
-      { protocol: "https", hostname: "placehold.co" },
-    ],
+    remotePatterns: IMAGE_HOSTS.map((hostname) => ({
+      protocol: "https" as const,
+      hostname,
+    })),
   },
 };
 

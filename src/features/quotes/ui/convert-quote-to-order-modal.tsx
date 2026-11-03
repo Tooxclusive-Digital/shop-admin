@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useEffect, useMemo, useRef } from "react";
 import { useWatch } from "react-hook-form";
 import { useForm } from "react-hook-form";
@@ -217,7 +218,9 @@ export function ConvertQuoteToOrderModal({
                         {opt.type === "icon" ? (
                           <opt.Icon size={22} color={opt.color} />
                         ) : (
-                          <img
+                          <AppImage
+                            width={24}
+                            height={24}
                             src={opt.src}
                             alt={opt.label}
                             className="w-6 h-6 object-contain"

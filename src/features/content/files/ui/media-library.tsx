@@ -1,5 +1,6 @@
 "use client";
 
+import { AppImage } from "@/shared/ui/app-image";
 import { useState, useEffect, useRef } from "react";
 import {
   X,
@@ -327,12 +328,12 @@ export function MediaLibrary({
                             )}
                           >
                             {isImg ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
+                              <AppImage
+                                fill
+                                sizes="200px"
                                 src={item.url}
                                 alt={item.fileName}
-                                loading="lazy"
-                                className="block h-full w-full object-cover"
+                                className="object-cover"
                               />
                             ) : (
                               <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2">
@@ -452,8 +453,9 @@ export function MediaLibrary({
             {firstSelected ? (
               <>
                 {isImage(firstSelected.mimeType) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <AppImage
+                    width={480}
+                    height={480}
                     src={firstSelected.url}
                     alt={firstSelected.fileName}
                     className="aspect-square w-full rounded-lg border bg-muted object-contain"
