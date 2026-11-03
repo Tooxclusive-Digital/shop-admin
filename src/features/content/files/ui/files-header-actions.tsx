@@ -8,6 +8,7 @@ import { UploadImageModal } from "./upload-image-modal";
 import axios from "axios";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useMediaPermissions } from "../hooks/use-media-permissions";
+import { toWebP } from "@/lib/to-webp";
 
 type PresignResp = {
   uploads: Array<{ key: string; uploadUrl: string; url: string }>;
@@ -45,7 +46,17 @@ export function FilesHeaderActions() {
         title="Upload images"
         description="Add one or more images to your files library."
         multiple
-        onUpload={async ({ file, fileName, mimeType }) => {
+        onUpload={async (picked) => {
+          // Photos go up as WebP, like product photos: a full-size JPEG
+          // is about 4x the bytes for no visible difference. The modal's
+          // "Uploading 2 of 5…" covers the conversion too.
+          const file = await toWebP(picked.file);
+          const converted = file !== picked.file;
+          const fileName = converted
+            ? picked.fileName.replace(/\.[^.]+$/, "") + ".webp"
+            : picked.fileName;
+          const mimeType = converted ? file.type : picked.mimeType;
+
           // 1) presign (via Next.js -> NestJS)
           const presign = await axios.post<PresignResp>(
             "/api/uploads/media-presign",
@@ -53,7 +64,7 @@ export function FilesHeaderActions() {
               storeId: activeStoreId,
               folder: "files",
               files: [{ fileName, mimeType }],
-            }
+            },
           );
 
           const first = presign.data.uploads?.[0];

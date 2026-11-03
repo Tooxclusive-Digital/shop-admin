@@ -176,7 +176,7 @@ export function BulkAssignImageDialog({
                       type="button"
                       onClick={() => setSelectedImageId(img.id)}
                       className={cn(
-                        "relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 sm:h-28 sm:w-28",
+                        "relative h-14 w-14 shrink-0 overflow-hidden rounded-md border-2",
                         isSelected
                           ? "border-primary"
                           : "border-transparent hover:border-muted-foreground/40",

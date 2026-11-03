@@ -17,6 +17,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetMediaFiles } from "../hooks/use-media";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useMediaPermissions } from "../hooks/use-media-permissions";
+import { toWebP } from "@/lib/to-webp";
 
 export type MediaItem = {
   id: string;
@@ -74,7 +75,7 @@ export function MediaLibrary({
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<
-    Record<string, "pending" | "done" | "error">
+    Record<string, "preparing" | "pending" | "done" | "error">
   >({});
   const [dragOver, setDragOver] = useState(false);
 
@@ -128,14 +129,24 @@ export function MediaLibrary({
   async function handleFiles(files: FileList | File[]) {
     if (!activeStoreId) return;
 
-    const fileArray = Array.from(files).filter((f) =>
+    const picked = Array.from(files).filter((f) =>
       accept === "images" ? f.type.startsWith("image/") : true,
     );
-    if (!fileArray.length) return;
+    if (!picked.length) return;
 
     setUploading(true);
-    const progMap: Record<string, "pending" | "done" | "error"> = {};
-    fileArray.forEach((f) => (progMap[f.name] = "pending"));
+    // Rows keep the name the merchant picked; the upload may be a .webp.
+    const progMap: Record<string, "preparing" | "pending" | "done" | "error"> =
+      {};
+    picked.forEach((f) => (progMap[f.name] = "preparing"));
+    setUploadProgress({ ...progMap });
+
+    // Photos go up as WebP, like product photos: a full-size JPEG is
+    // about 4x the bytes for no visible difference. Other files as is.
+    const fileArray = await Promise.all(
+      picked.map((f) => (f.type.startsWith("image/") ? toWebP(f) : f)),
+    );
+    picked.forEach((f) => (progMap[f.name] = "pending"));
     setUploadProgress({ ...progMap });
 
     let uploads: Array<{ key: string; uploadUrl: string; url: string }>;
@@ -161,7 +172,7 @@ export function MediaLibrary({
       uploads = data.uploads ?? data?.data?.uploads;
       if (!uploads?.length) throw new Error("no uploads returned");
     } catch {
-      fileArray.forEach((f) => (progMap[f.name] = "error"));
+      picked.forEach((f) => (progMap[f.name] = "error"));
       setUploadProgress({ ...progMap });
       setUploading(false);
       return;
@@ -199,9 +210,9 @@ export function MediaLibrary({
           const payload = await finalRes.json();
           const created: MediaItem = payload?.data ?? payload;
           newItems.push(created);
-          progMap[file.name] = "done";
+          progMap[picked[i].name] = "done";
         } catch {
-          progMap[file.name] = "error";
+          progMap[picked[i].name] = "error";
         }
 
         setUploadProgress({ ...progMap });
@@ -220,7 +231,6 @@ export function MediaLibrary({
 
     setUploading(false);
   }
-
 
   function confirmSelection() {
     const picked = items.filter((m) => selected.has(m.id));
@@ -416,7 +426,7 @@ export function MediaLibrary({
                         key={name}
                         className="flex items-center gap-2.5 border-b py-1.5 text-sm last:border-b-0"
                       >
-                        {status === "pending" && (
+                        {(status === "preparing" || status === "pending") && (
                           <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
                         )}
                         {status === "done" && (
