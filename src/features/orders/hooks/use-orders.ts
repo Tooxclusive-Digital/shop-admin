@@ -53,6 +53,32 @@ export function useGetOrder(
   });
 }
 
+/** What the order page may offer: dispatch, direct fulfilment or both, and
+ *  whether the origin has the stock now. Under ["orders", id] so every
+ *  order mutation's invalidation refreshes it. */
+export type FulfilmentOptions = {
+  usesDispatch: boolean;
+  directAllowed: boolean;
+  stockAtOrigin: boolean | null;
+  reason: string | null;
+};
+
+export function useFulfilmentOptions(
+  session: Session | null,
+  axios: AxiosInstance,
+  id: string | undefined,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["orders", id, "fulfilment-options"],
+    enabled: enabled && !!session?.backendTokens?.accessToken && !!id,
+    queryFn: async (): Promise<FulfilmentOptions> => {
+      const res = await axios.get(`/api/orders/${id}/fulfilment-options`);
+      return res.data.data ?? res.data;
+    },
+  });
+}
+
 export function usePayOrder(session: Session | null, axios: AxiosInstance) {
   const qc = useQueryClient();
   return useMutation({

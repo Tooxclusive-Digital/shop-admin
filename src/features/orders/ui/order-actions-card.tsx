@@ -33,6 +33,7 @@ import {
   useRefundFulfilledOrder,
   useDeleteManualOrder,
   useFulfillOrder,
+  useFulfilmentOptions,
   useRecordOrderPayment,
 } from "../hooks/use-orders";
 import type { Session } from "next-auth";
@@ -247,6 +248,25 @@ export function OrderActionsCard({
 
   const [openRecordPayment, setOpenRecordPayment] = useState(false);
 
+  // Enterprise uses dispatch; a store can also allow fulfilling directly
+  // when the order's origin has the stock (Settings → Stores → General).
+  const awaitingFulfilment =
+    (order.status === "paid" || order.status === "lay_buy") && isCustomPlan;
+  const { data: fulfilmentOptions } = useFulfilmentOptions(
+    session,
+    axios,
+    order.id,
+    awaitingFulfilment,
+  );
+  const canFulfilDirectly =
+    !isCustomPlan ||
+    (fulfilmentOptions?.directAllowed === true &&
+      fulfilmentOptions.stockAtOrigin === true);
+  const directShortReason =
+    isCustomPlan && fulfilmentOptions?.directAllowed
+      ? fulfilmentOptions.reason
+      : null;
+
   const isMutating =
     payMut.isPending ||
     recordPaymentMut.isPending ||
@@ -372,7 +392,13 @@ export function OrderActionsCard({
           </Button>
         )}
 
-        {canRequestDispatch && !isAwaitingDispatch && !isCustomPlan && (
+        {canRequestDispatch && !isAwaitingDispatch && directShortReason ? (
+          <p className="text-xs text-muted-foreground">
+            {directShortReason} Send it to the warehouse instead.
+          </p>
+        ) : null}
+
+        {canRequestDispatch && !isAwaitingDispatch && canFulfilDirectly && (
           <Button
             className="w-full"
             variant="secondary"
