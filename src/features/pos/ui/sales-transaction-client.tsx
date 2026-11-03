@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -66,7 +67,10 @@ import { usePOSCategories } from "../hooks/use-pos-categories";
 import { usePOSCheckout } from "../hooks/use-pos-checkout";
 import { usePOSTax } from "../hooks/use-pos-tax";
 import { MAX_PARKED_SALES, useParkedSales } from "../hooks/use-parked-sales";
-import { posVariantTitle, posVariantSubtitle } from "../utils/pos-variant-label";
+import {
+  posVariantTitle,
+  posVariantSubtitle,
+} from "../utils/pos-variant-label";
 import type {
   POSCartLine,
   POSCustomItem,
@@ -663,11 +667,16 @@ export function SalesTransactionClient() {
                   >
                     <div className="relative h-32 w-full shrink-0 overflow-hidden bg-muted">
                       {v.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        // Resized to the tile and loaded as it scrolls
+                        // into view: the till draws up to 500 of these,
+                        // and a plain <img> fetched every original photo
+                        // at once before the grid was usable.
+                        <Image
                           src={v.imageUrl}
                           alt={v.productName ?? v.title ?? ""}
-                          className="absolute inset-0 h-full w-full object-cover"
+                          fill
+                          sizes="(min-width: 1280px) 220px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                          className="object-cover"
                         />
                       ) : (
                         <span className="absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
@@ -994,8 +1003,7 @@ export function SalesTransactionClient() {
               className="flex-1"
               size="lg"
               disabled={
-                (cart.length === 0 && customItems.length === 0) ||
-                isSubmitting
+                (cart.length === 0 && customItems.length === 0) || isSubmitting
               }
               isLoading={isSubmitting && isPaymentFirst}
               onClick={() => {
