@@ -11,6 +11,8 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
+import { formatOrderDate } from "../lib/order-date";
+import { orderCustomerName } from "../lib/order-customer";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   return (
@@ -47,7 +49,7 @@ export function OrdersMobileRow({
           </Link>
 
           <div className="mt-1 text-xs text-muted-foreground">
-            {o.createdAt ? new Date(o.createdAt).toLocaleDateString() : "—"}
+            {formatOrderDate(o.createdAt)}
           </div>
         </div>
 
@@ -57,6 +59,17 @@ export function OrdersMobileRow({
       </div>
 
       <div className="mt-3 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Customer</span>
+          <span className="min-w-0 truncate text-sm font-medium">
+            {orderCustomerName(o) ?? (
+              <span className="font-normal text-muted-foreground">
+                No customer
+              </span>
+            )}
+          </span>
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Total</span>
           <span className="text-sm font-medium">

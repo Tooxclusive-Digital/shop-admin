@@ -58,6 +58,10 @@ export type Order = {
 
   createdAt?: string;
   updatedAt?: string;
+
+  // Added to each row by the list endpoint (enrichOrderRows).
+  customerName?: string | null;
+  itemCount?: number;
 };
 
 export type ListOrdersParams = {

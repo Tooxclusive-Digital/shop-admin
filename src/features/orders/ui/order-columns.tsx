@@ -11,6 +11,8 @@ import {
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
 import { SortableHeader } from "@/shared/ui/sortable-header";
+import { formatOrderDate } from "../lib/order-date";
+import { orderCustomerName } from "../lib/order-customer";
 
 function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   return (
@@ -20,13 +22,15 @@ function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   );
 }
 
+// Order, date and customer lead, so a row reads "which order, when, for
+// whom" before the amounts and statuses.
 export function orderColumns(
   money: (value: unknown, currency?: string | null) => string,
 ): ColumnDef<Order>[] {
   return [
   {
     accessorKey: "orderNumber",
-    header: "Order #",
+    header: "Order",
     cell: ({ row }) => {
       const order = row.original;
       return (
@@ -40,21 +44,31 @@ export function orderColumns(
     },
   },
   {
-    accessorKey: "status",
-    header: ({ column }) => <SortableHeader column={column} title="Status" />,
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    accessorKey: "createdAt",
+    header: ({ column }) => <SortableHeader column={column} title="Date" />,
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {formatOrderDate(row.original.createdAt)}
+      </span>
+    ),
+  },
+  {
+    id: "customer",
+    accessorFn: (o) => orderCustomerName(o) ?? "",
+    header: "Customer",
+    cell: ({ row }) => {
+      const name = orderCustomerName(row.original);
+      return name ? (
+        <span className="block max-w-48 truncate">{name}</span>
+      ) : (
+        <span className="text-muted-foreground">No customer</span>
+      );
+    },
   },
   {
     accessorKey: "channel",
     header: "Channel",
     cell: ({ row }) => <ChannelBadge channel={row.original.channel} />,
-  },
-  {
-    id: "delivery",
-    header: "Delivery",
-    cell: ({ row }) => (
-      <OrderDeliveryText order={row.original} truncate className="max-w-56" />
-    ),
   },
   {
     id: "total",
@@ -73,12 +87,29 @@ export function orderColumns(
     },
   },
   {
-    accessorKey: "createdAt",
-    header: ({ column }) => <SortableHeader column={column} title="Created" />,
-    cell: ({ row }) =>
-      row.original.createdAt
-        ? new Date(row.original.createdAt).toLocaleDateString()
-        : "—",
+    accessorKey: "status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
+    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+  },
+  {
+    id: "items",
+    header: "Items",
+    cell: ({ row }) => {
+      const n = row.original.itemCount;
+      if (n == null) return <span className="text-muted-foreground">—</span>;
+      return (
+        <span className="whitespace-nowrap">
+          {n} {n === 1 ? "item" : "items"}
+        </span>
+      );
+    },
+  },
+  {
+    id: "delivery",
+    header: "Delivery",
+    cell: ({ row }) => (
+      <OrderDeliveryText order={row.original} truncate className="max-w-56" />
+    ),
   },
   ];
 }
