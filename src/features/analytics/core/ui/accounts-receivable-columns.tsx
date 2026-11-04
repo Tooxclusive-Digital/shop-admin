@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { AccountsReceivableRow } from "../../overview/types/commerce-analytics.type";
 import { moneyFormatter } from "@/shared/utils/format-money";
@@ -72,7 +73,9 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
       return (
         <div className="min-w-0 max-w-60">
           <div className="truncate font-medium" title={r.customerName}>
-            {r.customerName}
+            <CustomerLink customerId={r.customerId}>
+              {r.customerName}
+            </CustomerLink>
           </div>
           <div className="text-[10px] text-muted-foreground">
             {r.invoiceCount} invoice{r.invoiceCount === 1 ? "" : "s"}

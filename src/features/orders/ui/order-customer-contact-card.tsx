@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { H3 } from "@/shared/ui/typography";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
 
 type AddressContact = {
@@ -76,13 +76,9 @@ export function OrderCustomerContactCard({
           <>
             {primary && (
               <div className="text-sm font-medium wrap-break-word">
-                {href ? (
-                  <Link href={href} className="hover:underline">
-                    {primary}
-                  </Link>
-                ) : (
-                  primary
-                )}
+                <CustomerLink customerId={href ? lookupId : null}>
+                  {primary}
+                </CustomerLink>
               </div>
             )}
             {name && email && (

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Quote, QuoteStatus } from "../types/quote.type";
 import { Badge } from "@/shared/ui/badge";
@@ -40,7 +41,11 @@ export function QuotesMobileRow({
           <div className="text-xs font-medium text-primary">
             {q.quoteNumber ?? q.id.slice(0, 8)}
           </div>
-          <div className="font-medium truncate">{q.customerEmail}</div>
+          <div className="font-medium truncate">
+            <CustomerLink customerId={q.customerId}>
+              {q.customerEmail}
+            </CustomerLink>
+          </div>
           <div className="mt-1 text-xs text-muted-foreground">
             {q.customerNote ? "Has note" : "No note"}
           </div>
