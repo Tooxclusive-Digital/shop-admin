@@ -376,7 +376,7 @@ function PaymentMethodsHero({
       tagline="Choose how customers pay you."
       icons={icons}
     >
-      <p className="text-base leading-relaxed text-foreground/80">
+      <p className="text-sm leading-relaxed text-foreground/80">
         Bank transfer, WhatsApp and cash need nothing but your details — start
         selling today. Add card payments whenever you&apos;re ready.
       </p>

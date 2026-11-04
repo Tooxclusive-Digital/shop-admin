@@ -91,7 +91,7 @@ export function NextFollowUp({
           </span>
           {followUp.assignee && ` · ${followUp.assignee.name}`}
         </div>
-        <div className="mt-px text-[14.5px] font-semibold">
+        <div className="mt-px text-base font-semibold">
           {followUp.body || "Follow up"}
         </div>
       </div>
@@ -227,7 +227,7 @@ export function WhatsNext({
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
             }}
             placeholder="He'll pay on Friday, once his manager signs off."
-            className="block w-full resize-none bg-transparent px-3 py-2.5 text-[14px] leading-relaxed outline-none placeholder:text-muted-foreground"
+            className="block w-full resize-none bg-transparent px-3 py-2.5 text-[13.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
           />
         </div>
         <div className="flex flex-col gap-1.5">

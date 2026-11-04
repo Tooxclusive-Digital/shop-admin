@@ -115,7 +115,7 @@ export function TemplatePicker({
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span
                       className={cn(
-                        "text-[14.5px] font-semibold",
+                        "text-base font-semibold",
                         checked && "text-primary",
                       )}
                     >
@@ -143,7 +143,7 @@ export function TemplatePicker({
           <h2 id="template-preview" className="text-lg font-semibold">
             {template.name}
           </h2>
-          <p className="mt-1 mb-3.5 text-[13.5px] text-muted-foreground">
+          <p className="mt-1 mb-3.5 text-sm text-muted-foreground">
             {template.stages.length} stages. A walk-in who buys on the spot is
             an order, not a deal.
           </p>

@@ -159,11 +159,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
                 {/* Image */}
-                <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-13 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
-                      width={64}
-                      height={64}
+                      width={52}
+                      height={52}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
@@ -179,7 +179,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       fixed x-position across every row, instead of drifting
                       with each row's name length under flex justify-between. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
-                    <div className="text-sm font-medium leading-tight wrap-break-word min-w-0">
+                    <div className="text-[13.5px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
                       {it.name}
                       {it.isCustom && (
                         <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
@@ -187,32 +187,26 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         </span>
                       )}
                     </div>
-                    <div className="text-right text-sm font-medium tabular-nums text-foreground whitespace-nowrap">
+                    <div className="text-right text-[13.5px] font-medium tabular-nums text-foreground whitespace-nowrap">
                       {money(it.unitPrice, currency)}
                     </div>
                     <div />
-                    <div className="text-right text-sm font-bold tabular-nums whitespace-nowrap">
+                    <div className="text-right text-[13.5px] font-bold tabular-nums whitespace-nowrap">
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
 
-                  {it.sku && (
-                    <div className="text-xs text-muted-foreground">
-                      SKU: {it.sku}
-                    </div>
-                  )}
-
-                  {/* Controls */}
+                  {/* Quantity controls, straight under the name */}
                   {it.isCustom ? (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || qty <= 1 || isLocked}
                         onClick={() => handleCustomQtyChange(it.id, qty - 1)}
                       >
-                        <Minus className="h-4 w-4" />
+                        <Minus className="h-3 w-3" />
                       </Button>
 
                       {isEditing ? (
@@ -224,13 +218,15 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitCustomQty(it.id, qty);
                           }}
-                          className="h-8 w-16 text-center"
+                          className="h-6 w-14 text-center text-[13.5px]"
                           inputMode="numeric"
                           disabled={isBusy || isLocked}
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-sm font-medium text-center hover:underline"
+                          type="button"
+                          className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          disabled={isBusy || isLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -243,11 +239,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || isLocked}
                         onClick={() => handleCustomQtyChange(it.id, qty + 1)}
                       >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-3 w-3" />
                       </Button>
 
                       {isBusy && (
@@ -257,7 +253,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 ml-auto"
+                        className="h-8 w-8 -my-1 ml-auto"
                         disabled={isBusy || isLocked}
                         onClick={() =>
                           setCustomItemSheet({
@@ -274,7 +270,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive"
+                        className="h-8 w-8 -my-1 text-destructive"
                         disabled={isBusy || isLocked}
                         onClick={() => handleRemoveCustom(it.id)}
                       >
@@ -282,15 +278,15 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       </Button>
                     </div>
                   ) : (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || qty <= 1 || isLocked}
                         onClick={() => handleQtyChange(it.id, qty - 1)}
                       >
-                        <Minus className="h-4 w-4" />
+                        <Minus className="h-3 w-3" />
                       </Button>
 
                       {isEditing ? (
@@ -302,13 +298,15 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitQty(it.id, qty);
                           }}
-                          className="h-8 w-16 text-center"
+                          className="h-6 w-14 text-center text-[13.5px]"
                           inputMode="numeric"
                           disabled={isBusy || isLocked}
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-sm font-medium text-center hover:underline"
+                          type="button"
+                          className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          disabled={isBusy || isLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -321,11 +319,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || isLocked}
                         onClick={() => handleQtyChange(it.id, qty + 1)}
                       >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-3 w-3" />
                       </Button>
 
                       {isBusy && (
@@ -335,7 +333,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 ml-auto"
+                        className="h-8 w-8 -my-1 ml-auto"
                         disabled={isBusy || isLocked}
                         onClick={() =>
                           setEditPriceItem({
@@ -351,7 +349,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive"
+                        className="h-8 w-8 -my-1 text-destructive"
                         disabled={isBusy || isLocked}
                         onClick={() => handleRemove(it.id)}
                       >

@@ -2,6 +2,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/shared/ui/badge";
@@ -52,7 +53,9 @@ export const quoteColumns: ColumnDef<Quote>[] = [
       const q = row.original;
       return (
         <div className="flex flex-col">
-          <span className="font-medium">{q.customerName}</span>
+          <CustomerLink customerId={q.customerId} className="font-medium">
+            {q.customerName}
+          </CustomerLink>
         </div>
       );
     },

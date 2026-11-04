@@ -67,7 +67,7 @@ export function PlanGate({
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[15px] font-semibold text-foreground">{title}</p>
+          <p className="text-base font-semibold text-foreground">{title}</p>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {subtitle}
           </p>

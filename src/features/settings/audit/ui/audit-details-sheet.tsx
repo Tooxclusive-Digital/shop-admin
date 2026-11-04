@@ -54,7 +54,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-muted-foreground font-medium">{label}</div>
-      <div className="text-base break-all">{value}</div>
+      <div className="text-sm break-all">{value}</div>
     </div>
   );
 }

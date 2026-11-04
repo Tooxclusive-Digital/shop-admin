@@ -94,7 +94,7 @@ export function DealActionSheet({
                           onClick={() =>
                             run(() => actions.requestMove(deal, s.id))
                           }
-                          className="flex h-12 w-full items-center gap-3 border-b px-3.5 text-left text-[14.5px] last:border-b-0 active:bg-muted disabled:font-semibold"
+                          className="flex h-12 w-full items-center gap-3 border-b px-3.5 text-left text-sm last:border-b-0 active:bg-muted disabled:font-semibold"
                         >
                           <span
                             aria-hidden
@@ -208,7 +208,7 @@ function SheetButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[14px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[13.5px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
     >
       {icon}
       {children}
@@ -227,7 +227,7 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className="h-10 rounded-full border px-4 text-[13.5px] font-medium active:bg-muted"
+      className="h-10 rounded-full border px-4 text-sm font-medium active:bg-muted"
     >
       {children}
     </button>
