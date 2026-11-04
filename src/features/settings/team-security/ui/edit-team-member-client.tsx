@@ -105,7 +105,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || isOwner) return;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -173,8 +173,12 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
     <div className="mx-auto space-y-6">
       <BackButton href={TEAM_HREF} label="Back to team" />
       <PageHeader
-        title="Edit team member"
-        description="Their role, the stores they can use and the locations they work at."
+        title={isOwner ? "Team member" : "Edit team member"}
+        description={
+          isOwner
+            ? "The account owner's access can't be changed, but here is what's set for them."
+            : "Their role, the stores they can use and the locations they work at."
+        }
       />
 
       <form onSubmit={onSubmit} className="md:max-w-2xl space-y-6">
@@ -245,6 +249,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
             onHomeLocationIdChange={setHomeLocationId}
             allLocations={allLocations}
             loading={!ready && (storesLoading || memberLoading)}
+            readOnly={isOwner}
           />
         </div>
 
@@ -253,16 +258,18 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
         )}
 
         <FormActionBar>
-          <Button type="submit" isLoading={isSubmitting} disabled={!ready}>
-            Save changes
-          </Button>
+          {!isOwner && (
+            <Button type="submit" isLoading={isSubmitting} disabled={!ready}>
+              Save changes
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
             onClick={() => router.push(TEAM_HREF)}
             disabled={isSubmitting}
           >
-            Cancel
+            {isOwner ? "Back to team" : "Cancel"}
           </Button>
         </FormActionBar>
       </form>
