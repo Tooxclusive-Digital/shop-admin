@@ -167,7 +167,7 @@ export function ChangeTemplate() {
             <button
               type="button"
               onClick={() => setPicking(true)}
-              className="text-[13.5px] font-semibold text-primary hover:underline"
+              className="text-sm font-semibold text-primary hover:underline"
             >
               Pick another
             </button>
@@ -260,11 +260,11 @@ export function ChangeTemplate() {
                       </td>
                       <td className="px-3.5 py-2">
                         {r.keeps ? (
-                          <span className="text-[13.5px] text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             Stays as it is
                           </span>
                         ) : r.stage.dealCount === 0 ? (
-                          <span className="text-[13.5px] text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             Removed (no deals)
                           </span>
                         ) : r.options.length ? (
@@ -289,7 +289,7 @@ export function ChangeTemplate() {
                             </SelectContent>
                           </Select>
                         ) : (
-                          <span className="text-[13.5px] text-destructive">
+                          <span className="text-sm text-destructive">
                             No stage of this kind in the template
                           </span>
                         )}

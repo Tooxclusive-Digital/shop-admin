@@ -285,7 +285,7 @@ function Row({ activity: a }: { activity: TeamActivity }) {
         </div>
         <Link
           href={`/sales/pipeline/${a.deal.id}`}
-          className="mt-0.5 block truncate text-[13.5px] hover:underline"
+          className="mt-0.5 block truncate text-sm hover:underline"
         >
           <span className="font-semibold text-primary">{a.customerName}</span>
           <span className="text-muted-foreground">
@@ -294,7 +294,7 @@ function Row({ activity: a }: { activity: TeamActivity }) {
           </span>
         </Link>
         {body && (
-          <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed whitespace-pre-wrap">
+          <p className="mt-1.5 line-clamp-3 text-[13.5px] leading-relaxed whitespace-pre-wrap">
             {body}
           </p>
         )}

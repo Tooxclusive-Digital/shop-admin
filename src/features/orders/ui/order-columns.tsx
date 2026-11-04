@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { Badge } from "@/shared/ui/badge";
 import type { Order, OrderWithItems } from "../types/order.type";
 import Link from "next/link";
@@ -58,8 +59,15 @@ export function orderColumns(
     header: "Customer",
     cell: ({ row }) => {
       const name = orderCustomerName(row.original);
+      // customerName is only set while the customer still exists.
+      const { customerId, customerName } = row.original;
       return name ? (
-        <span className="block max-w-48 truncate">{name}</span>
+        <CustomerLink
+          customerId={customerName ? customerId : null}
+          className="block max-w-48 truncate"
+        >
+          {name}
+        </CustomerLink>
       ) : (
         <span className="text-muted-foreground">No customer</span>
       );

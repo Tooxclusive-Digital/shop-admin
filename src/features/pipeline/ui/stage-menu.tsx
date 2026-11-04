@@ -430,14 +430,14 @@ function RemoveStageForm({
           {shown.map((d) => (
             <li key={d.id} className="flex items-center gap-3 px-3.5 py-2.5">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13.5px] font-semibold">
+                <span className="block truncate text-sm font-semibold">
                   {d.customer.name}
                 </span>
                 <span className="block truncate text-[12.5px] text-muted-foreground">
                   {d.title}
                 </span>
               </span>
-              <span className="text-[13.5px] font-semibold tabular-nums">
+              <span className="text-sm font-semibold tabular-nums">
                 {wholeFromMinor(d.valueMinor, d.currency)}
               </span>
             </li>

@@ -58,7 +58,7 @@ export function DayPickerButton({
           aria-label={ariaLabel}
           disabled={disabled}
           className={cn(
-            "inline-flex h-10 items-center gap-2 rounded-md border bg-background px-3 text-[15px] transition-colors hover:bg-muted disabled:opacity-50",
+            "inline-flex h-10 items-center gap-2 rounded-md border bg-background px-3 text-sm transition-colors hover:bg-muted disabled:opacity-50",
             !value && "text-muted-foreground",
             className,
           )}

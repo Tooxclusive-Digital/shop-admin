@@ -1,6 +1,7 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -30,7 +31,13 @@ export function AbandonedCartsMobileRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-medium text-sm truncate">{name || "Guest"}</div>
+          <div className="font-medium text-sm truncate">
+            {name ? (
+              <CustomerLink customerId={c.customerId}>{name}</CustomerLink>
+            ) : (
+              "Guest"
+            )}
+          </div>
           <div className="text-xs text-muted-foreground truncate">
             {c.customerEmail ?? "No email"}
           </div>

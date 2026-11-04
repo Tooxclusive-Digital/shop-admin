@@ -39,7 +39,13 @@ import {
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import { ConfirmOrderActionDialog } from "./confirm-order-action-dialog";
-import { H3 } from "@/shared/ui/typography";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
@@ -188,7 +194,8 @@ function RecordPaymentModal({
   );
 }
 
-export function OrderActionsCard({
+/** The order's actions, for the page header. */
+export function OrderActions({
   order,
   session,
   axios,
@@ -197,6 +204,7 @@ export function OrderActionsCard({
   storeId,
   onStartReturn,
   hasOpenReturn = false,
+  leading,
 }: {
   order: OrderWithItems;
   session: Session | null;
@@ -213,6 +221,8 @@ export function OrderActionsCard({
    * exactly the state confusion the two-button split was meant to
    * prevent. Resolve the open return first (see OrderReturnsCard). */
   hasOpenReturn?: boolean;
+  /** Shown first in the row: the page's Edit order menu. */
+  leading?: React.ReactNode;
 }) {
   const payMut = usePayOrder(session, axios);
   const recordPaymentMut = useRecordOrderPayment(session, axios);
@@ -334,70 +344,78 @@ export function OrderActionsCard({
     ? "Yes, cancel & mark as refunded"
     : "Yes, cancel order";
 
+  // Only what applies now: a fulfilled order shows Return and Refund
+  // and nothing else. The order's next step gets a solid button; a
+  // single cancel or delete is a plain button, and only when two of
+  // them apply do they fold under More actions.
+  const showRecordPayment =
+    (isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan;
+  const showLayBuy = canConvertToLayBuy && isCustomPlan;
+  const extras = [
+    showLayBuy && {
+      key: "lay-buy",
+      label: "Convert to Lay-buy",
+      destructive: false,
+      onSelect: () => setOpenLayBuy(true),
+    },
+    canCancel && {
+      key: "cancel",
+      label: isPaid ? "Cancel & Refund" : "Cancel Order",
+      destructive: true,
+      onSelect: () => setOpenCancel(true),
+    },
+    canDelete && {
+      key: "delete",
+      label: "Delete Order",
+      destructive: true,
+      onSelect: () => setOpenDelete(true),
+    },
+  ].filter(Boolean) as {
+    key: string;
+    label: string;
+    destructive: boolean;
+    onSelect: () => void;
+  }[];
+  const hint =
+    canRequestDispatch && !isAwaitingDispatch && directShortReason
+      ? `${directShortReason} Send it to the warehouse instead.`
+      : canReturnOrRefund && hasOpenReturn
+        ? "A return is already in progress. Process it below before starting another."
+        : canReturnOrRefund && !canWholeOrderRefund
+          ? "This order has already been partially refunded. Use Return for what's left."
+          : null;
+
+  const hasButtons =
+    !!leading ||
+    canCancelDispatch ||
+    showRequestDispatch ||
+    showFulfil ||
+    showRecordPayment ||
+    canReturnOrRefund ||
+    extras.length > 0;
+
   return (
-    <div className="border rounded-lg p-2">
-      <div>
-        <H3 className="text-base mb-2 px-4">Actions</H3>
-      </div>
+    <>
+      {(hasButtons || hint) && (
+        <div className="flex flex-col gap-1.5 md:items-end">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
+            {leading}
 
-      <div className="space-y-3 p-3">
-        {canCancelDispatch && (
-          <Button
-            className="w-full"
-            variant="outline"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenCancelDispatch(true)}
-          >
-            Cancel Dispatch Request
-          </Button>
-        )}
+            {canCancelDispatch && (
+              <Button
+                variant="clean"
+                size="sm"
+                disabled={!canUpdate || isMutating}
+                onClick={() => setOpenCancelDispatch(true)}
+              >
+                Cancel Dispatch Request
+              </Button>
+            )}
 
-        {(isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan && (
-          <Button
-            className="w-full"
-            variant="default"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenRecordPayment(true)}
-          >
-            Record Payment
-          </Button>
-        )}
-
-        {canConvertToLayBuy && isCustomPlan && (
-          <Button
-            className="w-full"
-            variant="outline"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenLayBuy(true)}
-          >
-            Convert to Lay-buy
-          </Button>
-        )}
-
-        {canDelete && (
-          <Button
-            className="w-full"
-            variant="destructive"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenDelete(true)}
-          >
-            Delete Order
-          </Button>
-        )}
-
-        {/* Side by side when a store can do both, like Return/Refund. */}
-        {(showRequestDispatch || showFulfil) && (
-          <div
-            className={
-              showRequestDispatch && showFulfil
-                ? "grid grid-cols-2 gap-2"
-                : undefined
-            }
-          >
             {showRequestDispatch && (
               <Button
-                className="w-full"
-                variant="secondary"
+                variant="default"
+                size="sm"
                 disabled={!canUpdate || isMutating}
                 onClick={() => setOpenRequestDispatch(true)}
               >
@@ -407,91 +425,103 @@ export function OrderActionsCard({
 
             {showFulfil && (
               <Button
-                className="w-full"
-                variant="secondary"
+                variant={showRequestDispatch ? "clean" : "default"}
+                size="sm"
                 disabled={!canUpdate || isMutating}
                 onClick={() => setOpenFulfill(true)}
               >
                 Fulfill Order
               </Button>
             )}
-          </div>
-        )}
 
-        {canRequestDispatch && !isAwaitingDispatch && directShortReason ? (
-          <p className="text-xs text-muted-foreground">
-            {directShortReason} Send it to the warehouse instead.
-          </p>
-        ) : null}
-
-        {canCancel && (
-          <Button
-            className="w-full"
-            variant="destructive"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenCancel(true)}
-          >
-            {isPaid ? "Cancel & Refund" : "Cancel Order"}
-          </Button>
-        )}
-
-        {/* Matches Shopify's own order-page convention — "Return" and
-            "Refund" as two plain, adjacent buttons side by side, not one
-            nested inside the other or qualified with extra words.
-            Return = items coming back, decided later (restock/refund/
-            exchange per line). Refund = money going back now, no return
-            record. Both disabled (not hidden) while a return is
-            already open — starting a second one is the state confusion
-            the split was meant to prevent, but the buttons stay
-            visible so it's clear the actions exist and why they're
-            blocked. Refund also stays disabled on a partially refunded
-            order even with no open return, since the backend's
-            whole-order shortcut only understands a plain 'fulfilled'
-            order — Return remains the only path once any line has
-            already been touched. */}
-        {canReturnOrRefund && (
-          <div className="space-y-1.5">
-            <div className="grid grid-cols-2 gap-2">
-              {onStartReturn && (
-                <Button
-                  className="w-full"
-                  variant="outline"
-                  disabled={isMutating || hasOpenReturn}
-                  onClick={onStartReturn}
-                >
-                  Return
-                </Button>
-              )}
-
+            {showRecordPayment && (
               <Button
-                className="w-full"
-                variant="destructive"
-                disabled={
-                  isMutating || hasOpenReturn || !canWholeOrderRefund
-                }
+                variant="default"
+                size="sm"
+                disabled={!canUpdate || isMutating}
+                onClick={() => setOpenRecordPayment(true)}
+              >
+                Record Payment
+              </Button>
+            )}
+
+            {/* Shopify's order-page convention: "Return" and "Refund" as two
+          plain buttons side by side. Return = items coming back, decided
+          later per line; Refund = money going back now, no return
+          record. Both stay visible but disabled while a return is open,
+          and Refund also on a partially refunded order (the backend's
+          whole-order shortcut only takes a plain 'fulfilled' order). */}
+            {canReturnOrRefund && onStartReturn && (
+              <Button
+                variant="clean"
+                size="sm"
+                disabled={isMutating || hasOpenReturn}
+                onClick={onStartReturn}
+              >
+                Return
+              </Button>
+            )}
+            {canReturnOrRefund && (
+              <Button
+                variant="clean"
+                size="sm"
+                className="text-destructive"
+                disabled={isMutating || hasOpenReturn || !canWholeOrderRefund}
                 onClick={() => setOpenRefundFulfilled(true)}
               >
                 Refund
               </Button>
-            </div>
-            {hasOpenReturn ? (
-              <p className="text-xs text-muted-foreground">
-                A return is already in progress — process it below before
-                starting another.
-              </p>
-            ) : !canWholeOrderRefund ? (
-              <p className="text-xs text-muted-foreground">
-                This order has already been partially refunded — use
-                Return for what&apos;s left.
-              </p>
-            ) : null}
-          </div>
-        )}
+            )}
 
-        <p className="text-xs text-muted-foreground">
-          All actions require confirmation to prevent mistakes.
-        </p>
-      </div>
+            {extras.length === 1 && (
+              <Button
+                variant="clean"
+                size="sm"
+                className={
+                  extras[0].destructive ? "text-destructive" : undefined
+                }
+                disabled={!canUpdate || isMutating}
+                onClick={extras[0].onSelect}
+              >
+                {extras[0].label}
+              </Button>
+            )}
+
+            {extras.length > 1 && (
+              // modal={false}: a modal menu closing as a dialog opens can leave
+              // the page unclickable.
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="clean"
+                    size="sm"
+                    disabled={!canUpdate || isMutating}
+                  >
+                    More actions
+                    <ChevronDown className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  {extras.map((x) => (
+                    <DropdownMenuItem
+                      key={x.key}
+                      variant={x.destructive ? "destructive" : "default"}
+                      onSelect={x.onSelect}
+                    >
+                      {x.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+          {hint && (
+            <p className="max-w-xs text-xs text-muted-foreground md:text-right">
+              {hint}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* ── Dialogs ── */}
 
@@ -674,6 +704,6 @@ export function OrderActionsCard({
             : null
         }
       />
-    </div>
+    </>
   );
 }

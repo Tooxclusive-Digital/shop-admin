@@ -31,6 +31,9 @@ export type Invoice = {
   updatedAt?: string;
 
   meta?: any;
+  /** The customer the list shows (the order's, else the invoice's own);
+   * null when there is none or it was deleted. List rows only. */
+  customerId?: string | null;
   // Resolved at issuance from the linked customer + address; may be null
   // on drafts, or a generic placeholder on manual invoices with no
   // customer attached.

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -38,7 +39,9 @@ export function DispatchMobileRow({
             <div className="font-medium">{d.orderNumber ?? d.orderId}</div>
             {d.customerName ? (
               <div className="text-xs text-muted-foreground">
-                {d.customerName}
+                <CustomerLink customerId={d.customerId}>
+                  {d.customerName}
+                </CustomerLink>
               </div>
             ) : null}
             {d.shippingAddress?.city ? (

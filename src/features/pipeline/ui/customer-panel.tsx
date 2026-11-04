@@ -73,12 +73,12 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
       <SectionHeading id="d-customer">Customer</SectionHeading>
       <Link
         href={`/customers/${customer.id}`}
-        className="text-[15px] font-semibold hover:underline"
+        className="text-base font-semibold hover:underline"
       >
         {customer.displayName}
       </Link>
       {contact && (
-        <div className="mt-0.5 text-[13.5px] text-muted-foreground">
+        <div className="mt-0.5 text-sm text-muted-foreground">
           {contact}
         </div>
       )}
@@ -153,11 +153,11 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
             >
               <Link
                 href={`/sales/invoices/${inv.id}`}
-                className="text-[13.5px] font-semibold hover:underline"
+                className="text-sm font-semibold hover:underline"
               >
                 {inv.number ?? "Invoice"}
               </Link>
-              <span className="text-[13.5px] tabular-nums">
+              <span className="text-sm tabular-nums">
                 {wholeFromMinor(inv.totalMinor, stats.currency)}
               </span>
               <span className="text-[12.5px] text-muted-foreground">
@@ -177,11 +177,11 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
             >
               <Link
                 href={`/sales/orders/${o.id}`}
-                className="text-[13.5px] font-semibold hover:underline"
+                className="text-sm font-semibold hover:underline"
               >
                 {o.orderNumber}
               </Link>
-              <span className="text-[13.5px] tabular-nums">
+              <span className="text-sm tabular-nums">
                 {wholeFromMinor(o.totalMinor, stats.currency)}
               </span>
               <span className="text-[12.5px] text-muted-foreground">
