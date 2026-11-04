@@ -18,6 +18,7 @@ import { useGetMySubscription } from "@/features/subscription/hooks/use-subscrip
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
 import { Button } from "@/shared/ui/button";
@@ -98,7 +99,7 @@ export function SalesTransactionClient() {
   const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, setCurrentLocationId } = useStoreScope();
   const { money } = useFormatMoney();
 
   const { stores } = useStores();
@@ -111,15 +112,11 @@ export function SalesTransactionClient() {
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
 
-  // The till's settings belong to the machine it stands on, like sales
-  // view (see SALES_VIEW_KEY): this browser keeps its location, tax choice
-  // and order type per store, so a counter PC opens set up for its own
-  // shop floor every time.
+  // The till's tax choice and order type belong to the machine it stands
+  // on, like sales view (see SALES_VIEW_KEY): this browser keeps them per
+  // store. Its location doesn't any more: the till sells from where the
+  // person is working (their account), docs/location-access/plan.md.
   const tillKey = `pos-till:${activeStoreId ?? "none"}`;
-  const [savedLocationId, setLocationId] = usePersistedState(
-    `${tillKey}:location`,
-    "",
-  );
   const [taxChoice, setTaxChoice] = usePersistedState<"" | "apply" | "none">(
     `${tillKey}:tax`,
     "",
@@ -139,11 +136,15 @@ export function SalesTransactionClient() {
     );
     return retail.length ? retail : active;
   }, [locations]);
-  const effectiveLocationId =
-    tillLocations.find((l) => l.locationId === savedLocationId)?.locationId ??
-    tillLocations.find((l) => l.isPrimary)?.locationId ??
-    tillLocations[0]?.locationId ??
-    "";
+  // Only the person's own locations; changing it here changes where
+  // they're working, so the rest of the admin follows.
+  const {
+    mine: myTillLocations,
+    preferredId,
+    showPicker: showLocationPicker,
+    loading: myLocationsLoading,
+  } = usePersonLocations(tillLocations, (l) => l.locationId);
+  const effectiveLocationId = preferredId ?? "";
 
   const {
     variants,
@@ -639,26 +640,34 @@ export function SalesTransactionClient() {
               placeholder="Scan a barcode, or search products and SKU"
             />
           </div>
-          <Select
-            value={effectiveLocationId || undefined}
-            onValueChange={setLocationId}
-            disabled={locationsLoading}
-          >
-            <SelectTrigger className="w-44">
-              <SelectValue
-                placeholder={
-                  locationsLoading ? "Loading locations..." : "Location"
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {tillLocations.map((loc) => (
-                <SelectItem key={loc.locationId} value={loc.locationId}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {showLocationPicker ? (
+            <Select
+              value={effectiveLocationId || undefined}
+              onValueChange={setCurrentLocationId}
+              disabled={locationsLoading}
+            >
+              <SelectTrigger className="w-44">
+                <SelectValue
+                  placeholder={
+                    locationsLoading ? "Loading locations..." : "Location"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {myTillLocations.map((loc) => (
+                  <SelectItem key={loc.locationId} value={loc.locationId}>
+                    {loc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : !locationsLoading &&
+            !myLocationsLoading &&
+            myTillLocations.length === 0 ? (
+            <p className="w-44 text-xs text-muted-foreground">
+              You don&apos;t work at a location in this store.
+            </p>
+          ) : null}
           <Select
             value={posTax && taxChoice ? taxChoice : undefined}
             onValueChange={(v) => setTaxChoice(v as "apply" | "none")}

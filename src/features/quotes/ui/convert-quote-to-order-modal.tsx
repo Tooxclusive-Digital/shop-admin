@@ -1,7 +1,7 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useWatch } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,6 +29,7 @@ import {
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import {
   ConvertQuoteFormValues,
   ConvertQuoteSchema,
@@ -67,6 +68,10 @@ export function ConvertQuoteToOrderModal({
 
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
+  // Orders go out from the person's own locations, starting where they're
+  // working (docs/location-access/plan.md).
+  const { mine: originLocations, preferredId: preferredOriginId } =
+    usePersonLocations(locations, (l: { locationId: string }) => l.locationId);
 
   // Quote-derived orders previously always defaulted to NGN regardless of
   // the store's own configured currency — see manual-order-form-modal.tsx
@@ -89,10 +94,7 @@ export function ConvertQuoteToOrderModal({
     mode: "onChange",
   });
 
-  const defaultOriginId = useMemo(() => {
-    const first = locations?.[0];
-    return first?.locationId ?? "";
-  }, [locations]);
+  const defaultOriginId = preferredOriginId ?? "";
 
   // The selected customer's saved addresses go on the order. They are read
   // at submit: filled into the form in an effect, they were wiped by the
@@ -286,7 +288,11 @@ export function ConvertQuoteToOrderModal({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value ?? ""}
-                    disabled={!activeStoreId || locationsLoading}
+                    disabled={
+                      !activeStoreId ||
+                      locationsLoading ||
+                      originLocations.length <= 1
+                    }
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -300,7 +306,7 @@ export function ConvertQuoteToOrderModal({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {locations.map(
+                      {originLocations.map(
                         (loc: { locationId: string; name: string }) => (
                           <SelectItem
                             key={loc.locationId}
@@ -318,6 +324,13 @@ export function ConvertQuoteToOrderModal({
                     locations.length === 0 && (
                       <p className="text-xs text-destructive">
                         No locations found for this store.
+                      </p>
+                    )}
+                  {!locationsLoading &&
+                    locations.length > 0 &&
+                    originLocations.length === 0 && (
+                      <p className="text-xs text-destructive">
+                        You don&apos;t work at a location in this store.
                       </p>
                     )}
                 </FormItem>

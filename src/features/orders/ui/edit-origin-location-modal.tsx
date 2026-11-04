@@ -1,7 +1,7 @@
 // features/orders/components/edit-origin-location-modal.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { toast } from "sonner";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { useUpdateOrderOriginLocation } from "../hooks/use-update-order-customer-shipping";
 
 type Props = {
@@ -44,6 +45,18 @@ export function EditOriginLocationModal({
   const { activeStoreId } = useStoreScope();
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
+  // Only the person's own locations (every one with All locations), plus
+  // the order's current one so the select can show it.
+  const { mine } = usePersonLocations(
+    locations,
+    (l: { locationId: string }) => l.locationId,
+  );
+  const options = useMemo(() => {
+    const current = locations.find(
+      (l: { locationId: string }) => l.locationId === currentLocationId,
+    );
+    return current && !mine.includes(current) ? [current, ...mine] : mine;
+  }, [locations, mine, currentLocationId]);
   const updateLocation = useUpdateOrderOriginLocation(session, axios);
 
   const [value, setValue] = useState(currentLocationId ?? "");
@@ -110,7 +123,7 @@ export function EditOriginLocationModal({
                 />
               </SelectTrigger>
               <SelectContent>
-                {locations.map((loc: { locationId: string; name: string }) => (
+                {options.map((loc: { locationId: string; name: string }) => (
                   <SelectItem key={loc.locationId} value={loc.locationId}>
                     {loc.name}
                   </SelectItem>
