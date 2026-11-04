@@ -527,28 +527,39 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  {
-    title: "Analytics",
-    icon: <PiChartBar size={22} />,
-    link: "/analytics",
-    permissions: ["analytics.read"],
-    planFeature: "analyticsDeep",
-  },
-  // Sits beside Analytics deliberately: the two answer different
-  // questions from the same place. Analytics is for reading on screen,
-  // Reports is for producing a file to send on or file away — a desk
-  // task for a finance team, which is why the hub is Enterprise. The
+  // One group, as Shopify's Analytics holds Reports: Analytics is for
+  // reading on screen, Reports for producing a file to send on or file
+  // away — a desk task for a finance team, which is why the hub is
+  // Enterprise. Below Enterprise the Reports row is dropped and the group
+  // flattens back to a single Analytics row (flattenSingleSubMenus). The
   // three finance reports everyone wants (Profit & Loss and the expense
   // breakdowns) are offered as a tab on Expenses instead, so a merchant
   // without the hub still reaches them. See expense-reports-tab.tsx.
   {
-    title: "Reports",
-    icon: <PiChartLine size={22} />,
-    link: "/reports",
-    // Any one side of the catalogue is enough; the page lists only the
-    // reports the person may run.
-    anyPermissions: ["reports.read", "reports.finance", "reports.inventory"],
-    planFeature: "comprehensiveReports",
+    title: "Analytics",
+    icon: <PiChartBar size={22} />,
+    subItems: [
+      {
+        title: "Analytics",
+        link: "/analytics",
+        icon: <PiChartBar size={22} />,
+        permissions: ["analytics.read"],
+        planFeature: "analyticsDeep",
+      },
+      {
+        title: "Reports",
+        link: "/reports",
+        icon: <PiChartLine size={22} />,
+        // Any one side of the catalogue is enough; the page lists only
+        // the reports the person may run.
+        anyPermissions: [
+          "reports.read",
+          "reports.finance",
+          "reports.inventory",
+        ],
+        planFeature: "comprehensiveReports",
+      },
+    ],
   },
 
   // Top level, not under Sales: money on its way to the merchant's bank,

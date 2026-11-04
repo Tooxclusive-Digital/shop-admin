@@ -23,6 +23,9 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   bank_transfer: "Bank Transfer",
   cash: "Cash",
+  pos: "POS",
+  gateway: "Gateway",
+  manual: "Manual",
   card_manual: "Card",
   other: "Other",
 };
@@ -72,6 +75,24 @@ export function PaymentsMobileRow({
 
       {/* Details */}
       <div className="mt-3 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Customer</span>
+          {p.customerName && p.customerId ? (
+            <Link
+              href={`/customers/${p.customerId}`}
+              className="text-sm font-medium text-primary underline truncate max-w-[65%]"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {p.customerName}
+            </Link>
+          ) : (
+            <span className="text-sm font-medium truncate max-w-[65%]">
+              {p.customerName ?? "—"}
+            </span>
+          )}
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Reference</span>
           <span className="text-sm font-medium truncate max-w-[65%]">

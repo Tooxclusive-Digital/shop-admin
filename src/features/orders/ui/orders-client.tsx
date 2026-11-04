@@ -141,11 +141,12 @@ export default function OrdersClient() {
   }
 
   // Only the statuses merchants check most often stay as one-click chips.
-  // Rarer/terminal statuses (draft, lay-buy, refunded, cancelled) live in
-  // the "More statuses" select in the page header instead, so the chip
-  // row doesn't stretch across 9 options.
+  // Rarer/terminal statuses (lay-buy, refunded, cancelled) live in the
+  // "More statuses" select in the page header instead, so the chip row
+  // doesn't stretch across 9 options. Draft sits after All, as on Invoices.
   const orderChips: FilterChip<OrderTab>[] = [
     { value: "all", label: "All", count: counts.all },
+    { value: "draft", label: "Draft", count: counts.draft },
     { value: "on_hold", label: "On hold", count: counts.onHold },
     { value: "paid", label: "Paid", count: counts.paid, showZero: false },
     {
@@ -163,7 +164,6 @@ export default function OrdersClient() {
   ];
 
   const MORE_STATUS_OPTIONS: { value: OrderTab; label: string }[] = [
-    { value: "draft", label: "Draft" },
     { value: "lay_buy", label: "Lay-buy" },
     { value: "refunded", label: "Refunded" },
     { value: "cancelled", label: "Cancelled" },

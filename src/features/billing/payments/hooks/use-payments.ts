@@ -66,6 +66,38 @@ export function useGetPayments(
   });
 }
 
+/**
+ * One page of payments plus the total, for the Payments Received table.
+ * Keyed under ["billing", "payments", "list"] so recording or confirming a
+ * payment refreshes it too.
+ */
+export function useGetPaymentsPage(
+  params: ListPaymentsParams,
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useQuery({
+    queryKey: [
+      "billing",
+      "payments",
+      "list",
+      "page",
+      params.storeId ?? "all",
+      params.q ?? "",
+      params.limit ?? 50,
+      params.offset ?? 0,
+    ],
+    enabled: !!session?.backendTokens?.accessToken,
+    placeholderData: (prev) => prev,
+    queryFn: async (): Promise<{ rows: Payment[]; count: number }> => {
+      const res = await axios.get("/api/payments", {
+        params: { ...params, withCount: true },
+      });
+      return res.data.data;
+    },
+  });
+}
+
 export function useGetPendingOrderPaymentsForReview(
   session: Session | null,
   axios: AxiosInstance,
