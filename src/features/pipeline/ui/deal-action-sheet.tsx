@@ -208,7 +208,7 @@ function SheetButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[14px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[13px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
     >
       {icon}
       {children}

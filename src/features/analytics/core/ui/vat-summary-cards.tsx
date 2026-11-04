@@ -122,7 +122,7 @@ export function VatSummaryCards({
             <div>
               <div className="flex items-end justify-between gap-1">
                 <span
-                  className="min-w-0 truncate text-[16px] font-bold text-foreground"
+                  className="min-w-0 truncate text-[15px] font-bold text-foreground"
                   title={c.exact}
                 >
                   {c.value}

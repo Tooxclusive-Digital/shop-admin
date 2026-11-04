@@ -8,8 +8,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
-  --text-base: 0.95rem;
-  --text-sm: 0.9rem;
+  /* One step smaller than before (15.2px / 14.4px), 2026-11-04. */
+  --text-base: 0.875rem; /* 14px */
+  --text-sm: 0.8125rem; /* 13px */
   --text-xs: 0.8rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -195,13 +196,19 @@
   }
   body {
     @apply font-sans bg-background text-foreground;
+    font-size: 15px;
   }
 
+  /* 16px stops iPhones zooming in when a field is tapped; a size class on
+     the field itself still wins. */
   input,
   select,
-  textarea,
-  button {
+  textarea {
     font-size: 16px;
+  }
+
+  button {
+    font-size: 15px;
   }
 
   /* globals.css or your main stylesheet */

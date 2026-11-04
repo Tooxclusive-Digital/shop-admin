@@ -406,7 +406,7 @@ export function DataTable<TData, TValue>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className="py-3.5 font-medium text-[14px]"
+                        className="py-3.5 font-medium text-[13px]"
                       >
                         {cell.column.id === "actions" ? (
                           <div

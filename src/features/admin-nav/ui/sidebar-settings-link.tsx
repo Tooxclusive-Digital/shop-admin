@@ -29,7 +29,7 @@ export function SidebarSettingsLink({
       aria-current={active ? "page" : undefined}
       title={iconOnly ? "Settings" : undefined}
       className={cn(
-        "mb-1 flex items-center gap-3 rounded-lg py-2 text-[14px] transition-colors",
+        "mb-1 flex items-center gap-3 rounded-lg py-2 text-[13px] transition-colors",
         iconOnly ? "justify-center px-2" : "px-3",
         active
           ? "bg-primary/10 font-semibold text-primary"

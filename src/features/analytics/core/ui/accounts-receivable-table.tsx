@@ -25,7 +25,7 @@ function SummaryCard({
         {label}
       </div>
       <div
-        className={`mt-2 text-[16px] font-bold ${
+        className={`mt-2 text-[15px] font-bold ${
           tone === "amber" ? "text-amber-600" : ""
         }`}
       >

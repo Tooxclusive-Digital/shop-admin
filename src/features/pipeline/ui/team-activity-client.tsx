@@ -294,7 +294,7 @@ function Row({ activity: a }: { activity: TeamActivity }) {
           </span>
         </Link>
         {body && (
-          <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed whitespace-pre-wrap">
+          <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed whitespace-pre-wrap">
             {body}
           </p>
         )}
