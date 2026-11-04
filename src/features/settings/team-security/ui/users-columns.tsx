@@ -123,13 +123,10 @@ export const usersColumns = ({
 
       return (
         <div className="flex justify-end gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onEdit(u)}
-            disabled={u.role === "owner"}
-          >
-            Edit
+          <Button size="sm" variant="outline" onClick={() => onEdit(u)}>
+            {/* The owner can't be edited, but their stores and locations
+                can still be seen. */}
+            {u.role === "owner" ? "View" : "Edit"}
           </Button>
           {isInactive ? (
             <Button size="sm" variant="outline" onClick={() => onRestore(u)}>

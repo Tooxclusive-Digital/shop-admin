@@ -7,6 +7,7 @@ import { AppImage } from "@/shared/ui/app-image";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { cn } from "@/lib/utils";
 import { fetchInventoryLocations } from "@/features/settings/inventory/locations/api/inventory-locations.api";
 import type { InventoryLocation } from "@/features/settings/inventory/locations/types/inventory-location.type";
 
@@ -23,6 +24,8 @@ type Props = {
   /** Their role has locations.all: no location choices to make. */
   allLocations: boolean;
   loading?: boolean;
+  /** Show what's set without changing it (the account owner). */
+  readOnly?: boolean;
 };
 
 /**
@@ -41,6 +44,7 @@ export function StoreLocationAccess({
   onHomeLocationIdChange,
   allLocations,
   loading = false,
+  readOnly = false,
 }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
@@ -110,7 +114,12 @@ export function StoreLocationAccess({
 
         return (
           <div key={store.id} className="rounded-lg border">
-            <label className="flex cursor-pointer items-center justify-between p-3">
+            <label
+              className={cn(
+                "flex items-center justify-between p-3",
+                !readOnly && "cursor-pointer",
+              )}
+            >
               <div className="flex items-center gap-3">
                 {store.imageUrl ? (
                   <AppImage
@@ -129,6 +138,7 @@ export function StoreLocationAccess({
               </div>
               <Checkbox
                 checked={checked}
+                disabled={readOnly}
                 onCheckedChange={() => toggleStore(store.id)}
               />
             </label>
@@ -139,6 +149,16 @@ export function StoreLocationAccess({
                   <p className="py-1 text-xs text-muted-foreground">
                     Works at every location in this store: their role has All
                     locations.
+                    {storeLocations.some((l) => l.id === home) && (
+                      <>
+                        {" "}
+                        Home:{" "}
+                        <span className="text-foreground">
+                          {storeLocations.find((l) => l.id === home)?.name}
+                        </span>
+                        .
+                      </>
+                    )}
                   </p>
                 ) : locationsLoading ? (
                   <div className="h-8 rounded bg-muted/40 animate-pulse" />
@@ -156,16 +176,22 @@ export function StoreLocationAccess({
                           key={loc.id}
                           className="flex items-center justify-between gap-3 py-1.5"
                         >
-                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <label
+                            className={cn(
+                              "flex min-w-0 flex-1 items-center gap-2.5",
+                              !readOnly && "cursor-pointer",
+                            )}
+                          >
                             <Checkbox
                               checked={on}
+                              disabled={readOnly}
                               onCheckedChange={() => toggleLocation(loc.id)}
                             />
                             <span className="truncate text-sm">{loc.name}</span>
                           </label>
                           {isHome ? (
                             <Badge variant="outline">Home</Badge>
-                          ) : on ? (
+                          ) : on && !readOnly ? (
                             <Button
                               type="button"
                               variant="ghost"
