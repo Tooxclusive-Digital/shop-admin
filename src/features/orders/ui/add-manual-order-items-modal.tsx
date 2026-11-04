@@ -12,6 +12,10 @@ type Props = {
   orderId: string;
   currency?: string;
   rows: InventoryOverviewRow[];
+  /** The order's origin: stock shown is what's there, not the store's
+   * total across every location. */
+  locationId?: string | null;
+  locationName?: string | null;
 };
 
 type AddManualOrderItemPayload = {
@@ -25,6 +29,8 @@ export function AddManualOrderItemsSheet({
   onClose,
   orderId,
   currency,
+  locationId,
+  locationName,
 }: Props) {
   const { activeStoreId } = useStoreScope();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,10 +60,18 @@ export function AddManualOrderItemsSheet({
   return (
     <VariantPickerSheet
       storeId={activeStoreId}
+      locationId={locationId}
       open={open}
       onClose={onClose}
       title="Add items to order"
-      description={currency ? `Prices in ${currency}` : undefined}
+      description={
+        [
+          locationName ? `Stock at ${locationName}` : null,
+          currency ? `Prices in ${currency}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       requireStock={false}
       isSubmitting={isSubmitting}
       submitLabel="Add"
