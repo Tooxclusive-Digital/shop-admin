@@ -1,4 +1,4 @@
-// features/inventory/transfer/ui/inventory-transfer-client.tsx
+// features/inventory/transfer/ui/invertory-transfer-client.tsx
 "use client";
 
 import { ArrowLeftRight, Plus, Store } from "lucide-react";
