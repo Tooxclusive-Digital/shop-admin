@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/set-state-in-effect */
-// src/modules/transfer/ui/edit-transfer-items-page.tsx
+// features/inventory/transfer/ui/edit-transfer-items-client.tsx
 "use client";
 
 import { useSession } from "next-auth/react";
