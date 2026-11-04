@@ -97,7 +97,7 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
         <div className="space-y-6">
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4">
-              <CardTitle className="text-lg">Transfer summary</CardTitle>
+              <CardTitle className="text-base">Transfer summary</CardTitle>
               <Badge variant={getTransferStatusVariant(transfer.status)}>
                 {getTransferStatusLabel(transfer.status)}
               </Badge>

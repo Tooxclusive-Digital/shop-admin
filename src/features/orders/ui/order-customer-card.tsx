@@ -67,7 +67,7 @@ export function OrderCustomerCard({
     customer?.addresses?.find((a) => a.isDefaultBilling) ?? shipping;
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1">
       <OrderAddressCard
         title="Shipping address"
         address={toAddress(shipping)}
