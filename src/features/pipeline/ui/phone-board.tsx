@@ -116,7 +116,7 @@ export function PhoneBoard({
         className="-mx-3 border-t bg-muted px-3 pb-4 sm:-mx-5 sm:px-5 dark:bg-background"
       >
         <div className="flex items-baseline justify-between px-0.5 pt-3 pb-2.5">
-          <span className="text-[13.5px] font-semibold">{current.name}</span>
+          <span className="text-sm font-semibold">{current.name}</span>
           <span className="text-[13px] text-muted-foreground tabular-nums">
             {wholeFromMinor(pile.totalMinor, board.currency)}
           </span>
@@ -201,7 +201,7 @@ function PhoneDealCard({
       )}
     >
       <div className="flex justify-between gap-2">
-        <span className="min-w-0 truncate text-[14.5px] font-semibold">
+        <span className="min-w-0 truncate text-base font-semibold">
           {deal.customer.name}
         </span>
         <span className="shrink-0 text-[13px] font-semibold tabular-nums">

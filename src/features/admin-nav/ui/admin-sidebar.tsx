@@ -271,7 +271,7 @@ function SettingsBackLink() {
           router.push(previous);
         }
       }}
-      className="mb-1 flex items-center gap-2 rounded-lg px-2 py-2 text-[15px] font-semibold text-sidebar-foreground transition-colors hover:bg-foreground/[0.05]"
+      className="mb-1 flex items-center gap-2 rounded-lg px-2 py-2 text-base font-semibold text-sidebar-foreground transition-colors hover:bg-foreground/[0.05]"
     >
       <ChevronLeft className="size-5 text-muted-foreground" />
       Settings

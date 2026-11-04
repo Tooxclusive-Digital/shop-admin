@@ -61,7 +61,7 @@ function Row({
     <div
       className={`grid grid-cols-[104px_minmax(0,1fr)] gap-3 py-[9px] ${last ? "" : "border-b"}`}
     >
-      <dt className="text-[13.5px] text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-sm">{children}</dd>
     </div>
   );

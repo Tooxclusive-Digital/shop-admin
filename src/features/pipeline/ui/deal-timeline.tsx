@@ -256,7 +256,7 @@ function Entry({ activity: a, last }: { activity: Activity; last: boolean }) {
         ) : isFollowUp ? (
           <FollowUpEntry activity={a} />
         ) : (
-          <div className="pt-px text-[13.5px] text-muted-foreground">
+          <div className="pt-px text-sm text-muted-foreground">
             <ChangeLine activity={a} /> · {day(a.occurredAt)}
           </div>
         )}
@@ -307,13 +307,13 @@ function LogEntry({ activity: a }: { activity: Activity }) {
     <>
       <Byline label={label} a={a} quote={website?.quote} />
       {a.type === "created" && source && source !== "website" && (
-        <p className="mt-1 text-[13.5px] text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           From {SOURCE_LABELS[source] ?? "elsewhere"}, into{" "}
           {String(meta.stageName ?? "the first stage")}
         </p>
       )}
       {a.body && (
-        <p className="mt-1.5 text-[14.5px] leading-relaxed whitespace-pre-wrap">
+        <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap">
           {a.body}
         </p>
       )}
@@ -375,7 +375,7 @@ function FollowUpEntry({ activity: a }: { activity: Activity }) {
             ? `due ${due.kind === "upcoming" ? due.label : due.label.toLowerCase()}`
             : ""}
       </div>
-      <p className="mt-1 text-[14.5px] leading-relaxed">
+      <p className="mt-1 text-sm leading-relaxed">
         {a.body || "Follow up"}
       </p>
     </>

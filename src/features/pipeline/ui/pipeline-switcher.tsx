@@ -112,7 +112,7 @@ export function PhonePipelineSwitcher({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-full items-center gap-2 rounded-lg border bg-background px-3 text-left text-[14.5px] font-semibold"
+        className="flex h-11 w-full items-center gap-2 rounded-lg border bg-background px-3 text-left text-base font-semibold"
       >
         <span className="min-w-0 flex-1 truncate">
           {current?.name ?? "Pipeline"}
@@ -152,7 +152,7 @@ export function PhonePipelineSwitcher({
                     )}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14.5px] font-semibold">
+                      <span className="block truncate text-base font-semibold">
                         {p.name}
                       </span>
                       <span className="block text-[12.5px] text-muted-foreground">

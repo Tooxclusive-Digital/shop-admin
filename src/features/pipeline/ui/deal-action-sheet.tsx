@@ -94,7 +94,7 @@ export function DealActionSheet({
                           onClick={() =>
                             run(() => actions.requestMove(deal, s.id))
                           }
-                          className="flex h-12 w-full items-center gap-3 border-b px-3.5 text-left text-[14.5px] last:border-b-0 active:bg-muted disabled:font-semibold"
+                          className="flex h-12 w-full items-center gap-3 border-b px-3.5 text-left text-sm last:border-b-0 active:bg-muted disabled:font-semibold"
                         >
                           <span
                             aria-hidden
@@ -227,7 +227,7 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className="h-10 rounded-full border px-4 text-[13.5px] font-medium active:bg-muted"
+      className="h-10 rounded-full border px-4 text-sm font-medium active:bg-muted"
     >
       {children}
     </button>

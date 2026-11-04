@@ -245,7 +245,7 @@ export function DealList({
           aria-label="With the ticked deals"
           className="mb-2.5 flex flex-wrap items-center gap-2 rounded-[10px] border border-primary bg-primary/10 py-2 pr-2 pl-3.5"
         >
-          <span className="mr-1.5 text-[13.5px] font-semibold text-primary">
+          <span className="mr-1.5 text-sm font-semibold text-primary">
             {selected.length} selected
           </span>
 

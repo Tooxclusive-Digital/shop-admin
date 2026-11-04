@@ -38,7 +38,7 @@ export function TemplateCard({
         >
           {picked && <span className="size-2 rounded-full bg-white" />}
         </span>
-        <span className="text-[14.5px] font-semibold">{template.name}</span>
+        <span className="text-base font-semibold">{template.name}</span>
       </span>
       <span className="mt-2.5 flex flex-wrap gap-1.5">
         {template.stages.map((s, i) => (

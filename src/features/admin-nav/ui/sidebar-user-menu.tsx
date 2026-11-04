@@ -195,15 +195,15 @@ export function SidebarUserMenu({
                     className="h-full w-full object-cover"
                   />
                 ) : initials ? (
-                  <span className="text-base font-medium">{initials}</span>
+                  <span className="text-sm font-medium">{initials}</span>
                 ) : (
                   <FaUserCircle size={48} className="text-muted-foreground" />
                 )}
               </div>
               <div>
-                <div className="text-base font-medium">{name ?? "Account"}</div>
+                <div className="text-sm font-medium">{name ?? "Account"}</div>
                 {email ? (
-                  <div className="text-sm text-muted-foreground">{email}</div>
+                  <div className="text-xs text-muted-foreground">{email}</div>
                 ) : null}
               </div>
             </div>
@@ -214,9 +214,9 @@ export function SidebarUserMenu({
               href="/profile"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2 rounded-sm px-2 py-2 text-base cursor-pointer hover:bg-muted"
+              className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-muted"
             >
-              <User className="h-5 w-5" />
+              <User className="h-4 w-4" />
               Profile
             </Link>
 
@@ -224,9 +224,9 @@ export function SidebarUserMenu({
               href="/settings"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2 rounded-sm px-2 py-2 text-base cursor-pointer hover:bg-muted"
+              className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-muted"
             >
-              <Settings className="h-5 w-5" />
+              <Settings className="h-4 w-4" />
               Settings
             </Link>
 
@@ -236,9 +236,9 @@ export function SidebarUserMenu({
                 href="/billing"
                 onClick={() => setOpen(false)}
                 role="menuitem"
-                className="flex items-center gap-2 rounded-sm px-2 py-2 text-base cursor-pointer hover:bg-muted"
+                className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-muted"
               >
-                <CreditCard className="h-5 w-5" />
+                <CreditCard className="h-4 w-4" />
                 Billing
               </Link>
             )}
@@ -253,9 +253,9 @@ export function SidebarUserMenu({
                 requestTourStart();
               }}
               role="menuitem"
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-base cursor-pointer hover:bg-muted"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm cursor-pointer hover:bg-muted"
             >
-              <Compass className="h-5 w-5" />
+              <Compass className="h-4 w-4" />
               Take the tour
             </button>
 
@@ -265,16 +265,16 @@ export function SidebarUserMenu({
               rel="noreferrer"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2 rounded-sm px-2 py-2 text-base cursor-pointer hover:bg-muted"
+              className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm cursor-pointer hover:bg-muted"
             >
-              <HelpCircle className="h-5 w-5" />
+              <HelpCircle className="h-4 w-4" />
               Help
             </a>
 
             {/* A setting rather than a page, so it lives right here: one
                 tap to switch, nothing to navigate to. */}
             <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-              <span className="text-base">Theme</span>
+              <span className="text-sm">Theme</span>
               <ThemeSwitch />
             </div>
 
@@ -287,9 +287,9 @@ export function SidebarUserMenu({
                 handleLogout();
               }}
               role="menuitem"
-              className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-base cursor-pointer hover:bg-muted"
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm cursor-pointer hover:bg-muted"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-4 w-4" />
               Logout
             </button>
           </div>,

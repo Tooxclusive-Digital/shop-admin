@@ -715,7 +715,7 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
   const shown = board.month ? monthName(board.month) : null;
 
   return (
-    <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-5 overflow-x-auto text-[14.5px] whitespace-nowrap text-muted-foreground">
+    <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-5 overflow-x-auto text-sm whitespace-nowrap text-muted-foreground">
       {shown && s.openedCount !== null && (
         <Figure label={`Opened in ${shown}`} value={String(s.openedCount)}>
           {plural(s.openedCount)} opened in {shown}

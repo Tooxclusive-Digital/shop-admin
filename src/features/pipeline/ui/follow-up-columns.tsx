@@ -252,7 +252,7 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
         <div className="flex items-center justify-between gap-3 text-[12.5px]">
           <WhenCell row={f} ctx={ctx} />
         </div>
-        <div className="mt-1.5 truncate text-[14.5px] font-semibold">
+        <div className="mt-1.5 truncate text-base font-semibold">
           {f.customerName}
         </div>
         <div className="truncate text-[13px] text-muted-foreground">
@@ -260,7 +260,7 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
         </div>
         <div
           className={cn(
-            "mt-2 text-[13.5px]",
+            "mt-2 text-sm",
             !body && "text-muted-foreground",
           )}
         >

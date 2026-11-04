@@ -74,7 +74,7 @@ export function TipsCarousel() {
 
   return (
     <div className="mt-20 space-y-3">
-      <h3 className="text-[15px] font-semibold text-foreground">
+      <h3 className="text-base font-semibold text-foreground">
         Tips and updates
       </h3>
       {/* Always one row of three: cards share the width, and the row scrolls once they'd go under 240px. */}
