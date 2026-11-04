@@ -269,17 +269,28 @@ export function DataTable<TData, TValue>({
         >
           <div className="flex min-w-0 items-center gap-2">{toolbarLeft}</div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+          {/* A server search takes the row's spare room, from 288px up to
+              512px; the filter chips beside it give way first. */}
+          <div
+            className={cn(
+              "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2",
+              serverSearch && "sm:flex-1 sm:justify-end",
+            )}
+          >
             {serverSearch ? (
-              <Input
-                placeholder={
-                  serverSearch.placeholder ?? filterPlaceholder ?? "Search..."
-                }
-                value={serverSearch.value}
-                onChange={(event) => serverSearch.onChange(event.target.value)}
-                className="w-full sm:w-72 placeholder:text-xs"
-                leftIcon={<FaSearch size={15} />}
-              />
+              <div className="w-full sm:min-w-72 sm:max-w-128">
+                <Input
+                  placeholder={
+                    serverSearch.placeholder ?? filterPlaceholder ?? "Search..."
+                  }
+                  value={serverSearch.value}
+                  onChange={(event) =>
+                    serverSearch.onChange(event.target.value)
+                  }
+                  className="w-full placeholder:text-xs"
+                  leftIcon={<FaSearch size={15} />}
+                />
+              </div>
             ) : (
               filterKey &&
               showSearch && (
