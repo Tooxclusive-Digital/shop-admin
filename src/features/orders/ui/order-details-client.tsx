@@ -14,6 +14,8 @@ import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
 import { OrderAddressCard } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
+import { OrderCustomerContactCard } from "./order-customer-contact-card";
+import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
 import { OrderActionsCard } from "./order-actions-card";
 import { OrderAuditCard } from "./order-audit-card";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -72,6 +74,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const { data, isLoading } = useGetOrder(session, axios, orderId);
 
   const { canRead, canUpdate, canRefund } = useOrderPermissions(permissions);
+  const { canRead: canReadCustomers } = useCustomerPermissions(permissions);
 
   // Lifted here (rather than fetched inside OrderReturnsCard alone) so
   // OrderActionsCard can also see whether a return is already open —
@@ -225,13 +228,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             )}
           </div>
         )}
-        {isLocked && (
-          <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-            This order is{" "}
-            <span className="font-medium uppercase">{order.status}</span> and
-            can no longer be modified.
-          </div>
-        )}
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -382,6 +378,11 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         </div>
 
         <div className="space-y-6">
+          <OrderCustomerContactCard
+            customerId={order.customerId}
+            address={billingOrShipping}
+            canReadCustomers={canReadCustomers}
+          />
           <StockWarning
             insufficientItems={insufficientItems}
             fulfillmentModel={stockCheck.data?.fulfillmentModel}
