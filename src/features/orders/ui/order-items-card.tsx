@@ -179,7 +179,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       fixed x-position across every row, instead of drifting
                       with each row's name length under flex justify-between. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
-                    <div className="text-[13px] font-medium leading-tight wrap-break-word min-w-0">
+                    <div className="text-[13px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
                       {it.name}
                       {it.isCustom && (
                         <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
