@@ -118,9 +118,8 @@ export function UsersMobileRow({
               size="sm"
               variant="outline"
               onClick={() => meta.onEdit?.(u)}
-              disabled={u.role === "owner"}
             >
-              Edit
+              {u.role === "owner" ? "View" : "Edit"}
             </Button>
             {isInactive ? (
               <Button

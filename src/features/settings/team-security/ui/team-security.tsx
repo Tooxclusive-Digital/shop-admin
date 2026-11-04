@@ -5,7 +5,6 @@ import { useMemo, useState, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Users as UsersIcon } from "lucide-react";
 import Link from "next/link";
-import { EditUserModal } from "./edit-user-modal";
 import { Button } from "@/shared/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import PageHeader from "@/shared/ui/page-header";
@@ -120,10 +119,6 @@ export default function TeamAndSecurity() {
     isLoading,
     isError,
     fetchError,
-    openEdit,
-    selectedUser,
-    isOpen,
-    closeModal,
     removingUser,
     setRemovingUser,
     confirmRemove,
@@ -220,7 +215,7 @@ export default function TeamAndSecurity() {
           <TabsContent value="users">
             <UsersTable
               data={users}
-              onEdit={openEdit}
+              onEdit={(u) => router.push(`/settings/access-control/${u.id}`)}
               onRemove={setRemovingUser}
               onRestore={restoreUser}
               currentUserId={session?.user?.id}
@@ -239,8 +234,6 @@ export default function TeamAndSecurity() {
             <SecurityHistoryTab enabled={true} />
           </TabsContent>
         </Tabs>
-
-        <EditUserModal open={isOpen} onClose={closeModal} user={selectedUser} />
 
         <AlertDialog
           open={!!removingUser}

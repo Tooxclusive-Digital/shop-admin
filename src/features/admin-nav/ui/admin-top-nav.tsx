@@ -43,7 +43,13 @@ const ICON_BUTTON =
 export function AdminTopNav() {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
-  const { activeStoreId, setActiveStoreId } = useStoreScope();
+  const {
+    activeStoreId,
+    setActiveStoreId,
+    storeLocations,
+    currentLocation,
+    setCurrentLocationId,
+  } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
 
   const { salesView } = useSalesView();
@@ -112,7 +118,10 @@ export function AdminTopNav() {
             stores={stores}
             value={activeStoreId}
             onChange={setActiveStoreId}
-            className="w-40 sm:w-[220px]"
+            locations={storeLocations}
+            locationId={currentLocation?.id ?? null}
+            onLocationChange={setCurrentLocationId}
+            className="w-40 sm:w-auto sm:min-w-[220px] sm:max-w-[380px]"
           />
         )}
       </div>
