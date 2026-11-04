@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import Image from "next/image";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -143,7 +150,9 @@ export function SalesTransactionClient() {
     isLoading: variantsLoading,
     search,
     setSearch,
+    findByCode,
   } = usePOSVariants(activeStoreId, effectiveLocationId || null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const { categories } = usePOSCategories(activeStoreId);
   const { tax: posTax, rate: taxRate } = usePOSTax(activeStoreId);
   const {
@@ -264,6 +273,101 @@ export function SalesTransactionClient() {
       toast.info("Cart cleared — store or location changed");
     }
   }, [scopeChanged]);
+
+  // Out of stock only blocks the sale when stock is confirmed upfront —
+  // non-Enterprise plans are always stock_first, and Enterprise itself is
+  // blocked unless they've switched to payment_first, which defers the
+  // stock check to dispatch instead (see order-dispatch.service.ts on the
+  // backend). The tiles and a scanned code both follow it.
+  const isBlocked = (v: POSVariant) =>
+    v.available <= 0 && (!isCustomPlan || fulfillmentModel === "stock_first");
+
+  // A scanner types the label's code and presses Enter; so does a cashier
+  // typing a code. An exact barcode or SKU match goes straight into the
+  // cart and the box clears for the next scan. The box clears before the
+  // lookup so a quick second scan isn't wiped, and gets the code back if
+  // it matched nothing.
+  const onSearchKeyDown = async (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const code = search.trim();
+    if (!code) return;
+    setSearch("");
+
+    // Selected, so the next scan replaces it. flushSync puts the code in
+    // the box before select() runs; otherwise select() can run first and
+    // the next scan gets added on the end.
+    const restore = () => {
+      if (searchRef.current?.value) return;
+      flushSync(() => setSearch(code));
+      searchRef.current?.select();
+    };
+
+    let matches: POSVariant[];
+    try {
+      matches = await findByCode(code);
+    } catch {
+      toast.error("Couldn't look that code up. Check the connection.");
+      restore();
+      return;
+    }
+
+    const ids = new Set(matches.map((m) => m.id));
+    if (ids.size === 0) {
+      toast.error(`No product has the code ${code}`);
+      restore();
+      return;
+    }
+    if (ids.size > 1) {
+      toast.info("More than one product has this code. Pick one below.");
+      restore();
+      return;
+    }
+    const variant = matches[0];
+    if (isBlocked(variant)) {
+      const name = [variant.productName, variant.title]
+        .filter((p) => p && p !== "Default Title")
+        .join(", ");
+      toast.error(`${name || "That product"} is out of stock here`);
+      return;
+    }
+    addToCart(variant);
+  };
+
+  // Keys pressed while nothing is focused (after tapping a tile or a cart
+  // button) go to the search box, so a scan always lands there. Not while
+  // a dialog, menu or list is open, or when typing in another field.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length !== 1 || e.key === " ") return;
+      const input = searchRef.current;
+      const target = e.target as HTMLElement | null;
+      if (!input || target === input) return;
+      if (target?.closest("input, textarea, select, [contenteditable='true']"))
+        return;
+      if (
+        document.querySelector(
+          "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']",
+        )
+      )
+        return;
+      // Focus moved before the key is typed, so it lands in the box,
+      // replacing whatever search was left there.
+      input.focus();
+      input.select();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Ready to scan when the till opens on a computer (not a touch screen,
+  // where focusing would pop the on-screen keyboard up).
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) {
+      searchRef.current?.focus();
+    }
+  }, []);
 
   const addToCart = (variant: POSVariant) => {
     setCart((prev) => {
@@ -528,9 +632,11 @@ export function SalesTransactionClient() {
         <div className="flex items-end gap-3">
           <div className="flex-1">
             <PosSearchInput
+              ref={searchRef}
               value={search}
               onChange={setSearch}
-              placeholder="Search products, SKU or barcode"
+              onKeyDown={onSearchKeyDown}
+              placeholder="Scan a barcode, or search products and SKU"
             />
           </div>
           <Select
@@ -644,15 +750,7 @@ export function SalesTransactionClient() {
 
               {filteredVariants.map((v) => {
                 const outOfStock = v.available <= 0;
-                // Only actually blocks adding the item when the sale
-                // would need stock confirmed upfront — non-Enterprise
-                // plans are always stock_first, and Enterprise itself is
-                // blocked unless they've switched to payment_first,
-                // which defers the stock check to dispatch instead (see
-                // order-dispatch.service.ts on the backend).
-                const blocked =
-                  outOfStock &&
-                  (!isCustomPlan || fulfillmentModel === "stock_first");
+                const blocked = isBlocked(v);
 
                 return (
                   <button
