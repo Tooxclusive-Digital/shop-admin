@@ -61,7 +61,7 @@ export function OrderCustomerContactCard({
 
   return (
     <div className="border rounded-lg p-2">
-      <H3 className="text-lg mb-2 px-4">Customer</H3>
+      <H3 className="text-base mb-2 px-4">Customer</H3>
 
       <div className="space-y-1 p-3">
         {lookupId && isLoading ? (

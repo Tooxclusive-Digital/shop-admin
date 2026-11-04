@@ -295,6 +295,10 @@ export function OrderActionsCard({
 
   const canRequestDispatch = isPaid || isLayBuy;
   const canCancelDispatch = isAwaitingDispatch;
+  const showRequestDispatch =
+    canRequestDispatch && !isAwaitingDispatch && isCustomPlan;
+  const showFulfil =
+    canRequestDispatch && !isAwaitingDispatch && canFulfilDirectly;
   const canConvertToLayBuy = isPendingPayment || isDraft;
   const canCancel =
     isPendingPayment ||
@@ -333,7 +337,7 @@ export function OrderActionsCard({
   return (
     <div className="border rounded-lg p-2">
       <div>
-        <H3 className="text-lg mb-2 px-4">Actions</H3>
+        <H3 className="text-base mb-2 px-4">Actions</H3>
       </div>
 
       <div className="space-y-3 p-3">
@@ -381,15 +385,37 @@ export function OrderActionsCard({
           </Button>
         )}
 
-        {canRequestDispatch && !isAwaitingDispatch && isCustomPlan && (
-          <Button
-            className="w-full"
-            variant="secondary"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenRequestDispatch(true)}
+        {/* Side by side when a store can do both, like Return/Refund. */}
+        {(showRequestDispatch || showFulfil) && (
+          <div
+            className={
+              showRequestDispatch && showFulfil
+                ? "grid grid-cols-2 gap-2"
+                : undefined
+            }
           >
-            Request Dispatch
-          </Button>
+            {showRequestDispatch && (
+              <Button
+                className="w-full"
+                variant="secondary"
+                disabled={!canUpdate || isMutating}
+                onClick={() => setOpenRequestDispatch(true)}
+              >
+                Request Dispatch
+              </Button>
+            )}
+
+            {showFulfil && (
+              <Button
+                className="w-full"
+                variant="secondary"
+                disabled={!canUpdate || isMutating}
+                onClick={() => setOpenFulfill(true)}
+              >
+                Fulfill Order
+              </Button>
+            )}
+          </div>
         )}
 
         {canRequestDispatch && !isAwaitingDispatch && directShortReason ? (
@@ -397,17 +423,6 @@ export function OrderActionsCard({
             {directShortReason} Send it to the warehouse instead.
           </p>
         ) : null}
-
-        {canRequestDispatch && !isAwaitingDispatch && canFulfilDirectly && (
-          <Button
-            className="w-full"
-            variant="secondary"
-            disabled={!canUpdate || isMutating}
-            onClick={() => setOpenFulfill(true)}
-          >
-            Fulfill Order
-          </Button>
-        )}
 
         {canCancel && (
           <Button

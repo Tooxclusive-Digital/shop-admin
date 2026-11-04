@@ -46,7 +46,7 @@ export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
 
   return (
     <div className="border rounded-lg p-2">
-      <H3 className="text-lg mb-2 px-4">Audit</H3>
+      <H3 className="text-base mb-2 px-4">Audit</H3>
 
       <div className="space-y-3 p-3">
         {list.length === 0 ? (

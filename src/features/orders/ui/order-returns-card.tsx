@@ -34,7 +34,7 @@ export function OrderReturnsCard({
 
   return (
     <div className="border rounded-lg p-2">
-      <H3 className="text-lg mb-2 px-4">Returns</H3>
+      <H3 className="text-base mb-2 px-4">Returns</H3>
 
       <div className="space-y-2 p-3">
         {returns.map((ret) => {
