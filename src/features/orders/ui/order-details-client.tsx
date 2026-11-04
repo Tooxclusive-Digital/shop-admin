@@ -375,6 +375,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             orderId={order.id}
             isLocked={totalsLocked}
           />
+
+          <OrderAuditCard events={order.events ?? []} />
         </div>
 
         <div className="space-y-6">
@@ -426,7 +428,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               axios={axios}
             />
           )}
-          <OrderAuditCard events={order.events ?? []} />
           {/* Counter sales don't collect a shipping/billing address on
               the order itself — the customer was right there — but the
               customer picked at the till may still have one on file, so

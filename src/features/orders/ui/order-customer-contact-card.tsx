@@ -28,7 +28,8 @@ function joinName(first?: string | null, last?: string | null) {
  * the address cards alone don't say who the customer is.
  *
  * The customer record wins. Without one, or for someone who can't read
- * customers, it falls back to the contact on the order's address.
+ * customers, it falls back to the contact on the order's address, and
+ * with neither the card stays out of the way.
  */
 export function OrderCustomerContactCard({
   customerId,
@@ -56,20 +57,21 @@ export function OrderCustomerContactCard({
   const email = text(customer?.email) ?? text(address?.email);
   const phone = text(customer?.phone) ?? text(address?.phone);
   const href = lookupId && customer ? `/customers/${lookupId}` : null;
-  // A customer saved with only an email still gets a line to click.
-  const primary = name ?? email;
+  // A customer saved with only an email (or nothing at all) still gets
+  // a line to click.
+  const primary = name ?? email ?? (href ? "View customer" : null);
+  const loading = !!lookupId && isLoading;
+
+  // Nobody to show (a walk-in sale with no contact): no card at all.
+  if (!loading && !primary && !phone) return null;
 
   return (
     <div className="border rounded-lg p-2">
       <H3 className="text-base mb-2 px-4">Customer</H3>
 
       <div className="space-y-1 p-3">
-        {lookupId && isLoading ? (
+        {loading ? (
           <div className="text-sm text-muted-foreground">Loading…</div>
-        ) : !primary && !phone ? (
-          <div className="text-sm text-muted-foreground">
-            No customer on this order.
-          </div>
         ) : (
           <>
             {primary && (

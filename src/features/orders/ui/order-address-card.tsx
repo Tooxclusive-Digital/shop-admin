@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { H3 } from "@/shared/ui/typography";
 import { Button } from "@/shared/ui/button";
 import { FaRegEdit } from "react-icons/fa";
 
@@ -50,17 +50,21 @@ function AddressBlock({ a }: { a: Address }) {
       {a.phone && (
         <div className="text-sm text-muted-foreground">{a.phone}</div>
       )}
-      <div className="pt-2 space-y-1">
-        {parts.map((p, idx) => (
-          <div key={idx} className="text-sm">
-            {p}
-          </div>
-        ))}
-      </div>
+      {parts.length > 0 && (
+        <div className="pt-2 space-y-1">
+          {parts.map((p, idx) => (
+            <div key={idx} className="text-sm">
+              {p}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+/** Compact like the Payments card beside it: a shadcn Card's padding
+ * made even an empty address card tall. */
 export function OrderAddressCard({
   title,
   address,
@@ -77,25 +81,29 @@ export function OrderAddressCard({
   canUpdate?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
-        <CardTitle className="text-base">{title}</CardTitle>
+    <div className="border rounded-lg p-4 space-y-3">
+      <div className="flex items-center justify-between gap-4">
+        <H3 className="text-base">{title}</H3>
 
         {editable && canUpdate ? (
-          <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
-            <FaRegEdit className="mr-2 h-4 w-4" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-my-1 h-7 px-2"
+            onClick={onEdit}
+          >
+            <FaRegEdit className="h-3.5 w-3.5" />
             Edit
           </Button>
         ) : null}
-      </CardHeader>
+      </div>
 
-      <CardContent>
-        {address ? (
-          <AddressBlock a={address} />
-        ) : (
-          <div className="text-sm text-muted-foreground">{emptyText}</div>
-        )}
-      </CardContent>
-    </Card>
+      {address ? (
+        <AddressBlock a={address} />
+      ) : (
+        <div className="text-sm text-muted-foreground">{emptyText}</div>
+      )}
+    </div>
   );
 }
