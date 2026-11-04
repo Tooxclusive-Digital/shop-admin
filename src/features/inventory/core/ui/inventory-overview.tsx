@@ -3,6 +3,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -20,19 +21,19 @@ import type {
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ArrowRightLeft } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import { CreateTransferSheet } from "../../transfer/ui/create-transfer-modal";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaStore, FaWarehouse } from "react-icons/fa";
 
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { InventoryMobileRow } from "./inventory-mobile-row";
+import { sortActiveLocations } from "../lib/sort-locations";
 
 export function InventoryOverview() {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const router = useRouter();
 
-  const [openTransfer, setOpenTransfer] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [locationId, setLocationId] = useState<string | null>(null);
 
@@ -41,21 +42,10 @@ export function InventoryOverview() {
     useGetStoreLocations(activeStoreId, session, axios);
 
   // 2) Sort locations: warehouse → primary → name
-  const locationTabs = useMemo(() => {
-    const active = locations.filter((l) => l.isActive);
-
-    return [...active].sort((a, b) => {
-      const aWarehouse = a.type === "warehouse" ? 0 : 1;
-      const bWarehouse = b.type === "warehouse" ? 0 : 1;
-      if (aWarehouse !== bWarehouse) return aWarehouse - bWarehouse;
-
-      const aPrimary = a.isPrimary ? 0 : 1;
-      const bPrimary = b.isPrimary ? 0 : 1;
-      if (aPrimary !== bPrimary) return aPrimary - bPrimary;
-
-      return (a.name ?? "").localeCompare(b.name ?? "");
-    });
-  }, [locations]);
+  const locationTabs = useMemo(
+    () => sortActiveLocations(locations),
+    [locations],
+  );
 
   // 3) Pick default location (warehouse > primary)
   useEffect(() => {
@@ -73,9 +63,6 @@ export function InventoryOverview() {
   const tabsValue = useMemo(() => {
     return locationId || locationTabs[0]?.locationId || "";
   }, [locationId, locationTabs]);
-
-  const currentLocationName =
-    locationTabs.find((l) => l.locationId === tabsValue)?.name ?? "Location";
 
   // 4) Inventory overview query
   const query = useMemo<InventoryOverviewQuery | null>(() => {
@@ -234,8 +221,14 @@ export function InventoryOverview() {
             </>
           }
           toolbarRight={
+            // Opens the new transfer page with this tab's location as
+            // the origin.
             <Button
-              onClick={() => setOpenTransfer(true)}
+              onClick={() =>
+                router.push(
+                  `/inventory/transfers/new?from=${encodeURIComponent(tabsValue)}`,
+                )
+              }
               disabled={!tabsValue}
             >
               <ArrowRightLeft className="mr-2" size={16} />
@@ -244,16 +237,6 @@ export function InventoryOverview() {
           }
         />
       </Tabs>
-
-      <CreateTransferSheet
-        open={openTransfer}
-        onClose={() => setOpenTransfer(false)}
-        activeStoreId={activeStoreId as string}
-        fromLocationId={tabsValue}
-        fromLocationName={currentLocationName}
-        locations={locationTabs}
-        rows={rows}
-      />
     </section>
   );
 }
