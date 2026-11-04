@@ -109,6 +109,7 @@ const InventoryTransferClient = () => {
         filterKey="search"
         filterPlaceholder="Search transfers by ID, location..."
         mobileRow={InventoryTransferMobileRow}
+        onRowClick={(t) => router.push(`/inventory/transfers/${t.id}`)}
       />
     </section>
   );
