@@ -35,8 +35,9 @@ type StockError = {
 type Line = TransferLine;
 
 // A fixed destination, not router.back(): opened from a link or a new
-// tab, history back would leave the admin entirely.
-const TRANSFERS_HREF = "/inventory/transfers";
+// tab, history back would leave the admin entirely. The transfer's own
+// page, where the edit shows up in its audit trail.
+const transferHref = (id: string) => `/inventory/transfers/${id}`;
 
 type Props = {
   transferId: string;
@@ -156,7 +157,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
       toast.success("Transfer items updated successfully.");
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       queryClient.invalidateQueries({ queryKey: ["transfers"] });
-      router.push(TRANSFERS_HREF);
+      router.push(transferHref(transferId));
     } catch (err: any) {
       const data = err?.response?.data;
       const errors = data?.errors;
@@ -196,7 +197,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
+      <BackButton href={transferHref(transferId)} label="Back to transfer" />
 
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -289,7 +290,7 @@ export function EditTransferItemsPage({ transferId }: Props) {
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push(TRANSFERS_HREF)}
+            onClick={() => router.push(transferHref(transferId))}
             disabled={isSubmitting}
           >
             Cancel

@@ -30,7 +30,11 @@ function formatProducts(t: TransferListItem) {
   const labels = (t.items ?? [])
     .map((it) => {
       const base = it.productName ?? it.productVariantId;
-      const v = it.variantTitle ? ` - ${it.variantTitle}` : "";
+      // A single-variant product's variant is "Default Title".
+      const v =
+        it.variantTitle && it.variantTitle !== "Default Title"
+          ? ` - ${it.variantTitle}`
+          : "";
       return `${base}${v}`;
     })
     .filter(Boolean);
