@@ -110,7 +110,7 @@ function ReorderRow({
         </div>
       </TableCell>
 
-      <TableCell className="py-2 font-medium text-[14px]">
+      <TableCell className="py-2 font-medium text-[13px]">
         {item.name}
       </TableCell>
 

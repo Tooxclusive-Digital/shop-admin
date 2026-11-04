@@ -248,7 +248,7 @@ function Choice({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="text-[14px] font-semibold">{title}</span>
+          <span className="text-[13px] font-semibold">{title}</span>
           <span className="shrink-0 text-[12.5px] text-muted-foreground">
             {aside}
           </span>
