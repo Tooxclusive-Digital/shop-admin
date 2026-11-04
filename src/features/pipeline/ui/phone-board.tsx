@@ -204,7 +204,7 @@ function PhoneDealCard({
         <span className="min-w-0 truncate text-base font-semibold">
           {deal.customer.name}
         </span>
-        <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+        <span className="shrink-0 text-[13.5px] font-semibold tabular-nums">
           {wholeFromMinor(deal.valueMinor, deal.currency)}
         </span>
       </div>
