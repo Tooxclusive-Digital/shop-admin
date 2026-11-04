@@ -45,7 +45,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { MoreHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
@@ -347,7 +347,7 @@ export function OrderActions({
   // Only what applies now: a fulfilled order shows Return and Refund
   // and nothing else. The order's next step gets a solid button; a
   // single cancel or delete is a plain button, and only when two of
-  // them apply do they fold under ⋯.
+  // them apply do they fold under More actions.
   const showRecordPayment =
     (isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan;
   const showLayBuy = canConvertToLayBuy && isCustomPlan;
@@ -495,10 +495,10 @@ export function OrderActions({
                   <Button
                     variant="clean"
                     size="sm"
-                    aria-label="More actions"
                     disabled={!canUpdate || isMutating}
                   >
-                    <MoreHorizontal className="size-4" />
+                    More actions
+                    <ChevronDown className="size-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
