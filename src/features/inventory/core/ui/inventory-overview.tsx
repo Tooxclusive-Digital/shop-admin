@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -26,6 +25,7 @@ import { FaStore, FaWarehouse } from "react-icons/fa";
 
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { InventoryMobileRow } from "./inventory-mobile-row";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { sortActiveLocations } from "../lib/sort-locations";
 
 export function InventoryOverview() {
@@ -47,22 +47,19 @@ export function InventoryOverview() {
     [locations],
   );
 
-  // 3) Pick default location (warehouse > primary)
-  useEffect(() => {
-    if (!locationTabs.length) return;
-
-    const next = locationTabs[0]; // already sorted
-    const stillValid = locationTabs.some((l) => l.locationId === locationId);
-
-    if (!locationId || !stillValid) {
-      setLocationId(next.locationId);
-    }
-  }, [locationTabs, locationId]);
-
-  // Always provide Tabs a valid value once we have tabs
-  const tabsValue = useMemo(() => {
-    return locationId || locationTabs[0]?.locationId || "";
-  }, [locationId, locationTabs]);
+  // 3) Every tab stays visible (stock is visible everywhere), but the page
+  // opens where the person is working, and they adjust stock only at
+  // their own locations (docs/location-access/plan.md).
+  const { mine: myLocations, preferredId } = usePersonLocations(
+    locationTabs,
+    (l) => l.locationId,
+  );
+  const tabsValue =
+    locationTabs.find((l) => l.locationId === locationId)?.locationId ??
+    preferredId ??
+    locationTabs[0]?.locationId ??
+    "";
+  const canAdjust = myLocations.some((l) => l.locationId === tabsValue);
 
   // 4) Inventory overview query
   const query = useMemo<InventoryOverviewQuery | null>(() => {
@@ -192,6 +189,7 @@ export function InventoryOverview() {
             activeStoreId || undefined,
             expanded,
             toggleExpanded,
+            canAdjust,
           )}
           data={tableRows}
           filterKey="productName"
@@ -204,6 +202,7 @@ export function InventoryOverview() {
           }}
           tableMeta={{
             locationId: tabsValue,
+            canAdjust,
             storeId: activeStoreId || undefined,
             expanded,
             toggleExpanded,

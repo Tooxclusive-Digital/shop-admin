@@ -22,6 +22,7 @@ export function InventoryMobileRow({
 
   const meta = (table.options.meta ?? {}) as {
     locationId: string;
+    canAdjust?: boolean;
     storeId?: string;
     expanded: Record<string, boolean>;
     toggleExpanded: (productId: string) => void;
@@ -75,7 +76,9 @@ export function InventoryMobileRow({
             onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <InventoryAdjustAction row={r} locationId={meta.locationId} />
+            {meta.canAdjust !== false && (
+              <InventoryAdjustAction row={r} locationId={meta.locationId} />
+            )}
           </div>
         </div>
       </div>
