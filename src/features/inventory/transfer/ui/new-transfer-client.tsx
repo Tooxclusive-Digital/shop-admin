@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import {
   VariantPickerSheet,
   PickedItem,
@@ -73,11 +74,15 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // The asked-for origin while it is one of the store's active locations,
-  // else the first (warehouse, then primary), as on the inventory tabs.
+  // Stock goes out only from the person's own locations (any location can
+  // receive it). The asked-for origin while it's one of theirs, else where
+  // they're working (docs/location-access/plan.md).
+  const { mine: fromOptions, preferredId: preferredFromId } =
+    usePersonLocations(activeLocations, (l) => l.locationId);
   const from =
-    activeLocations.find((l) => l.locationId === fromLocationId) ??
-    activeLocations[0];
+    fromOptions.find((l) => l.locationId === fromLocationId) ??
+    fromOptions.find((l) => l.locationId === preferredFromId) ??
+    fromOptions[0];
   const toOptions = activeLocations.filter(
     (l) => l.locationId !== from?.locationId,
   );
@@ -219,7 +224,7 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
                 <SelectValue placeholder="Select origin" />
               </SelectTrigger>
               <SelectContent>
-                {activeLocations.map((l) => (
+                {fromOptions.map((l) => (
                   <SelectItem key={l.locationId} value={l.locationId}>
                     {l.name}
                     {l.type === "warehouse" ? " (Warehouse)" : ""}

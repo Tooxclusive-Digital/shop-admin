@@ -27,6 +27,8 @@ export const inventoryColumns = (
   storeId: string | undefined,
   expanded: Record<string, boolean>,
   toggleExpanded: (productId: string) => void,
+  /** Stock is adjusted only at the person's own locations. */
+  canAdjust = true,
 ): ColumnDef<RowType>[] => [
   {
     accessorKey: "productName",
@@ -109,7 +111,7 @@ export const inventoryColumns = (
     cell: ({ row }) => {
       const r = row.original;
 
-      if (isGroupRow(r)) {
+      if (isGroupRow(r) || !canAdjust) {
         return null;
       }
 
