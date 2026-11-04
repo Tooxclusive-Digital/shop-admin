@@ -159,11 +159,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
                 {/* Image */}
-                <div className="size-10 shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-12 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
-                      width={40}
-                      height={40}
+                      width={48}
+                      height={48}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
@@ -179,7 +179,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       fixed x-position across every row, instead of drifting
                       with each row's name length under flex justify-between. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
-                    <div className="text-[12px] font-medium leading-tight wrap-break-word min-w-0">
+                    <div className="text-[13px] font-medium leading-tight wrap-break-word min-w-0">
                       {it.name}
                       {it.isCustom && (
                         <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
@@ -187,24 +187,18 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         </span>
                       )}
                     </div>
-                    <div className="text-right text-[12px] font-medium tabular-nums text-foreground whitespace-nowrap">
+                    <div className="text-right text-[13px] font-medium tabular-nums text-foreground whitespace-nowrap">
                       {money(it.unitPrice, currency)}
                     </div>
                     <div />
-                    <div className="text-right text-[12px] font-bold tabular-nums whitespace-nowrap">
+                    <div className="text-right text-[13px] font-bold tabular-nums whitespace-nowrap">
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
 
-                  {it.sku && (
-                    <div className="text-[10px] text-muted-foreground">
-                      SKU: {it.sku}
-                    </div>
-                  )}
-
-                  {/* Controls */}
+                  {/* Quantity controls, straight under the name */}
                   {it.isCustom ? (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-1 flex items-center gap-2">
                       <Button
                         size="icon"
                         variant="outline"
@@ -230,7 +224,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-[12px] font-medium text-center hover:underline"
+                          className="min-w-12 text-[13px] font-medium text-center hover:underline"
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -282,7 +276,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       </Button>
                     </div>
                   ) : (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-1 flex items-center gap-2">
                       <Button
                         size="icon"
                         variant="outline"
@@ -308,7 +302,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-[12px] font-medium text-center hover:underline"
+                          className="min-w-12 text-[13px] font-medium text-center hover:underline"
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
