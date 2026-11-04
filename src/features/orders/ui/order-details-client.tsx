@@ -373,39 +373,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             </CardContent>
           </Card>
 
-          {/* Counter sales don't collect a shipping/billing address on
-              the order itself — the customer was right there — but the
-              customer picked at the till may still have one on file, so
-              OrderCustomerCard renders the same Shipping/Billing
-              address grid, sourced from the customer record instead of
-              the order. */}
-          {order.channel === "pos" ? (
-            order.customerId && (
-              <OrderCustomerCard
-                customerId={order.customerId}
-                canUpdate={canUpdate}
-              />
-            )
-          ) : (
-            <div className="grid gap-6 md:grid-cols-2">
-              <OrderAddressCard
-                title="Shipping address"
-                address={order.shippingAddress}
-                editable
-                onEdit={() => setEditCustomerShippingOpen(true)}
-                canUpdate={canUpdate && !isLocked}
-              />
-
-              <OrderAddressCard
-                title="Billing address"
-                address={billingOrShipping}
-                editable
-                onEdit={() => setEditCustomerShippingOpen(true)}
-                canUpdate={canUpdate && !isLocked}
-              />
-            </div>
-          )}
-
           <OrderItemsCard
             currency={order.currency}
             items={order.items ?? []}
@@ -459,6 +426,38 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             />
           )}
           <OrderAuditCard events={order.events ?? []} />
+          {/* Counter sales don't collect a shipping/billing address on
+              the order itself — the customer was right there — but the
+              customer picked at the till may still have one on file, so
+              OrderCustomerCard renders the same Shipping/Billing
+              address grid, sourced from the customer record instead of
+              the order. */}
+          {order.channel === "pos" ? (
+            order.customerId && (
+              <OrderCustomerCard
+                customerId={order.customerId}
+                canUpdate={canUpdate}
+              />
+            )
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1">
+              <OrderAddressCard
+                title="Shipping address"
+                address={order.shippingAddress}
+                editable
+                onEdit={() => setEditCustomerShippingOpen(true)}
+                canUpdate={canUpdate && !isLocked}
+              />
+
+              <OrderAddressCard
+                title="Billing address"
+                address={billingOrShipping}
+                editable
+                onEdit={() => setEditCustomerShippingOpen(true)}
+                canUpdate={canUpdate && !isLocked}
+              />
+            </div>
+          )}
         </div>
       </div>
 
