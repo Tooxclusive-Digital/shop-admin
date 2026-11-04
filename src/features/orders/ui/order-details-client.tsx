@@ -471,6 +471,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         open={isOpen}
         onClose={() => setIsOpen(false)}
         orderId={order.id}
+        locationId={order.originInventoryLocationId}
+        locationName={order.originLocationName}
         currency={order.currency}
         rows={[]}
       />
