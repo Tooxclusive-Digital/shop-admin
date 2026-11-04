@@ -6,13 +6,20 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
+import {
+  MY_LOCATIONS_KEY,
+  saveCurrentLocation,
+  useMyLocations,
+  type MyLocations,
+  type PersonLocation,
+} from "@/features/location-access/location-access";
 
 type StoreScope = {
   activeStoreId: string | null;
@@ -22,19 +29,37 @@ type StoreScope = {
    * e.g. "GBP", "NGN" — falls back to "NGN" until stores have loaded or
    * if the active store somehow isn't in the accessible-stores list. */
   activeStoreCurrency: string;
+
+  /** Every location the person works at, across their stores (all of
+   * their stores' locations with locations.all). */
+  myLocations: PersonLocation[];
+  /** Their locations in the active store. */
+  storeLocations: PersonLocation[];
+  /** Where they're working, when that's in the active store. */
+  currentLocation: PersonLocation | null;
+  /** Moves them to one of their locations, switching store if needed.
+   * Saved on their account, so it follows them across devices. */
+  setCurrentLocationId: (id: string) => void;
+  /** Their role works at every location (locations.all). */
+  allLocations: boolean;
+  locationsLoading: boolean;
 };
 
 const StoreScopeContext = createContext<StoreScope | null>(null);
-
-function buildStorageKey(userKey: string) {
-  return `activeStoreId:${userKey}`;
-}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getUserKey(session: any) {
   return session?.user?.id ?? session?.user?.email ?? null;
 }
 
+/**
+ * The store and location the admin works in. Both come from the person's
+ * account: the active store is the store of where they're working
+ * (`GET /api/auth/my-locations`), not a value kept in the browser, so it
+ * follows them from device to device. Switching store moves them to one
+ * of their locations there, and switching location moves the store with
+ * it. See docs/location-access/plan.md.
+ */
 export function StoreScopeProvider({
   children,
 }: {
@@ -42,74 +67,89 @@ export function StoreScopeProvider({
 }) {
   const { data: session, status } = useSession();
   const { data: stores = [] } = useAccessibleStores();
+  const {
+    data: mine,
+    isError: locationsFailed,
+    isLoading: locationsLoading,
+  } = useMyLocations();
+  const axios = useAxiosAuth();
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const [activeStoreId, setActiveStoreIdRaw] = useState<string | null>(null);
+  const userKey: string | null =
+    status === "authenticated" ? getUserKey(session) : null;
+  // A store the person switched to this session; the next person to sign
+  // in on this tab doesn't inherit it.
+  const [chosen, setChosen] = useState<{
+    userKey: string;
+    storeId: string | null;
+  } | null>(null);
   const [switching, setSwitching] = useState(false);
 
-  const lastUserKeyRef = useRef<string | null>(null);
+  const myLocations = useMemo(() => mine?.locations ?? [], [mine]);
+  const currentLocationId = mine?.currentLocationId ?? null;
 
-  // Bootstrap active store when session becomes available or stores change
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  // Once stores and the person's locations have loaded: the store they
+  // switched to, else the store of where they're working, else their
+  // first store.
+  const activeStoreId = useMemo(() => {
+    if (!userKey || stores.length === 0) return null;
+    if (!mine && !locationsFailed) return null;
 
-    if (status !== "authenticated") {
-      setActiveStoreId(null);
-      lastUserKeyRef.current = null;
-      return;
-    }
-
-    const userKey = getUserKey(session);
-    if (!userKey) return;
-
-    const userChanged = lastUserKeyRef.current !== userKey;
-    if (userChanged) {
-      lastUserKeyRef.current = userKey;
-    }
-
-    // Stores haven't loaded yet (useAccessibleStores still resolving) —
-    // do nothing rather than treating an empty list as "stored value is
-    // invalid" and clobbering it with a fallback. This effect reruns once
-    // `stores` actually populates.
-    if (stores.length === 0) return;
-
-    const storageKey = buildStorageKey(userKey);
-    const stored = window.localStorage.getItem(storageKey);
     const storeIds = new Set(stores.map((s) => s.id));
-    const storedIsValid = stored && storeIds.has(stored);
+    if (
+      chosen &&
+      chosen.userKey === userKey &&
+      chosen.storeId &&
+      storeIds.has(chosen.storeId)
+    ) {
+      return chosen.storeId;
+    }
+    const working = myLocations.find((l) => l.id === currentLocationId);
+    return working && storeIds.has(working.storeId)
+      ? working.storeId
+      : stores[0].id;
+  }, [
+    userKey,
+    stores,
+    mine,
+    locationsFailed,
+    chosen,
+    myLocations,
+    currentLocationId,
+  ]);
 
-    const nextId = storedIsValid ? stored! : stores[0].id;
-
-    setActiveStoreIdRaw((prev) => (prev === nextId ? prev : nextId));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, status, stores]);
-
-  // Persist active store per user
+  // The store used to be kept in localStorage; it isn't any more.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (status !== "authenticated") return;
+    if (typeof window === "undefined" || !userKey) return;
+    window.localStorage.removeItem(`activeStoreId:${userKey}`);
+  }, [userKey]);
 
-    const userKey = getUserKey(session);
-    if (!userKey) return;
+  const persistLocation = useCallback(
+    async (id: string) => {
+      try {
+        const saved = await saveCurrentLocation(axios, id);
+        queryClient.setQueryData<MyLocations>(MY_LOCATIONS_KEY, saved);
+      } catch {
+        // Not one of theirs any more (or offline): the screen still works
+        // from the store; the next load picks their location again.
+      }
+    },
+    [axios, queryClient],
+  );
 
-    // Only ever write a real id. On a hard reload this effect runs while
-    // activeStoreId is still null and the accessible-stores query is in
-    // flight — clearing the key there wiped the merchant's choice before
-    // the bootstrap effect below could read it, so every refresh landed
-    // back on stores[0]. Clearing on sign-out is handled by the
-    // status check above.
-    if (!activeStoreId) return;
-
-    window.localStorage.setItem(buildStorageKey(userKey), activeStoreId);
-  }, [activeStoreId, session, status]);
-
-  const setActiveStoreId = useCallback(
-    async (id: string | null) => {
-      if (id === activeStoreId) return;
-
+  const switchStore = useCallback(
+    async (id: string | null, locationId?: string) => {
       setSwitching(true);
-      setActiveStoreIdRaw(id);
+      if (userKey) setChosen({ userKey, storeId: id });
+
+      const inStore = myLocations.filter((l) => l.storeId === id);
+      const next =
+        (locationId && inStore.find((l) => l.id === locationId)) ||
+        inStore.find((l) => l.id === currentLocationId) ||
+        inStore.find((l) => l.isHome) ||
+        inStore[0];
+      if (next && next.id !== currentLocationId) await persistLocation(next.id);
 
       // invalidate all cached queries so everything refetches for new store
       await queryClient.invalidateQueries();
@@ -119,12 +159,63 @@ export function StoreScopeProvider({
 
       setSwitching(false);
     },
-    [activeStoreId, queryClient, router],
+    [
+      userKey,
+      myLocations,
+      currentLocationId,
+      persistLocation,
+      queryClient,
+      router,
+    ],
+  );
+
+  const setActiveStoreId = useCallback(
+    (id: string | null) => {
+      if (id === activeStoreId) return;
+      void switchStore(id);
+    },
+    [activeStoreId, switchStore],
+  );
+
+  const setCurrentLocationId = useCallback(
+    (id: string) => {
+      const target = myLocations.find((l) => l.id === id);
+      if (!target || id === currentLocationId) return;
+      if (target.storeId !== activeStoreId) {
+        void switchStore(target.storeId, id);
+        return;
+      }
+      void (async () => {
+        await persistLocation(id);
+        // Screens that work from the location refetch for the new one.
+        await queryClient.invalidateQueries({
+          predicate: (q) => q.queryKey[0] !== MY_LOCATIONS_KEY[0],
+        });
+      })();
+    },
+    [
+      myLocations,
+      currentLocationId,
+      activeStoreId,
+      switchStore,
+      persistLocation,
+      queryClient,
+    ],
   );
 
   const activeStoreCurrency = useMemo(
     () => stores.find((s) => s.id === activeStoreId)?.defaultCurrency ?? "NGN",
     [stores, activeStoreId],
+  );
+
+  const storeLocations = useMemo(
+    () => myLocations.filter((l) => l.storeId === activeStoreId),
+    [myLocations, activeStoreId],
+  );
+
+  const currentLocation = useMemo(
+    () => storeLocations.find((l) => l.id === currentLocationId) ?? null,
+    [storeLocations, currentLocationId],
   );
 
   const value = useMemo(
@@ -133,8 +224,25 @@ export function StoreScopeProvider({
       setActiveStoreId,
       switching,
       activeStoreCurrency,
+      myLocations,
+      storeLocations,
+      currentLocation,
+      setCurrentLocationId,
+      allLocations: !!mine?.allLocations,
+      locationsLoading,
     }),
-    [activeStoreId, setActiveStoreId, switching, activeStoreCurrency],
+    [
+      activeStoreId,
+      setActiveStoreId,
+      switching,
+      activeStoreCurrency,
+      myLocations,
+      storeLocations,
+      currentLocation,
+      setCurrentLocationId,
+      mine?.allLocations,
+      locationsLoading,
+    ],
   );
 
   return (
