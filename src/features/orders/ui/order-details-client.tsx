@@ -235,7 +235,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-4">
               <div className="space-y-1">
-                <CardTitle className="text-lg">Order summary</CardTitle>
+                <CardTitle className="text-base">Order summary</CardTitle>
               </div>
               <StatusBadge status={order.status} />
             </CardHeader>

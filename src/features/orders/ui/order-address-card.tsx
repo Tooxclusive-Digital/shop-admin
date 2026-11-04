@@ -79,7 +79,7 @@ export function OrderAddressCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-4">
-        <CardTitle className="text-lg">{title}</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
 
         {editable && canUpdate ? (
           <Button type="button" variant="ghost" size="sm" onClick={onEdit}>
