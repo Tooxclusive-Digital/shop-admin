@@ -14,7 +14,10 @@ import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventor
 export function TransferStatusActions({
   transfer,
 }: {
-  transfer: TransferListItem;
+  transfer: Pick<
+    TransferListItem,
+    "id" | "status" | "fromLocationName" | "toLocationName"
+  >;
 }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
