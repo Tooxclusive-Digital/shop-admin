@@ -3,7 +3,7 @@ import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { useQuery } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
-import type { TransferListItem } from "../types/transfer.type";
+import type { TransferDetail } from "../types/transfer.type";
 
 export type CreateTransferPayload = {
   fromLocationId: string;
@@ -46,7 +46,7 @@ export function useGetTransfer(
   return useQuery({
     queryKey: ["inventory", "transfers", transferId],
     enabled: !!transferId && !!session?.backendTokens?.accessToken,
-    queryFn: async (): Promise<TransferListItem> => {
+    queryFn: async (): Promise<TransferDetail> => {
       const res = await axios.get(`/api/inventory/transfers/${transferId}`);
       return res.data.data;
     },
