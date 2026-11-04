@@ -159,11 +159,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
                 {/* Image */}
-                <div className="size-[54px] sm:size-[62px] shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-10 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
-                      width={64}
-                      height={64}
+                      width={40}
+                      height={40}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
