@@ -16,7 +16,14 @@ import { OrderAddressCard } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
-import { OrderActionsCard } from "./order-actions-card";
+import { OrderActions } from "./order-actions-card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 import { OrderAuditCard } from "./order-audit-card";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Button } from "@/shared/ui/button";
@@ -77,7 +84,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   const { canRead: canReadCustomers } = useCustomerPermissions(permissions);
 
   // Lifted here (rather than fetched inside OrderReturnsCard alone) so
-  // OrderActionsCard can also see whether a return is already open —
+  // OrderActions can also see whether a return is already open —
   // both Return and Refund need to hide while one is in flight.
   const { data: returns = [] } = useGetReturns(
     session,
@@ -145,7 +152,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // partially_refunded behaves like fulfilled/refunded for editing
   // purposes (no adding items, changing addresses, etc. on an order
   // that's already had a return processed) — but, like fulfilled, it
-  // still needs OrderActionsCard mounted so a second return/refund on
+  // still needs OrderActions mounted so a second return/refund on
   // whatever's left is possible. See the special-case in that card's
   // own mount condition below.
   const isLocked = [
@@ -189,44 +196,57 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         description="Order details and actions."
         tooltip="On hold = pending payment. Completed = fulfilled."
       >
-        {order.channel !== "online" && !totalsLocked && (
-          <div className="flex flex-wrap gap-2">
-            {(order.sourceType === "manual" ||
-              order.sourceType === "quote") && (
-              <Button onClick={() => setIsOpen(true)} variant="clean" size="sm">
-                <FaRegEdit />
-                Add Item
-              </Button>
-            )}
-
-            <Button
-              onClick={() => setDiscountOpen(true)}
-              variant="clean"
-              size="sm"
-            >
-              Discount
-            </Button>
-
-            <Button
-              onClick={() => setShippingOpen(true)}
-              variant="clean"
-              size="sm"
-            >
-              Shipping
-            </Button>
-
-            {order.status === "pending_payment" && (
-              <Button
-                onClick={handleCreateManualPayment}
-                variant="clean"
-                size="sm"
-                isLoading={isSubmitting}
-                disabled={isSubmitting}
-              >
-                Sync Invoice
-              </Button>
-            )}
-          </div>
+        {(!isLocked ||
+          order.status === "fulfilled" ||
+          order.status === "partially_refunded") && (
+          <OrderActions
+            order={order}
+            session={session}
+            axios={axios}
+            canUpdate={canUpdate}
+            canRefund={canRefund}
+            storeId={activeStoreId as string}
+            onStartReturn={
+              canRefund ? () => setStartReturnOpen(true) : undefined
+            }
+            hasOpenReturn={hasOpenReturn}
+            leading={
+              order.channel !== "online" && !totalsLocked ? (
+                // modal={false}: a modal menu closing as a sheet opens can
+                // leave the page unclickable.
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="clean" size="sm">
+                      Edit order
+                      <ChevronDown className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {(order.sourceType === "manual" ||
+                      order.sourceType === "quote") && (
+                      <DropdownMenuItem onSelect={() => setIsOpen(true)}>
+                        Add Item
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onSelect={() => setDiscountOpen(true)}>
+                      Discount
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setShippingOpen(true)}>
+                      Shipping
+                    </DropdownMenuItem>
+                    {order.status === "pending_payment" && (
+                      <DropdownMenuItem
+                        disabled={isSubmitting}
+                        onSelect={handleCreateManualPayment}
+                      >
+                        Sync Invoice
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null
+            }
+          />
         )}
       </PageHeader>
 
@@ -389,23 +409,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             insufficientItems={insufficientItems}
             fulfillmentModel={stockCheck.data?.fulfillmentModel}
           />
-          {(!isLocked ||
-            order.status === "fulfilled" ||
-            order.status === "partially_refunded") && (
-            <OrderActionsCard
-              order={order}
-              session={session}
-              axios={axios}
-              canUpdate={canUpdate}
-              canRefund={canRefund}
-              storeId={activeStoreId as string}
-              onStartReturn={
-                canRefund ? () => setStartReturnOpen(true) : undefined
-              }
-              hasOpenReturn={hasOpenReturn}
-            />
-          )}
-          {/* Right under Actions, not after Payments — an open return
+          {/* Near the top, not after Payments — an open return
               with a Process button waiting on it is the most actionable
               thing on this page while one exists, not something to
               bury below the fold. */}
