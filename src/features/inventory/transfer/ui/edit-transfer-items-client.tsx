@@ -11,16 +11,15 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
-import { Input } from "@/shared/ui/input";
 import {
   VariantPickerSheet,
   PickedItem,
 } from "@/shared/ui/variant-picker-sheet";
-import { Trash2 } from "lucide-react";
 import { useGetTransfer } from "../hooks/use-transfers";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TransferListItem } from "../types/transfer.type";
 import { BackButton } from "@/shared/ui/back-button";
+import { TransferLineRow, type TransferLine } from "./transfer-line-row";
 
 type StockError = {
   productVariantId: string;
@@ -33,14 +32,7 @@ type StockError = {
   label?: string | null;
 };
 
-type Line = {
-  productVariantId: string;
-  quantity: string;
-  productName?: string | null;
-  variantTitle?: string | null;
-  sku?: string | null;
-  isNew?: boolean;
-};
+type Line = TransferLine;
 
 // A fixed destination, not router.back(): opened from a link or a new
 // tab, history back would leave the admin entirely.
@@ -243,117 +235,17 @@ export function EditTransferItemsPage({ transferId }: Props) {
 
         {/* Lines */}
         <div className="space-y-3">
-          {lines.map((line, idx) => {
-            const stockErr = stockErrors.find(
-              (e) => e.productVariantId === line.productVariantId,
-            );
-            const hasError = !!stockErr;
-
-            return (
-              <div key={idx} className="space-y-1">
-                <div className="grid grid-cols-12 gap-2 items-center">
-                  {/* Variant cell */}
-                  <div className="md:col-span-9 col-span-7">
-                    <div
-                      className={[
-                        "flex flex-col justify-center min-h-9 px-3 py-1.5 border rounded-md",
-                        hasError ? "border-red-400 bg-red-50" : "bg-muted/40",
-                      ].join(" ")}
-                    >
-                      <span className="text-xs font-medium truncate">
-                        {line.productName ?? "Unknown product"}
-                        {line.variantTitle ? (
-                          <span
-                            className={
-                              hasError
-                                ? "text-red-400 font-normal"
-                                : "text-muted-foreground font-normal"
-                            }
-                          >
-                            {" "}
-                            — {line.variantTitle}
-                          </span>
-                        ) : null}
-                      </span>
-                      {line.sku ? (
-                        <span
-                          className={[
-                            "text-[10px] truncate",
-                            hasError ? "text-red-400" : "text-muted-foreground",
-                          ].join(" ")}
-                        >
-                          SKU: {line.sku}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {/* Qty cell */}
-                  <div className="md:col-span-3 col-span-4">
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 w-9 p-0 shrink-0"
-                        onClick={() => {
-                          const current = Number(line.quantity);
-                          if (current > 1)
-                            setLine(idx, { quantity: String(current - 1) });
-                        }}
-                      >
-                        −
-                      </Button>
-                      <Input
-                        type="number"
-                        min={1}
-                        value={line.quantity}
-                        onChange={(e) =>
-                          setLine(idx, { quantity: e.target.value })
-                        }
-                        className={[
-                          "text-center px-1",
-                          hasError ? "border-red-400 text-red-600" : "",
-                        ].join(" ")}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-9 w-9 p-0 shrink-0"
-                        onClick={() =>
-                          setLine(idx, {
-                            quantity: String(Number(line.quantity) + 1),
-                          })
-                        }
-                      >
-                        +
-                      </Button>
-                      {lines.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeLine(idx)}
-                          className="p-1 text-muted-foreground hover:text-red-500"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Inline stock error per line */}
-                {stockErr && (
-                  <p className="text-xs text-red-600 pl-1">
-                    Only {stockErr.available} available — short by{" "}
-                    {stockErr.shortage}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+          {lines.map((line, idx) => (
+            <TransferLineRow
+              key={idx}
+              line={line}
+              stockError={stockErrors.find(
+                (e) => e.productVariantId === line.productVariantId,
+              )}
+              onQuantityChange={(quantity) => setLine(idx, { quantity })}
+              onRemove={lines.length > 1 ? () => removeLine(idx) : undefined}
+            />
+          ))}
         </div>
 
         {/* Generic error */}

@@ -1,20 +1,28 @@
 // features/inventory/transfer/ui/inventory-transfer-client.tsx
 "use client";
 
-import { ArrowLeftRight, Store } from "lucide-react";
+import { ArrowLeftRight, Plus, Store } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useSession } from "next-auth/react";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useInventoryPermissions } from "../../hooks/use-inventory-permissions";
+import { Button } from "@/shared/ui/button";
+import PageHeader from "@/shared/ui/page-header";
 import { DataTable } from "@/shared/ui/data-table";
 import { transfersColumns } from "./invertory-transfer-column";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
 
+const NEW_TRANSFER_HREF = "/inventory/transfers/new";
+
 const InventoryTransferClient = () => {
+  const router = useRouter();
   const axios = useAxiosAuth();
-  const { data: session, status: authStatus } = useSession();
+  const { permissions, session, status: authStatus } = useAuthPermissions();
+  const { canCreateTransfer } = useInventoryPermissions(permissions);
   const { activeStoreId } = useStoreScope();
 
   const { data: transfers = [], isLoading } = useListTransfers(
@@ -23,20 +31,48 @@ const InventoryTransferClient = () => {
     axios,
   );
 
+  const canCreate = canCreateTransfer && !!activeStoreId;
+
+  const header = (
+    <PageHeader
+      title="Transfers"
+      description="Move stock between locations with transfer orders."
+      tooltip="Pending = created, not yet sent. In transit = on its way. Completed = arrived at the destination. Cancelled = called off. Each location keeps its own stock count."
+    >
+      {canCreate && (
+        <Button onClick={() => router.push(NEW_TRANSFER_HREF)}>
+          <Plus className="w-4 h-4 mr-2" />
+          Create transfer
+        </Button>
+      )}
+    </PageHeader>
+  );
+
   // Loading
   if (authStatus === "loading" || isLoading) {
-    return <Loading />;
+    return (
+      <>
+        {header}
+        <Loading />
+      </>
+    );
   }
 
   // No store selected
   if (!activeStoreId) {
     return (
-      <EmptyState
-        icon={<Store />}
-        title="No store selected"
-        description="Select or create a store to view inventory transfers."
-        secondaryAction={{ label: "Manage stores", href: "/settings/stores" }}
-      />
+      <>
+        {header}
+        <EmptyState
+          icon={<Store />}
+          title="No store selected"
+          description="Select or create a store to view inventory transfers."
+          secondaryAction={{
+            label: "Manage stores",
+            href: "/settings/stores",
+          }}
+        />
+      </>
     );
   }
 
@@ -44,10 +80,16 @@ const InventoryTransferClient = () => {
   if (transfers.length === 0) {
     return (
       <section className="space-y-6">
+        {header}
         <EmptyState
           icon={<ArrowLeftRight />}
           title="No transfers yet"
           description="Inventory transfers between locations will appear here."
+          primaryAction={
+            canCreate
+              ? { label: "Create transfer", href: NEW_TRANSFER_HREF }
+              : undefined
+          }
           secondaryAction={{
             label: "Manage inventory",
             href: "/inventory",
@@ -60,6 +102,7 @@ const InventoryTransferClient = () => {
   // Normal render
   return (
     <section className="space-y-6">
+      {header}
       <DataTable
         columns={transfersColumns}
         data={transfers}
