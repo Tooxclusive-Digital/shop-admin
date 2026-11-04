@@ -1,15 +1,17 @@
 "use client";
 
 import { Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { paymentColumns } from "./payment-columns";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import {
-  useGetPayments,
+  useGetPaymentsPage,
   useGetPendingOrderPaymentsForReview,
 } from "../hooks/use-payments";
 import {
@@ -33,16 +35,30 @@ export function PaymentsClient() {
 
   const [tab, setTab] = useState<PaymentsTab>("all");
 
-  const params = useMemo(
-    () => ({ limit: 50, offset: 0, storeId: activeStoreId }),
-    [activeStoreId],
-  );
+  const [search, setSearch] = useState("");
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 100,
+  });
+  const debouncedSearch = useDebounceValue(search, 400);
+  const resetPage = () =>
+    setPagination((p) => (p.pageIndex === 0 ? p : { ...p, pageIndex: 0 }));
 
-  const { data: payments = [], isLoading } = useGetPayments(
-    params,
+  // Server-driven: one page at a time; search runs on the backend (order #,
+  // invoice #, reference, customer) so it covers every payment.
+  const q = debouncedSearch.trim() || undefined;
+  const { data, isLoading } = useGetPaymentsPage(
+    {
+      storeId: activeStoreId,
+      q,
+      limit: pagination.pageSize,
+      offset: pagination.pageIndex * pagination.pageSize,
+    },
     session,
     axios,
   );
+  const payments = data?.rows ?? [];
+  const totalCount = data?.count ?? 0;
 
   const { data: pendingReview = [] } = useGetPendingOrderPaymentsForReview(
     session,
@@ -75,7 +91,8 @@ export function PaymentsClient() {
 
   if (isLoading) return <Loading />;
 
-  if (payments.length === 0 && pendingReview.length === 0) {
+  // A search with no matches still shows the table (and its search box).
+  if (!q && totalCount === 0 && pendingReview.length === 0) {
     return (
       <div className="space-y-4">
         <PageHeader
@@ -131,7 +148,7 @@ export function PaymentsClient() {
       )}
       <div className={hasPendingReview ? "mt-4" : "mt-10"}>
         {effectiveTab === "all" ? (
-          payments.length === 0 ? (
+          !q && totalCount === 0 ? (
             <EmptyState
               icon={<Wallet />}
               title="No payments yet"
@@ -147,6 +164,25 @@ export function PaymentsClient() {
                 payments, // 👈 pass rows so allZoho check works
               })}
               data={payments}
+              serverPagination={{
+                rowCount: totalCount,
+                pagination,
+                onPaginationChange: setPagination,
+              }}
+              serverSearch={{
+                value: search,
+                onChange: (value) => {
+                  resetPage();
+                  setSearch(value);
+                },
+                placeholder:
+                  "Search by customer, order #, invoice #, reference...",
+              }}
+              emptyState={{
+                title: "No matching payments",
+                description:
+                  "Try a different order #, invoice #, reference or name.",
+              }}
               mobileRow={PaymentsMobileRow}
               tableMeta={{
                 onReceipt,
