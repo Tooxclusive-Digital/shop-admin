@@ -117,7 +117,7 @@ export function DealCardBody({
           "-rotate-2 border-primary shadow-[0_16px_32px_rgba(16,24,40,.18)]",
       )}
     >
-      <div className="truncate pr-6 text-[13.5px] font-semibold">
+      <div className="truncate pr-6 text-sm font-semibold">
         {deal.customer.name}
       </div>
       <div className="-mt-1 truncate text-[12.5px] text-muted-foreground">

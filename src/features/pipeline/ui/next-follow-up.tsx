@@ -91,7 +91,7 @@ export function NextFollowUp({
           </span>
           {followUp.assignee && ` · ${followUp.assignee.name}`}
         </div>
-        <div className="mt-px text-[14.5px] font-semibold">
+        <div className="mt-px text-base font-semibold">
           {followUp.body || "Follow up"}
         </div>
       </div>

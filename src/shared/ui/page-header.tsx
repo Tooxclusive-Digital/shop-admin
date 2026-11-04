@@ -44,7 +44,7 @@ const PageHeader = ({
           </div>
 
           {description && (
-            <p className="mt-1 max-w-2xl text-[15px] text-pretty text-muted-foreground">
+            <p className="mt-1 max-w-2xl text-base text-pretty text-muted-foreground">
               {description}
             </p>
           )}

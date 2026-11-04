@@ -83,7 +83,7 @@ function IntegrationsHero({
       tagline="Connect the tools you already use."
       icons={icons}
     >
-      <p className="text-base leading-relaxed text-foreground/80">
+      <p className="text-sm leading-relaxed text-foreground/80">
         Send storefront traffic to the analytics you already read, sync bookings
         to a calendar your team checks, or connect Zoho Books — each one is
         opt-in, and nothing here changes how your store works until you turn it

@@ -43,7 +43,7 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       className={cn(
         // Base styles
-        "inline-flex items-center justify-center px-1 mr-10 py-1 text-base font-semibold whitespace-nowrap transition-colors cursor-pointer",
+        "inline-flex items-center justify-center px-1 mr-10 py-1 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
         "text-foreground dark:text-muted-foreground",
         "border-b-2 border-transparent", // default hidden underline
 

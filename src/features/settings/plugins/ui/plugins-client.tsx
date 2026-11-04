@@ -242,7 +242,7 @@ function PluginsHero({ plugins }: { plugins: PluginRow[] }) {
       tagline="Your shop, only the parts you need."
       icons={icons}
     >
-      <p className="text-base leading-relaxed text-foreground/80">
+      <p className="text-sm leading-relaxed text-foreground/80">
         Every plugin starts off, so your admin only shows what you actually use
         — switch one on and it appears in your sidebar. Turning one off is only
         blocked while a customer still depends on it.

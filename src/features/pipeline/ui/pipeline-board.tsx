@@ -301,11 +301,11 @@ function Column({
                   if (e.key === "Enter") e.currentTarget.blur();
                   if (e.key === "Escape") setRenaming(false);
                 }}
-                className="h-7 w-full min-w-0 rounded-md border border-primary bg-background px-2 text-[13.5px] font-semibold outline-none"
+                className="h-7 w-full min-w-0 rounded-md border border-primary bg-background px-2 text-sm font-semibold outline-none"
               />
             ) : (
               <>
-                <span className="truncate text-[13.5px] font-semibold">
+                <span className="truncate text-sm font-semibold">
                   {spec.name}
                 </span>
                 <span className="text-[12.5px] text-muted-foreground tabular-nums">

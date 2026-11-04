@@ -218,7 +218,7 @@ export const DealComposer = forwardRef<
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
         }}
         placeholder={PLACEHOLDERS[type]}
-        className="block w-full resize-none bg-transparent px-4 py-3 text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
+        className="block w-full resize-none bg-transparent px-4 py-3 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
       />
 
       {uploads.length > 0 && (

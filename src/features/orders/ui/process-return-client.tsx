@@ -63,7 +63,7 @@ function ProcessReturnHero({ statusBadge }: { statusBadge: React.ReactNode }) {
       tagline="Two decisions per item, not one."
       icons={icons}
     >
-      <p className="text-base leading-relaxed text-foreground/80">
+      <p className="text-sm leading-relaxed text-foreground/80">
         For each line, say what actually happened to the item —{" "}
         <span className="font-medium text-foreground">restocked</span>,
         missing or discarded — and separately, what the customer gets for

@@ -26,7 +26,7 @@ export function AnalyticsPanel({
     <section className={cn("flex min-w-0 flex-col border-t pt-4", className)}>
       <header className="mb-4 flex items-baseline justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
+          <h3 className="text-base font-semibold text-foreground">{title}</h3>
           {description && (
             <p className="mt-0.5 text-[13px] text-muted-foreground">
               {description}

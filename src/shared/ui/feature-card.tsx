@@ -73,7 +73,7 @@ export function FeatureCardTitle({
 }) {
   return (
     <div className="mt-4 min-w-0">
-      <h3 className="truncate text-[15px] font-semibold text-foreground">
+      <h3 className="truncate text-base font-semibold text-foreground">
         {children}
       </h3>
       {subtitle ? (
