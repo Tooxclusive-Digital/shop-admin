@@ -198,7 +198,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
 
                   {/* Quantity controls, straight under the name */}
                   {it.isCustom ? (
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         size="icon"
                         variant="outline"
@@ -224,7 +224,9 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-[13px] font-medium text-center hover:underline"
+                          type="button"
+                          className="min-w-6 px-1 text-[13px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          disabled={isBusy || isLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -251,7 +253,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 ml-auto"
+                        className="h-8 w-8 -my-1 ml-auto"
                         disabled={isBusy || isLocked}
                         onClick={() =>
                           setCustomItemSheet({
@@ -268,7 +270,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive"
+                        className="h-8 w-8 -my-1 text-destructive"
                         disabled={isBusy || isLocked}
                         onClick={() => handleRemoveCustom(it.id)}
                       >
@@ -276,7 +278,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       </Button>
                     </div>
                   ) : (
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <Button
                         size="icon"
                         variant="outline"
@@ -302,7 +304,9 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-[13px] font-medium text-center hover:underline"
+                          type="button"
+                          className="min-w-6 px-1 text-[13px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          disabled={isBusy || isLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -329,7 +333,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 ml-auto"
+                        className="h-8 w-8 -my-1 ml-auto"
                         disabled={isBusy || isLocked}
                         onClick={() =>
                           setEditPriceItem({
@@ -345,7 +349,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive"
+                        className="h-8 w-8 -my-1 text-destructive"
                         disabled={isBusy || isLocked}
                         onClick={() => handleRemove(it.id)}
                       >
