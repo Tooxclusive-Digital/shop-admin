@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { Badge } from "@/shared/ui/badge";
 import { format, parseISO, isValid } from "date-fns";
@@ -42,7 +43,11 @@ export function abandonedCartsColumns(
         .join(" ");
       return (
         <div className="space-y-0.5">
-          {name && <div className="font-medium text-sm">{name}</div>}
+          {name && (
+            <div className="font-medium text-sm">
+              <CustomerLink customerId={c.customerId}>{name}</CustomerLink>
+            </div>
+          )}
           <div className="text-xs text-muted-foreground">
             {c.customerEmail ?? "Guest"}
           </div>

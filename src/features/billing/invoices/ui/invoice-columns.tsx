@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import type { Invoice } from "../types/invoice.type";
@@ -37,7 +38,16 @@ export const invoiceColumns = (
     enableSorting: false,
     cell: ({ row }) => {
       const name = row.original.customerSnapshot?.name;
-      return name && name !== "Customer" ? name : "—";
+      return name && name !== "Customer" ? (
+        <CustomerLink
+          customerId={row.original.customerId}
+          className="block max-w-48 truncate"
+        >
+          {name}
+        </CustomerLink>
+      ) : (
+        "—"
+      );
     },
   },
   {

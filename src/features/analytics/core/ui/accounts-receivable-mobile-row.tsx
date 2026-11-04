@@ -1,6 +1,7 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { AccountsReceivableRow } from "../../overview/types/commerce-analytics.type";
 
@@ -50,7 +51,9 @@ export function AccountsReceivableMobileRow({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-medium" title={r.customerName}>
-            {r.customerName}
+            <CustomerLink customerId={r.customerId}>
+              {r.customerName}
+            </CustomerLink>
           </div>
           <div className="mt-0.5 text-[11px] text-muted-foreground">
             {r.invoiceCount} invoice{r.invoiceCount === 1 ? "" : "s"}

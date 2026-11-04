@@ -159,7 +159,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
                 {/* Image */}
-                <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-[54px] sm:size-[62px] shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
                       width={64}
@@ -179,7 +179,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       fixed x-position across every row, instead of drifting
                       with each row's name length under flex justify-between. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
-                    <div className="text-sm font-medium leading-tight wrap-break-word min-w-0">
+                    <div className="text-[12px] font-medium leading-tight wrap-break-word min-w-0">
                       {it.name}
                       {it.isCustom && (
                         <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
@@ -187,17 +187,17 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         </span>
                       )}
                     </div>
-                    <div className="text-right text-sm font-medium tabular-nums text-foreground whitespace-nowrap">
+                    <div className="text-right text-[12px] font-medium tabular-nums text-foreground whitespace-nowrap">
                       {money(it.unitPrice, currency)}
                     </div>
                     <div />
-                    <div className="text-right text-sm font-bold tabular-nums whitespace-nowrap">
+                    <div className="text-right text-[12px] font-bold tabular-nums whitespace-nowrap">
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
 
                   {it.sku && (
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-[10px] text-muted-foreground">
                       SKU: {it.sku}
                     </div>
                   )}
@@ -230,7 +230,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-sm font-medium text-center hover:underline"
+                          className="min-w-12 text-[12px] font-medium text-center hover:underline"
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -308,7 +308,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                         />
                       ) : (
                         <button
-                          className="min-w-12 text-sm font-medium text-center hover:underline"
+                          className="min-w-12 text-[12px] font-medium text-center hover:underline"
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));

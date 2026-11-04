@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Order, OrderWithItems } from "../types/order.type";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -61,13 +62,16 @@ export function OrdersMobileRow({
       <div className="mt-3 space-y-2">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Customer</span>
-          <span className="min-w-0 truncate text-sm font-medium">
-            {orderCustomerName(o) ?? (
-              <span className="font-normal text-muted-foreground">
-                No customer
-              </span>
-            )}
-          </span>
+          {orderCustomerName(o) ? (
+            <CustomerLink
+              customerId={o.customerName ? o.customerId : null}
+              className="min-w-0 truncate text-sm font-medium"
+            >
+              {orderCustomerName(o)}
+            </CustomerLink>
+          ) : (
+            <span className="text-sm text-muted-foreground">No customer</span>
+          )}
         </div>
 
         <div className="flex items-center justify-between gap-3">

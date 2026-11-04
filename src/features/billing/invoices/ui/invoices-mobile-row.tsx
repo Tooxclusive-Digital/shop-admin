@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Invoice } from "../types/invoice.type";
 import { Badge } from "@/shared/ui/badge";
@@ -57,7 +58,9 @@ export function InvoicesMobileRow({
           <div className="font-medium truncate">Invoice {number}</div>
           {customerName ? (
             <div className="mt-0.5 text-sm text-muted-foreground truncate">
-              {customerName}
+              <CustomerLink customerId={inv.customerId}>
+                {customerName}
+              </CustomerLink>
             </div>
           ) : null}
           <div className="mt-1 text-xs text-muted-foreground">{date}</div>

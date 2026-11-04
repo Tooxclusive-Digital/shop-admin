@@ -1,6 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
@@ -55,7 +56,11 @@ export function appointmentColumns(opts: {
       header: "Customer",
       cell: ({ row }) => (
         <div className="space-y-1">
-          <div className="font-medium">{row.original.guestName}</div>
+          <div className="font-medium">
+            <CustomerLink customerId={row.original.customerId}>
+              {row.original.guestName}
+            </CustomerLink>
+          </div>
           <div className="text-xs text-muted-foreground">
             {row.original.guestEmail}
           </div>

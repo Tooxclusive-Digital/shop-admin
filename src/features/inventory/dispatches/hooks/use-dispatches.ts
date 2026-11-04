@@ -20,6 +20,7 @@ export type DispatchListItem = {
   // joined
   orderNumber: string | null;
   orderStatus: string | null;
+  customerId?: string | null;
   customerName: string | null;
   currency: string | null;
   total: string | null;
