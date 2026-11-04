@@ -1,4 +1,6 @@
 export type CompanyRole = {
+  /** Works at every location (locations.all). */
+  allLocations?: boolean;
   id: string;
   name: string;
 };

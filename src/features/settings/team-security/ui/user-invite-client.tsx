@@ -2,7 +2,6 @@
 // app/(admin)/team-security/invite/user-invite-client.tsx
 "use client";
 
-import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -11,7 +10,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import FormError from "@/shared/ui/form-error";
-import { Checkbox } from "@/shared/ui/checkbox";
 
 import {
   Form,
@@ -37,6 +35,7 @@ import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 
 import { z } from "zod";
 import { PermissionSwitchSelector } from "./permission-level-selector";
+import { StoreLocationAccess } from "./store-location-access";
 import { useQueryClient } from "@tanstack/react-query";
 
 const inviteSchema = z
@@ -76,9 +75,20 @@ export default function UserInviteClient() {
   const [error, setError] = React.useState<string | null>(null);
   const [permissionIds, setPermissionIds] = React.useState<string[]>([]);
   const [storeIds, setStoreIds] = React.useState<string[]>([]);
+  const [locationIds, setLocationIds] = React.useState<string[]>([]);
+  const [homeLocationId, setHomeLocationId] = React.useState<string | null>(
+    null,
+  );
 
-  const { sessionStatus, roles, permissions, isLoading, isError, fetchError } =
-    usePermissions();
+  const {
+    sessionStatus,
+    roles,
+    permissions,
+    data: permissionsData,
+    isLoading,
+    isError,
+    fetchError,
+  } = usePermissions();
 
   const { stores } = useStores();
 
@@ -111,11 +121,23 @@ export default function UserInviteClient() {
     },
   });
 
-  const toggleStore = (id: string) => {
-    setStoreIds((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
-    );
-  };
+  const watchedRoleId = useWatch({
+    control: form.control,
+    name: "companyRoleId",
+  });
+  // A role with All locations works everywhere, so there are no
+  // locations to pick: an existing role says so itself, and a new one
+  // does when its permissions include locations.all.
+  const allLocationsId = permissions.find(
+    (p: any) => p.key === "locations.all",
+  )?.id;
+  const allLocations =
+    !!allLocationsId &&
+    (mode === "existing"
+      ? !!(permissionsData as any)?.rolePermissions?.[
+          watchedRoleId ?? ""
+        ]?.includes(allLocationsId)
+      : permissionIds.includes(allLocationsId));
 
   if (sessionStatus === "loading" || isLoading) return <Loading />;
   if (isError)
@@ -124,6 +146,14 @@ export default function UserInviteClient() {
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
 
+    const locationFields =
+      !allLocations && locationIds.length
+        ? {
+            locationIds,
+            ...(homeLocationId ? { homeLocationId } : {}),
+          }
+        : {};
+
     const payload: any =
       values.mode === "existing"
         ? {
@@ -131,6 +161,7 @@ export default function UserInviteClient() {
             name: values.name,
             companyRoleId: values.companyRoleId,
             storeIds,
+            ...locationFields,
           }
         : {
             email: values.email,
@@ -139,6 +170,7 @@ export default function UserInviteClient() {
             roleName: values.roleName,
             permissionIds,
             storeIds,
+            ...locationFields,
           };
 
     await inviteUser(payload, setError, () => {
@@ -289,50 +321,26 @@ export default function UserInviteClient() {
             </div>
           </div>
 
-          {/* Store Access */}
+          {/* Stores and locations */}
           <div>
             <div className="pb-3">
-              <p className="text-xl font-bold">Store Access</p>
+              <p className="text-xl font-bold">Stores and locations</p>
               <p className="text-sm text-muted-foreground">
-                Select which stores this user can access.
+                The stores they can use, the locations they work at in each, and
+                their home location, where the admin opens for them.
               </p>
             </div>
 
-            <div className="space-y-2">
-              {stores.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No stores found.
-                </p>
-              ) : (
-                stores.map((store) => (
-                  <div
-                    key={store.id}
-                    className="flex items-center justify-between p-3 border rounded-lg"
-                  >
-                    <div className="flex items-center gap-3">
-                      {store.imageUrl ? (
-                        <AppImage
-                          width={28}
-                          height={28}
-                          src={store.imageUrl}
-                          alt={store.name}
-                          className="object-cover rounded-md w-7 h-7"
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center text-xs font-bold rounded-md w-7 h-7 bg-muted">
-                          {store.name.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <span className="text-sm font-medium">{store.name}</span>
-                    </div>
-                    <Checkbox
-                      checked={storeIds.includes(store.id)}
-                      onCheckedChange={() => toggleStore(store.id)}
-                    />
-                  </div>
-                ))
-              )}
-            </div>
+            <StoreLocationAccess
+              stores={stores}
+              storeIds={storeIds}
+              onStoreIdsChange={setStoreIds}
+              locationIds={locationIds}
+              onLocationIdsChange={setLocationIds}
+              homeLocationId={homeLocationId}
+              onHomeLocationIdChange={setHomeLocationId}
+              allLocations={allLocations}
+            />
           </div>
         </div>
       </Form>
