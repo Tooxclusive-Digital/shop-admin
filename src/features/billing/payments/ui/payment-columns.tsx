@@ -36,7 +36,9 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   bank_transfer: "Bank Transfer",
   cash: "Cash",
+  pos: "POS",
   gateway: "Gateway",
+  manual: "Manual",
   card_manual: "Card",
   other: "Other",
 };
@@ -49,9 +51,9 @@ export const paymentColumns = (
     onEmailReceipt?: (paymentId: string) => void;
     emailLoadingId?: string | null;
     payments?: Payment[];
-    // Drops Method/Status — used by InvoicePaymentsAccordion, where those
-    // fields are redundant on an invoice already showing balance and
-    // status elsewhere on the page.
+    // Drops Customer/Method/Status — used by InvoicePaymentsAccordion,
+    // where those fields are redundant on an invoice already showing its
+    // customer, balance and status elsewhere on the page.
     compact?: boolean;
   },
 ): ColumnDef<Payment>[] => {
@@ -72,6 +74,25 @@ export const paymentColumns = (
     ...(opts?.compact
       ? []
       : ([
+          {
+            id: "customer",
+            header: () => "Customer",
+            cell: ({ row }) => {
+              const { customerId, customerName } = row.original;
+              if (!customerName) return "—";
+              return customerId ? (
+                <Link
+                  href={`/customers/${customerId}`}
+                  className="block max-w-48 truncate text-primary underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {customerName}
+                </Link>
+              ) : (
+                <span className="block max-w-48 truncate">{customerName}</span>
+              );
+            },
+          },
           {
             accessorKey: "method",
             header: ({ column }) => (

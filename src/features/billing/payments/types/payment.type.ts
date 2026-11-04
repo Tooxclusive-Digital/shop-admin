@@ -14,6 +14,11 @@ export type Payment = {
   orderNumber?: string | null;
   invoiceId?: string | null;
 
+  // Who paid: the invoice's Bill To, else the linked customer, else the
+  // name on a guest order's address.
+  customerId?: string | null;
+  customerName?: string | null;
+
   method: PaymentMethod;
   status: PaymentStatus;
 
@@ -39,6 +44,8 @@ export type Payment = {
 export type ListPaymentsParams = {
   invoiceId?: string;
   orderId?: string;
+  /** Order #, invoice #, reference or customer name. */
+  q?: string;
   limit?: number;
   offset?: number;
   storeId?: string | null;
