@@ -228,7 +228,9 @@ export function StoreScopeProvider({
       storeLocations,
       currentLocation,
       setCurrentLocationId,
-      allLocations: !!mine?.allLocations,
+      // If the person's locations can't load (an older backend), screens
+      // show every location rather than none.
+      allLocations: mine ? mine.allLocations : locationsFailed,
       locationsLoading,
     }),
     [
@@ -240,7 +242,8 @@ export function StoreScopeProvider({
       storeLocations,
       currentLocation,
       setCurrentLocationId,
-      mine?.allLocations,
+      mine,
+      locationsFailed,
       locationsLoading,
     ],
   );

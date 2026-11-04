@@ -22,6 +22,7 @@ import {
 } from "@/shared/ui/select";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { useGetOrder } from "../hooks/use-orders";
 import { useGetReturn, useProcessReturn } from "../hooks/use-returns";
 import {
@@ -137,9 +138,12 @@ export default function ProcessReturnClient({
     [order],
   );
 
-  // Only one location in the vast majority of stores — default the
-  // restock picker to it instead of forcing a click every time.
-  const defaultLocationId = locations.length === 1 ? locations[0].locationId : "";
+  // Restock where the person is working, from their own locations
+  // (docs/location-access/plan.md); the picker still offers the rest of
+  // theirs.
+  const { mine: restockLocations, preferredId: preferredRestockId } =
+    usePersonLocations(locations, (l) => l.locationId);
+  const defaultLocationId = preferredRestockId ?? "";
 
   const getDraft = (returnItemId: string): LineDraft =>
     drafts[returnItemId] ?? {
@@ -323,7 +327,7 @@ export default function ProcessReturnClient({
                         <SelectValue placeholder="Location" />
                       </SelectTrigger>
                       <SelectContent>
-                        {locations.map((loc) => (
+                        {restockLocations.map((loc) => (
                           <SelectItem
                             key={loc.locationId}
                             value={loc.locationId}

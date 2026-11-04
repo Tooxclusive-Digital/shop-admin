@@ -1,7 +1,7 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
@@ -33,6 +33,7 @@ import {
   ManualOrderSchema,
 } from "../schema/manual-orders.schema";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../config/channel-options";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
@@ -55,6 +56,10 @@ export function ManualOrderFormSheet({
 
   const { data: locations = [], isLoading: locationsLoading } =
     useGetStoreLocations(activeStoreId, session, axios);
+  // Orders go out from the person's own locations, starting where they're
+  // working (docs/location-access/plan.md).
+  const { mine: originLocations, preferredId: preferredOriginId } =
+    usePersonLocations(locations, (l: { locationId: string }) => l.locationId);
 
   // Manual orders previously always defaulted to NGN regardless of the
   // store's own configured currency — for a non-Nigerian store this
@@ -78,10 +83,7 @@ export function ManualOrderFormSheet({
     mode: "onChange",
   });
 
-  const defaultOriginId = useMemo(() => {
-    const first = locations?.[0];
-    return first?.locationId ?? "";
-  }, [locations]);
+  const defaultOriginId = preferredOriginId ?? "";
 
   // The selected customer's saved addresses go on the order, read at submit
   // (see handleSubmit) rather than copied into the form, where a reset could
@@ -267,7 +269,11 @@ export function ManualOrderFormSheet({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value ?? ""}
-                    disabled={!activeStoreId || locationsLoading}
+                    disabled={
+                      !activeStoreId ||
+                      locationsLoading ||
+                      originLocations.length <= 1
+                    }
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -281,7 +287,7 @@ export function ManualOrderFormSheet({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {locations.map(
+                      {originLocations.map(
                         (loc: { locationId: string; name: string }) => (
                           <SelectItem
                             key={loc.locationId}
@@ -299,6 +305,13 @@ export function ManualOrderFormSheet({
                     locations.length === 0 && (
                       <p className="text-xs text-destructive">
                         No locations found for this store.
+                      </p>
+                    )}
+                  {!locationsLoading &&
+                    locations.length > 0 &&
+                    originLocations.length === 0 && (
+                      <p className="text-xs text-destructive">
+                        You don&apos;t work at a location in this store.
                       </p>
                     )}
                 </FormItem>
