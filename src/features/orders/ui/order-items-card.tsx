@@ -159,11 +159,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
                 {/* Image */}
-                <div className="size-12 shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-13 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
-                      width={48}
-                      height={48}
+                      width={52}
+                      height={52}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
@@ -202,11 +202,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || qty <= 1 || isLocked}
                         onClick={() => handleCustomQtyChange(it.id, qty - 1)}
                       >
-                        <Minus className="h-4 w-4" />
+                        <Minus className="h-3 w-3" />
                       </Button>
 
                       {isEditing ? (
@@ -218,7 +218,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitCustomQty(it.id, qty);
                           }}
-                          className="h-8 w-16 text-center"
+                          className="h-6 w-14 text-center text-[13px]"
                           inputMode="numeric"
                           disabled={isBusy || isLocked}
                         />
@@ -237,11 +237,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || isLocked}
                         onClick={() => handleCustomQtyChange(it.id, qty + 1)}
                       >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-3 w-3" />
                       </Button>
 
                       {isBusy && (
@@ -280,11 +280,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || qty <= 1 || isLocked}
                         onClick={() => handleQtyChange(it.id, qty - 1)}
                       >
-                        <Minus className="h-4 w-4" />
+                        <Minus className="h-3 w-3" />
                       </Button>
 
                       {isEditing ? (
@@ -296,7 +296,7 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitQty(it.id, qty);
                           }}
-                          className="h-8 w-16 text-center"
+                          className="h-6 w-14 text-center text-[13px]"
                           inputMode="numeric"
                           disabled={isBusy || isLocked}
                         />
@@ -315,11 +315,11 @@ export function OrderItemsCard({ orderId, currency, items, isLocked }: Props) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-8 w-8"
+                        className="h-6 w-6"
                         disabled={isBusy || isLocked}
                         onClick={() => handleQtyChange(it.id, qty + 1)}
                       >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-3 w-3" />
                       </Button>
 
                       {isBusy && (
