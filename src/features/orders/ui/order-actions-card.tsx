@@ -35,6 +35,8 @@ import {
   useFulfillOrder,
   useFulfilmentOptions,
   useRecordOrderPayment,
+  useHoldOrderStock,
+  useReleaseOrderStock,
 } from "../hooks/use-orders";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
@@ -234,6 +236,8 @@ export function OrderActions({
   const cancelDispatchMut = useCancelDispatch(session, axios);
   const deleteMut = useDeleteManualOrder(session, axios);
   const fulfillMut = useFulfillOrder(session, axios);
+  const holdMut = useHoldOrderStock(session, axios);
+  const releaseMut = useReleaseOrderStock(session, axios);
 
   const { data: subscription } = useGetMySubscription(session, axios);
   const isCustomPlan = isEnterprisePlan(subscription?.plan.name);
@@ -257,6 +261,7 @@ export function OrderActions({
   const [openRefundFulfilled, setOpenRefundFulfilled] = useState(false);
 
   const [openRecordPayment, setOpenRecordPayment] = useState(false);
+  const [openRelease, setOpenRelease] = useState(false);
 
   // Enterprise uses dispatch; a store can also allow fulfilling directly
   // when the order's origin has the stock (Settings → Stores → General).
@@ -286,6 +291,8 @@ export function OrderActions({
     requestDispatchMut.isPending ||
     cancelDispatchMut.isPending ||
     fulfillMut.isPending ||
+    holdMut.isPending ||
+    releaseMut.isPending ||
     deleteMut.isPending;
 
   const status = order.status;
@@ -317,6 +324,15 @@ export function OrderActions({
     isPaid ||
     isAwaitingDispatch;
   const canDelete = isDraft;
+  // Payment First holds nothing until dispatch unless someone holds it,
+  // typically once a deposit is in, so it can't be sold elsewhere first.
+  const canHoldStock =
+    order.fulfillmentModel === "payment_first" &&
+    !!order.originInventoryLocationId &&
+    !isFulfilled &&
+    !isPartiallyRefunded &&
+    !["cancelled", "refunded"].includes(status);
+  const stockHeld = canHoldStock && order.stockHeld === true;
   // Return stays available on a partially refunded order — it still
   // has un-returned lines by definition. Refund (the whole-order
   // shortcut) does not: the backend only accepts it on a plain
@@ -351,7 +367,40 @@ export function OrderActions({
   const showRecordPayment =
     (isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan;
   const showLayBuy = canConvertToLayBuy && isCustomPlan;
+  const holdStock = () =>
+    holdMut.mutate(order.id, {
+      onSuccess: (res) => {
+        const short = res?.shortfalls ?? [];
+        if (short.length === 0) {
+          toast.success("Stock held for this order");
+          return;
+        }
+        toast.warning(
+          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short at ${order.originLocationName ?? "this location"}`,
+          {
+            description: short
+              .map((x) => `${x.name ?? "Item"}: ${x.quantity} short`)
+              .join(" · "),
+          },
+        );
+      },
+      onError: (err) => toast.error((err as Error).message),
+    });
+
   const extras = [
+    canHoldStock &&
+      !stockHeld && {
+        key: "hold-stock",
+        label: "Hold stock",
+        destructive: false,
+        onSelect: holdStock,
+      },
+    stockHeld && {
+      key: "release-stock",
+      label: "Release stock",
+      destructive: false,
+      onSelect: () => setOpenRelease(true),
+    },
     showLayBuy && {
       key: "lay-buy",
       label: "Convert to Lay-buy",
@@ -383,7 +432,9 @@ export function OrderActions({
         ? "A return is already in progress. Process it below before starting another."
         : canReturnOrRefund && !canWholeOrderRefund
           ? "This order has already been partially refunded. Use Return for what's left."
-          : null;
+          : stockHeld
+            ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+            : null;
 
   const hasButtons =
     !!leading ||
@@ -667,6 +718,27 @@ export function OrderActions({
               },
             },
           )
+        }
+      />
+
+      <ConfirmOrderActionDialog
+        open={openRelease}
+        onOpenChange={(open) => {
+          setOpenRelease(open);
+          if (!open) releaseMut.reset();
+        }}
+        title="Release held stock?"
+        description="The stock held for this order goes back on sale and can be sold to other orders. It's checked again at dispatch."
+        confirmLabel="Yes, release stock"
+        isLoading={releaseMut.isPending}
+        error={(releaseMut.error as Error)?.message}
+        onConfirm={() =>
+          releaseMut.mutate(order.id, {
+            onSuccess: () => {
+              setOpenRelease(false);
+              toast.success("Held stock released");
+            },
+          })
         }
       />
 
