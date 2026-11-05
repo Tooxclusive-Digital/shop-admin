@@ -29,7 +29,13 @@ function fullName(a?: Address | null) {
   return name.length ? name : null;
 }
 
-function AddressBlock({ a }: { a: Address }) {
+function AddressBlock({
+  a,
+  noAddressText,
+}: {
+  a: Address;
+  noAddressText: string;
+}) {
   const name = fullName(a);
   const addr2 = line(a.address2);
   const parts = [
@@ -50,7 +56,7 @@ function AddressBlock({ a }: { a: Address }) {
       {a.phone && (
         <div className="text-sm text-muted-foreground">{a.phone}</div>
       )}
-      {parts.length > 0 && (
+      {parts.length > 0 ? (
         <div className="pt-2 space-y-1">
           {parts.map((p, idx) => (
             <div key={idx} className="text-sm">
@@ -58,9 +64,40 @@ function AddressBlock({ a }: { a: Address }) {
             </div>
           ))}
         </div>
+      ) : (
+        <div className="pt-2 text-sm text-muted-foreground">
+          {noAddressText}
+        </div>
       )}
     </div>
   );
+}
+
+/** A customer record as an address card's contact: name, email, phone. */
+export function customerContact(
+  c:
+    | {
+        firstName?: string | null;
+        lastName?: string | null;
+        displayName?: string | null;
+        companyName?: string | null;
+        email?: string | null;
+        phone?: string | null;
+      }
+    | null
+    | undefined,
+): Address | null {
+  if (!c) return null;
+  return {
+    firstName: c.firstName ?? c.displayName ?? c.companyName ?? undefined,
+    lastName: c.firstName ? (c.lastName ?? undefined) : undefined,
+    email: c.email ?? undefined,
+    phone: c.phone ?? undefined,
+  };
+}
+
+function hasContact(a?: Address | null): a is Address {
+  return !!(fullName(a) || line(a?.email) || line(a?.phone));
 }
 
 /** Compact like the Payments card beside it: a shadcn Card's padding
@@ -68,6 +105,7 @@ function AddressBlock({ a }: { a: Address }) {
 export function OrderAddressCard({
   title,
   address,
+  contact,
   emptyText = "No address available.",
   editable = false,
   onEdit,
@@ -75,6 +113,9 @@ export function OrderAddressCard({
 }: {
   title: string;
   address: Address | null | undefined;
+  /** Who the order is for, shown when there's no address (in-store
+   * sales usually have none), so the card still says who to contact. */
+  contact?: Address | null;
   emptyText?: string;
   editable?: boolean;
   onEdit?: () => void;
@@ -100,7 +141,9 @@ export function OrderAddressCard({
       </div>
 
       {address ? (
-        <AddressBlock a={address} />
+        <AddressBlock a={address} noAddressText={emptyText} />
+      ) : hasContact(contact) ? (
+        <AddressBlock a={contact} noAddressText={emptyText} />
       ) : (
         <div className="text-sm text-muted-foreground">{emptyText}</div>
       )}

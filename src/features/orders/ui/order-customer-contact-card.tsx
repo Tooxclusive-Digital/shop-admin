@@ -1,10 +1,8 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { H3 } from "@/shared/ui/typography";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
-import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
+import type { OrderCustomer } from "../types/order.type";
 
 type AddressContact = {
   firstName?: string | null;
@@ -27,28 +25,20 @@ function joinName(first?: string | null, last?: string | null) {
  * Many orders have no shipping details (counter sales, invoices), so
  * the address cards alone don't say who the customer is.
  *
- * The customer record wins. Without one, or for someone who can't read
- * customers, it falls back to the contact on the order's address, and
- * with neither the card stays out of the way.
+ * The order's customer (sent with the order) wins. Without one it falls
+ * back to the contact on the order's address, and with neither the card
+ * stays out of the way. The name links to the customer for people who
+ * can read customers.
  */
 export function OrderCustomerContactCard({
-  customerId,
+  customer,
   address,
   canReadCustomers,
 }: {
-  customerId: string | null | undefined;
+  customer: OrderCustomer | null | undefined;
   address: AddressContact | null | undefined;
   canReadCustomers: boolean;
 }) {
-  const { data: session } = useSession();
-  const axios = useAxiosAuth();
-  const lookupId = canReadCustomers && customerId ? customerId : null;
-  const { data: customer, isLoading } = useAdminCustomerDetail(
-    lookupId,
-    session,
-    axios,
-  );
-
   const name =
     text(customer?.displayName) ??
     joinName(customer?.firstName, customer?.lastName) ??
@@ -56,41 +46,30 @@ export function OrderCustomerContactCard({
     joinName(address?.firstName, address?.lastName);
   const email = text(customer?.email) ?? text(address?.email);
   const phone = text(customer?.phone) ?? text(address?.phone);
-  const href = lookupId && customer ? `/customers/${lookupId}` : null;
+  const linkId = canReadCustomers && customer ? customer.id : null;
   // A customer saved with only an email (or nothing at all) still gets
   // a line to click.
-  const primary = name ?? email ?? (href ? "View customer" : null);
-  const loading = !!lookupId && isLoading;
+  const primary = name ?? email ?? (linkId ? "View customer" : null);
 
   // Nobody to show (a walk-in sale with no contact): no card at all.
-  if (!loading && !primary && !phone) return null;
+  if (!primary && !phone) return null;
 
   return (
     <div className="border rounded-lg p-2">
       <H3 className="text-base mb-2 px-4">Customer</H3>
 
       <div className="space-y-1 p-3">
-        {loading ? (
-          <div className="text-sm text-muted-foreground">Loading…</div>
-        ) : (
-          <>
-            {primary && (
-              <div className="text-sm font-medium wrap-break-word">
-                <CustomerLink customerId={href ? lookupId : null}>
-                  {primary}
-                </CustomerLink>
-              </div>
-            )}
-            {name && email && (
-              <div className="text-sm text-muted-foreground wrap-break-word">
-                {email}
-              </div>
-            )}
-            {phone && (
-              <div className="text-sm text-muted-foreground">{phone}</div>
-            )}
-          </>
+        {primary && (
+          <div className="text-sm font-medium wrap-break-word">
+            <CustomerLink customerId={linkId}>{primary}</CustomerLink>
+          </div>
         )}
+        {name && email && (
+          <div className="text-sm text-muted-foreground wrap-break-word">
+            {email}
+          </div>
+        )}
+        {phone && <div className="text-sm text-muted-foreground">{phone}</div>}
       </div>
     </div>
   );
