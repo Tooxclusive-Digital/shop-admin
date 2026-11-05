@@ -126,6 +126,16 @@ export function NewManualOrderPage() {
 
   const { data: customer } = useAdminCustomerDetail(customerId, session, axios);
 
+  // Any change to the items clears the last error: it was about them.
+  const updateLines: typeof setLines = (next) => {
+    setSubmitError(null);
+    setLines(next);
+  };
+  const updateCustomLines: typeof setCustomLines = (next) => {
+    setSubmitError(null);
+    setCustomLines(next);
+  };
+
   const subtotal = useMemo(
     () =>
       lines.reduce((s, l) => s + (Number(l.price) || 0) * l.quantity, 0) +
@@ -135,12 +145,12 @@ export function NewManualOrderPage() {
   const itemCount = lines.length + customLines.length;
 
   const setLine = (variantId: string, patch: Partial<ProductLine>) =>
-    setLines((prev) =>
+    updateLines((prev) =>
       prev.map((l) => (l.variantId === variantId ? { ...l, ...patch } : l)),
     );
 
   const handlePick = (picked: PickedItem[]) => {
-    setLines((prev) => {
+    updateLines((prev) => {
       const next = [...prev];
       for (const p of picked) {
         const i = next.findIndex((l) => l.variantId === p.variantId);
@@ -169,11 +179,14 @@ export function NewManualOrderPage() {
   const changeLocation = (id: string) => {
     setLocationId(id);
     // Stock was read at the old location.
-    setLines((prev) => prev.map((l) => ({ ...l, available: undefined })));
+    updateLines((prev) => prev.map((l) => ({ ...l, available: undefined })));
   };
 
   const addCustom = (value: CustomItemValue) => {
-    setCustomLines((prev) => [...prev, { ...value, key: crypto.randomUUID() }]);
+    updateCustomLines((prev) => [
+      ...prev,
+      { ...value, key: crypto.randomUUID() },
+    ]);
     setCustomOpen(false);
   };
 
@@ -420,7 +433,7 @@ export function NewManualOrderPage() {
                       : null
                   }
                   onRemove={() =>
-                    setLines((prev) =>
+                    updateLines((prev) =>
                       prev.filter((x) => x.variantId !== l.variantId),
                     )
                   }
@@ -433,7 +446,7 @@ export function NewManualOrderPage() {
                   variantTitle="Custom item"
                   quantity={c.quantity}
                   onQuantityChange={(quantity) =>
-                    setCustomLines((prev) =>
+                    updateCustomLines((prev) =>
                       prev.map((x) =>
                         x.key === c.key ? { ...x, quantity } : x,
                       ),
@@ -441,7 +454,7 @@ export function NewManualOrderPage() {
                   }
                   price={String(c.unitPrice)}
                   onPriceChange={(price) =>
-                    setCustomLines((prev) =>
+                    updateCustomLines((prev) =>
                       prev.map((x) =>
                         x.key === c.key
                           ? { ...x, unitPrice: Number(price) || 0 }
@@ -451,7 +464,7 @@ export function NewManualOrderPage() {
                   }
                   currency={currency}
                   onRemove={() =>
-                    setCustomLines((prev) =>
+                    updateCustomLines((prev) =>
                       prev.filter((x) => x.key !== c.key),
                     )
                   }
