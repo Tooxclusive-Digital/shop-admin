@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/shared/ui/sonner";
 import { NextAuthProvider } from "@/lib/providers/next-auth-providers";
@@ -9,10 +9,16 @@ import { StoreScopeProvider } from "@/lib/providers/store-scope-provider";
 import { Suspense } from "react";
 import Loading from "@/shared/ui/loading";
 
-const jakarta = Plus_Jakarta_Sans({
+// Self-hosted (the variable latin file from Google Fonts, in ./fonts)
+// rather than next/font/google, which fetched it from Google at build
+// time: Turbopack couldn't always parse what Google sent back ("next/font/
+// google queries have exactly one entry"), failing CI and Railway builds
+// at random.
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans-latin-variable.woff2",
+  weight: "200 800",
   variable: "--font-jakarta",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
