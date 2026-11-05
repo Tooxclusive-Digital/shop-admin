@@ -200,6 +200,65 @@ export function useRequestDispatch(
   });
 }
 
+export type HoldStockResult = {
+  held: boolean;
+  shortfalls: { variantId: string; quantity: number; name: string | null }[];
+};
+
+/** Holds a Payment First order's stock at its location. */
+export function useHoldOrderStock(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string): Promise<HoldStockResult> => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/hold-stock`);
+        return res.data.data;
+      } catch (err) {
+        const e = err as AxiosError<any>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+}
+
+/** Lets go of a Payment First order's held stock. */
+export function useReleaseOrderStock(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/release-stock`);
+        return res.data.data;
+      } catch (err) {
+        const e = err as AxiosError<any>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+}
+
 export function useConfirmDispatch(
   session: Session | null,
   axios: AxiosInstance,
