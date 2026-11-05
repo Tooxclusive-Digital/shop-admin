@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
+import { format } from "date-fns";
+import { ChevronDown, Plus, Search, X } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { cn } from "@/lib/utils";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
-import { FormActionBar } from "@/shared/ui/form-action-bar";
+import PageHeader from "@/shared/ui/page-header";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { Label } from "@/shared/ui/label";
 import {
   Form,
   FormControl,
@@ -22,7 +24,6 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
-import { DraftLineRow } from "@/shared/ui/draft-line-row";
 import {
   VariantPickerSheet,
   type PickedItem,
@@ -37,23 +38,44 @@ import {
 
 const QUOTES_HREF = "/sales/rfqs";
 
+/** Compact inline field, like the quote page's quantity cell. */
+const FIELD =
+  "rounded-md border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
 type Line = {
   variantId: string;
   productName: string | null;
   title: string | null;
-  sku: string | null;
   imageUrl: string | null;
   quantity: number;
-  /** The variant's price, which the quote starts from. */
-  price: string;
+  /** The product's price, which the quote starts from. */
+  price: number | null;
 };
 
 const variantLabel = (title?: string | null) =>
   title && title !== "Default Title" ? title : null;
 
+function MetaRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-4 py-2">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="text-sm tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
 /**
- * Its own page rather than a sheet, laid out like New order: who the quote
- * is for, then its items, picked before saving. Each item starts at its
+ * Its own page rather than a sheet, laid out like the quote page it
+ * creates: who it's for and the quote's details in a band, the items
+ * table, then the note and terms beside the total. Items start at their
  * product's price; prices, tax and discounts are set on the quote page.
  */
 export function NewQuotePage() {
@@ -82,14 +104,20 @@ export function NewQuotePage() {
     },
   });
   const createQuote = useCreateQuote(session, axios);
+  const [customerId, customerName] = useWatch({
+    control: form.control,
+    name: ["customerId", "customerName"],
+  });
 
-  const subtotal = lines.reduce(
-    (s, l) => s + (Number(l.price) || 0) * l.quantity,
-    0,
-  );
+  const subtotal = lines.reduce((s, l) => s + (l.price ?? 0) * l.quantity, 0);
+
+  const updateLines: typeof setLines = (next) => {
+    setSubmitError(null);
+    setLines(next);
+  };
 
   const handlePick = (picked: PickedItem[]) => {
-    setLines((prev) => {
+    updateLines((prev) => {
       const next = [...prev];
       for (const p of picked) {
         const i = next.findIndex((l) => l.variantId === p.variantId);
@@ -101,16 +129,22 @@ export function NewQuotePage() {
           variantId: p.variantId,
           productName: p.productName ?? null,
           title: p.title ?? null,
-          sku: p.sku ?? null,
           imageUrl: p.imageUrl ?? null,
           quantity: p.quantity,
-          price: p.unitPrice != null ? String(p.unitPrice) : "",
+          price: p.unitPrice != null ? Number(p.unitPrice) : null,
         });
       }
       return next;
     });
     setPickerOpen(false);
   };
+
+  const setQuantity = (variantId: string, quantity: number) =>
+    updateLines((prev) =>
+      prev.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)),
+    );
+  const remove = (variantId: string) =>
+    updateLines((prev) => prev.filter((l) => l.variantId !== variantId));
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
@@ -135,212 +169,370 @@ export function NewQuotePage() {
     }
   });
 
+  const name = (l: Line) => l.productName ?? l.title ?? "Product";
+
   return (
-    <div className="max-w-4xl space-y-6">
+    <section className="space-y-6">
       <BackButton href={QUOTES_HREF} label="Back to quotes" />
-      <h1 className="text-xl font-semibold">New quote</h1>
+      <PageHeader title="New quote">
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="clean"
+            size="sm"
+            onClick={() => router.push(QUOTES_HREF)}
+            disabled={createQuote.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="new-quote-form"
+            size="sm"
+            disabled={createQuote.isPending}
+          >
+            {createQuote.isPending ? "Creating…" : "Create quote"}
+          </Button>
+        </div>
+      </PageHeader>
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="space-y-8">
-          <section className="space-y-4">
-            <FormField
-              control={form.control}
-              name="customerId"
-              render={({ field }) => (
-                <FormItem>
-                  <Label>Customer (optional)</Label>
-                  <FormControl>
-                    <AdminCustomerCombobox
-                      storeId={activeStoreId}
-                      value={field.value ?? ""}
-                      onChange={(id) => field.onChange(id || null)}
-                      onSelectCustomer={(customer) => {
-                        // Picking a customer fills their name and email;
-                        // clearing it leaves what's typed.
-                        if (!customer) return;
-                        const name =
-                          customer.displayName ??
-                          [customer.firstName, customer.lastName]
-                            .filter(Boolean)
-                            .join(" ");
-                        form.setValue("customerName", name || "");
-                        form.setValue("customerEmail", customer.email ?? "");
-                      }}
-                      placeholder="Search customers…"
-                    />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground">
-                    Link an existing customer, or just fill in their details
-                    below.
-                  </p>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+        <form id="new-quote-form" onSubmit={onSubmit}>
+          {/* Invoice-style band, as on the quote page: who it's for on the
+              left, the quote's own details on the right. */}
+          <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+            <div>
+              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Bill to
+              </div>
+              <div className="mt-2 max-w-md">
+                <AdminCustomerCombobox
+                  storeId={activeStoreId}
+                  value={customerId ?? ""}
+                  onChange={(id) => form.setValue("customerId", id || null)}
+                  onSelectCustomer={(customer) => {
+                    // A linked customer fills the name and email; clearing
+                    // it leaves what's typed.
+                    if (!customer) return;
+                    const n =
+                      customer.displayName ??
+                      [customer.firstName, customer.lastName]
+                        .filter(Boolean)
+                        .join(" ");
+                    form.setValue("customerName", n || "", {
+                      shouldValidate: true,
+                    });
+                    form.setValue("customerEmail", customer.email ?? "", {
+                      shouldValidate: true,
+                    });
+                  }}
+                  allowAddNew
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label={
+                        customerId ? "Change customer" : "Link a customer"
+                      }
+                      className="flex h-10 w-full items-stretch overflow-hidden rounded-md border bg-background text-left text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <span className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3">
+                        <span
+                          className={cn(
+                            "truncate",
+                            !customerId && "text-muted-foreground",
+                          )}
+                        >
+                          {customerId
+                            ? customerName || "Linked customer"
+                            : "Link a customer from your list"}
+                        </span>
+                        <ChevronDown className="size-4 shrink-0 opacity-50" />
+                      </span>
+                      <span className="flex w-10 shrink-0 items-center justify-center bg-primary text-primary-foreground">
+                        <Search className="size-5" />
+                      </span>
+                    </button>
+                  }
+                />
+              </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="customerName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Customer name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="John Smith" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="customerEmail"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Customer email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="customer@email.com"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="mt-4 grid max-w-md gap-3 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="customerName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="John Smith"
+                          className="h-9 md:h-9 bg-background"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="customerEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="customer@email.com"
+                          className="h-9 md:h-9 bg-background"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
 
-            <FormField
-              control={form.control}
-              name="customerNote"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Customer note</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Optional note"
-                      {...field}
-                      value={field.value ?? ""}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <dl className="divide-y lg:border-l lg:pl-8">
+              <MetaRow label="Quote">
+                <span className="text-muted-foreground">
+                  Numbered when saved
+                </span>
+              </MetaRow>
+              <MetaRow label="Date">{format(new Date(), "d MMM yyyy")}</MetaRow>
+              <MetaRow label="Status">New</MetaRow>
+            </dl>
+          </div>
 
-            <FormField
-              control={form.control}
-              name="paymentTerms"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Payment terms</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="e.g. 50% deposit required, balance due 7 days before delivery"
-                      rows={2}
-                      {...field}
-                      value={field.value ?? ""}
-                    />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground">
-                    Shown on the quote PDF, e.g. deposit or payment schedule.
-                  </p>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </section>
-
-          <section className="overflow-hidden rounded-lg border">
-            <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
-              <h2 className="text-base font-semibold">
-                Items
-                {lines.length > 0 && (
+          <div className="space-y-4 py-6">
+            {/* Boxed like the quote page's items table. */}
+            <div className="overflow-hidden rounded-md border">
+              <div className="border-b bg-muted/40 px-4 py-3">
+                <h3 className="text-base font-semibold">
+                  Items
                   <span className="ml-2 font-normal text-muted-foreground">
                     {lines.length}
                   </span>
-                )}
-              </h2>
+                </h3>
+              </div>
+
+              {lines.length === 0 ? (
+                <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                  No items yet. Add a row to start pricing this quote.
+                </div>
+              ) : (
+                <>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[600px] text-sm">
+                      <thead>
+                        <tr className="border-b text-xs font-semibold uppercase tracking-wide text-muted-foreground [&>th:not(:last-child)]:border-r">
+                          <th className="px-4 py-2.5 text-left">
+                            Item Details
+                          </th>
+                          <th className="w-28 px-2 py-2.5 text-center">
+                            Quantity
+                          </th>
+                          <th className="w-36 px-2 py-2.5 text-right">Rate</th>
+                          <th className="w-36 px-4 py-2.5 text-right">
+                            Amount
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {lines.map((l) => (
+                          <tr
+                            key={l.variantId}
+                            className="group align-middle [&>td:not(:last-child)]:border-r"
+                          >
+                            <td className="px-4 py-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-medium">{name(l)}</div>
+                                  {variantLabel(l.title) && (
+                                    <div className="text-xs text-muted-foreground">
+                                      {variantLabel(l.title)}
+                                    </div>
+                                  )}
+                                </div>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+                                  onClick={() => remove(l.variantId)}
+                                  aria-label={`Remove ${name(l)}`}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                            <td className="px-2 py-2 text-center">
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                value={l.quantity}
+                                onChange={(e) => {
+                                  const q = Math.trunc(Number(e.target.value));
+                                  if (q >= 1) setQuantity(l.variantId, q);
+                                }}
+                                aria-label={`Quantity of ${name(l)}`}
+                                className={cn(FIELD, "h-8 w-16 text-center")}
+                              />
+                            </td>
+                            <td className="px-2 py-2 text-right tabular-nums">
+                              {l.price != null ? money(l.price, currency) : "—"}
+                            </td>
+                            <td className="px-4 py-2 text-right font-medium tabular-nums">
+                              {l.price != null
+                                ? money(l.price * l.quantity, currency)
+                                : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Phone: one card per line, as on the quote page. */}
+                  <div className="divide-y md:hidden">
+                    {lines.map((l) => (
+                      <div key={l.variantId} className="space-y-3 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate font-medium">
+                              {name(l)}
+                            </div>
+                            {variantLabel(l.title) && (
+                              <div className="truncate text-xs text-muted-foreground">
+                                {variantLabel(l.title)}
+                              </div>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                            onClick={() => remove(l.variantId)}
+                            aria-label={`Remove ${name(l)}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={l.quantity}
+                            onChange={(e) => {
+                              const q = Math.trunc(Number(e.target.value));
+                              if (q >= 1) setQuantity(l.variantId, q);
+                            }}
+                            aria-label={`Quantity of ${name(l)}`}
+                            className={cn(FIELD, "h-9 w-20 text-center")}
+                          />
+                          <span className="text-muted-foreground">
+                            × {l.price != null ? money(l.price, currency) : "—"}
+                          </span>
+                          <span className="font-medium tabular-nums">
+                            {l.price != null
+                              ? money(l.price * l.quantity, currency)
+                              : "—"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 size="sm"
+                variant="secondary"
                 onClick={() => setPickerOpen(true)}
                 disabled={!activeStoreId}
               >
-                Add products
+                <Plus className="text-primary" />
+                Add New Row
               </Button>
             </div>
 
-            {lines.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                No items yet. Add products now, or after creating the quote.
+            {submitError && (
+              <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-600">
+                {submitError}
               </p>
-            ) : (
-              <div className="divide-y">
-                {lines.map((l) => (
-                  <DraftLineRow
-                    key={l.variantId}
-                    name={l.productName ?? l.title ?? "Product"}
-                    variantTitle={variantLabel(l.title)}
-                    sku={l.sku}
-                    imageUrl={l.imageUrl}
-                    quantity={l.quantity}
-                    onQuantityChange={(quantity) =>
-                      setLines((prev) =>
-                        prev.map((x) =>
-                          x.variantId === l.variantId ? { ...x, quantity } : x,
-                        ),
-                      )
-                    }
-                    price={l.price}
-                    currency={currency}
-                    onRemove={() =>
-                      setLines((prev) =>
-                        prev.filter((x) => x.variantId !== l.variantId),
-                      )
-                    }
-                  />
-                ))}
-                <div className="flex justify-end gap-6 px-4 py-3 text-sm">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="w-32 text-right font-semibold">
+            )}
+
+            {/* The note and terms beside the total, as on the quote page. */}
+            <div className="grid gap-8 pt-2 lg:grid-cols-[1fr_minmax(0,36rem)]">
+              <div className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="customerNote"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Note from customer</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={2}
+                          placeholder="What the customer asked for, if anything"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="paymentTerms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-baseline justify-between gap-4">
+                        <FormLabel>Payment terms</FormLabel>
+                        <span className="text-xs text-muted-foreground">
+                          Printed on the quote PDF
+                        </span>
+                      </div>
+                      <FormControl>
+                        <Textarea
+                          rows={2}
+                          placeholder="e.g. 50% deposit required, balance due 7 days before delivery"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="h-fit w-full min-w-0 space-y-3 rounded-lg bg-muted/40 p-3 text-sm tabular-nums sm:p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Sub Total</span>
+                  <span className="font-medium">
                     {money(subtotal, currency)}
                   </span>
-                  <span className="w-8" />
                 </div>
+                <div className="flex items-center justify-between border-t pt-3 font-semibold">
+                  <span>Total ({currency})</span>
+                  <span>{money(subtotal, currency)}</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Discount, shipping and tax are added on the quote.
+                </p>
               </div>
-            )}
-          </section>
-          {lines.length > 0 && (
-            <p className="-mt-6 text-xs text-muted-foreground">
-              Prices, tax and discounts can be changed on the quote.
-            </p>
-          )}
-
-          {submitError && (
-            <p className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-600">
-              {submitError}
-            </p>
-          )}
-
-          <FormActionBar>
-            <Button type="submit" disabled={createQuote.isPending}>
-              {createQuote.isPending ? "Creating…" : "Create quote"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push(QUOTES_HREF)}
-              disabled={createQuote.isPending}
-            >
-              Cancel
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {lines.length} item{lines.length !== 1 ? "s" : ""}
-              {lines.length > 0 ? ` · ${money(subtotal, currency)}` : ""}
-            </span>
-          </FormActionBar>
+            </div>
+          </div>
         </form>
       </Form>
 
@@ -354,6 +546,6 @@ export function NewQuotePage() {
         submitLabel="Add"
         onSubmit={handlePick}
       />
-    </div>
+    </section>
   );
 }
