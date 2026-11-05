@@ -20,8 +20,9 @@ import { FilterChips } from "@/shared/ui/filter-chips";
 import { QuotesMobileRow } from "./quotes-mobile-row";
 import { Button } from "@/shared/ui/button";
 import { Plus, MessageSquareQuote } from "lucide-react";
-import { CreateQuoteSheet } from "./create-quote-sheet";
 import { EmptyState } from "@/shared/ui/empty-state";
+
+const NEW_QUOTE_HREF = "/sales/rfqs/new";
 
 type QuoteTab = "all" | "new" | "in_progress" | "converted" | "archived";
 
@@ -70,7 +71,6 @@ const EMPTY_STATE: Record<QuoteTab, { title: string; description: string }> = {
 
 export default function QuotesClient() {
   const { data: session, status: authStatus } = useSession();
-  const [open, setOpen] = useState(false);
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
   const router = useRouter();
@@ -128,7 +128,7 @@ export default function QuotesClient() {
           description="View and manage customer quote requests."
           tooltip="New = just submitted. In progress = being handled. Converted = turned into an order/invoice. Archived = hidden from active work."
         >
-          <Button onClick={() => setOpen(true)}>
+          <Button onClick={() => router.push(NEW_QUOTE_HREF)}>
             <Plus className="mr-2 h-4 w-4" />
             New Quote
           </Button>
@@ -140,11 +140,9 @@ export default function QuotesClient() {
           description="When a customer asks for custom pricing, or you start one on their behalf, it'll show up here for you to review, price, and turn into an order or invoice."
           primaryAction={{
             label: "New Quote",
-            onClick: () => setOpen(true),
+            onClick: () => router.push(NEW_QUOTE_HREF),
           }}
         />
-
-        <CreateQuoteSheet open={open} onClose={() => setOpen(false)} />
       </section>
     );
   }
@@ -156,7 +154,7 @@ export default function QuotesClient() {
         description="View and manage customer quote requests."
         tooltip="New = just submitted. In progress = being handled. Converted = turned into an order/invoice. Archived = hidden from active work."
       >
-        <Button onClick={() => setOpen(true)}>
+        <Button onClick={() => router.push(NEW_QUOTE_HREF)}>
           <Plus className="mr-2 h-4 w-4" />
           New Quote
         </Button>
@@ -185,7 +183,7 @@ export default function QuotesClient() {
             title: empty.title,
             description: empty.description,
             action: (
-              <Button onClick={() => setOpen(true)}>
+              <Button onClick={() => router.push(NEW_QUOTE_HREF)}>
                 <Plus className="mr-2 h-4 w-4" />
                 New Quote
               </Button>
@@ -223,8 +221,6 @@ export default function QuotesClient() {
           }
         />
       </Tabs>
-
-      <CreateQuoteSheet open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }
