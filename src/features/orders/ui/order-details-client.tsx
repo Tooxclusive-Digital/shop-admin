@@ -12,7 +12,7 @@ import { FaRegEdit } from "react-icons/fa";
 import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
-import { OrderAddressCard } from "./order-address-card";
+import { OrderAddressCard, customerContact } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
@@ -401,7 +401,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
         <div className="space-y-6">
           <OrderCustomerContactCard
-            customerId={order.customerId}
+            customer={order.customer}
             address={billingOrShipping}
             canReadCustomers={canReadCustomers}
           />
@@ -439,9 +439,9 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               address grid, sourced from the customer record instead of
               the order. */}
           {order.channel === "pos" ? (
-            order.customerId && (
+            order.customer && (
               <OrderCustomerCard
-                customerId={order.customerId}
+                customer={order.customer}
                 canUpdate={canUpdate}
               />
             )
@@ -450,6 +450,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <OrderAddressCard
                 title="Shipping address"
                 address={order.shippingAddress}
+                contact={customerContact(order.customer)}
                 editable
                 onEdit={() => setEditCustomerShippingOpen(true)}
                 canUpdate={canUpdate && !isLocked}
@@ -458,6 +459,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <OrderAddressCard
                 title="Billing address"
                 address={billingOrShipping}
+                contact={customerContact(order.customer)}
                 editable
                 onEdit={() => setEditCustomerShippingOpen(true)}
                 canUpdate={canUpdate && !isLocked}
