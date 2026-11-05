@@ -256,7 +256,7 @@ export function NewQuotePage() {
                 />
               </div>
 
-              <div className="mt-4 grid max-w-md gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid max-w-2xl gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <FormField
                   control={form.control}
                   name="customerName"
