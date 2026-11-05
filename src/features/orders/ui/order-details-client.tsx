@@ -12,10 +12,11 @@ import { FaRegEdit } from "react-icons/fa";
 import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
-import { OrderAddressCard } from "./order-address-card";
+import { OrderAddressCard, customerContact } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
+import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
 import { OrderActions } from "./order-actions-card";
 import {
   DropdownMenu,
@@ -82,6 +83,15 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
   const { canRead, canUpdate, canRefund } = useOrderPermissions(permissions);
   const { canRead: canReadCustomers } = useCustomerPermissions(permissions);
+  // The order's customer, for the address cards when the order has no
+  // address (an in-store order). The Customer card reads the same
+  // query, so it's fetched once.
+  const { data: orderCustomer } = useAdminCustomerDetail(
+    canReadCustomers && data?.customerId ? data.customerId : null,
+    session,
+    axios,
+  );
+  const orderCustomerContact = customerContact(orderCustomer);
 
   // Lifted here (rather than fetched inside OrderReturnsCard alone) so
   // OrderActions can also see whether a return is already open —
@@ -450,6 +460,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <OrderAddressCard
                 title="Shipping address"
                 address={order.shippingAddress}
+                contact={orderCustomerContact}
                 editable
                 onEdit={() => setEditCustomerShippingOpen(true)}
                 canUpdate={canUpdate && !isLocked}
@@ -458,6 +469,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               <OrderAddressCard
                 title="Billing address"
                 address={billingOrShipping}
+                contact={orderCustomerContact}
                 editable
                 onEdit={() => setEditCustomerShippingOpen(true)}
                 canUpdate={canUpdate && !isLocked}

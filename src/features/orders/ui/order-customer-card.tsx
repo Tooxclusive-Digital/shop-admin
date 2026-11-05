@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
-import { OrderAddressCard } from "./order-address-card";
+import { OrderAddressCard, customerContact } from "./order-address-card";
 import type { CustomerAddress } from "@/features/customers/types/admin-customer.type";
 
 /**
@@ -62,6 +62,9 @@ export function OrderCustomerCard({
         }
       : null;
 
+  // With no saved address the cards still show who the customer is.
+  const contact = customerContact(customer);
+
   const shipping = customer?.addresses?.find((a) => a.isDefaultShipping);
   const billing =
     customer?.addresses?.find((a) => a.isDefaultBilling) ?? shipping;
@@ -71,6 +74,7 @@ export function OrderCustomerCard({
       <OrderAddressCard
         title="Shipping address"
         address={toAddress(shipping)}
+        contact={contact}
         emptyText={isLoading ? "Loading…" : "No address on file."}
         editable
         onEdit={goToCustomer}
@@ -79,6 +83,7 @@ export function OrderCustomerCard({
       <OrderAddressCard
         title="Billing address"
         address={toAddress(billing)}
+        contact={contact}
         emptyText={isLoading ? "Loading…" : "No address on file."}
         editable
         onEdit={goToCustomer}
