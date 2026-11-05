@@ -35,7 +35,10 @@ import {
 import { ShippingFeeModal } from "@/shared/ui/shipping-fee-modal";
 import { EditPriceModal } from "@/shared/ui/edit-price-modal";
 import { ReviewOrderSheet } from "./review-order-sheet";
-import { CompleteOrderModal } from "./complete-order-modal";
+import {
+  CompleteOrderModal,
+  type ConfirmOptions,
+} from "./complete-order-modal";
 import { SaleCompleteModal } from "./sale-complete-modal";
 import { PosSearchInput } from "./pos-search-input";
 import { ParkedSalesMenu } from "./parked-sales-menu";
@@ -565,7 +568,7 @@ export function SalesTransactionClient() {
     setResuming(null);
   };
 
-  const handleMakeOrder = async () => {
+  const handleMakeOrder = async (options?: ConfirmOptions) => {
     if (!activeStoreId || !effectiveLocationId) {
       setError("Select a store and location before confirming payment");
       return;
@@ -590,6 +593,12 @@ export function SalesTransactionClient() {
         paymentMethod,
         customerId,
         fulfillmentModel: isCustomPlan ? fulfillmentModel : undefined,
+        ...(isPaymentFirst
+          ? {
+              amountPaid: options?.amountPaid ?? 0,
+              holdStock: options?.holdStock ?? false,
+            }
+          : {}),
       },
       setError,
     );
@@ -608,13 +617,25 @@ export function SalesTransactionClient() {
       clearSale();
       setCompleteOpen(false);
 
-      // payment_first never opens a "paid" confirmation — nothing was
-      // actually paid at the counter, it's an invoice waiting on the
-      // customer. Sending the cashier straight to it is the real next
-      // step, not a success modal implying the sale is finished.
       if (order.fulfillmentModel === "payment_first") {
-        toast.success("Order sent to invoice");
-        router.push(`/sales/invoices/${order.invoiceId}`);
+        // The hold is the cashier's choice; say how it went.
+        if (order.holdError) {
+          toast.error(`Stock wasn't held: ${order.holdError}`);
+        } else if (order.stockHeld && order.holdShortfalls?.length) {
+          toast.warning("Stock held, but some items are short here", {
+            description: order.holdShortfalls
+              .map((x) => `${x.name ?? "Item"}: ${x.quantity} short`)
+              .join(" · "),
+          });
+        }
+        // Money taken: the receipt and balance. None: the invoice is the
+        // next step, waiting on the customer.
+        if (order.paymentId) {
+          setCompletedOrder(order);
+        } else {
+          toast.success("Order sent to invoice");
+          router.push(`/sales/invoices/${order.invoiceId}`);
+        }
       } else {
         setCompletedOrder(order);
       }
@@ -1112,22 +1133,13 @@ export function SalesTransactionClient() {
               disabled={
                 (cart.length === 0 && customItems.length === 0) || isSubmitting
               }
-              isLoading={isSubmitting && isPaymentFirst}
               onClick={() => {
-                // payment_first has nothing to pick here — no payment is
-                // taken at the counter, so a payment-method modal would
-                // be asking for something the checkout doesn't act on.
-                // It goes straight to invoice instead.
-                if (isPaymentFirst) {
-                  handleMakeOrder();
-                  return;
-                }
+                // Payment First opens the same step: money is optional
+                // there, and it asks whether to hold the stock.
                 setCompleteOpen(true);
               }}
             >
-              {isSubmitting && isPaymentFirst
-                ? "Processing…"
-                : completeButtonLabel}
+              {completeButtonLabel}
             </Button>
           </div>
         </div>
@@ -1198,6 +1210,11 @@ export function SalesTransactionClient() {
         onConfirm={handleMakeOrder}
         isSubmitting={isSubmitting}
         error={error}
+        fulfillmentModel={isPaymentFirst ? "payment_first" : "stock_first"}
+        locationName={
+          myTillLocations.find((l) => l.locationId === effectiveLocationId)
+            ?.name ?? null
+        }
       />
       <SaleCompleteModal
         open={!!completedOrder}
