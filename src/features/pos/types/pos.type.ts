@@ -66,6 +66,10 @@ export type POSCheckoutPayload = {
    * standalone order's shipping-fee editor uses, folded into the one
    * checkout call instead of a follow-up PATCH. */
   shippingFee?: number;
+  /** Payment First: a deposit or the whole total taken now (major). */
+  amountPaid?: number;
+  /** Payment First: hold the order's stock at the till's location. */
+  holdStock?: boolean;
 };
 
 // Matches POSService.getPosTax's return shape — the real tax the till
@@ -93,4 +97,15 @@ export type POSOrder = {
   totalMajor: number;
   currency: string;
   fulfillmentModel: "stock_first" | "payment_first";
+  /** Payment First only: what was taken at the counter, and what's left. */
+  amountPaidMajor?: number;
+  balanceMajor?: number;
+  /** Payment First only: whether the stock was held, and what's short. */
+  stockHeld?: boolean;
+  holdShortfalls?: {
+    variantId: string;
+    quantity: number;
+    name: string | null;
+  }[];
+  holdError?: string | null;
 };
