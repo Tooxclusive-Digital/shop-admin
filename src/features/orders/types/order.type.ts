@@ -53,6 +53,8 @@ export type Order = {
   billingAddress?: any | null;
 
   fulfillmentModel?: "stock_first" | "payment_first" | null;
+  /** The order holds stock now. For Payment First, set by Hold stock. */
+  stockHeld?: boolean;
   originInventoryLocationId?: string | null;
   originLocationName?: string | null;
 
