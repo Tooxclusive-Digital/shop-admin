@@ -11,6 +11,7 @@ import { AppImage } from "@/shared/ui/app-image";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Separator } from "@/shared/ui/separator";
 import { H3 } from "@/shared/ui/typography";
 import { Label } from "@/shared/ui/label";
@@ -271,303 +272,309 @@ export function NewManualOrderPage() {
   return (
     <section className="space-y-6">
       <BackButton href={ORDERS_HREF} label="Back to orders" />
-      <PageHeader title="New order">
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="clean"
-            size="sm"
-            onClick={() => router.push(ORDERS_HREF)}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="new-order-form"
-            size="sm"
-            disabled={isSubmitting || !origin}
-          >
-            {isSubmitting ? "Creating…" : "Create order"}
-          </Button>
-        </div>
-      </PageHeader>
+      <PageHeader title="New order" />
 
       {/* Laid out like the order page it creates: items and totals on the
           left, who it's for and how it goes out on the right. */}
-      <form
-        id="new-order-form"
-        onSubmit={onSubmit}
-        className="grid gap-6 lg:grid-cols-[1fr_360px]"
-      >
-        <div className="min-w-0 space-y-6">
-          <section className="rounded-lg border bg-card">
-            <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-              <h3 className="text-sm font-semibold sm:text-base">
-                Items{" "}
-                <span className="text-muted-foreground">({itemCount})</span>
-              </h3>
-              {itemCount > 0 && (
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="clean"
-                    size="sm"
-                    onClick={openCustom}
-                  >
-                    Add custom item
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="clean"
-                    size="sm"
-                    onClick={() => setPickerOpen(true)}
-                    disabled={!origin}
-                  >
-                    Add products
-                  </Button>
+      <form onSubmit={onSubmit}>
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="min-w-0 space-y-6">
+            <section className="rounded-lg border bg-card">
+              <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+                <h3 className="text-sm font-semibold sm:text-base">
+                  Items{" "}
+                  <span className="text-muted-foreground">({itemCount})</span>
+                </h3>
+                {itemCount > 0 && (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="clean"
+                      size="sm"
+                      onClick={openCustom}
+                    >
+                      Add custom item
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="clean"
+                      size="sm"
+                      onClick={() => setPickerOpen(true)}
+                      disabled={!origin}
+                    >
+                      Add products
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {itemCount === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Add what the customer is buying. Stock shown is at{" "}
+                    {locationName}.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setPickerOpen(true)}
+                      disabled={!origin}
+                    >
+                      Add products
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="clean"
+                      size="sm"
+                      onClick={openCustom}
+                    >
+                      Add custom item
+                    </Button>
+                  </div>
                 </div>
-              )}
-            </div>
-
-            {itemCount === 0 ? (
-              <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-                <p className="text-sm text-muted-foreground">
-                  Add what the customer is buying. Stock shown is at{" "}
-                  {locationName}.
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => setPickerOpen(true)}
-                    disabled={!origin}
-                  >
-                    Add products
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="clean"
-                    size="sm"
-                    onClick={openCustom}
-                  >
-                    Add custom item
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="divide-y">
-                {lines.map((l) => (
-                  <NewOrderItemRow
-                    key={l.variantId}
-                    name={l.productName ?? l.title ?? "Product"}
-                    detail={[
-                      variantLabel(l.title),
-                      l.sku ? `SKU ${l.sku}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    imageUrl={l.imageUrl}
-                    quantity={l.quantity}
-                    onQuantityChange={(quantity) =>
-                      setLine(l.variantId, { quantity })
-                    }
-                    price={l.price}
-                    onPriceChange={(price) => setLine(l.variantId, { price })}
-                    currency={currency}
-                    warning={
-                      model === "stock_first" &&
-                      l.available != null &&
-                      l.quantity > l.available
-                        ? `Only ${l.available} at ${locationName}`
-                        : null
-                    }
-                    onRemove={() =>
-                      updateLines((prev) =>
-                        prev.filter((x) => x.variantId !== l.variantId),
-                      )
-                    }
-                  />
-                ))}
-                {customLines.map((c) => (
-                  <NewOrderItemRow
-                    key={c.key}
-                    name={c.name}
-                    isCustom
-                    quantity={c.quantity}
-                    onQuantityChange={(quantity) =>
-                      updateCustomLines((prev) =>
-                        prev.map((x) =>
-                          x.key === c.key ? { ...x, quantity } : x,
-                        ),
-                      )
-                    }
-                    price={String(c.unitPrice)}
-                    onPriceChange={(price) =>
-                      updateCustomLines((prev) =>
-                        prev.map((x) =>
-                          x.key === c.key
-                            ? { ...x, unitPrice: Number(price) || 0 }
-                            : x,
-                        ),
-                      )
-                    }
-                    currency={currency}
-                    onRemove={() =>
-                      updateCustomLines((prev) =>
-                        prev.filter((x) => x.key !== c.key),
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {submitError && (
-            <div className="space-y-1 rounded-md border border-red-200 bg-red-50 p-3">
-              {submitError.split(" | ").map((line, i) => (
-                <p key={i} className="text-xs text-red-600">
-                  {line.trim()}
-                </p>
-              ))}
-            </div>
-          )}
-
-          <section className="space-y-3 rounded-lg border bg-card p-4">
-            <H3 className="text-base">Summary</H3>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                Subtotal · {itemCount} item{itemCount !== 1 ? "s" : ""}
-              </span>
-              <span className="tabular-nums">{money(subtotal, currency)}</span>
-            </div>
-            <Separator />
-            <div className="flex items-center justify-between text-sm font-semibold">
-              <span>Total</span>
-              <span className="tabular-nums">{money(subtotal, currency)}</span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Discount, shipping and tax are added on the order once it&apos;s
-              created.
-            </p>
-          </section>
-        </div>
-
-        <div className="space-y-6">
-          <section className="space-y-3 rounded-lg border p-4">
-            <H3 className="text-base">Customer</H3>
-            <AdminCustomerCombobox
-              allowAddNew
-              storeId={activeStoreId}
-              value={customerId ?? ""}
-              onChange={(id) => setCustomerId(id || null)}
-              placeholder="Find or add a customer"
-              disabled={!activeStoreId}
-            />
-            {customerId && customer && (
-              <div className="space-y-1 text-sm">
-                {customerName && (
-                  <div className="font-medium">{customerName}</div>
-                )}
-                {customer.email && (
-                  <div className="text-muted-foreground">{customer.email}</div>
-                )}
-                {customer.phone && (
-                  <div className="text-muted-foreground">{customer.phone}</div>
-                )}
-                <p className="pt-1 text-xs text-muted-foreground">
-                  {customer.addresses?.length
-                    ? "Their saved address goes on the order."
-                    : "No saved address."}
-                </p>
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-4 rounded-lg border p-4">
-            <H3 className="text-base">Order details</H3>
-
-            <div className="space-y-1.5">
-              <Label>Sales channel</Label>
-              <Select
-                value={channel}
-                onValueChange={(v) => setChannel(v as typeof channel)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CHANNEL_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      <span className="flex items-center gap-2">
-                        {channelIcon(opt)}
-                        {opt.label}
-                      </span>
-                    </SelectItem>
+              ) : (
+                <div className="divide-y">
+                  {lines.map((l) => (
+                    <NewOrderItemRow
+                      key={l.variantId}
+                      name={l.productName ?? l.title ?? "Product"}
+                      detail={[
+                        variantLabel(l.title),
+                        l.sku ? `SKU ${l.sku}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      imageUrl={l.imageUrl}
+                      quantity={l.quantity}
+                      onQuantityChange={(quantity) =>
+                        setLine(l.variantId, { quantity })
+                      }
+                      price={l.price}
+                      onPriceChange={(price) => setLine(l.variantId, { price })}
+                      currency={currency}
+                      warning={
+                        model === "stock_first" &&
+                        l.available != null &&
+                        l.quantity > l.available
+                          ? `Only ${l.available} at ${locationName}`
+                          : null
+                      }
+                      onRemove={() =>
+                        updateLines((prev) =>
+                          prev.filter((x) => x.variantId !== l.variantId),
+                        )
+                      }
+                    />
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Fulfilment location</Label>
-              <Select
-                value={origin?.locationId ?? ""}
-                onValueChange={changeLocation}
-                disabled={originLocations.length <= 1}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select a location" />
-                </SelectTrigger>
-                <SelectContent>
-                  {originLocations.map(
-                    (l: { locationId: string; name: string }) => (
-                      <SelectItem key={l.locationId} value={l.locationId}>
-                        {l.name}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-              {locations.length > 0 && originLocations.length === 0 && (
-                <p className="text-xs text-destructive">
-                  You don&apos;t work at a location in this store.
-                </p>
+                  {customLines.map((c) => (
+                    <NewOrderItemRow
+                      key={c.key}
+                      name={c.name}
+                      isCustom
+                      quantity={c.quantity}
+                      onQuantityChange={(quantity) =>
+                        updateCustomLines((prev) =>
+                          prev.map((x) =>
+                            x.key === c.key ? { ...x, quantity } : x,
+                          ),
+                        )
+                      }
+                      price={String(c.unitPrice)}
+                      onPriceChange={(price) =>
+                        updateCustomLines((prev) =>
+                          prev.map((x) =>
+                            x.key === c.key
+                              ? { ...x, unitPrice: Number(price) || 0 }
+                              : x,
+                          ),
+                        )
+                      }
+                      currency={currency}
+                      onRemove={() =>
+                        updateCustomLines((prev) =>
+                          prev.filter((x) => x.key !== c.key),
+                        )
+                      }
+                    />
+                  ))}
+                </div>
               )}
-            </div>
+            </section>
 
-            {isCustomPlan && (
+            {submitError && (
+              <div className="space-y-1 rounded-md border border-red-200 bg-red-50 p-3">
+                {submitError.split(" | ").map((line, i) => (
+                  <p key={i} className="text-xs text-red-600">
+                    {line.trim()}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            <section className="space-y-3 rounded-lg border bg-card p-4">
+              <H3 className="text-base">Summary</H3>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  Subtotal · {itemCount} item{itemCount !== 1 ? "s" : ""}
+                </span>
+                <span className="tabular-nums">
+                  {money(subtotal, currency)}
+                </span>
+              </div>
+              <Separator />
+              <div className="flex items-center justify-between text-sm font-semibold">
+                <span>Total</span>
+                <span className="tabular-nums">
+                  {money(subtotal, currency)}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Discount, shipping and tax are added on the order once it&apos;s
+                created.
+              </p>
+            </section>
+          </div>
+
+          <div className="space-y-6">
+            <section className="space-y-3 rounded-lg border p-4">
+              <H3 className="text-base">Customer</H3>
+              <AdminCustomerCombobox
+                allowAddNew
+                storeId={activeStoreId}
+                value={customerId ?? ""}
+                onChange={(id) => setCustomerId(id || null)}
+                placeholder="Find or add a customer"
+                disabled={!activeStoreId}
+              />
+              {customerId && customer && (
+                <div className="space-y-1 text-sm">
+                  {customerName && (
+                    <div className="font-medium">{customerName}</div>
+                  )}
+                  {customer.email && (
+                    <div className="text-muted-foreground">
+                      {customer.email}
+                    </div>
+                  )}
+                  {customer.phone && (
+                    <div className="text-muted-foreground">
+                      {customer.phone}
+                    </div>
+                  )}
+                  <p className="pt-1 text-xs text-muted-foreground">
+                    {customer.addresses?.length
+                      ? "Their saved address goes on the order."
+                      : "No saved address."}
+                  </p>
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4 rounded-lg border p-4">
+              <H3 className="text-base">Order details</H3>
+
               <div className="space-y-1.5">
-                <Label>Order type</Label>
+                <Label>Sales channel</Label>
                 <Select
-                  value={model}
-                  onValueChange={(v) =>
-                    setFulfillmentModel(v as "payment_first" | "stock_first")
-                  }
+                  value={channel}
+                  onValueChange={(v) => setChannel(v as typeof channel)}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="payment_first">Payment First</SelectItem>
-                    <SelectItem value="stock_first">Stock First</SelectItem>
+                    {CHANNEL_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        <span className="flex items-center gap-2">
+                          {channelIcon(opt)}
+                          {opt.label}
+                        </span>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
-                  {model === "payment_first"
-                    ? "The customer pays first; stock is checked at dispatch."
-                    : "Stock is reserved now and must be there before payment."}
-                </p>
               </div>
-            )}
 
-            <div className="flex items-center justify-between border-t pt-3 text-sm">
-              <span className="text-muted-foreground">Currency</span>
-              <span>{currency}</span>
-            </div>
-          </section>
+              <div className="space-y-1.5">
+                <Label>Fulfilment location</Label>
+                <Select
+                  value={origin?.locationId ?? ""}
+                  onValueChange={changeLocation}
+                  disabled={originLocations.length <= 1}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select a location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {originLocations.map(
+                      (l: { locationId: string; name: string }) => (
+                        <SelectItem key={l.locationId} value={l.locationId}>
+                          {l.name}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+                {locations.length > 0 && originLocations.length === 0 && (
+                  <p className="text-xs text-destructive">
+                    You don&apos;t work at a location in this store.
+                  </p>
+                )}
+              </div>
+
+              {isCustomPlan && (
+                <div className="space-y-1.5">
+                  <Label>Order type</Label>
+                  <Select
+                    value={model}
+                    onValueChange={(v) =>
+                      setFulfillmentModel(v as "payment_first" | "stock_first")
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="payment_first">
+                        Payment First
+                      </SelectItem>
+                      <SelectItem value="stock_first">Stock First</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {model === "payment_first"
+                      ? "The customer pays first; stock is checked at dispatch."
+                      : "Stock is reserved now and must be there before payment."}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between border-t pt-3 text-sm">
+                <span className="text-muted-foreground">Currency</span>
+                <span>{currency}</span>
+              </div>
+            </section>
+          </div>
         </div>
+
+        <FormActionBar>
+          <Button type="submit" disabled={isSubmitting || !origin}>
+            {isSubmitting ? "Creating…" : "Create order"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(ORDERS_HREF)}
+            disabled={isSubmitting}
+          >
+            Cancel
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {itemCount} item{itemCount !== 1 ? "s" : ""}
+            {itemCount > 0 ? ` · ${money(subtotal, currency)}` : ""}
+          </span>
+        </FormActionBar>
       </form>
 
       {origin && (

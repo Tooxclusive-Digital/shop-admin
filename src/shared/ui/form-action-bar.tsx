@@ -10,8 +10,11 @@ import { cn } from "@/lib/utils";
  * commit it. Pinned, the action is always one click away, and the bar
  * doubles as a signal that the page is a form with unsaved work in it.
  *
- * Positioned against the admin shell rather than the window — the sidebar
- * is 255px wide and fixed, so a bar at `left-0` would run underneath it.
+ * Positioned against the admin shell rather than the window: it starts
+ * where the sidebar ends, from the same --admin-main-ml the main area and
+ * top bar use (232px with the full nav, the narrow rail in sales view).
+ * A fixed 255px left a gap beside the rail, and was never the sidebar's
+ * real width.
  * It sits below the mobile tab bar (z-50) and above the page, and clears
  * the Zuri FAB by leaving the right edge padded on mobile, where the FAB
  * sits at bottom-20.
@@ -44,7 +47,7 @@ export function FormActionBar({
       <div
         className={cn(
           "fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur",
-          "md:left-[255px]",
+          "md:left-[var(--admin-main-ml,232px)] transition-[left] duration-150",
           // Mobile: clear the tab bar beneath it. Desktop: normal padding.
           "pb-20 md:pb-0",
           className,

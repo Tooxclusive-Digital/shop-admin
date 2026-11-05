@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
 import PageHeader from "@/shared/ui/page-header";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import {
@@ -174,30 +175,10 @@ export function NewQuotePage() {
   return (
     <section className="space-y-6">
       <BackButton href={QUOTES_HREF} label="Back to quotes" />
-      <PageHeader title="New quote">
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="clean"
-            size="sm"
-            onClick={() => router.push(QUOTES_HREF)}
-            disabled={createQuote.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="new-quote-form"
-            size="sm"
-            disabled={createQuote.isPending}
-          >
-            {createQuote.isPending ? "Creating…" : "Create quote"}
-          </Button>
-        </div>
-      </PageHeader>
+      <PageHeader title="New quote" />
 
       <Form {...form}>
-        <form id="new-quote-form" onSubmit={onSubmit}>
+        <form onSubmit={onSubmit}>
           {/* Invoice-style band, as on the quote page: who it's for on the
               left, the quote's own details on the right. */}
           <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
@@ -533,6 +514,24 @@ export function NewQuotePage() {
               </div>
             </div>
           </div>
+
+          <FormActionBar>
+            <Button type="submit" disabled={createQuote.isPending}>
+              {createQuote.isPending ? "Creating…" : "Create quote"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push(QUOTES_HREF)}
+              disabled={createQuote.isPending}
+            >
+              Cancel
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              {lines.length} item{lines.length !== 1 ? "s" : ""}
+              {lines.length > 0 ? ` · ${money(subtotal, currency)}` : ""}
+            </span>
+          </FormActionBar>
         </form>
       </Form>
 
