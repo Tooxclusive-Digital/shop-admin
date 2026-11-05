@@ -25,6 +25,9 @@ export type PickedItem = {
   title?: string;
   sku?: string | null;
   unitPrice?: number | null;
+  imageUrl?: string | null;
+  /** Stock at the scoped location (or the store), when picked. */
+  available?: number;
 };
 
 type SelectedMeta = {
@@ -178,6 +181,8 @@ export function VariantPickerSheet({
         title: selected[variantId].title,
         sku: selected[variantId].sku,
         unitPrice: selected[variantId].unitPrice,
+        imageUrl: selected[variantId].imageUrl,
+        available: selected[variantId].available,
       })),
     );
   };
