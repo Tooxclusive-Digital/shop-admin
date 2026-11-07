@@ -404,6 +404,11 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             customer={order.customer}
             address={billingOrShipping}
             canReadCustomers={canReadCustomers}
+            onEdit={
+              canUpdate && order.status !== "cancelled"
+                ? () => setEditCustomerShippingOpen(true)
+                : undefined
+            }
           />
           <StockWarning
             insufficientItems={insufficientItems}
@@ -484,6 +489,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         onClose={() => setEditCustomerShippingOpen(false)}
         orderId={order.id}
         storeId={order.storeId ?? null}
+        initialCustomerId={order.customerId ?? ""}
+        customerOnly={order.channel === "pos" || isLocked}
       />
 
       <ApplyDiscountSheet
