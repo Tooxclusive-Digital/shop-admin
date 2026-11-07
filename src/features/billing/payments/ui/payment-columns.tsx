@@ -7,6 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { format } from "date-fns";
 import type { Payment, PaymentStatus } from "../types/payment.type";
+import { paymentMethodLabel } from "../config/payment-method-label";
 import { minorToMajor } from "../../invoices/schema/invoice.schema";
 import { Loader2, Mail, MoreVertical, Printer } from "lucide-react";
 import {
@@ -32,16 +33,6 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
     </Badge>
   );
 }
-
-const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  bank_transfer: "Bank Transfer",
-  cash: "Cash",
-  pos: "POS",
-  gateway: "Gateway",
-  manual: "Manual",
-  card_manual: "Card",
-  other: "Other",
-};
 
 export const paymentColumns = (
   money: (value: unknown, currency?: string | null) => string,
@@ -106,7 +97,7 @@ export const paymentColumns = (
               const provider = row.original.provider;
               return (
                 <div className="min-w-0">
-                  <div>{PAYMENT_METHOD_LABEL[method] ?? method ?? "—"}</div>
+                  <div>{paymentMethodLabel(method)}</div>
                   {provider && (
                     <div className="text-xs text-muted-foreground truncate">
                       {provider.charAt(0).toUpperCase() + provider.slice(1)}
