@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Payment, PaymentStatus } from "../types/payment.type";
+import { paymentMethodLabel } from "../config/payment-method-label";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { format } from "date-fns";
@@ -20,16 +21,6 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
   return <Badge variant="muted">{status}</Badge>;
 }
 
-const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  bank_transfer: "Bank Transfer",
-  cash: "Cash",
-  pos: "POS",
-  gateway: "Gateway",
-  manual: "Manual",
-  card_manual: "Card",
-  other: "Other",
-};
-
 export function PaymentsMobileRow({
   row,
   table,
@@ -39,7 +30,7 @@ export function PaymentsMobileRow({
   const { money } = useFormatMoney();
 
   const date = p.createdAt ? format(new Date(p.createdAt), "dd MMM yyyy") : "—";
-  const method = PAYMENT_METHOD_LABEL[p.method] ?? p.method ?? "—";
+  const method = paymentMethodLabel(p.method);
   const amount = money(minorToMajor(p.amountMinor), p.currency);
   const ref = p.reference ?? "—";
 

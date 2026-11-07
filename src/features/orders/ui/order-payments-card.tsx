@@ -18,15 +18,8 @@ import { Button } from "@/shared/ui/button";
 import { IoMdPrint } from "react-icons/io";
 import { useState } from "react";
 import type { Payment } from "@/features/billing/payments/types/payment.type";
+import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
 import { toast } from "sonner";
-
-const METHOD_LABEL: Record<string, string> = {
-  bank_transfer: "Bank Transfer",
-  cash: "Cash",
-  card_manual: "Card",
-  gateway: "Gateway",
-  other: "Other",
-};
 
 // ── Pending bank-transfer review (evidence + confirm) ──────────────────────
 
@@ -192,7 +185,7 @@ export function OrderPaymentsCard({
           >
             <div className="flex flex-col min-w-0">
               <span className="font-medium truncate">
-                {METHOD_LABEL[p.method] ?? p.method}
+                {paymentMethodLabel(p.method)}
               </span>
               <span className="text-xs text-muted-foreground">
                 {p.createdAt
