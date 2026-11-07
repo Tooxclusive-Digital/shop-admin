@@ -17,16 +17,22 @@ import { Textarea } from "@/shared/ui/textarea";
 import { cn } from "@/lib/utils";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useZuriChat } from "../hooks/use-zuri-chat";
 import { useZuriMarkdownComponents } from "../hooks/use-zuri-markdown-components";
-import { useDismissNudge, useGetNudges } from "@/features/nudges/hooks/use-nudges";
+import {
+  useDismissNudge,
+  useGetNudges,
+} from "@/features/nudges/hooks/use-nudges";
 import { NudgeCard } from "@/features/nudges/ui/nudge-card";
 import { useZuriPanel } from "../context/zuri-panel-provider";
 
-const SUGGESTED_PROMPTS = [
-  "How many orders came in this week?",
-  "Which products are low on stock?",
-  "What plan am I on?",
+// What Zuri can read depends on the role, so only offer what it can answer.
+const SUGGESTED_PROMPTS: { text: string; permission?: string }[] = [
+  { text: "How many orders came in this week?", permission: "analytics.read" },
+  { text: "Which products are low on stock?", permission: "inventory.read" },
+  { text: "What plan am I on?", permission: "subscription.read" },
+  { text: "How do I create a manual order?" },
 ];
 
 export function ZuriPanel() {
@@ -34,11 +40,21 @@ export function ZuriPanel() {
   const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { permissions } = useAuthPermissions();
+  const prompts = SUGGESTED_PROMPTS.filter(
+    (prompt) => !prompt.permission || permissions.includes(prompt.permission),
+  )
+    .slice(0, 3)
+    .map((prompt) => prompt.text);
 
   const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
   const dismissNudge = useDismissNudge(session, axios);
-  const { open, setOpen: onOpenChange, pendingMessage, clearPendingMessage } =
-    useZuriPanel();
+  const {
+    open,
+    setOpen: onOpenChange,
+    pendingMessage,
+    clearPendingMessage,
+  } = useZuriPanel();
 
   const {
     messages,
@@ -185,7 +201,7 @@ export function ZuriPanel() {
                 <p className="text-xs font-medium text-muted-foreground">
                   Try asking
                 </p>
-                {SUGGESTED_PROMPTS.map((prompt) => (
+                {prompts.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"

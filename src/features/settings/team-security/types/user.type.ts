@@ -4,6 +4,7 @@ export type UserRole =
   | "staff"
   | "support"
   | "sales"
+  | "sales_lead"
   | "marketing"
   | "warehouse_staff"
   | "inventory_manager"

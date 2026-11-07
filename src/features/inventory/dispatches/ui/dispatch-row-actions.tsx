@@ -29,10 +29,11 @@ export function DispatchRowActions({
   const confirmMut = useConfirmDispatch(axios);
   const [open, setOpen] = useState(false);
   const { permissions } = useAuthPermissions();
-  const { canUpdate } = useOrderPermissions(permissions);
+  const { canUpdate, canManageFulfillment } = useOrderPermissions(permissions);
 
   if (dispatch.status !== "pending") return null;
-  if (!canUpdate) return null;
+  // Warehouse Staff fulfil by confirming dispatches, without orders.update.
+  if (!canUpdate && !canManageFulfillment) return null;
 
   const error =
     (confirmMut.error as any)?.response?.data?.error?.message ??
