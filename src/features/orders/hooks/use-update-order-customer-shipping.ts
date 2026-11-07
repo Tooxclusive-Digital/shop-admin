@@ -50,6 +50,8 @@ export function useUpdateOrderCustomerShipping(
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders"] });
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      // The invoice bills the order's customer.
+      qc.invalidateQueries({ queryKey: ["billing", "invoices"] });
     },
 
     onError: (err) => {

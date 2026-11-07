@@ -1,5 +1,8 @@
 "use client";
 
+import { FaRegEdit } from "react-icons/fa";
+import { PiUserPlus } from "react-icons/pi";
+import { Button } from "@/shared/ui/button";
 import { H3 } from "@/shared/ui/typography";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { OrderCustomer } from "../types/order.type";
@@ -26,18 +29,22 @@ function joinName(first?: string | null, last?: string | null) {
  * the address cards alone don't say who the customer is.
  *
  * The order's customer (sent with the order) wins. Without one it falls
- * back to the contact on the order's address, and with neither the card
- * stays out of the way. The name links to the customer for people who
- * can read customers.
+ * back to the contact on the order's address. The name links to the
+ * customer for people who can read customers.
+ *
+ * `onEdit` adds or changes the customer, so a sale that forgot one can
+ * still get one. Without it, an order with nobody to show has no card.
  */
 export function OrderCustomerContactCard({
   customer,
   address,
   canReadCustomers,
+  onEdit,
 }: {
   customer: OrderCustomer | null | undefined;
   address: AddressContact | null | undefined;
   canReadCustomers: boolean;
+  onEdit?: () => void;
 }) {
   const name =
     text(customer?.displayName) ??
@@ -51,14 +58,40 @@ export function OrderCustomerContactCard({
   // a line to click.
   const primary = name ?? email ?? (linkId ? "View customer" : null);
 
-  // Nobody to show (a walk-in sale with no contact): no card at all.
-  if (!primary && !phone) return null;
+  const nobody = !primary && !phone;
+  if (nobody && !onEdit) return null;
 
   return (
     <div className="border rounded-lg p-2">
-      <H3 className="text-base mb-2 px-4">Customer</H3>
+      <div className="mb-2 flex items-center justify-between gap-4 px-4">
+        <H3 className="text-base">Customer</H3>
+        {onEdit && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-my-1 h-7 px-2"
+            onClick={onEdit}
+          >
+            {customer ? (
+              <>
+                <FaRegEdit className="h-3.5 w-3.5" />
+                Change
+              </>
+            ) : (
+              <>
+                <PiUserPlus className="h-3.5 w-3.5" />
+                Add customer
+              </>
+            )}
+          </Button>
+        )}
+      </div>
 
       <div className="space-y-1 p-3">
+        {nobody && (
+          <div className="text-sm text-muted-foreground">No customer</div>
+        )}
         {primary && (
           <div className="text-sm font-medium wrap-break-word">
             <CustomerLink customerId={linkId}>{primary}</CustomerLink>
