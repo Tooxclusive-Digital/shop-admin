@@ -26,6 +26,8 @@ export type InventoryOverviewRow = {
   safetyStock: number;
   onHand: number;
   lowStock: boolean;
+  /** Listed here at 0, but never held at this location. */
+  notStocked?: boolean;
 
   updatedAt: string | null;
 };
@@ -45,5 +47,7 @@ export type InventoryGroupRow = {
   committed: number;
   onHand: number;
   lowStock: boolean;
+  /** Listed here at 0, but never held at this location. */
+  notStocked?: boolean;
   children: InventoryOverviewRow[];
 };
