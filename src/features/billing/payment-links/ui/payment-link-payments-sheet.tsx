@@ -16,6 +16,7 @@ import {
 } from "../hooks/use-payment-link-payments";
 import type { PaymentLink } from "../hooks/use-payment-links";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
 
 function statusVariant(status: PaymentLinkPayment["status"]) {
   if (status === "succeeded") return "success" as const;
@@ -57,9 +58,7 @@ function PaymentRow({
           <span className="font-medium text-foreground">
             {payment.method === "gateway"
               ? (payment.provider ?? "Gateway")
-              : payment.method === "bank_transfer"
-                ? "Bank transfer"
-                : payment.method}
+              : paymentMethodLabel(payment.method)}
           </span>
         </div>
         {payment.providerRef && (

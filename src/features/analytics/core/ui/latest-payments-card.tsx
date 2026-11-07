@@ -5,6 +5,7 @@ import { Wallet } from "lucide-react";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
 
 type PaymentRow = {
   id: string;
@@ -70,7 +71,7 @@ export function LatestPaymentsCard({
               <div className="min-w-0">
                 <div className="gap-2">
                   <div className="mb-1 text-sm font-medium">
-                    {p.method ? humanize(p.method) : "—"}
+                    {paymentMethodLabel(p.method)}
                   </div>
                   <StatusBadge status={p.status} />
                 </div>
