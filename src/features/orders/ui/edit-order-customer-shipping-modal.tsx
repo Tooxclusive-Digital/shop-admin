@@ -21,6 +21,9 @@ type Props = {
   orderId: string;
   storeId: string | null;
   initialCustomerId?: string;
+  /** A till or finished sale only records who it was for: nothing about
+   * its delivery changes, and no address step follows. */
+  customerOnly?: boolean;
 };
 
 export function EditOrderCustomerShippingModal({
@@ -29,6 +32,7 @@ export function EditOrderCustomerShippingModal({
   orderId,
   storeId,
   initialCustomerId = "",
+  customerOnly = false,
 }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
@@ -58,7 +62,13 @@ export function EditOrderCustomerShippingModal({
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit customer & shipping</DialogTitle>
+          <DialogTitle>
+            {!customerOnly
+              ? "Edit customer & shipping"
+              : initialCustomerId
+                ? "Change customer"
+                : "Add customer"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -90,7 +100,11 @@ export function EditOrderCustomerShippingModal({
             disabled={!customerId || updateCustomerShipping.isPending}
             onClick={handleContinue}
           >
-            {updateCustomerShipping.isPending ? "Saving..." : "Continue"}
+            {updateCustomerShipping.isPending
+              ? "Saving..."
+              : customerOnly
+                ? "Save"
+                : "Continue"}
           </Button>
         </DialogFooter>
       </DialogContent>
