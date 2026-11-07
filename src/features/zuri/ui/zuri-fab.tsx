@@ -6,6 +6,7 @@ import { MessageCircle } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useGetNudges } from "@/features/nudges/hooks/use-nudges";
 import { useZuriPanel } from "../context/zuri-panel-provider";
 
@@ -27,8 +28,12 @@ export function ZuriFab() {
   const { activeStoreId } = useStoreScope();
   const { data: nudges = [] } = useGetNudges(session, axios, activeStoreId);
   const { setOpen } = useZuriPanel();
+  const { permissions } = useAuthPermissions();
 
-  if (pathname !== "/dashboard") return null;
+  // Zuri's routes need analytics.read, so it'd fail for anyone else.
+  if (pathname !== "/dashboard" || !permissions.includes("analytics.read")) {
+    return null;
+  }
 
   return (
     <button

@@ -19,7 +19,8 @@ export function BundlesClient() {
   const router = useRouter();
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const { permissions, session, status: authStatus } = useAuthPermissions();
-  const { canDelete, canUpdate } = useProductPermissions(permissions);
+  const { canCreate, canDelete, canUpdate } =
+    useProductPermissions(permissions);
 
   const columns = useMemo(
     () =>
@@ -47,10 +48,12 @@ export function BundlesClient() {
         description="Sell a curated set of products together — customers pick their own variant for each item."
         tooltip="Bundles are built from your existing products. Stock is drawn from each component's real inventory — you never manage bundle stock separately."
       >
-        <Button onClick={() => router.push("/products/bundles/new")}>
-          <Plus className="w-4 h-4 mr-2" />
-          New bundle
-        </Button>
+        {canCreate && (
+          <Button onClick={() => router.push("/products/bundles/new")}>
+            <Plus className="w-4 h-4 mr-2" />
+            New bundle
+          </Button>
+        )}
       </PageHeader>
 
       {rows.length === 0 ? (
@@ -58,10 +61,11 @@ export function BundlesClient() {
           icon={<Layers />}
           title="No bundles yet"
           description="Group a few of your products into a bundle — like 'Starter Kit' or 'Gift Set' — with a discount off the combined price."
-          primaryAction={{
-            label: "New bundle",
-            href: "/products/bundles/new",
-          }}
+          primaryAction={
+            canCreate
+              ? { label: "New bundle", href: "/products/bundles/new" }
+              : undefined
+          }
         />
       ) : (
         <div className="mt-6">

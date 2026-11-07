@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  CalendarCheck,
   FileText,
   PauseCircle,
   ShoppingBag,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 
 type Item = {
   href: string;
@@ -59,6 +61,8 @@ export function OverviewQuickLinks({
   showDispatchRequests,
   ordersOnHoldCount,
   newQuotesCount,
+  showFollowUps,
+  followUpsDueCount,
 }: {
   recentOrdersCount: number;
   dispatchRequestsCount: number;
@@ -67,21 +71,47 @@ export function OverviewQuickLinks({
   showDispatchRequests: boolean;
   ordersOnHoldCount: number;
   newQuotesCount: number;
+  /** Follow-ups is on for this company and this person can read deals. */
+  showFollowUps: boolean;
+  followUpsDueCount: number;
 }) {
+  const { permissions } = useAuthPermissions();
+  const can = (key: string) => permissions.includes(key);
+
+  // Only what this person can open: a link to a page they're refused is
+  // worse than no link.
   const items: Item[] = [
-    {
-      href: "/analytics/pages?tab=recent-orders",
-      label: "Recent orders",
-      count: recentOrdersCount,
-      icon: ShoppingBag,
-    },
-    {
-      href: "/sales/orders",
-      label: "Orders on hold",
-      count: ordersOnHoldCount,
-      icon: PauseCircle,
-    },
-    ...(showDispatchRequests
+    ...(can("orders.read")
+      ? [
+          {
+            // The Recent orders tab lives in Analytics, which not every
+            // role can open.
+            href: can("analytics.read")
+              ? "/analytics/pages?tab=recent-orders"
+              : "/sales/orders",
+            label: "Recent orders",
+            count: recentOrdersCount,
+            icon: ShoppingBag,
+          },
+          {
+            href: "/sales/orders",
+            label: "Orders on hold",
+            count: ordersOnHoldCount,
+            icon: PauseCircle,
+          },
+        ]
+      : []),
+    ...(showFollowUps
+      ? [
+          {
+            href: "/sales/follow-ups",
+            label: "Follow-ups due",
+            count: followUpsDueCount,
+            icon: CalendarCheck,
+          },
+        ]
+      : []),
+    ...(showDispatchRequests && can("inventory.dispatches.read")
       ? [
           {
             href: "/inventory/dispatches",
@@ -91,13 +121,19 @@ export function OverviewQuickLinks({
           },
         ]
       : []),
-    {
-      href: "/sales/rfqs",
-      label: "New quotes",
-      count: newQuotesCount,
-      icon: FileText,
-    },
+    ...(can("quotes.read")
+      ? [
+          {
+            href: "/sales/rfqs",
+            label: "New quotes",
+            count: newQuotesCount,
+            icon: FileText,
+          },
+        ]
+      : []),
   ];
+
+  if (!items.length) return null;
 
   return (
     // A full-width column on phones, a centred wrapping row from sm up.
@@ -106,7 +142,7 @@ export function OverviewQuickLinks({
       className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center"
     >
       {items.map((item) => (
-        <QuickLink key={item.href} item={item} />
+        <QuickLink key={item.label} item={item} />
       ))}
     </nav>
   );

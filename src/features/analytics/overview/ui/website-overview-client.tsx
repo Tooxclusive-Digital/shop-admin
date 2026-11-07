@@ -19,6 +19,9 @@ import {
   usePresetRange,
 } from "@/features/analytics/core/hooks/use-preset-range";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useNavContext } from "@/features/admin-nav/hooks/use-nav-context";
+import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 
@@ -38,19 +41,29 @@ function greeting() {
 }
 
 // Dashboard homepage overview — everyone lands here regardless of role, so
-// it can't be nav-gated. Deeper website/traffic breakdowns (top pages,
-// funnel, traffic sources) live on the Analytics tab's Website section now,
-// not here.
+// it can't be nav-gated. What's on it depends on the role: the summary
+// figures need analytics.read (Marketing gets traffic alone), and the
+// backend leaves out whatever the person can't see. Deeper website/traffic
+// breakdowns (top pages, funnel, traffic sources) live on the Analytics
+// tab's Website section now, not here.
 export function WebsiteOverviewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
+
+  const { permissions } = useAuthPermissions();
+  const canSeeAnalytics = permissions.includes("analytics.read");
 
   const { data: subscription } = useGetMySubscription(session, axios);
   const canUseDispatch = planHasFeature(
     subscription?.plan.name ?? "Free",
     "dispatch",
   );
+
+  const { data: nav } = useNavContext(session, axios);
+  const followUpsOn =
+    nav?.plugins?.follow_ups === true && permissions.includes("deals.read");
+  const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
 
   const [preset, setPreset] = React.useState<Preset>("30d");
   const [customRange, setCustomRange] = React.useState<DateRange | undefined>();
@@ -70,6 +83,7 @@ export function WebsiteOverviewClient() {
     { from: range.from, to: range.to, storeId: activeStoreId },
     session,
   );
+  const canSeeTraffic = canSeeAnalytics || summary?.visits !== undefined;
 
   return (
     <div className="space-y-6">
@@ -82,7 +96,10 @@ export function WebsiteOverviewClient() {
           description="Here's what's happening in your store."
         />
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2" data-tour="overview-date-range">
+          <div
+            className="flex items-center gap-2"
+            data-tour="overview-date-range"
+          >
             <OverviewPresetDropdown
               preset={preset}
               onPresetChange={setPreset}
@@ -108,27 +125,33 @@ export function WebsiteOverviewClient() {
             Orders/chart/invoices status/channel pie/top products/latest
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
-        <div data-tour="overview-summary">
-          <OverviewSummaryCards
-            grossSalesMinor={summary?.grossSalesMinor}
-            grossSalesDeltaPct={summary?.grossSalesDeltaPct}
-            fulfilledOrders={summary?.fulfilledOrders}
-            fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
-            pageViews={summary?.pageViews}
-            pageViewsDeltaPct={summary?.pageViewsDeltaPct}
-            visits={summary?.visits}
-            visitsDeltaPct={summary?.visitsDeltaPct}
-            aovMinor={summary?.aovMinor}
-            aovDeltaPct={summary?.aovDeltaPct}
-            currency={summary?.currency}
-            isLoading={summaryLoading}
-            comparisonLabel={comparisonLabel(preset)}
-          />
-        </div>
+        {canSeeTraffic && (
+          <div data-tour="overview-summary">
+            <OverviewSummaryCards
+              showSales={canSeeAnalytics}
+              grossSalesMinor={summary?.grossSalesMinor}
+              grossSalesDeltaPct={summary?.grossSalesDeltaPct}
+              fulfilledOrders={summary?.fulfilledOrders}
+              fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
+              pageViews={summary?.pageViews}
+              pageViewsDeltaPct={summary?.pageViewsDeltaPct}
+              visits={summary?.visits}
+              visitsDeltaPct={summary?.visitsDeltaPct}
+              aovMinor={summary?.aovMinor}
+              aovDeltaPct={summary?.aovDeltaPct}
+              currency={summary?.currency}
+              isLoading={summaryLoading}
+              comparisonLabel={comparisonLabel(preset)}
+            />
+          </div>
+        )}
 
-        <div className="pt-8">
-          <AskZuriInline />
-        </div>
+        {/* Zuri's routes need analytics.read, so it'd fail for anyone else. */}
+        {canSeeAnalytics && (
+          <div className="pt-8">
+            <AskZuriInline />
+          </div>
+        )}
 
         <div data-tour="overview-quick-links" className="pt-2">
           <OverviewQuickLinks
@@ -137,6 +160,8 @@ export function WebsiteOverviewClient() {
             showDispatchRequests={canUseDispatch}
             ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
             newQuotesCount={summary?.newQuotesCount ?? 0}
+            showFollowUps={followUpsOn}
+            followUpsDueCount={followUpsDue}
           />
         </div>
       </div>

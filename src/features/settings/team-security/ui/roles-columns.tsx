@@ -17,6 +17,9 @@ const ROLE_DESCRIPTIONS: Record<string, string> = {
     "Handles operational tasks like orders, inventory, and customer support.",
   support: "Restricted access for customer assistance and troubleshooting.",
   accountant: "Access to billing, invoices, taxes, and financial reports.",
+  sales: "Handles orders, quotes, customers, and their own deals.",
+  sales_lead:
+    "Everything in Sales, plus sight of products, stock, analytics, and every deal.",
   marketing:
     "Manages promotions, discounts, storefront content, and campaigns.",
   warehouse:
