@@ -9,7 +9,7 @@ import {
 } from "@/shared/ui/overview-date-range-picker";
 import PageHeader from "@/shared/ui/page-header";
 import { OverviewSummaryCards } from "./overview-summary-cards";
-import { OverviewQuickLinks } from "./overview-quick-links";
+import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskZuriInline } from "./ask-zuri-inline";
 import { TipsCarousel } from "./tips-carousel";
 import { useHomeSummary } from "../hooks/use-home-summary";
@@ -22,6 +22,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useNavContext } from "@/features/admin-nav/hooks/use-nav-context";
 import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
+import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 
@@ -52,8 +53,9 @@ export function WebsiteOverviewClient() {
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
 
-  const { permissions } = useAuthPermissions();
+  const { permissions, isResolving } = useAuthPermissions();
   const canSeeAnalytics = permissions.includes("analytics.read");
+  const canReadOrders = permissions.includes("orders.read");
 
   const { data: subscription } = useGetMySubscription(session, axios);
   const canUseDispatch = planHasFeature(
@@ -65,6 +67,13 @@ export function WebsiteOverviewClient() {
   const followUpsOn =
     nav?.plugins?.follow_ups === true && permissions.includes("deals.read");
   const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
+
+  // The Orders tabs' own counts, so a row always matches what it opens.
+  const orderCounts = useOrderCountsForTabs(
+    session,
+    axios,
+    canReadOrders ? activeStoreId : null,
+  );
 
   const [preset, setPreset] = React.useState<Preset>("30d");
   const [customRange, setCustomRange] = React.useState<DateRange | undefined>();
@@ -96,27 +105,30 @@ export function WebsiteOverviewClient() {
           title={greeting(session?.user?.firstName)}
           description="Here's what's happening in your store."
         />
-        <div className="flex items-center gap-2">
-          <div
-            className="flex items-center gap-2"
-            data-tour="overview-date-range"
-          >
-            <OverviewPresetDropdown
-              preset={preset}
-              onPresetChange={setPreset}
-              onRequestCalendar={() => setCalendarOpen(true)}
-            />
-            <OverviewDateRangePicker
-              preset={preset}
-              onPresetChange={setPreset}
-              customRange={customRange}
-              onCustomRangeChange={setCustomRange}
-              resolvedRange={resolvedRange}
-              open={calendarOpen}
-              onOpenChange={setCalendarOpen}
-            />
+        {/* It only moves the figures, so it goes when there are none. */}
+        {canSeeTraffic && (
+          <div className="flex items-center gap-2">
+            <div
+              className="flex items-center gap-2"
+              data-tour="overview-date-range"
+            >
+              <OverviewPresetDropdown
+                preset={preset}
+                onPresetChange={setPreset}
+                onRequestCalendar={() => setCalendarOpen(true)}
+              />
+              <OverviewDateRangePicker
+                preset={preset}
+                onPresetChange={setPreset}
+                customRange={customRange}
+                onCustomRangeChange={setCustomRange}
+                resolvedRange={resolvedRange}
+                open={calendarOpen}
+                onOpenChange={setCalendarOpen}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="space-y-6">
@@ -154,15 +166,27 @@ export function WebsiteOverviewClient() {
           </div>
         )}
 
-        <div data-tour="overview-quick-links" className="pt-2">
-          <OverviewQuickLinks
-            recentOrdersCount={summary?.recentOrdersCount ?? 0}
-            dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
-            showDispatchRequests={canUseDispatch}
-            ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
-            newQuotesCount={summary?.newQuotesCount ?? 0}
-            showFollowUps={followUpsOn}
-            followUpsDueCount={followUpsDue}
+        <div data-tour="overview-needs-you" className="pt-2">
+          <OverviewNeedsYou
+            role={session?.user?.role}
+            isLoading={isResolving || summaryLoading || orderCounts.isLoading}
+            available={{
+              onHold: canReadOrders,
+              toFulfil:
+                canReadOrders && nav?.capabilities?.hasProducts !== false,
+              followUps: followUpsOn,
+              dispatch:
+                canUseDispatch &&
+                permissions.includes("inventory.dispatches.read"),
+              quotes: permissions.includes("quotes.read"),
+            }}
+            counts={{
+              onHold: orderCounts.onHold,
+              toFulfil: orderCounts.paid,
+              followUps: followUpsDue,
+              dispatch: summary?.dispatchRequestsCount ?? 0,
+              quotes: summary?.newQuotesCount ?? 0,
+            }}
           />
         </div>
       </div>
