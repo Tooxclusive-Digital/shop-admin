@@ -247,7 +247,7 @@ export function LabeledColorInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="#000000"
-          className="w-full px-3 text-sm border rounded-md h-9"
+          className="w-full px-3 text-sm border rounded-md h-9 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
         />
       </div>
     </div>

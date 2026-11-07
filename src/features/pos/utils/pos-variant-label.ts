@@ -3,7 +3,8 @@
  * shown as its own line, with the variant title (e.g. "White/L") as a
  * subtitle underneath rather than appended inline. "Default" is the
  * generic title Drizzle/the variant service falls back to for a
- * single-variant product and isn't worth showing.
+ * single-variant product, and "Default Title" is Shopify's for the same
+ * thing on imported products. Neither is worth showing.
  *
  * Shared between the product grid/cart (sales-transaction-client.tsx)
  * and the review sheet (review-order-sheet.tsx) — living in its own
@@ -24,7 +25,7 @@ export function posVariantSubtitle(v: {
   const variantTitle = v.title?.trim();
   if (
     !variantTitle ||
-    variantTitle.toLowerCase() === "default" ||
+    ["default", "default title"].includes(variantTitle.toLowerCase()) ||
     variantTitle === v.productName ||
     !v.productName
   ) {

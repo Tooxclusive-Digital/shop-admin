@@ -39,7 +39,7 @@ function SelectTrigger({
         "bg-background! text-foreground!",
         "border-input data-placeholder:text-muted-foreground",
         "[&_svg:not([class*='text-'])]:text-muted-foreground",
-        "focus-visible:border-ring focus-visible:ring-ring/50",
+        "focus-visible:border-ring focus-visible:ring-ring/20",
         "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
         "flex w-full items-center justify-between gap-2 rounded-md border px-4 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
         "*:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",

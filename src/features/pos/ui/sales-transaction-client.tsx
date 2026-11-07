@@ -40,16 +40,11 @@ import {
   type ConfirmOptions,
 } from "./complete-order-modal";
 import { SaleCompleteModal } from "./sale-complete-modal";
+import { PosCartLine } from "./pos-cart-line";
 import { PosSearchInput } from "./pos-search-input";
 import { ParkedSalesMenu } from "./parked-sales-menu";
+import { TillSettingsModal } from "./till-settings-modal";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,13 +58,13 @@ import {
 import { toast } from "sonner";
 import {
   PiClipboardText,
-  PiMinus,
+  PiList,
   PiPauseCircle,
-  PiPencilSimple,
   PiPlus,
   PiTag,
   PiTrash,
   PiTruck,
+  PiUserPlus,
   PiX,
 } from "react-icons/pi";
 import { cn } from "@/lib/utils";
@@ -102,7 +97,8 @@ export function SalesTransactionClient() {
   const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
-  const { activeStoreId, setCurrentLocationId } = useStoreScope();
+  const { activeStoreId, currentLocation, setCurrentLocationId } =
+    useStoreScope();
   const { money } = useFormatMoney();
 
   const { stores } = useStores();
@@ -148,6 +144,18 @@ export function SalesTransactionClient() {
     loading: myLocationsLoading,
   } = usePersonLocations(tillLocations, (l) => l.locationId);
   const effectiveLocationId = preferredId ?? "";
+  const noTillLocation =
+    !locationsLoading && !myLocationsLoading && myTillLocations.length === 0;
+  // The switcher can say a warehouse while the till, which only sells from
+  // shops, sells from somewhere else. The till's location is behind the
+  // menu button, so say so here when the two differ.
+  const tillLocationName = myTillLocations.find(
+    (l) => l.locationId === effectiveLocationId,
+  )?.name;
+  const workingElsewhere =
+    tillLocationName && currentLocation?.id !== effectiveLocationId
+      ? currentLocation?.name
+      : null;
 
   const {
     variants,
@@ -221,6 +229,8 @@ export function SalesTransactionClient() {
   const [editPriceVariantId, setEditPriceVariantId] = useState<string | null>(
     null,
   );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<POSOrder | null>(null);
@@ -426,6 +436,13 @@ export function SalesTransactionClient() {
   const removeCustomItem = (index: number) =>
     setCustomItems((prev) => prev.filter((_, i) => i !== index));
 
+  const updateCustomQuantity = (index: number, quantity: number) => {
+    if (quantity <= 0) return removeCustomItem(index);
+    setCustomItems((prev) =>
+      prev.map((c, i) => (i === index ? { ...c, quantity } : c)),
+    );
+  };
+
   // POSDiscountDto is flat-amount-only (see pos.service.ts) — the shared
   // DiscountAmountModal also offers percent for parity with the
   // standalone order's discount editor, so a percent choice here is
@@ -463,6 +480,11 @@ export function SalesTransactionClient() {
   const tax = applyVat ? subtotal * taxRate : 0;
   const total = Math.max(subtotal + tax + shippingFee - discountTotal, 0);
   const totalLineCount = cart.length + customItems.length;
+  const totalItemCount =
+    cart.reduce((n, l) => n + l.quantity, 0) +
+    customItems.reduce((n, c) => n + c.quantity, 0);
+  // Prices are before tax, which is added on top.
+  const priceSuffix = applyVat && posTax ? ` (excl. ${posTax.name})` : "";
 
   // Non-Enterprise plans never see the Order Type picker: their model is
   // always stock_first (see createManualOrder's Enterprise-only gate on
@@ -650,8 +672,19 @@ export function SalesTransactionClient() {
   return (
     <div className="flex h-[calc(100vh-148px)] gap-4 md:h-[calc(100vh-90px)]">
       {/* Product grid */}
-      <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-hidden">
-        <div className="flex items-end gap-3">
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-[38px] w-[38px] shrink-0"
+            aria-label="Till settings"
+            title="Till settings"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <PiList />
+          </Button>
           <div className="flex-1">
             <PosSearchInput
               ref={searchRef}
@@ -661,67 +694,6 @@ export function SalesTransactionClient() {
               placeholder="Scan a barcode, or search products and SKU"
             />
           </div>
-          {showLocationPicker ? (
-            <Select
-              value={effectiveLocationId || undefined}
-              onValueChange={setCurrentLocationId}
-              disabled={locationsLoading}
-            >
-              <SelectTrigger className="w-44">
-                <SelectValue
-                  placeholder={
-                    locationsLoading ? "Loading locations..." : "Location"
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {myTillLocations.map((loc) => (
-                  <SelectItem key={loc.locationId} value={loc.locationId}>
-                    {loc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : !locationsLoading &&
-            !myLocationsLoading &&
-            myTillLocations.length === 0 ? (
-            <p className="w-44 text-xs text-muted-foreground">
-              You don&apos;t work at a location in this store.
-            </p>
-          ) : null}
-          <Select
-            value={posTax && taxChoice ? taxChoice : undefined}
-            onValueChange={(v) => setTaxChoice(v as "apply" | "none")}
-            disabled={!posTax}
-          >
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder={posTax ? "Add Tax" : "No tax set up"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">No tax</SelectItem>
-              {posTax && (
-                <SelectItem value="apply">
-                  Apply {posTax.name} ({(posTax.rateBps / 100).toFixed(2)}%)
-                </SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-          {isCustomPlan && (
-            <Select
-              value={fulfillmentModel}
-              onValueChange={(v) =>
-                setFulfillmentModel(v as "stock_first" | "payment_first")
-              }
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="Order Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="stock_first">Stock First</SelectItem>
-                <SelectItem value="payment_first">Payment First</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
           <ParkedSalesMenu
             parked={parked}
             currency={currency}
@@ -729,6 +701,13 @@ export function SalesTransactionClient() {
             onDiscard={removeParked}
           />
         </div>
+
+        {workingElsewhere && (
+          <p className="-mt-2 text-xs text-muted-foreground">
+            The till sells from shops, so this sale comes from{" "}
+            {tillLocationName}, not {workingElsewhere}.
+          </p>
+        )}
 
         <FilterChips
           value={activeCategoryId}
@@ -745,10 +724,23 @@ export function SalesTransactionClient() {
         />
 
         <ScrollArea className="min-h-0 flex-1 overflow-hidden rounded-lg">
-          {!effectiveLocationId ? (
+          {noTillLocation ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
-              Select a location to see what&apos;s sellable there.
+              You don&apos;t work at a location in this store.
             </p>
+          ) : !effectiveLocationId ? (
+            <div className="flex flex-col items-center gap-3 p-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Select a location to see what&apos;s sellable there.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSettingsOpen(true)}
+              >
+                Choose location
+              </Button>
+            </div>
           ) : variantsLoading ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
               Loading products…
@@ -856,7 +848,7 @@ export function SalesTransactionClient() {
           till layout needs for the product grid instead. No title row —
           the cart itself is what this panel obviously is, so a "Detail
           Order" heading was just repeating the panel's own purpose. */}
-      <div className="flex h-full min-h-0 w-96 shrink-0 flex-col overflow-hidden">
+      <div className="flex h-full min-h-0 w-[26rem] shrink-0 flex-col overflow-hidden">
         <div className="border-b px-3 pb-3">
           {customerId && !customerPickerOpen ? (
             <div className="flex w-full items-center justify-between gap-2 text-sm">
@@ -879,7 +871,7 @@ export function SalesTransactionClient() {
               className="w-full"
               onClick={() => setCustomerPickerOpen(true)}
             >
-              <PiPlus size={14} className="mr-1.5" />
+              <PiUserPlus size={14} className="mr-1.5" />
               Add Customer
             </Button>
           )}
@@ -900,110 +892,85 @@ export function SalesTransactionClient() {
           </div>
         )}
 
-        <ScrollArea className="min-h-0 flex-1 bg-muted/60 px-3 pt-3">
-          {cart.length === 0 && customItems.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
+        {hasItems && (
+          <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+            <p className="text-xs font-bold uppercase text-muted-foreground">
+              Cart — {totalItemCount} item{totalItemCount !== 1 ? "s" : ""}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-8 border-primary bg-primary/10 px-3 text-xs text-primary hover:bg-primary/15 hover:text-primary"
+                onClick={handleHold}
+                disabled={!effectiveLocationId || isSubmitting}
+              >
+                <PiPauseCircle />
+                Hold
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-8 border-destructive/30 bg-destructive/10 px-3 text-xs text-destructive hover:bg-destructive/15 hover:text-destructive"
+                onClick={() => setClearOpen(true)}
+                disabled={isSubmitting}
+              >
+                <PiTrash />
+                Clear
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <ScrollArea className="min-h-0 flex-1">
+          {!hasItems ? (
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">
               No items yet. Tap a product to add it.
             </p>
           ) : (
-            <div className="space-y-2 pb-4">
+            <div className="pb-4">
               {customItems.map((item, index) => (
-                <div
+                <PosCartLine
                   key={`custom-${index}`}
-                  className="flex items-center gap-3 rounded-lg bg-card p-2 shadow-sm"
-                >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted">
-                    <PiTag size={16} className="text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {money(item.unitPrice, currency)} × {item.quantity}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeCustomItem(index)}
-                    className="text-destructive"
-                  >
-                    <PiTrash size={16} />
-                  </button>
-                </div>
+                  name={item.name}
+                  custom
+                  unitPrice={money(item.unitPrice, currency)}
+                  quantity={item.quantity}
+                  total={money(item.unitPrice * item.quantity, currency)}
+                  onDecrease={() =>
+                    updateCustomQuantity(index, item.quantity - 1)
+                  }
+                  onIncrease={() =>
+                    updateCustomQuantity(index, item.quantity + 1)
+                  }
+                  onRemove={() => removeCustomItem(index)}
+                />
               ))}
-              {cart.map((line) => (
-                <div
-                  key={line.variantId}
-                  className="flex items-center gap-3 rounded-lg bg-card p-2 shadow-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      {posVariantTitle(line.variant)}
-                    </p>
-                    {posVariantSubtitle(line.variant) && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {posVariantSubtitle(line.variant)}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      {money(
-                        line.unitPriceOverride ??
-                          line.variant.suggestedUnitPrice ??
-                          0,
-                        currency,
-                      )}
-                    </p>
-                  </div>
-                  {/* Qty stepper on top, edit/remove actions stacked
-                      underneath — keeps both action pairs in one column
-                      on the card's right edge instead of spreading them
-                      across separate trailing slots. */}
-                  <div className="flex flex-col items-end gap-1.5">
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(line.variantId, line.quantity - 1)
-                        }
-                        className="flex h-6 w-6 items-center justify-center rounded-full border hover:bg-muted"
-                      >
-                        <PiMinus size={12} />
-                      </button>
-                      <span className="w-6 text-center text-sm font-semibold">
-                        {line.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateQuantity(line.variantId, line.quantity + 1)
-                        }
-                        className="flex h-6 w-6 items-center justify-center rounded-full border hover:bg-muted"
-                      >
-                        <PiPlus size={12} />
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditPriceVariantId(line.variantId)}
-                        aria-label="Edit price"
-                        className="text-muted-foreground hover:text-primary"
-                      >
-                        <PiPencilSimple size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeLine(line.variantId)}
-                        aria-label="Remove item"
-                        className="text-destructive"
-                      >
-                        <PiTrash size={14} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+              {cart.map((line) => {
+                const subtitle = posVariantSubtitle(line.variant);
+                return (
+                  <PosCartLine
+                    key={line.variantId}
+                    name={`${posVariantTitle(line.variant)}${subtitle ? ` · ${subtitle}` : ""}`}
+                    unitPrice={`${money(
+                      line.unitPriceOverride ??
+                        line.variant.suggestedUnitPrice ??
+                        0,
+                      currency,
+                    )}${priceSuffix}`}
+                    quantity={line.quantity}
+                    total={money(lineTotal(line), currency)}
+                    onDecrease={() =>
+                      updateQuantity(line.variantId, line.quantity - 1)
+                    }
+                    onIncrease={() =>
+                      updateQuantity(line.variantId, line.quantity + 1)
+                    }
+                    onEditPrice={() => setEditPriceVariantId(line.variantId)}
+                    onRemove={() => removeLine(line.variantId)}
+                  />
+                );
+              })}
             </div>
           )}
         </ScrollArea>
@@ -1029,17 +996,6 @@ export function SalesTransactionClient() {
             >
               <PiTruck size={12} className="mr-1" />
               Shipping
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 flex-1 px-2 text-xs"
-              onClick={handleHold}
-              disabled={!hasItems || !effectiveLocationId || isSubmitting}
-            >
-              <PiPauseCircle size={12} className="mr-1" />
-              Hold
             </Button>
           </div>
 
@@ -1145,6 +1101,23 @@ export function SalesTransactionClient() {
         </div>
       </div>
 
+      <TillSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        showLocation={showLocationPicker}
+        noLocation={noTillLocation}
+        locations={myTillLocations}
+        locationId={effectiveLocationId}
+        locationsLoading={locationsLoading}
+        onLocationChange={setCurrentLocationId}
+        tax={posTax}
+        taxChoice={taxChoice}
+        onTaxChange={setTaxChoice}
+        showOrderType={isCustomPlan}
+        fulfillmentModel={fulfillmentModel}
+        onFulfillmentChange={setFulfillmentModel}
+      />
+
       <CustomItemModal
         open={customItemOpen}
         onClose={() => setCustomItemOpen(false)}
@@ -1243,6 +1216,30 @@ export function SalesTransactionClient() {
             </AlertDialogAction>
             <AlertDialogAction onClick={() => resumeReplacing(true)}>
               Hold and resume
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear the cart?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes everything from the cart, along with its customer,
+              discounts and shipping.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={() => {
+                clearSale();
+                setError(null);
+              }}
+            >
+              Clear cart
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

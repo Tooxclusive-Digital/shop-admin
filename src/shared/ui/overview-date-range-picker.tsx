@@ -64,7 +64,7 @@ export function OverviewPresetDropdown({
             "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-1.5 px-3 h-8 text-sm whitespace-nowrap",
-            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",
+            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:border-ring",
             className,
           )}
         >
@@ -156,7 +156,7 @@ export function OverviewDateRangePicker({
             "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-2 px-3 h-8 text-sm whitespace-nowrap",
-            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",
+            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:border-ring",
             "transition-[color,box-shadow]",
             className,
           )}
