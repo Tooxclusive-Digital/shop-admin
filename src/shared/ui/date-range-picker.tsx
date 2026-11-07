@@ -36,7 +36,7 @@ export function DateRangePicker({
             "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
             "flex items-center gap-2 px-4 py-4.5 text-sm whitespace-nowrap",
-            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring",
+            "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:border-ring",
             "disabled:cursor-not-allowed disabled:opacity-50",
             "transition-[color,box-shadow]",
             !value && "text-muted-foreground",

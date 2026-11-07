@@ -672,7 +672,7 @@ export function SalesTransactionClient() {
   return (
     <div className="flex h-[calc(100vh-148px)] gap-4 md:h-[calc(100vh-90px)]">
       {/* Product grid */}
-      <div className="flex h-full min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-4">
         <div className="flex items-center gap-3">
           <Button
             type="button"

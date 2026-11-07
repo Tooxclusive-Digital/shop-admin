@@ -140,7 +140,7 @@ export function AdminCustomerCombobox({
             company), so cmdk mustn't filter it again by label. */}
         <Command shouldFilter={false}>
           <div className="p-2">
-            <div className="flex h-9 items-center gap-2 rounded-md border px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+            <div className="flex h-9 items-center gap-2 rounded-md border px-3 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20">
               <Search className="size-4 shrink-0 text-muted-foreground" />
               <CommandPrimitive.Input
                 placeholder="Search"
