@@ -159,12 +159,9 @@ export function WebsiteOverviewClient() {
           </div>
         )}
 
-        {/* Zuri's routes need analytics.read, so it'd fail for anyone else. */}
-        {canSeeAnalytics && (
-          <div className="pt-8">
-            <AskZuriInline />
-          </div>
-        )}
+        <div className="pt-8">
+          <AskZuriInline />
+        </div>
 
         <div data-tour="overview-needs-you" className="pt-2">
           <OverviewNeedsYou
