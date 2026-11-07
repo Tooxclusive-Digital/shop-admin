@@ -566,7 +566,7 @@ export const main: readonly MenuItem[] = [
   // local (Paystack's payouts) and international (SalesCenta's), in one
   // place. Replaces the Payouts item that used to sit under Sales. The
   // row says Payout; the page itself is titled Wallet. It and Expenses
-  // sit together just above Plugins: the two money rows that aren't sales.
+  // sit together last: the two money rows that aren't sales.
   {
     title: "Payout",
     link: "/wallet",
@@ -582,16 +582,6 @@ export const main: readonly MenuItem[] = [
     link: "/sales/expenses",
     icon: <PiBagSimple size={22} />,
     permissions: ["expenses.read"],
-  },
-  // Last row above More, not inside it: a merchant who just signed up
-  // sees an admin trimmed to almost nothing, and this is the page that
-  // explains why and gives the rest back. Buried in a collapsed section
-  // they might never find it.
-  {
-    title: "Plugins",
-    icon: <PiPuzzlePiece size={22} />,
-    link: "/plugins",
-    permissions: ["settings.read", "settings.manage_general"],
   },
 ];
 
@@ -624,6 +614,15 @@ export const settingsMenu: readonly NavItem[] = [
     title: "Business details",
     link: "/settings/account",
     icon: <PiBuildings size={22} />,
+    permissions: ["settings.read", "settings.manage_general"],
+  },
+  // Near the top, not with the occasional pages: a merchant who just
+  // signed up sees an admin trimmed to almost nothing, and this is the
+  // page that explains why and gives the rest back.
+  {
+    title: "Plugins",
+    link: "/plugins",
+    icon: <PiPuzzlePiece size={22} />,
     permissions: ["settings.read", "settings.manage_general"],
   },
   {
@@ -785,8 +784,8 @@ const SETTINGS_SUBPAGES = ["/settings/invite"];
 
 /**
  * Whether this path shows the settings sidebar instead of the main nav.
- * Only the pages listed above (Storefront, Credits and Files included,
- * though they live outside /settings): other /settings routes are
+ * Only the pages listed above (Plugins, Storefront, Credits and Files
+ * included, though they live outside /settings): other /settings routes are
  * redirects left behind for old links (colours, staff, inventory).
  */
 export function isSettingsPath(pathname: string): boolean {
