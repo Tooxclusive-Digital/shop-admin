@@ -14,7 +14,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputType = isPassword ? (showPassword ? "text" : "password") : type;
 
     return (
-      <div className="relative flex items-center w-full min-w-0 rounded-md focus-within:ring-ring focus-within:ring-offset-0">
+      <div className="relative flex items-center w-full min-w-0 rounded-md">
         {/* Left Icon for Password */}
         {isPassword && (
           <Lock className="absolute w-5 h-5 pointer-events-none left-3 text-muted-foreground" />
@@ -40,7 +40,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             "leading-5",
             "appearance-none",
             "placeholder:text-muted-foreground placeholder:text-sm sm:placeholder:text-xs",
-            "focus-visible:outline-none",
+            "transition-[color,box-shadow] focus-visible:outline-none",
+            "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
             "disabled:cursor-not-allowed disabled:opacity-50",
             // Padding adjustments for icons
             (leftIcon || isPassword) && "pl-10",
