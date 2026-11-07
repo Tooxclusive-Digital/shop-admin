@@ -33,11 +33,12 @@ function comparisonLabel(preset: Preset) {
   return "vs the period before";
 }
 
-function greeting() {
+// Same wording as the app's Home.
+function greeting(name?: string | null) {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning!";
-  if (hour < 18) return "Good afternoon!";
-  return "Good evening!";
+  const part =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return name ? `${part}, ${name}` : part;
 }
 
 // Dashboard homepage overview — everyone lands here regardless of role, so
@@ -92,7 +93,7 @@ export function WebsiteOverviewClient() {
         data-tour="overview-header"
       >
         <PageHeader
-          title={greeting()}
+          title={greeting(session?.user?.firstName)}
           description="Here's what's happening in your store."
         />
         <div className="flex items-center gap-2">
