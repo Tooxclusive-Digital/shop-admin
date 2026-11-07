@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { ArrowRight, Calendar, Check, Rocket } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Progress } from "@/shared/ui/progress";
@@ -32,6 +33,7 @@ const PREVIEW_COUNT = 3;
 
 export function OnboardingDashboardBanner() {
   const router = useRouter();
+  const { data: session } = useSession();
   const {
     onboarding,
     isLoading,
@@ -42,6 +44,8 @@ export function OnboardingDashboardBanner() {
     allCompleted,
   } = useOnboardingChecklist();
 
+  // Setting up the business is the owner's job: nobody else can finish it.
+  if (session?.user?.role !== "owner") return null;
   if (isLoading || isError || !onboarding || allCompleted) return null;
   if (Object.keys(onboarding).length === 0) return null;
 
@@ -85,9 +89,7 @@ export function OnboardingDashboardBanner() {
             </a>
           </Button>
           <Button
-            onClick={() =>
-              router.push(nextTask ? nextTask.url : "/onboarding")
-            }
+            onClick={() => router.push(nextTask ? nextTask.url : "/onboarding")}
           >
             Resume setup
             <ArrowRight className="ml-1.5 h-4 w-4" />

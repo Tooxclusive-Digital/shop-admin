@@ -49,11 +49,11 @@ export const adminTourSteps: TourStep[] = [
   },
   {
     route: "/dashboard",
-    element: '[data-tour="overview-quick-links"]',
+    element: '[data-tour="overview-needs-you"]',
     popover: {
-      title: "Not all of these follow your date range",
+      title: "What's waiting on you",
       description:
-        "Recent orders and orders on hold reflect the period selected above — but dispatch requests and new quotes always show everything outstanding right now, no matter what range you're viewing.",
+        "Only things that need doing show here. They count everything outstanding, whatever date range you're viewing above.",
       side: "top",
       align: "start",
     },
@@ -114,7 +114,7 @@ export const adminTourSteps: TourStep[] = [
     popover: {
       title: "Leaving states empty means nationwide",
       description:
-        "It's not \"no coverage\" — an option with no states/regions selected applies everywhere, so leave it blank on purpose rather than trying to list every state.",
+        'It\'s not "no coverage" — an option with no states/regions selected applies everywhere, so leave it blank on purpose rather than trying to list every state.',
       side: "bottom",
       align: "start",
     },

@@ -9,7 +9,7 @@ import {
 } from "@/shared/ui/overview-date-range-picker";
 import PageHeader from "@/shared/ui/page-header";
 import { OverviewSummaryCards } from "./overview-summary-cards";
-import { OverviewQuickLinks } from "./overview-quick-links";
+import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskZuriInline } from "./ask-zuri-inline";
 import { TipsCarousel } from "./tips-carousel";
 import { useHomeSummary } from "../hooks/use-home-summary";
@@ -19,6 +19,10 @@ import {
   usePresetRange,
 } from "@/features/analytics/core/hooks/use-preset-range";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useNavContext } from "@/features/admin-nav/hooks/use-nav-context";
+import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
+import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 
@@ -30,26 +34,45 @@ function comparisonLabel(preset: Preset) {
   return "vs the period before";
 }
 
-function greeting() {
+// Same wording as the app's Home.
+function greeting(name?: string | null) {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning!";
-  if (hour < 18) return "Good afternoon!";
-  return "Good evening!";
+  const part =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return name ? `${part}, ${name}` : part;
 }
 
 // Dashboard homepage overview — everyone lands here regardless of role, so
-// it can't be nav-gated. Deeper website/traffic breakdowns (top pages,
-// funnel, traffic sources) live on the Analytics tab's Website section now,
-// not here.
+// it can't be nav-gated. What's on it depends on the role: the summary
+// figures need analytics.read (Marketing gets traffic alone), and the
+// backend leaves out whatever the person can't see. Deeper website/traffic
+// breakdowns (top pages, funnel, traffic sources) live on the Analytics
+// tab's Website section now, not here.
 export function WebsiteOverviewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
 
+  const { permissions, isResolving } = useAuthPermissions();
+  const canSeeAnalytics = permissions.includes("analytics.read");
+  const canReadOrders = permissions.includes("orders.read");
+
   const { data: subscription } = useGetMySubscription(session, axios);
   const canUseDispatch = planHasFeature(
     subscription?.plan.name ?? "Free",
     "dispatch",
+  );
+
+  const { data: nav } = useNavContext(session, axios);
+  const followUpsOn =
+    nav?.plugins?.follow_ups === true && permissions.includes("deals.read");
+  const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
+
+  // The Orders tabs' own counts, so a row always matches what it opens.
+  const orderCounts = useOrderCountsForTabs(
+    session,
+    axios,
+    canReadOrders ? activeStoreId : null,
   );
 
   const [preset, setPreset] = React.useState<Preset>("30d");
@@ -70,6 +93,7 @@ export function WebsiteOverviewClient() {
     { from: range.from, to: range.to, storeId: activeStoreId },
     session,
   );
+  const canSeeTraffic = canSeeAnalytics || summary?.visits !== undefined;
 
   return (
     <div className="space-y-6">
@@ -78,27 +102,33 @@ export function WebsiteOverviewClient() {
         data-tour="overview-header"
       >
         <PageHeader
-          title={greeting()}
+          title={greeting(session?.user?.firstName)}
           description="Here's what's happening in your store."
         />
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2" data-tour="overview-date-range">
-            <OverviewPresetDropdown
-              preset={preset}
-              onPresetChange={setPreset}
-              onRequestCalendar={() => setCalendarOpen(true)}
-            />
-            <OverviewDateRangePicker
-              preset={preset}
-              onPresetChange={setPreset}
-              customRange={customRange}
-              onCustomRangeChange={setCustomRange}
-              resolvedRange={resolvedRange}
-              open={calendarOpen}
-              onOpenChange={setCalendarOpen}
-            />
+        {/* It only moves the figures, so it goes when there are none. */}
+        {canSeeTraffic && (
+          <div className="flex items-center gap-2">
+            <div
+              className="flex items-center gap-2"
+              data-tour="overview-date-range"
+            >
+              <OverviewPresetDropdown
+                preset={preset}
+                onPresetChange={setPreset}
+                onRequestCalendar={() => setCalendarOpen(true)}
+              />
+              <OverviewDateRangePicker
+                preset={preset}
+                onPresetChange={setPreset}
+                customRange={customRange}
+                onCustomRangeChange={setCustomRange}
+                resolvedRange={resolvedRange}
+                open={calendarOpen}
+                onOpenChange={setCalendarOpen}
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="space-y-6">
@@ -108,35 +138,52 @@ export function WebsiteOverviewClient() {
             Orders/chart/invoices status/channel pie/top products/latest
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
-        <div data-tour="overview-summary">
-          <OverviewSummaryCards
-            grossSalesMinor={summary?.grossSalesMinor}
-            grossSalesDeltaPct={summary?.grossSalesDeltaPct}
-            fulfilledOrders={summary?.fulfilledOrders}
-            fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
-            pageViews={summary?.pageViews}
-            pageViewsDeltaPct={summary?.pageViewsDeltaPct}
-            visits={summary?.visits}
-            visitsDeltaPct={summary?.visitsDeltaPct}
-            aovMinor={summary?.aovMinor}
-            aovDeltaPct={summary?.aovDeltaPct}
-            currency={summary?.currency}
-            isLoading={summaryLoading}
-            comparisonLabel={comparisonLabel(preset)}
-          />
-        </div>
+        {canSeeTraffic && (
+          <div data-tour="overview-summary">
+            <OverviewSummaryCards
+              showSales={canSeeAnalytics}
+              grossSalesMinor={summary?.grossSalesMinor}
+              grossSalesDeltaPct={summary?.grossSalesDeltaPct}
+              fulfilledOrders={summary?.fulfilledOrders}
+              fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
+              pageViews={summary?.pageViews}
+              pageViewsDeltaPct={summary?.pageViewsDeltaPct}
+              visits={summary?.visits}
+              visitsDeltaPct={summary?.visitsDeltaPct}
+              aovMinor={summary?.aovMinor}
+              aovDeltaPct={summary?.aovDeltaPct}
+              currency={summary?.currency}
+              isLoading={summaryLoading}
+              comparisonLabel={comparisonLabel(preset)}
+            />
+          </div>
+        )}
 
         <div className="pt-8">
           <AskZuriInline />
         </div>
 
-        <div data-tour="overview-quick-links" className="pt-2">
-          <OverviewQuickLinks
-            recentOrdersCount={summary?.recentOrdersCount ?? 0}
-            dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
-            showDispatchRequests={canUseDispatch}
-            ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
-            newQuotesCount={summary?.newQuotesCount ?? 0}
+        <div data-tour="overview-needs-you" className="pt-2">
+          <OverviewNeedsYou
+            role={session?.user?.role}
+            isLoading={isResolving || summaryLoading || orderCounts.isLoading}
+            available={{
+              onHold: canReadOrders,
+              toFulfil:
+                canReadOrders && nav?.capabilities?.hasProducts !== false,
+              followUps: followUpsOn,
+              dispatch:
+                canUseDispatch &&
+                permissions.includes("inventory.dispatches.read"),
+              quotes: permissions.includes("quotes.read"),
+            }}
+            counts={{
+              onHold: orderCounts.onHold,
+              toFulfil: orderCounts.paid,
+              followUps: followUpsDue,
+              dispatch: summary?.dispatchRequestsCount ?? 0,
+              quotes: summary?.newQuotesCount ?? 0,
+            }}
           />
         </div>
       </div>

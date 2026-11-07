@@ -2,6 +2,7 @@
 
 import { Truck } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -33,7 +34,11 @@ export function DispatchesClient() {
   const { activeStoreId } = useStoreScope();
   const { money } = useFormatMoney();
   const columns = useMemo(() => dispatchesColumns(money), [money]);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  // Overview's Dispatch requests row opens straight on the pending ones.
+  const searchParams = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    searchParams.get("status") === "pending" ? "pending" : "all",
+  );
 
   const { data: dispatches = [], isLoading } = useListDispatches(
     activeStoreId,

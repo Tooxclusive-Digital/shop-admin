@@ -17,6 +17,7 @@ function fmtInt(n: number) {
  * request) rather than fetching its own.
  */
 export function OverviewSummaryCards({
+  showSales = true,
   grossSalesMinor,
   grossSalesDeltaPct,
   fulfilledOrders,
@@ -31,6 +32,8 @@ export function OverviewSummaryCards({
   currency,
   comparisonLabel = "vs the period before",
 }: {
+  /** False for a role that sees traffic but not sales. */
+  showSales?: boolean;
   grossSalesMinor?: number | null;
   grossSalesDeltaPct?: number | null;
   fulfilledOrders?: number | null;
@@ -49,6 +52,31 @@ export function OverviewSummaryCards({
   const { compactFromMinor } = useFormatMoney();
   const money = (minor?: number | null) =>
     compactFromMinor(minor ?? 0, currency ?? undefined);
+
+  const visitsMetric = {
+    label: "Visits",
+    value: fmtInt(visits ?? 0),
+    empty: !visits,
+    deltaPct: visitsDeltaPct ?? null,
+  };
+  const pageViewsMetric = {
+    label: "Page views",
+    value: fmtInt(pageViews ?? 0),
+    empty: !pageViews,
+    deltaPct: pageViewsDeltaPct ?? null,
+  };
+
+  if (!showSales) {
+    return (
+      <MetricStrip
+        isLoading={isLoading}
+        metrics={[
+          { ...visitsMetric, comparison: comparisonLabel },
+          pageViewsMetric,
+        ]}
+      />
+    );
+  }
 
   return (
     <MetricStrip
@@ -77,18 +105,8 @@ export function OverviewSummaryCards({
           empty: !aovMinor,
           deltaPct: aovDeltaPct ?? null,
         },
-        {
-          label: "Visits",
-          value: fmtInt(visits ?? 0),
-          empty: !visits,
-          deltaPct: visitsDeltaPct ?? null,
-        },
-        {
-          label: "Page views",
-          value: fmtInt(pageViews ?? 0),
-          empty: !pageViews,
-          deltaPct: pageViewsDeltaPct ?? null,
-        },
+        visitsMetric,
+        pageViewsMetric,
       ]}
     />
   );
