@@ -65,7 +65,7 @@ export function InventoryMobileRow({
                 r.lowStock ? "text-amber-600" : "text-muted-foreground",
               )}
             >
-              {r.lowStock ? "Low stock" : ""}
+              {r.lowStock ? "Low stock" : r.notStocked ? "Not stocked" : ""}
             </div>
           </div>
 
@@ -118,7 +118,7 @@ export function InventoryMobileRow({
               r.lowStock ? "text-amber-600" : "text-muted-foreground",
             )}
           >
-            {r.lowStock ? "Low stock" : ""}
+            {r.lowStock ? "Low stock" : r.notStocked ? "Not stocked" : ""}
           </div>
         </div>
 

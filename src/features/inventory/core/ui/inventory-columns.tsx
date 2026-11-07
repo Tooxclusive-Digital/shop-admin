@@ -13,6 +13,7 @@ export type InventoryGroupRow = {
   committed: number;
   onHand: number;
   lowStock: boolean;
+  notStocked?: boolean;
   children: InventoryOverviewRow[];
 };
 
@@ -100,7 +101,7 @@ export const inventoryColumns = (
               : "text-muted-foreground text-xs",
           )}
         >
-          {r.lowStock ? "Low stock" : "OK"}
+          {r.lowStock ? "Low stock" : r.notStocked ? "Not stocked" : "OK"}
         </span>
       );
     },

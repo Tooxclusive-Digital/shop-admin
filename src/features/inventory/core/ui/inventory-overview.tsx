@@ -89,6 +89,7 @@ export function InventoryOverview() {
         committed: 0,
         onHand: 0,
         lowStock: false,
+        notStocked: true,
         children: [],
       };
 
@@ -96,6 +97,7 @@ export function InventoryOverview() {
       g.committed += Number(r.committed ?? 0);
       g.onHand += Number(r.onHand ?? 0);
       g.lowStock = g.lowStock || Boolean(r.lowStock);
+      g.notStocked = g.notStocked && Boolean(r.notStocked);
       g.children.push(r);
 
       map.set(key, g);
