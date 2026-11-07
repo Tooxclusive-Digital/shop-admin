@@ -68,7 +68,7 @@ const ROWS_BY_ROLE: Record<string, NeedsYouRow[]> = {
   sales_lead: ["onHold", "followUps", "quotes"],
   staff: ["onHold"],
   support: ["onHold"],
-  warehouse_staff: ["toFulfil", "dispatch"],
+  warehouse_staff: ["dispatch"],
   inventory_manager: ["toFulfil", "dispatch"],
   marketing: [],
 };
