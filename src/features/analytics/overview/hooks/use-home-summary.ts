@@ -6,22 +6,23 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 export type HomeSummary = {
   currency: string | null;
 
-  grossSalesMinor: number;
-  grossSalesDeltaPct: number | null;
-  fulfilledOrders: number;
-  fulfilledOrdersDeltaPct: number | null;
+  // Left out when this person's role can't see them.
+  grossSalesMinor?: number;
+  grossSalesDeltaPct?: number | null;
+  fulfilledOrders?: number;
+  fulfilledOrdersDeltaPct?: number | null;
 
-  pageViews: number;
-  pageViewsDeltaPct: number | null;
-  visits: number;
-  visitsDeltaPct: number | null;
-  aovMinor: number;
-  aovDeltaPct: number | null;
+  pageViews?: number;
+  pageViewsDeltaPct?: number | null;
+  visits?: number;
+  visitsDeltaPct?: number | null;
+  aovMinor?: number;
+  aovDeltaPct?: number | null;
 
-  recentOrdersCount: number;
-  ordersOnHoldCount: number;
-  dispatchRequestsCount: number;
-  newQuotesCount: number;
+  recentOrdersCount?: number;
+  ordersOnHoldCount?: number;
+  dispatchRequestsCount?: number;
+  newQuotesCount?: number;
 };
 
 /**
@@ -50,6 +51,7 @@ export function useHomeSummary(
       });
       return (res.data.data ?? res.data) as HomeSummary;
     },
-    enabled: hasToken && !!normalized.from && !!normalized.to && !!normalized.storeId,
+    enabled:
+      hasToken && !!normalized.from && !!normalized.to && !!normalized.storeId,
   });
 }

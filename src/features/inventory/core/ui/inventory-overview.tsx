@@ -27,6 +27,8 @@ import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { InventoryMobileRow } from "./inventory-mobile-row";
 import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { sortActiveLocations } from "../lib/sort-locations";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
 
 export function InventoryOverview() {
   const { data: session, status: authStatus } = useSession();
@@ -59,7 +61,11 @@ export function InventoryOverview() {
     preferredId ??
     locationTabs[0]?.locationId ??
     "";
-  const canAdjust = myLocations.some((l) => l.locationId === tabsValue);
+  const { permissions } = useAuthPermissions();
+  const { canAdjust: mayAdjust, canCreateTransfer } =
+    useInventoryPermissions(permissions);
+  const canAdjust =
+    mayAdjust && myLocations.some((l) => l.locationId === tabsValue);
 
   // 4) Inventory overview query
   const query = useMemo<InventoryOverviewQuery | null>(() => {
@@ -224,17 +230,19 @@ export function InventoryOverview() {
           toolbarRight={
             // Opens the new transfer page with this tab's location as
             // the origin.
-            <Button
-              onClick={() =>
-                router.push(
-                  `/inventory/transfers/new?from=${encodeURIComponent(tabsValue)}`,
-                )
-              }
-              disabled={!tabsValue}
-            >
-              <ArrowRightLeft className="mr-2" size={16} />
-              Transfer
-            </Button>
+            canCreateTransfer ? (
+              <Button
+                onClick={() =>
+                  router.push(
+                    `/inventory/transfers/new?from=${encodeURIComponent(tabsValue)}`,
+                  )
+                }
+                disabled={!tabsValue}
+              >
+                <ArrowRightLeft className="mr-2" size={16} />
+                Transfer
+              </Button>
+            ) : undefined
           }
         />
       </Tabs>
