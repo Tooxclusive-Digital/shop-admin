@@ -135,7 +135,7 @@ export function GlobalSearch() {
   return (
     <div ref={containerRef} className="relative w-[clamp(18rem,36vw,35rem)]">
       {/* Input */}
-      <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-primary/30 transition-all">
+      <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-[3px] focus-within:ring-ring/20 transition-all">
         {isLoading ? (
           <Loader2 size={14} className="text-muted-foreground animate-spin shrink-0" />
         ) : (

@@ -82,7 +82,7 @@ function Calendar({
 
         // ✅ force the month/year selector “pill” to be white
         dropdown_root: cn(
-          "relative bg-popover has-focus:border-ring border border-input shadow-xs has-focus:ring-ring/50 has-focus:ring-[3px] rounded-md",
+          "relative bg-popover has-focus:border-ring border border-input shadow-xs has-focus:ring-ring/20 has-focus:ring-[3px] rounded-md",
           defaultClassNames.dropdown_root
         ),
 
