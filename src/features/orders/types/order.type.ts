@@ -22,6 +22,8 @@ export type OrderEvent = {
   fromStatus: string | null;
   toStatus: string | null;
   actorUserId: string | null;
+  /** Who did it; null for what no staff member did. */
+  actorName?: string | null;
   ipAddress: string | null;
   message: string | null;
   meta: any | null;

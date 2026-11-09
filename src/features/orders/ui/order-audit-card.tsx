@@ -65,6 +65,7 @@ export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
                       </div>
 
                       <div className="text-xs text-muted-foreground">
+                        {e.actorName ? `${e.actorName} · ` : null}
                         {when(e.createdAt)}
                         {e.ipAddress ? (
                           <>
