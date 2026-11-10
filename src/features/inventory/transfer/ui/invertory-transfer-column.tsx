@@ -18,35 +18,54 @@ function StatusBadge({ status }: { status: TransferListItem["status"] }) {
   );
 }
 
+/** "10 Nov 2026, 14:02": one short line, so rows stay one line tall. */
+function formatCreated(ts?: string | null) {
+  if (!ts) return "—";
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : d.toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+}
+
 export const transfersColumns: ColumnDef<TransferListItem>[] = [
-  // ✅ Like inventory's "Product" column: rich primary column
   {
     id: "transfer",
-    accessorFn: (t) => t.createdAt ?? "",
-    header: ({ column }) => (
-      <SortableHeader column={column} title="Transfer" />
-    ),
+    accessorFn: (t) =>
+      `${t.fromLocationName ?? ""} ${t.toLocationName ?? ""}`.toLowerCase(),
+    header: ({ column }) => <SortableHeader column={column} title="Transfer" />,
     cell: ({ row }) => {
       const t = row.original;
-
       return (
-        <div className="space-y-0.5">
-          <div className="font-medium">
-            {t.fromLocationName ?? "Unknown"}{" "}
-            <span className="text-muted-foreground">→</span>{" "}
-            {t.toLocationName ?? "Unknown"}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {t.createdAt
-              ? new Date(t.createdAt).toLocaleString()
-              : "Unknown date"}
-          </div>
+        <div className="font-medium">
+          {t.fromLocationName ?? "Unknown"}{" "}
+          <span className="text-muted-foreground">→</span>{" "}
+          {t.toLocationName ?? "Unknown"}
+          {t.reference ? (
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              {t.reference}
+            </span>
+          ) : null}
         </div>
       );
     },
   },
+  {
+    id: "createdAt",
+    accessorFn: (t) => t.createdAt ?? "",
+    header: ({ column }) => <SortableHeader column={column} title="Created" />,
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+        {formatCreated(row.original.createdAt)}
+      </span>
+    ),
+  },
 
-  // ✅ Simple numeric columns like inventory
   {
     accessorKey: "itemsCount",
     header: ({ column }) => <SortableHeader column={column} title="Items" />,
@@ -54,61 +73,16 @@ export const transfersColumns: ColumnDef<TransferListItem>[] = [
   },
   {
     accessorKey: "totalQuantity",
-    header: ({ column }) => <SortableHeader column={column} title="Qty" />,
+    header: ({ column }) => <SortableHeader column={column} title="Units" />,
     cell: ({ row }) => <span>{row.original.totalQuantity ?? 0}</span>,
   },
 
-  // ✅ Status like inventory's status column
   {
     accessorKey: "status",
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => <StatusBadge status={row.original.status} />,
   },
 
-  // ✅ Derived column (like adding a derived column in inventory)
-  {
-    id: "products",
-    header: "Products",
-    cell: ({ row }) => {
-      const t = row.original;
-
-      const labels = (t.items ?? [])
-        .map((it) => {
-          const base = it.productName ?? it.productVariantId;
-          // A single-variant product's variant is "Default Title".
-          const v =
-            it.variantTitle && it.variantTitle !== "Default Title"
-              ? ` - ${it.variantTitle}`
-              : "";
-          return `${base}${v}`;
-        })
-        .slice(0, 2);
-
-      const remaining = (t.items?.length ?? 0) - labels.length;
-
-      return (
-        <div className="space-y-0.5">
-          {labels.length ? (
-            <>
-              <div className="text-sm truncate">{labels[0]}</div>
-              {labels[1] ? (
-                <div className="text-xs text-muted-foreground truncate">
-                  {labels[1]}
-                </div>
-              ) : null}
-              {remaining > 0 ? (
-                <div className="text-xs text-muted-foreground">
-                  +{remaining} more
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          )}
-        </div>
-      );
-    },
-  },
   {
     id: "search",
     accessorFn: (t) => {
