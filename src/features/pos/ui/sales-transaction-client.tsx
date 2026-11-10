@@ -77,6 +77,11 @@ import {
   posVariantTitle,
   posVariantSubtitle,
 } from "../utils/pos-variant-label";
+import {
+  openSaleKey,
+  readOpenSale,
+  writeOpenSale,
+} from "../utils/open-sale-storage";
 import type {
   POSCartLine,
   POSCustomItem,
@@ -242,40 +247,49 @@ export function SalesTransactionClient() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Switching store or location mid-sale invalidates everything already
-  // rung up — the cart holds variant/location-specific stock and
-  // pricing that no longer applies once either changes, and silently
-  // carrying it over risks checking out against the wrong store's
-  // inventory. Reset during render rather than in an effect (React's own
-  // recommended pattern for "adjust state when a prop/derived value
-  // changes" — see https://react.dev/learn/you-might-not-need-an-effect),
+  // The open sale belongs to one store and location: the cart holds that
+  // location's stock and pricing, and carrying it to another risks
+  // checking out against the wrong inventory. It is also kept in this
+  // browser (open-sale-storage.ts), so it comes back after the page
+  // reloads; a window left in the background gets reloaded by the browser,
+  // which used to lose any sale that hadn't been held.
+  //
+  // So whenever the store or location settles or changes, the cart becomes
+  // that location's saved sale, or empty. The sale left behind stays saved
+  // for its own location. Done during render rather than in an effect
+  // (React's own recommended pattern for "adjust state when a prop/derived
+  // value changes" — see https://react.dev/learn/you-might-not-need-an-effect),
   // tracked in state rather than a ref since this project's lint config
-  // forbids reading/writing refs during render. Skipped on the very
-  // first render (prevScope starts null) so mounting with a location
-  // already selected doesn't wipe an empty cart for no reason.
+  // forbids reading/writing refs during render.
+  const saleKey =
+    activeStoreId && effectiveLocationId
+      ? openSaleKey(tillKey, effectiveLocationId)
+      : null;
   const [prevScope, setPrevScope] = useState<{
     storeId: string | null;
     locationId: string;
   } | null>(null);
   const scopeChanged =
-    !!prevScope &&
-    (prevScope.storeId !== (activeStoreId ?? null) ||
-      prevScope.locationId !== effectiveLocationId);
-
-  if (scopeChanged) {
-    setCart([]);
-    setCustomItems([]);
-    setDiscounts([]);
-    setShippingFee(0);
-    setCustomerId(null);
-    setCustomerPickerOpen(false);
-  }
-
-  if (
     !prevScope ||
     prevScope.storeId !== (activeStoreId ?? null) ||
-    prevScope.locationId !== effectiveLocationId
-  ) {
+    prevScope.locationId !== effectiveLocationId;
+  // Moved from one location to another with a sale open (not the scope
+  // loading, when one side is blank).
+  const leftSaleBehind =
+    scopeChanged &&
+    !!prevScope?.storeId &&
+    !!prevScope.locationId &&
+    !!saleKey &&
+    (cart.length > 0 || customItems.length > 0);
+
+  if (scopeChanged) {
+    const saved = saleKey ? readOpenSale(saleKey) : null;
+    setCart(saved?.cart ?? []);
+    setCustomItems(saved?.customItems ?? []);
+    setDiscounts(saved?.discounts ?? []);
+    setShippingFee(saved?.shippingFee ?? 0);
+    setCustomerId(saved?.customerId ?? null);
+    setCustomerPickerOpen(false);
     setPrevScope({
       storeId: activeStoreId ?? null,
       locationId: effectiveLocationId,
@@ -283,10 +297,25 @@ export function SalesTransactionClient() {
   }
 
   useEffect(() => {
-    if (scopeChanged) {
-      toast.info("Cart cleared — store or location changed");
+    if (leftSaleBehind) {
+      toast.info(
+        "Store or location changed. The sale you had open is kept for where it was rung up.",
+      );
     }
-  }, [scopeChanged]);
+  }, [leftSaleBehind]);
+
+  // Keep the open sale saved as it changes. Not while the store or
+  // location is still loading: there's no key to save under.
+  useEffect(() => {
+    if (!saleKey) return;
+    writeOpenSale(saleKey, {
+      cart,
+      customItems,
+      discounts,
+      shippingFee,
+      customerId,
+    });
+  }, [saleKey, cart, customItems, discounts, shippingFee, customerId]);
 
   // Out of stock only blocks the sale when stock is confirmed upfront —
   // non-Enterprise plans are always stock_first, and Enterprise itself is
