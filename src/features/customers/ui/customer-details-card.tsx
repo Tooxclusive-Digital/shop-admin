@@ -109,7 +109,9 @@ export function CustomerDetailsCard({ customer }: Props) {
           }}
           // The rows' width (10rem label + 1rem gap + 28rem input), so the
           // save bar's rule ends where the fields do.
-          className="max-w-[39rem] space-y-4"
+          className="max-w-[39rem] scroll-mt-20 space-y-4"
+          // "Edit customer" in a list's customer menu lands here.
+          id="customer-details"
         >
           <H4 className="text-lg">Customer details</H4>
           {serverError ? (

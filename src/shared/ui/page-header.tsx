@@ -7,6 +7,8 @@ interface PageHeaderProps {
   children?: React.ReactNode;
   icon?: React.ReactNode;
   tooltip?: string;
+  /** Sits beside the title, such as a list's location dropdown. */
+  titleAddon?: React.ReactNode;
 }
 
 /**
@@ -21,6 +23,7 @@ const PageHeader = ({
   children,
   icon,
   tooltip,
+  titleAddon,
 }: PageHeaderProps) => {
   return (
     <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -37,10 +40,11 @@ const PageHeader = ({
               security" into "Team And Security" and a category called
               "iPhone cases" into "IPhone Cases". */}
           <div className="flex items-center gap-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
+            <h1 className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
               {title}
             </h1>
             {tooltip && <InfoTooltip content={tooltip} />}
+            {titleAddon && <div className="ml-1.5">{titleAddon}</div>}
           </div>
 
           {description && (

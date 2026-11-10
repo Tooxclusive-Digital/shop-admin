@@ -94,7 +94,9 @@ export function OrderCustomerContactCard({
         )}
         {primary && (
           <div className="text-sm font-medium wrap-break-word">
-            <CustomerLink customerId={linkId}>{primary}</CustomerLink>
+            <CustomerLink customerId={linkId} asLink>
+              {primary}
+            </CustomerLink>
           </div>
         )}
         {name && email && (

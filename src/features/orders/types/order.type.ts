@@ -75,6 +75,8 @@ export type ListOrdersParams = {
   status?: OrderStatus;
   channel?: OrderChannel;
   storeId?: string | null;
+  /** Only orders from this location (and those with none). */
+  locationId?: string;
 };
 
 export type OrderItem = {
