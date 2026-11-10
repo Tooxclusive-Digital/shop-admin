@@ -23,10 +23,10 @@ const buttonVariants = cva(
         black: "bg-black text-white shadow-sm hover:bg-gray-800 font-semibold",
       },
       size: {
-        default: "h-12 px-6 py-2",
-        sm: "h-[38px] rounded-md px-3 text-xs",
-        lg: "h-10 rounded-md px-8",
-        icon: "h-9 w-9",
+        default: "h-[45px] px-6 py-2",
+        sm: "h-[35px] rounded-md px-3 text-xs",
+        lg: "h-[37px] rounded-md px-8",
+        icon: "h-[33px] w-[33px]",
       },
     },
     defaultVariants: {
