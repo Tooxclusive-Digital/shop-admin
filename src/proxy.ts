@@ -9,6 +9,8 @@ import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 const PUBLIC_ROUTES = [
   "/",
   "/login",
+  // Clears the site's cookies for a sign-in that keeps failing.
+  "/reset-session",
   "/signup",
   "/2fa",
   "/no-store-access",
@@ -27,6 +29,35 @@ const PUBLIC_ROUTES = [
   // 60 seconds, and is worthless without a live grant behind it.
   "/support-access/enter",
 ];
+
+// The sign-in cookie under every name next-auth has used: plain on http,
+// __Secure- on https, and split into .0, .1, … pieces when it grew too big
+// for one cookie (an owner's used to be six).
+const SESSION_COOKIE = /^(__Secure-)?next-auth\.session-token(\.\d+)?$/;
+
+const hasSessionCookie = (request: NextRequest) =>
+  request.cookies.getAll().some(({ name }) => SESSION_COOKIE.test(name));
+
+/**
+ * Sends someone whose sign-in can't be used to `to`, with every piece of
+ * their sign-in cookie cleared. Deleting only the plain cookie name left
+ * a split cookie's pieces behind, so the next page still looked signed in,
+ * was refused again, and bounced: the "page flicking" a merchant saw,
+ * fixable only by clearing cookies by hand.
+ */
+function signedOut(request: NextRequest, to: string) {
+  const res = NextResponse.redirect(new URL(to, request.url));
+  for (const { name } of request.cookies.getAll()) {
+    if (!SESSION_COOKIE.test(name)) continue;
+    res.cookies.set(name, "", {
+      maxAge: 0,
+      path: "/",
+      // A __Secure- cookie only accepts a Secure overwrite.
+      secure: name.startsWith("__Secure-"),
+    });
+  }
+  return res;
+}
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -51,8 +82,12 @@ export default async function proxy(request: NextRequest) {
   });
 
   // ── Not logged in → login ─────────────────────────────────
+  // A sign-in cookie that's there but can't be read (stale pieces, an old
+  // secret) is cleared on the way, or it would keep being sent.
   if (!token) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return hasSessionCookie(request)
+      ? signedOut(request, "/?reason=session_expired")
+      : NextResponse.redirect(new URL("/", request.url));
   }
 
   const accessToken = (token as any)?.backendTokens?.accessToken;
@@ -77,12 +112,7 @@ export default async function proxy(request: NextRequest) {
     if (res.status === 401 || res.status === 403) {
       const reason =
         res.status === 403 ? "support_session_ended" : "session_expired";
-      const redirectRes = NextResponse.redirect(
-        new URL(`/?reason=${reason}`, request.url),
-      );
-      redirectRes.cookies.delete("next-auth.session-token");
-      redirectRes.cookies.delete("__Secure-next-auth.session-token");
-      return redirectRes;
+      return signedOut(request, `/?reason=${reason}`);
     }
 
     if (res.ok) {
@@ -127,12 +157,7 @@ export default async function proxy(request: NextRequest) {
       if (res.status === 401 || res.status === 403) {
         const reason =
           res.status === 403 ? "support_session_ended" : "session_expired";
-        const redirectRes = NextResponse.redirect(
-          new URL(`/?reason=${reason}`, request.url),
-        );
-        redirectRes.cookies.delete("next-auth.session-token");
-        redirectRes.cookies.delete("__Secure-next-auth.session-token");
-        return redirectRes;
+        return signedOut(request, `/?reason=${reason}`);
       }
 
       if (res.ok) {
