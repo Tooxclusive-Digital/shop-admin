@@ -35,25 +35,35 @@ function formatCreated(ts?: string | null) {
 
 export const transfersColumns: ColumnDef<TransferListItem>[] = [
   {
-    id: "transfer",
-    accessorFn: (t) =>
-      `${t.fromLocationName ?? ""} ${t.toLocationName ?? ""}`.toLowerCase(),
-    header: ({ column }) => <SortableHeader column={column} title="Transfer" />,
-    cell: ({ row }) => {
-      const t = row.original;
-      return (
-        <div className="font-medium">
-          {t.fromLocationName ?? "Unknown"}{" "}
-          <span className="text-muted-foreground">→</span>{" "}
-          {t.toLocationName ?? "Unknown"}
-          {t.reference ? (
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-              {t.reference}
-            </span>
-          ) : null}
-        </div>
-      );
-    },
+    id: "from",
+    accessorFn: (t) => (t.fromLocationName ?? "").toLowerCase(),
+    header: ({ column }) => <SortableHeader column={column} title="From" />,
+    cell: ({ row }) => (
+      <span className="font-medium">
+        {row.original.fromLocationName ?? "Unknown"}
+      </span>
+    ),
+  },
+  {
+    id: "to",
+    accessorFn: (t) => (t.toLocationName ?? "").toLowerCase(),
+    header: ({ column }) => <SortableHeader column={column} title="To" />,
+    cell: ({ row }) => (
+      <span className="font-medium">
+        {row.original.toLocationName ?? "Unknown"}
+      </span>
+    ),
+  },
+  {
+    id: "reference",
+    accessorFn: (t) => t.reference ?? "",
+    header: "Reference",
+    cell: ({ row }) =>
+      row.original.reference ? (
+        <span className="text-muted-foreground">{row.original.reference}</span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
   },
   {
     id: "createdAt",
