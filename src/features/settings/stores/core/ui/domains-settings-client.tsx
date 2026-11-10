@@ -19,11 +19,7 @@ export default function DomainsSettingsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Domains"
-        description="Manage the website addresses your stores use."
-        tooltip="Set a primary domain and additional domains for the selected store."
-      />
+      <PageHeader title="Domains" />
 
       {!activeStoreId ? (
         <div className="p-8">

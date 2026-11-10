@@ -14,11 +14,7 @@ export default function ShippingClient() {
   return (
     <>
       <div data-tour="shipping-tabs">
-        <PageHeader
-          title="Shipping"
-          description="Configure shipping options and pickup locations for your customers."
-          tooltip="Customers choose their shipping option at checkout. Each option has a flat fee and applies to the states you select — leave states empty to make it available nationwide."
-        />
+        <PageHeader title="Shipping" />
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as ShippingTab)}>

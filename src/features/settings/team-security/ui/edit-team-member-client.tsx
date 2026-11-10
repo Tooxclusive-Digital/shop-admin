@@ -172,14 +172,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
   return (
     <div className="mx-auto space-y-6">
       <BackButton href={TEAM_HREF} label="Back to team" />
-      <PageHeader
-        title={isOwner ? "Team member" : "Edit team member"}
-        description={
-          isOwner
-            ? "The account owner's access can't be changed, but here is what's set for them."
-            : "Their role, the stores they can use and the locations they work at."
-        }
-      />
+      <PageHeader title={isOwner ? "Team member" : "Edit team member"} />
 
       <form onSubmit={onSubmit} className="md:max-w-2xl space-y-6">
         <div className="flex items-center gap-3 rounded-lg bg-muted/40 p-3">

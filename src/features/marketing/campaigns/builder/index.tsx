@@ -43,11 +43,7 @@ export function CampaignBuilder() {
     <div className="space-y-6">
       <BackButton href="/marketing/campaigns" label="Back to campaigns" />
 
-      <PageHeader
-        title="New Campaign"
-        description="Build and send your email campaign."
-        tooltip="Each email sent uses one credit. Once it's saved, you can send yourself a test from the campaign's page before it goes out."
-      >
+      <PageHeader title="New Campaign">
         <StepIndicator step={step} />
       </PageHeader>
 

@@ -15,7 +15,12 @@ export type NotificationType =
   | "follow_ups_due"
   | "deals_needed_soon"
   | "added_to_deal"
-  | "follow_up_assigned";
+  | "follow_up_assigned"
+  // Transfers, to the people at the location that acts next.
+  | "transfer_requested"
+  | "transfer_declined"
+  | "transfer_dispatched"
+  | "transfer_received_short";
 
 export type Notification = {
   id: string;

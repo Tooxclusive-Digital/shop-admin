@@ -6,11 +6,7 @@ import CompanyAccountSection from "./company-settings";
 export default function AccountSettings() {
   return (
     <div>
-      <PageHeader
-        title="Account Settings"
-        description="Configure your store defaults, checkout, payments and tax preferences."
-        tooltip="Manage your account details, store preferences, payments, checkout, and tax configuration."
-      />
+      <PageHeader title="Account Settings" />
 
       <div className="mt-6">
         <CompanyAccountSection />

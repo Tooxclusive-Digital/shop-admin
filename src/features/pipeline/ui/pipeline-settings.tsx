@@ -122,10 +122,7 @@ export function PipelineSettings() {
         href={`/sales/pipeline?pipeline=${data.pipelineId}`}
         label="Pipeline"
       />
-      <PageHeader
-        title="Pipelines"
-        description={`For ${storeName}. Each pipeline has its own stages and deals, and changes save as you make them.`}
-      >
+      <PageHeader title="Pipelines">
         <Button onClick={() => setNewPipeline(true)}>
           <Plus />
           New pipeline

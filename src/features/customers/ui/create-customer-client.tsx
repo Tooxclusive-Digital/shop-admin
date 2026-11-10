@@ -205,11 +205,7 @@ export function CreateCustomerClient() {
     <section className="space-y-4">
       <BackButton href={LIST_HREF} label="Back to Customers" />
 
-      <PageHeader
-        title="New customer"
-        description="Add a customer to this store."
-        tooltip="For someone who buys in person, by phone or over chat, so their orders, quotes and invoices are kept together. Only tick marketing opt-in if they've agreed to receive your emails."
-      />
+      <PageHeader title="New customer" />
 
       <Form {...form}>
         <form

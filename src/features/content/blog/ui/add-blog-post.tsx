@@ -217,11 +217,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
   return (
     <div className="space-y-6 mt-6">
       <BackButton href="/content/blog" label="Back to blog" />
-      <PageHeader
-        title="Add blog post"
-        description="Create a post and optionally link products. Cover image uploads to S3."
-        tooltip="Posts start as drafts until you publish. The SEO score shows how well the post is set up to be found for its focus keyword."
-      />
+      <PageHeader title="Add blog post" />
 
       <Form {...form}>
         <form

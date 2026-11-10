@@ -26,15 +26,6 @@ const CHIPS: FilterChip<ServicesTabKey>[] = [
  * The description changes with the tab rather than describing all three
  * at once, which would be vague enough to say nothing.
  */
-const DESCRIPTIONS: Record<ServicesTabKey, string> = {
-  services:
-    "The services customers can book from your storefront, with pricing, duration, and deposit rules.",
-  categories: "Group related services together, e.g. Bridal, Editorial.",
-  addons:
-    "Optional charges guests can select on any booking, e.g. home service fee, transportation.",
-  staff:
-    "Who performs your bookable services. Open someone to set their hours and time off.",
-};
 
 /**
  * Services, categories and add-ons on one page.
@@ -80,11 +71,7 @@ export function ServicesClient() {
       onValueChange={(v) => setTab(v as ServicesTabKey)}
       className="mt-0 w-full"
     >
-      <PageHeader
-        title="Services"
-        description={DESCRIPTIONS[tab]}
-        tooltip="Services are what clients book. Categories group them on your storefront, add-ons are optional extras on any booking, and staff are the people who perform them."
-      >
+      <PageHeader title="Services">
         {/* One button, always present — only its action changes with the
             tab. An action that appears and disappears makes the header
             jump, and leaves two tabs with no obvious way to add

@@ -90,10 +90,7 @@ export function AnalyticsClient() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Analytics"
-        tooltip="Sales, orders, customers and fulfilment for the date range you choose with the picker on the right."
-      >
+      <PageHeader title="Analytics">
         <OverviewPresetDropdown
           preset={preset}
           onPresetChange={setPreset}

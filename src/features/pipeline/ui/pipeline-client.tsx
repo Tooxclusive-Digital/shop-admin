@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Kanban,
   List,
-  MoreHorizontal,
   Plus,
   Search,
   Settings2,
@@ -71,6 +70,7 @@ import { PhoneBoard } from "./phone-board";
 import { useIsPhone } from "../utils/use-is-phone";
 import { QuickAddSheet } from "./quick-add-sheet";
 import { TemplatePicker } from "./template-picker";
+import { MoreActionsButton } from "@/shared/ui/more-actions-button";
 
 type View = "board" | "list";
 
@@ -468,14 +468,7 @@ export function PipelineClient() {
         </label>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="More"
-              className="size-[38px] max-md:order-3"
-            >
-              <MoreHorizontal />
-            </Button>
+            <MoreActionsButton className="max-md:order-3" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             {won && (

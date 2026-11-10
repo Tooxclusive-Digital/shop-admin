@@ -50,11 +50,7 @@ export function WalletClient() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Wallet"
-        description="Money from your sales, until it's paid into your bank."
-        tooltip="Local: Paystack pays your share of card and bank-transfer payments into your payout account, usually the next business day. International: when a shopper abroad pays in their own currency, SalesCenta takes the payment and pays you your price, less the 1% commission, on the Monday after a 14-day hold."
-      >
+      <PageHeader title="Wallet">
         <Select
           value={rangeDays}
           onValueChange={(v) => setRangeDays(v as RangeDays)}

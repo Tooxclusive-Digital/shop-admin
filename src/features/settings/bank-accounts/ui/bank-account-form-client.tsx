@@ -222,8 +222,6 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
       <BackButton href="/settings/bank-accounts" label="Back to bank accounts" />
       <PageHeader
         title={isEdit ? "Edit bank account" : "Add bank account"}
-        description="Where customers send payments"
-        tooltip="Choose where this account is offered: checkout and bookings, invoices and quotes, or both. Nigerian accounts are checked with Paystack so the account name matches the number."
       />
 
       <Form {...form}>

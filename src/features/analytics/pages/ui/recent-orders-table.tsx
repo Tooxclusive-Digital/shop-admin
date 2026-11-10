@@ -82,11 +82,7 @@ export function RecentOrdersTable() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Recent Orders"
-        description="Latest orders placed in your store"
-        tooltip="The latest orders from every channel. Filter by status or channel to narrow the list."
-      >
+      <PageHeader title="Recent Orders">
         <div className="flex flex-wrap items-center gap-2">
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="w-36 rounded-lg" aria-label="Status">

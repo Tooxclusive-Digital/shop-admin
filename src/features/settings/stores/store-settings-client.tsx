@@ -25,11 +25,7 @@ export default function StoreSettingsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Store settings"
-        description="Manage your online store configuration."
-        tooltip="Settings for the store selected in the top bar. Switch stores there to edit another."
-      >
+      <PageHeader title="Store settings">
         {noStores ? null : (
           <Button variant="outline" asChild>
             <Link href="/settings/stores/new">New store</Link>

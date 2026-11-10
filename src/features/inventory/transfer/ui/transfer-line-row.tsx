@@ -24,7 +24,7 @@ type Props = {
 
 /**
  * One item on a transfer form: the variant, a quantity stepper and a
- * remove button. Shared by the new transfer and edit items pages.
+ * remove button, on the new transfer page.
  */
 export function TransferLineRow({
   line,

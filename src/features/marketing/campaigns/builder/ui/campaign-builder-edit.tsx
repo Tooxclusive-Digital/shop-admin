@@ -77,11 +77,7 @@ export function CampaignBuilderEdit({ campaignId }: Props) {
         label="Back to campaign"
       />
 
-      <PageHeader
-        title="Edit Campaign"
-        description={campaign.subject}
-        tooltip="Each email sent uses one credit. Send yourself a test from the campaign's page to check it before it goes out."
-      >
+      <PageHeader title="Edit Campaign">
         <StepIndicator step={step} />
       </PageHeader>
 

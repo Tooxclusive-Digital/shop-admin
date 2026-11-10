@@ -39,8 +39,6 @@ export function AnalyticsLandingPagesTable() {
     <div className="space-y-4">
       <PageHeader
         title="Landing pages"
-        description="See which pages users land on first and how much traffic they drive."
-        tooltip="The first page a visitor sees when they arrive, and how many visits each one starts. Your busiest landing pages are the ones worth keeping sharp."
       >
         <Select value={preset} onValueChange={(v) => setChartPreset(v as ChartPreset)}>
           <SelectTrigger

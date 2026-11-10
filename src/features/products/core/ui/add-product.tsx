@@ -603,11 +603,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
     <div className="space-y-6">
       <BackButton href="/products?tab=products" label="Back to products" />
 
-      <PageHeader
-        title="Add product"
-        description="Fill in what you have now. If it comes in options like size or colour, you add those on the next screen."
-        tooltip="Choose Simple for one price and stock count, or Variable for options like size and colour, which you add on the next screen. New products are saved as drafts unless you change the status."
-      />
+      <PageHeader title="Add product" />
 
       <Form {...form}>
         <form

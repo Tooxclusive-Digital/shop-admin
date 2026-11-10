@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { FaPlus } from "react-icons/fa6";
-import { Barcode, MoreHorizontal, Upload } from "lucide-react";
+import { Barcode, Upload } from "lucide-react";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -21,6 +21,7 @@ import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { usePlugin } from "@/features/settings/plugins/hooks/use-plugins";
+import { MoreActionsButton } from "@/shared/ui/more-actions-button";
 
 export function ProductTableActions() {
   const { permissions } = useAuthPermissions();
@@ -70,15 +71,7 @@ export function ProductTableActions() {
       {activeStoreId && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              // The default size, squared: it takes Add Product's height,
-              // whatever that resolves to, instead of a fixed icon size.
-              className="aspect-square px-0"
-              aria-label="More product actions"
-            >
-              <MoreHorizontal className="size-5" />
-            </Button>
+            <MoreActionsButton />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onSelect={() => setImportOpen(true)}>

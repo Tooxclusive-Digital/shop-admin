@@ -148,8 +148,6 @@ export function EmailSenderConfigClient() {
     <div className="space-y-6">
       <PageHeader
         title="Email Marketing"
-        description="Configure how your campaign emails are sent and displayed."
-        tooltip="These settings apply to all email campaigns sent from your store."
       />
 
       <Form {...form}>

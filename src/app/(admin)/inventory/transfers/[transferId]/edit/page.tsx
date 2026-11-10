@@ -1,13 +1,9 @@
-import { EditTransferItemsPage } from "@/features/inventory/transfer/ui/edit-transfer-items-client";
+import { redirect } from "next/navigation";
 
-type PageParams = { transferId: string };
-type PageProps = {
-  params: Promise<PageParams>;
-};
+type PageProps = { params: Promise<{ transferId: string }> };
 
-const page = async ({ params }: PageProps) => {
+// Items are edited on the transfer's own page now; old links land there.
+export default async function Page({ params }: PageProps) {
   const { transferId } = await params;
-  return <EditTransferItemsPage transferId={transferId} />;
-};
-
-export default page;
+  redirect(`/inventory/transfers/${transferId}`);
+}
