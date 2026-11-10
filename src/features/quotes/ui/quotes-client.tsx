@@ -7,6 +7,10 @@ import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  ListLocationFilter,
+  useListLocation,
+} from "@/features/location-access/list-location-filter";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { Tabs } from "@/shared/ui/tabs";
@@ -97,7 +101,18 @@ export default function QuotesClient() {
     router.replace(`/sales/rfqs?${params.toString()}`);
   };
 
-  const counts = useQuoteCountsForTabs(session, axios, activeStoreId);
+  const loc = useListLocation();
+  const changeLocation = (v: string) => {
+    loc.setValue(v);
+    resetPage();
+  };
+
+  const counts = useQuoteCountsForTabs(
+    session,
+    axios,
+    activeStoreId,
+    loc.locationId,
+  );
 
   // Server-driven: one page at a time; search runs on the backend.
   const params = useMemo<ListQuotesParams>(
@@ -108,8 +123,9 @@ export default function QuotesClient() {
       status: TAB_TO_STATUS[tab],
       storeId: activeStoreId || "",
       includeArchived: true,
+      locationId: loc.locationId,
     }),
-    [tab, activeStoreId, pagination, debouncedSearch],
+    [tab, activeStoreId, loc.locationId, pagination, debouncedSearch],
   );
 
   const { data, isLoading } = useGetQuotes(session, axios, params);
@@ -125,8 +141,13 @@ export default function QuotesClient() {
       <section className="space-y-6">
         <PageHeader
           title="Quote Requests"
-          description="View and manage customer quote requests."
-          tooltip="New = just submitted. In progress = being handled. Converted = turned into an order/invoice. Archived = hidden from active work."
+          titleAddon={
+            <ListLocationFilter
+              value={loc.value}
+              onChange={changeLocation}
+              locations={loc.locations}
+            />
+          }
         >
           <Button onClick={() => router.push(NEW_QUOTE_HREF)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -151,8 +172,13 @@ export default function QuotesClient() {
     <section className="space-y-6">
       <PageHeader
         title="Quote Requests"
-        description="View and manage customer quote requests."
-        tooltip="New = just submitted. In progress = being handled. Converted = turned into an order/invoice. Archived = hidden from active work."
+        titleAddon={
+          <ListLocationFilter
+            value={loc.value}
+            onChange={changeLocation}
+            locations={loc.locations}
+          />
+        }
       >
         <Button onClick={() => router.push(NEW_QUOTE_HREF)}>
           <Plus className="mr-2 h-4 w-4" />

@@ -7,6 +7,10 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import Loading from "@/shared/ui/loading";
+import {
+  ListLocationFilter,
+  useListLocation,
+} from "@/features/location-access/list-location-filter";
 import PageHeader from "@/shared/ui/page-header";
 import { paymentColumns } from "./payment-columns";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -46,10 +50,17 @@ export function PaymentsClient() {
 
   // Server-driven: one page at a time; search runs on the backend (order #,
   // invoice #, reference, customer) so it covers every payment.
+  const loc = useListLocation();
+  const changeLocation = (v: string) => {
+    loc.setValue(v);
+    resetPage();
+  };
+
   const q = debouncedSearch.trim() || undefined;
   const { data, isLoading } = useGetPaymentsPage(
     {
       storeId: activeStoreId,
+      locationId: loc.locationId,
       q,
       limit: pagination.pageSize,
       offset: pagination.pageIndex * pagination.pageSize,
@@ -97,8 +108,13 @@ export function PaymentsClient() {
       <div className="space-y-4">
         <PageHeader
           title="Payments"
-          description="View payments recorded against invoices and orders."
-          tooltip="Every payment recorded against an invoice or order. Pending bank transfers are ones a customer says they've sent: check your bank, then confirm them."
+          titleAddon={
+            <ListLocationFilter
+              value={loc.value}
+              onChange={changeLocation}
+              locations={loc.locations}
+            />
+          }
         />
 
         <EmptyState
@@ -131,8 +147,13 @@ export function PaymentsClient() {
     <div className="space-y-4">
       <PageHeader
         title="Payments"
-        description="View payments recorded against invoices and orders."
-        tooltip="Every payment recorded against an invoice or order. Pending bank transfers are ones a customer says they've sent: check your bank, then confirm them."
+        titleAddon={
+          <ListLocationFilter
+            value={loc.value}
+            onChange={changeLocation}
+            locations={loc.locations}
+          />
+        }
       />
 
       {hasPendingReview && (

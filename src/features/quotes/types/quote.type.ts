@@ -88,6 +88,8 @@ export type ListQuotesParams = {
   search?: string;
   status?: QuoteStatus;
   includeArchived?: boolean;
+  /** Only quotes from this location (and those with none). */
+  locationId?: string;
   limit?: number;
   offset?: number;
 };
