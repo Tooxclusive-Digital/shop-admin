@@ -56,7 +56,9 @@ function startedAddress(v: {
 
 const schema = z
   .object({
-    email: z.email("Please enter a valid email."),
+    // Optional: a walk-in or someone with no email can be added by name
+    // alone. Without one they get no storefront login invite.
+    email: z.email("Please enter a valid email.").optional().or(z.literal("")),
     displayName: z.string().trim().optional().or(z.literal("")),
     // The customer's company (not the address's).
     companyName: z.string().trim().optional().or(z.literal("")),
@@ -83,6 +85,14 @@ const schema = z
   // filled one cannot be saved — an address without a city or a country
   // is not somewhere a delivery can go. Reported on the field itself so
   // the message appears where the fix is.
+  // A name or an email, so the record is never blank.
+  .refine(
+    (v) =>
+      [v.displayName, v.firstName, v.lastName, v.companyName, v.email].some(
+        (x) => !!x?.trim(),
+      ),
+    { path: ["displayName"], message: "Enter the customer's name or email." },
+  )
   .refine((v) => !startedAddress(v) || !!v.line1?.trim(), {
     path: ["line1"],
     message: "Street address is required",
@@ -147,7 +157,7 @@ export function CreateCustomerClient() {
     setServerError("");
 
     const payload: CreateCustomerPayload = {
-      email: values.email.trim().toLowerCase(),
+      email: values.email?.trim().toLowerCase() || undefined,
       displayName: values.displayName?.trim() || undefined,
       companyName: values.companyName?.trim() || undefined,
       taxId: values.taxId?.trim() || undefined,
