@@ -41,6 +41,12 @@ export type TransferListItem = {
   fromLocationName: string | null;
   toLocationName: string | null;
 
+  /** Each end's store: they differ on a transfer between stores. */
+  fromStoreId?: string | null;
+  toStoreId?: string | null;
+  fromStoreName?: string | null;
+  toStoreName?: string | null;
+
   reference: string | null;
   status: TransferStatus;
   notes: string | null;
@@ -117,8 +123,16 @@ export type TransferDetail = Omit<
   dispatchedByName?: string | null;
   receivedByName?: string | null;
   cancelledByName?: string | null;
+  /** Between two stores of the company (docs/transfers/plan.md, phase 3). */
+  crossStore?: boolean;
   items: (TransferListItem["items"][number] & {
     productId: string | null;
+    /** Between stores: the destination store's variant for this line;
+     *  null until matched or, with no match, until dispatch copies it. */
+    toVariantId?: string | null;
+    /** Dispatch made toVariant's product: a Draft to check and publish. */
+    toVariantCreated?: boolean;
+    toVariant?: DestinationVariant | null;
     quantityWrittenOff?: number;
     quantityReturned?: number;
     /** Still to arrive or be settled. */
@@ -126,4 +140,35 @@ export type TransferDetail = Omit<
   })[];
   /** Missing until the backend that returns it is live. */
   activity?: TransferActivity[];
+};
+
+/** A line's variant in the destination store, on a transfer between stores. */
+export type DestinationVariant = {
+  id: string;
+  productId: string;
+  productName: string | null;
+  title: string | null;
+  sku: string | null;
+  productStatus: string | null;
+};
+
+/** How a destination variant was found (POST /inventory/transfers/match). */
+export type MatchSource = "linked" | "barcode" | "name";
+
+export type TransferMatch = {
+  crossStore: boolean;
+  toStoreId: string;
+  lines: {
+    productVariantId: string;
+    match: (DestinationVariant & { how: MatchSource }) | null;
+  }[];
+};
+
+/** A location either end of a transfer can be, in any of the person's stores. */
+export type TransferPlace = {
+  locationId: string;
+  name: string;
+  type?: string | null;
+  storeId: string;
+  storeName: string | null;
 };

@@ -13,6 +13,7 @@ import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import Loading from "@/shared/ui/loading";
 import { LocationRoute } from "@/shared/ui/location-route";
+import Link from "next/link";
 import { Textarea } from "@/shared/ui/textarea";
 import { useGetTransfer } from "../hooks/use-transfers";
 import {
@@ -21,7 +22,10 @@ import {
   useRunTransferStep,
   useTransferAbilities,
 } from "../hooks/use-transfer-steps";
-import type { TransferDetail } from "../types/transfer.type";
+import type {
+  DestinationVariant,
+  TransferDetail,
+} from "../types/transfer.type";
 
 type Step = "dispatch" | "receive" | "settle";
 type Line = TransferDetail["items"][number];
@@ -175,6 +179,21 @@ export function TransferStepPage({
   const num = (line: Line, key: string) =>
     Math.max(0, Math.floor(Number(valueOf(line, key)) || 0));
 
+  // Between stores: products this transfer copied into the destination
+  // store, still Draft (docs/transfers/plan.md, phase 3). One per product.
+  const newDrafts = [
+    ...new Map(
+      (transfer.items ?? [])
+        .filter(
+          (l) =>
+            l.toVariantCreated &&
+            l.toVariant &&
+            l.toVariant.productStatus === "draft",
+        )
+        .map((l) => [l.toVariant!.productId, l.toVariant!]),
+    ).values(),
+  ];
+
   const from = transfer.fromLocationName ?? "the origin";
   const to = transfer.toLocationName ?? "the destination";
 
@@ -234,10 +253,31 @@ export function TransferStepPage({
 
       <LocationRoute
         className="rounded-lg border bg-card px-4 py-4"
-        from={{ label: "From", name: from, type: transfer.fromLocationType }}
-        to={{ label: "To", name: to, type: transfer.toLocationType }}
+        from={{
+          label:
+            transfer.crossStore && transfer.fromStoreName
+              ? `From · ${transfer.fromStoreName}`
+              : "From",
+          name: from,
+          type: transfer.fromLocationType,
+        }}
+        to={{
+          label:
+            transfer.crossStore && transfer.toStoreName
+              ? `To · ${transfer.toStoreName}`
+              : "To",
+          name: to,
+          type: transfer.toLocationType,
+        }}
         via={VIA[step]}
       />
+
+      {step === "receive" && newDrafts.length > 0 && (
+        <NewDraftsNote
+          storeName={transfer.toStoreName ?? "this store"}
+          drafts={newDrafts}
+        />
+      )}
 
       <form onSubmit={onSubmit} className="space-y-6">
         <div className="divide-y rounded-lg border">
@@ -362,6 +402,44 @@ export function TransferStepPage({
           </Button>
         </FormActionBar>
       </form>
+    </div>
+  );
+}
+
+/**
+ * On Receive, between stores: products the transfer created here, as
+ * Drafts. The till and the website only sell published products, so each
+ * needs checking (its price especially) and publishing on its page.
+ */
+function NewDraftsNote({
+  storeName,
+  drafts,
+}: {
+  storeName: string;
+  drafts: DestinationVariant[];
+}) {
+  const n = drafts.length;
+  return (
+    <div className="space-y-2 rounded-lg border bg-card px-4 py-3">
+      <p className="text-sm">
+        {n === 1 ? "1 product is" : `${n} products are`} new to {storeName} with
+        this transfer. {n === 1 ? "It's" : "They're"} saved as Draft: check{" "}
+        {n === 1 ? "its" : "their"} price and publish {n === 1 ? "it" : "them"}{" "}
+        to sell {n === 1 ? "it" : "them"} here.
+      </p>
+      <ul className="space-y-1">
+        {drafts.map((d) => (
+          <li key={d.productId} className="text-sm">
+            <Link
+              href={`/products/${d.productId}`}
+              className="font-medium hover:underline"
+            >
+              {d.productName ?? "New product"}
+            </Link>
+            <span className="text-muted-foreground"> · Draft</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

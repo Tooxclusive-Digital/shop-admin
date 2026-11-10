@@ -33,15 +33,41 @@ function formatCreated(ts?: string | null) {
       });
 }
 
+/** Between two stores of the company. */
+function crossStore(t: TransferListItem) {
+  return !!t.fromStoreId && !!t.toStoreId && t.fromStoreId !== t.toStoreId;
+}
+
+/** A location, with its store beside it when the transfer is between stores. */
+function Place({
+  name,
+  store,
+}: {
+  name: string | null;
+  store?: string | null;
+}) {
+  return (
+    <span className="font-medium">
+      {name ?? "Unknown"}
+      {store ? (
+        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+          {store}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export const transfersColumns: ColumnDef<TransferListItem>[] = [
   {
     id: "from",
     accessorFn: (t) => (t.fromLocationName ?? "").toLowerCase(),
     header: ({ column }) => <SortableHeader column={column} title="From" />,
     cell: ({ row }) => (
-      <span className="font-medium">
-        {row.original.fromLocationName ?? "Unknown"}
-      </span>
+      <Place
+        name={row.original.fromLocationName}
+        store={crossStore(row.original) ? row.original.fromStoreName : null}
+      />
     ),
   },
   {
@@ -49,9 +75,10 @@ export const transfersColumns: ColumnDef<TransferListItem>[] = [
     accessorFn: (t) => (t.toLocationName ?? "").toLowerCase(),
     header: ({ column }) => <SortableHeader column={column} title="To" />,
     cell: ({ row }) => (
-      <span className="font-medium">
-        {row.original.toLocationName ?? "Unknown"}
-      </span>
+      <Place
+        name={row.original.toLocationName}
+        store={crossStore(row.original) ? row.original.toStoreName : null}
+      />
     ),
   },
   {
