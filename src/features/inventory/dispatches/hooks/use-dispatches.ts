@@ -22,6 +22,7 @@ export type DispatchListItem = {
   orderStatus: string | null;
   customerId?: string | null;
   customerName: string | null;
+  customerPhone?: string | null;
   currency: string | null;
   total: string | null;
   itemCount: number;
