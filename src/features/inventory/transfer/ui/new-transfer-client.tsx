@@ -17,7 +17,9 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
@@ -31,6 +33,11 @@ import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { sortActiveLocations } from "../../core/lib/sort-locations";
 import type { CreateTransferPayload } from "../hooks/use-transfers";
 import { TransferLineRow, type TransferLine } from "./transfer-line-row";
+import type { DestinationVariant, TransferPlace } from "../types/transfer.type";
+import {
+  DestinationLine,
+  useTransferMatch,
+} from "./transfer-destination-match";
 
 // A fixed destination, not router.back(): opened from a link or a new
 // tab, history back would leave the admin entirely.
@@ -59,7 +66,7 @@ export function NewTransferPage({
   const isRequest = mode === "request";
   const router = useRouter();
   const axios = useAxiosAuth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, myLocations } = useStoreScope();
   const { data: session } = useSession();
   const queryClient = useQueryClient();
 
@@ -97,17 +104,60 @@ export function NewTransferPage({
     mine.find((l) => l.locationId === preferredId) ??
     mine[0];
 
-  const mySide = pickMine(isRequest ? toLocationId : fromLocationId);
-  const otherOptions = activeLocations.filter(
-    (l) => l.locationId !== mySide?.locationId,
-  );
+  // This store's locations, then those of the person's other stores: a
+  // transfer can go to (or a request come from) another store of the
+  // company (docs/transfers/plan.md, phase 3).
+  const storeNameOf = (storeId: string | null | undefined) =>
+    myLocations.find((l) => l.storeId === storeId)?.storeName ?? null;
+  const thisStoreName = storeNameOf(activeStoreId) ?? "This store";
+  const here = (l: (typeof activeLocations)[number]): TransferPlace => ({
+    locationId: l.locationId,
+    name: l.name,
+    type: l.type,
+    storeId: activeStoreId ?? "",
+    storeName: thisStoreName,
+  });
+  const elsewhere: TransferPlace[] = myLocations
+    .filter((l) => l.storeId !== activeStoreId)
+    .map((l) => ({
+      locationId: l.id,
+      name: l.name,
+      type: l.type,
+      storeId: l.storeId,
+      storeName: l.storeName,
+    }));
+
+  const mySideRow = pickMine(isRequest ? toLocationId : fromLocationId);
+  const mySide = mySideRow ? here(mySideRow) : undefined;
+  const otherOptions: TransferPlace[] = [
+    ...activeLocations
+      .filter((l) => l.locationId !== mySide?.locationId)
+      .map(here),
+    ...elsewhere,
+  ];
   const otherSide = otherOptions.find(
     (l) => l.locationId === (isRequest ? fromLocationId : toLocationId),
   );
   const from = isRequest ? otherSide : mySide;
   const to = isRequest ? mySide : otherSide;
-  const fromOptions = isRequest ? otherOptions : mine;
-  const toOptions = isRequest ? mine : otherOptions;
+  const fromOptions = isRequest ? otherOptions : mine.map(here);
+  const toOptions = isRequest ? mine.map(here) : otherOptions;
+
+  // Between stores: what each line becomes in the other store. Picks
+  // override the match, per source variant.
+  const crossStore = !!from && !!to && from.storeId !== to.storeId;
+  const destination = to;
+  const matchQuery = useTransferMatch(
+    from?.locationId,
+    to?.locationId,
+    lines.map((l) => l.productVariantId),
+    crossStore,
+  );
+  const [picks, setPicks] = useState<Record<string, DestinationVariant>>({});
+  const [matchFor, setMatchFor] = useState<string | null>(null);
+  const matchOf = (variantId: string) =>
+    matchQuery.data?.lines.find((l) => l.productVariantId === variantId)
+      ?.match ?? null;
 
   const setLine = (idx: number, patch: Partial<TransferLine>) =>
     setLines((prev) =>
@@ -153,6 +203,16 @@ export function NewTransferPage({
       .map((l) => ({
         productVariantId: l.productVariantId,
         quantity: Number(l.quantity),
+        // Between stores: the product it becomes there. Left out with no
+        // match: dispatch makes a Draft copy.
+        ...(crossStore
+          ? {
+              toVariantId:
+                picks[l.productVariantId]?.id ??
+                matchOf(l.productVariantId)?.id ??
+                undefined,
+            }
+          : {}),
       }));
 
     if (!from || !to) {
@@ -206,14 +266,15 @@ export function NewTransferPage({
 
   if (isLoading) return <Loading />;
 
-  if (activeLocations.length < 2) {
+  // One location is enough when the person has another store to send to.
+  if (activeLocations.length + elsewhere.length < 2) {
     return (
       <div className="space-y-6 max-w-3xl">
         <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
         <EmptyState
           icon={<ArrowLeftRight />}
           title="Add another location first"
-          description="A transfer moves stock between two of this store's locations. Add a second one to start."
+          description="A transfer moves stock between two locations. Add a second one to start."
           primaryAction={{
             label: "Add a location",
             href: "/settings/locations/new",
@@ -252,6 +313,13 @@ export function NewTransferPage({
             <Select
               value={from?.locationId ?? ""}
               onValueChange={(v) => {
+                const next = fromOptions.find((l) => l.locationId === v);
+                // Items are the origin store's products: another store's
+                // origin starts the list again.
+                if (from && next && next.storeId !== from.storeId) {
+                  setLines([]);
+                }
+                setPicks({});
                 setFromLocationId(v);
                 if (!isRequest && v === toLocationId) setToLocationId("");
               }}
@@ -260,12 +328,10 @@ export function NewTransferPage({
                 <SelectValue placeholder="Select origin" />
               </SelectTrigger>
               <SelectContent>
-                {fromOptions.map((l) => (
-                  <SelectItem key={l.locationId} value={l.locationId}>
-                    {l.name}
-                    {l.type === "warehouse" ? " (Warehouse)" : ""}
-                  </SelectItem>
-                ))}
+                <PlaceOptions
+                  places={fromOptions}
+                  withStores={elsewhere.length > 0}
+                />
               </SelectContent>
             </Select>
           </div>
@@ -275,6 +341,7 @@ export function NewTransferPage({
             <Select
               value={to?.locationId ?? ""}
               onValueChange={(v) => {
+                setPicks({});
                 setToLocationId(v);
                 if (isRequest && v === fromLocationId) setFromLocationId("");
               }}
@@ -283,12 +350,10 @@ export function NewTransferPage({
                 <SelectValue placeholder="Select destination" />
               </SelectTrigger>
               <SelectContent>
-                {toOptions.map((l) => (
-                  <SelectItem key={l.locationId} value={l.locationId}>
-                    {l.name}
-                    {l.type === "warehouse" ? " (Warehouse)" : ""}
-                  </SelectItem>
-                ))}
+                <PlaceOptions
+                  places={toOptions}
+                  withStores={elsewhere.length > 0}
+                />
               </SelectContent>
             </Select>
           </div>
@@ -332,14 +397,28 @@ export function NewTransferPage({
               </div>
             </div>
 
-            {lines.map((line, idx) => (
-              <TransferLineRow
-                key={line.productVariantId}
-                line={line}
-                onQuantityChange={(quantity) => setLine(idx, { quantity })}
-                onRemove={() => removeLine(idx)}
-              />
-            ))}
+            {lines.map((line, idx) => {
+              const picked = picks[line.productVariantId];
+              const matched = matchOf(line.productVariantId);
+              return (
+                <div key={line.productVariantId} className="space-y-1">
+                  <TransferLineRow
+                    line={line}
+                    onQuantityChange={(quantity) => setLine(idx, { quantity })}
+                    onRemove={() => removeLine(idx)}
+                  />
+                  {crossStore && destination && (
+                    <DestinationLine
+                      storeName={destination.storeName ?? "the other store"}
+                      variant={picked ?? matched}
+                      how={picked ? null : matched?.how}
+                      pending={matchQuery.isFetching}
+                      onPick={() => setMatchFor(line.productVariantId)}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -377,9 +456,39 @@ export function NewTransferPage({
         </FormActionBar>
       </form>
 
+      {crossStore && to && (
+        <VariantPickerSheet
+          storeId={to.storeId}
+          locationId={to.locationId}
+          open={!!matchFor}
+          onClose={() => setMatchFor(null)}
+          title={`Match in ${to.storeName ?? "the other store"}`}
+          description={`The ${to.storeName ?? "other store"} product this line becomes. Saved for the next transfer too.`}
+          requireStock={false}
+          submitLabel="Use this"
+          onSubmit={(items) => {
+            const p = items[0];
+            if (matchFor && p) {
+              setPicks((prev) => ({
+                ...prev,
+                [matchFor]: {
+                  id: p.variantId,
+                  productId: "",
+                  productName: p.productName ?? null,
+                  title: p.title ?? null,
+                  sku: p.sku ?? null,
+                  productStatus: null,
+                },
+              }));
+            }
+            setMatchFor(null);
+          }}
+        />
+      )}
+
       {from && (
         <VariantPickerSheet
-          storeId={activeStoreId}
+          storeId={from.storeId || activeStoreId}
           locationId={from.locationId}
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
@@ -392,5 +501,60 @@ export function NewTransferPage({
         />
       )}
     </div>
+  );
+}
+
+/** Places grouped by store, this store's first, as the pickers list them. */
+function groupByStore(places: TransferPlace[]) {
+  const groups: {
+    storeId: string;
+    storeName: string | null;
+    places: TransferPlace[];
+  }[] = [];
+  for (const p of places) {
+    const g = groups.find((x) => x.storeId === p.storeId);
+    if (g) g.places.push(p);
+    else
+      groups.push({ storeId: p.storeId, storeName: p.storeName, places: [p] });
+  }
+  return groups;
+}
+
+/**
+ * A location picker's options. When the person has other stores, every
+ * location says its store, here and in the closed picker, and a list
+ * with several stores gets a heading per store: stores often share
+ * location names (Lekki in both LSA Home and Serene).
+ */
+function PlaceOptions({
+  places,
+  withStores,
+}: {
+  places: TransferPlace[];
+  /** The person has other stores: say the store on both pickers. */
+  withStores: boolean;
+}) {
+  const groups = groupByStore(places);
+  const item = (l: TransferPlace, withStore: boolean) => (
+    <SelectItem key={l.locationId} value={l.locationId}>
+      {l.name}
+      {l.type === "warehouse" ? " (Warehouse)" : ""}
+      {withStore && l.storeName ? (
+        <span className="text-muted-foreground"> · {l.storeName}</span>
+      ) : null}
+    </SelectItem>
+  );
+  if (groups.length <= 1) {
+    return <>{places.map((l) => item(l, withStores))}</>;
+  }
+  return (
+    <>
+      {groups.map((g) => (
+        <SelectGroup key={g.storeId}>
+          <SelectLabel>{g.storeName ?? "Another store"}</SelectLabel>
+          {g.places.map((l) => item(l, true))}
+        </SelectGroup>
+      ))}
+    </>
   );
 }

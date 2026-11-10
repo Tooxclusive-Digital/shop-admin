@@ -16,6 +16,7 @@ import {
   type PickedItem,
 } from "@/shared/ui/variant-picker-sheet";
 import { shortfallOf, useTransferAbilities } from "../hooks/use-transfer-steps";
+import { DestinationLine } from "./transfer-destination-match";
 import type { TransferDetail } from "../types/transfer.type";
 
 type Item = TransferDetail["items"][number];
@@ -257,6 +258,17 @@ export function TransferItemsSection({
                       Only {stockError.available} available at{" "}
                       {transfer.fromLocationName ?? "the origin"}, short by{" "}
                       {stockError.shortage}
+                    </div>
+                  )}
+                  {/* Between stores: the product it becomes there. A line
+                      added here is matched when it's saved. */}
+                  {transfer.crossStore && serverLine && (
+                    <div className="pt-1">
+                      <DestinationLine
+                        storeName={transfer.toStoreName ?? "the other store"}
+                        variant={serverLine.toVariant}
+                        created={serverLine.toVariantCreated}
+                      />
                     </div>
                   )}
                 </div>
