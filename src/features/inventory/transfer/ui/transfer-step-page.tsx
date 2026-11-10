@@ -83,7 +83,7 @@ function initialValues(
 /**
  * Dispatch, Receive or Settle, as a page of its own: one row per line with
  * what it's at now and the quantities for this step, a note, and the
- * action in the bottom bar. Laid out like the edit items page.
+ * action in the bottom bar.
  */
 export function TransferStepPage({
   transferId,

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -13,6 +12,7 @@ import {
 import type { TransferListItem } from "../types/transfer.type";
 import { useTransferAbilities } from "../hooks/use-transfer-steps";
 import { TransferReasonModal } from "./transfer-reason-modal";
+import { MoreActionsButton } from "@/shared/ui/more-actions-button";
 
 const href = (id: string, page: string) => `/inventory/transfers/${id}/${page}`;
 
@@ -50,7 +50,6 @@ export function TransferStepActions({
     can.settle
       ? { label: "Settle shortfall", href: href(transfer.id, "settle") }
       : null,
-    can.edit ? { label: "Edit items", href: href(transfer.id, "edit") } : null,
     can.decline ? { label: "Decline request", step: "decline" as const } : null,
     can.recall ? { label: "Recall", step: "recall" as const } : null,
     can.cancel
@@ -75,13 +74,7 @@ export function TransferStepActions({
       {more.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="aspect-square px-0"
-              aria-label="More actions"
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
+            <MoreActionsButton size="default" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {more.map((m) =>

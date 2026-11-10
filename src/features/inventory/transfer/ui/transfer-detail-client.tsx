@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ArrowLeftRight } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -16,8 +15,8 @@ import {
 } from "@/shared/lib/status-variants";
 import { useGetTransfer } from "../hooks/use-transfers";
 import { TransferStepActions } from "./transfer-step-actions";
-import { shortfallOf } from "../hooks/use-transfer-steps";
 import { TransferAuditCard } from "./transfer-audit-card";
+import { TransferItemsSection } from "./transfer-items-section";
 
 const TRANSFERS_HREF = "/inventory/transfers";
 
@@ -50,7 +49,8 @@ function byAt(name?: string | null, at?: string | null) {
 /**
  * One transfer: where it goes, what's in it, who did each step, and its
  * audit trail, laid out like the order page (details on the left, Audit
- * on the right). This person's next steps sit in the header.
+ * on the right). This person's next steps sit in the header; a request
+ * or draft's items are edited in place.
  */
 export function TransferDetailClient({ transferId }: { transferId: string }) {
   const axios = useAxiosAuth();
@@ -77,11 +77,6 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
   const from = transfer.fromLocationName ?? "Unknown";
   const to = transfer.toLocationName ?? "Unknown";
   const activity = transfer.activity ?? [];
-  const items = transfer.items ?? [];
-  const units = items.reduce((n, it) => n + Number(it.quantity ?? 0), 0);
-  // Past the draft, each line says what was sent, what arrived and what's
-  // still short.
-  const moving = !["requested", "pending"].includes(transfer.status);
   // Older transfers record completion only in their log.
   const receivedAt =
     transfer.completedAt ??
@@ -153,67 +148,7 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
             </CardContent>
           </Card>
 
-          <section className="rounded-lg border bg-card">
-            <div className="flex items-center justify-between border-b px-4 py-3">
-              <h3 className="text-sm sm:text-base font-semibold">
-                Items{" "}
-                <span className="text-muted-foreground">({items.length})</span>
-              </h3>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {units} unit{units !== 1 ? "s" : ""}
-              </span>
-            </div>
-
-            <div className="divide-y">
-              {items.length === 0 ? (
-                <div className="p-4 text-sm text-muted-foreground">
-                  No items on this transfer.
-                </div>
-              ) : (
-                items.map((it) => {
-                  const name = it.productName ?? "Deleted product";
-                  return (
-                    <div
-                      key={it.id}
-                      className="flex items-start justify-between gap-4 px-4 py-3"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="text-sm font-medium wrap-break-word">
-                          {it.productId ? (
-                            <Link
-                              href={`/products/${it.productId}`}
-                              className="hover:underline"
-                            >
-                              {name}
-                            </Link>
-                          ) : (
-                            name
-                          )}
-                        </div>
-                        {it.variantTitle &&
-                          it.variantTitle !== "Default Title" && (
-                            <div className="text-xs text-muted-foreground">
-                              {it.variantTitle}
-                            </div>
-                          )}
-                        {it.sku && (
-                          <div className="text-xs text-muted-foreground">
-                            SKU: {it.sku}
-                          </div>
-                        )}
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="text-sm font-semibold tabular-nums">
-                          × {it.quantity}
-                        </div>
-                        {moving && <LineProgress line={it} />}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
+          <TransferItemsSection transfer={transfer} />
         </div>
 
         <div className="space-y-6">
@@ -225,32 +160,5 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
         </div>
       </div>
     </section>
-  );
-}
-
-/** Sent, received, damaged and short, for a line past the draft. */
-function LineProgress({
-  line,
-}: {
-  line: NonNullable<ReturnType<typeof useGetTransfer>["data"]>["items"][number];
-}) {
-  const sent = line.quantityDispatched ?? 0;
-  const received = line.quantityReceived ?? 0;
-  const damaged = line.quantityDamaged ?? 0;
-  const writtenOff = line.quantityWrittenOff ?? 0;
-  const returned = line.quantityReturned ?? 0;
-  const short = shortfallOf(line);
-  const parts = [
-    sent !== line.quantity ? `${sent} sent` : null,
-    `${received} received`,
-    damaged ? `${damaged} damaged` : null,
-    writtenOff ? `${writtenOff} written off` : null,
-    returned ? `${returned} returned` : null,
-    short ? `${short} short` : null,
-  ].filter(Boolean);
-  return (
-    <div className="text-xs text-muted-foreground tabular-nums">
-      {parts.join(" · ")}
-    </div>
   );
 }
