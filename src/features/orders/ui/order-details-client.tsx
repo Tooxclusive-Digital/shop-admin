@@ -290,7 +290,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <section className="rounded-lg border bg-card">
-            <FactList className="px-4 py-3">
+            <FactList stacked className="px-4 py-3">
               <Fact icon={ShoppingBag} label="Channel">
                 <ChannelBadge channel={order.channel} />
               </Fact>
