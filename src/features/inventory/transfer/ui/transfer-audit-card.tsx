@@ -107,6 +107,7 @@ export function TransferAuditCard({
               {visible.map((e, idx) => {
                 const units = e.itemChanges.reduce((n, c) => n + c.after, 0);
 
+
                 return (
                   <div key={e.id} className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
@@ -117,6 +118,8 @@ export function TransferAuditCard({
                           {when(e.at)}
                         </div>
                       </div>
+
+
                     </div>
 
                     {e.kind === "created" && e.itemChanges.length > 0 && (

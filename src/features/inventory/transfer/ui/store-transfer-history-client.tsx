@@ -20,7 +20,7 @@ export function StoreTransferHistoryTable() {
   const { data = [], isLoading } = useStoreTransferHistory(
     activeStoreId,
     session,
-    axios,
+    axios
   );
 
   // ─────────────────────────────────────────────
@@ -65,7 +65,9 @@ export function StoreTransferHistoryTable() {
   // Normal table
   return (
     <section className="space-y-4">
-      <PageHeader title="Transfer history" />
+      <PageHeader
+        title="Transfer history"
+      />
 
       <DataTable
         columns={storeTransferHistoryColumns}

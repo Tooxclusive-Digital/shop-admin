@@ -6,7 +6,7 @@ import { TransferListItem } from "../types/transfer.type";
 export function useListTransfers(
   storeId: string | null,
   session: Session | null,
-  axios: AxiosInstance,
+  axios: AxiosInstance
 ) {
   return useQuery({
     queryKey: ["inventory", "transfers", "list", storeId],
