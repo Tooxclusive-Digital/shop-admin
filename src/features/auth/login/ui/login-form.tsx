@@ -93,7 +93,24 @@ function LoginForm() {
               )}
             />
             {/* Display error message if there is one */}
-            {error ? <FormError message={error} /> : ""}
+            {error ? (
+              <div className="space-y-2">
+                <FormError message={error} />
+                {/* A sign-in that keeps failing is usually stale cookies in
+                    this browser, which only clearing them fixes. */}
+                <p className="text-sm text-muted-foreground">
+                  Keeps happening?{" "}
+                  <a
+                    href="/reset-session"
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    Reset sign-in and try again
+                  </a>
+                </p>
+              </div>
+            ) : (
+              ""
+            )}
 
             <section className="flex justify-end">
               <Link href="/forgot-password">
