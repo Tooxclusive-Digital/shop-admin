@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -10,7 +10,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
-import { Input } from "@/shared/ui/input";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import {
   VariantPickerSheet,
   type PickedItem,
@@ -262,14 +262,30 @@ export function TransferItemsSection({
                 </div>
 
                 {can.edit ? (
-                  <QuantityStepper
-                    value={line.quantity}
-                    onChange={(q) => setQuantity(line.productVariantId, q)}
-                    onRemove={() => remove(line.productVariantId)}
-                    label={name}
-                    invalid={!!stockError}
-                    disabled={saving}
-                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <QuantityStepper
+                      value={Number(line.quantity) || 1}
+                      onChange={(q) =>
+                        setQuantity(
+                          line.productVariantId,
+                          String(Math.max(1, q)),
+                        )
+                      }
+                      itemName={name}
+                      className={cn(stockError && "border-destructive")}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => remove(line.productVariantId)}
+                      disabled={saving}
+                      aria-label={`Remove ${name}`}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 ) : (
                   <div className="shrink-0 text-right">
                     <div className="text-sm font-semibold tabular-nums">
@@ -331,76 +347,6 @@ export function TransferItemsSection({
         />
       )}
     </section>
-  );
-}
-
-/** − quantity + and remove, for a line that can still change. */
-function QuantityStepper({
-  value,
-  onChange,
-  onRemove,
-  label,
-  invalid,
-  disabled,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onRemove: () => void;
-  label: string;
-  invalid?: boolean;
-  disabled?: boolean;
-}) {
-  const n = Number(value) || 0;
-  return (
-    <div className="flex shrink-0 items-center gap-1">
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="size-8"
-        onClick={() => onChange(String(Math.max(1, n - 1)))}
-        disabled={disabled || n <= 1}
-        aria-label={`One fewer: ${label}`}
-      >
-        <Minus className="size-3.5" />
-      </Button>
-      <Input
-        type="number"
-        inputMode="numeric"
-        min={1}
-        step={1}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          "h-8 w-16 px-1 text-center tabular-nums",
-          invalid && "border-destructive text-destructive",
-        )}
-        disabled={disabled}
-        aria-label={`Quantity: ${label}`}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="size-8"
-        onClick={() => onChange(String(n + 1))}
-        disabled={disabled}
-        aria-label={`One more: ${label}`}
-      >
-        <Plus className="size-3.5" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-8 text-muted-foreground hover:text-destructive"
-        onClick={onRemove}
-        disabled={disabled}
-        aria-label={`Remove ${label}`}
-      >
-        <Trash2 className="size-4" />
-      </Button>
-    </div>
   );
 }
 
