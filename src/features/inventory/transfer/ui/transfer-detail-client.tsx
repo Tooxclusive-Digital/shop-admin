@@ -15,7 +15,8 @@ import {
   getTransferStatusVariant,
 } from "@/shared/lib/status-variants";
 import { useGetTransfer } from "../hooks/use-transfers";
-import { TransferStatusActions } from "./transfer-row-actions";
+import { TransferStepActions } from "./transfer-step-actions";
+import { shortfallOf } from "../hooks/use-transfer-steps";
 import { TransferAuditCard } from "./transfer-audit-card";
 
 const TRANSFERS_HREF = "/inventory/transfers";
@@ -41,10 +42,15 @@ function Field({
   );
 }
 
+/** "Amaka Obi · 10/11/2026, 14:02", or whichever half is known. */
+function byAt(name?: string | null, at?: string | null) {
+  return [name, at ? formatDate(at) : null].filter(Boolean).join(" · ") || "—";
+}
+
 /**
- * One transfer: where it goes, what's in it, and its audit trail, laid
- * out like the order page (details on the left, Audit on the right).
- * Update status and Edit items sit in the header, as on the list row.
+ * One transfer: where it goes, what's in it, who did each step, and its
+ * audit trail, laid out like the order page (details on the left, Audit
+ * on the right). This person's next steps sit in the header.
  */
 export function TransferDetailClient({ transferId }: { transferId: string }) {
   const axios = useAxiosAuth();
@@ -71,14 +77,13 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
   const from = transfer.fromLocationName ?? "Unknown";
   const to = transfer.toLocationName ?? "Unknown";
   const activity = transfer.activity ?? [];
-  // Nothing left to do on a completed or cancelled transfer, so no
-  // (disabled) Update status button either.
-  const isFinished =
-    transfer.status === "completed" || transfer.status === "cancelled";
   const items = transfer.items ?? [];
   const units = items.reduce((n, it) => n + Number(it.quantity ?? 0), 0);
-  // The transfer row doesn't record when it completed; its log does.
-  const completedAt =
+  // Past the draft, each line says what was sent, what arrived and what's
+  // still short.
+  const moving = !["requested", "pending"].includes(transfer.status);
+  // Older transfers record completion only in their log.
+  const receivedAt =
     transfer.completedAt ??
     activity.find((e) => e.kind === "status" && e.toStatus === "completed")?.at;
 
@@ -87,7 +92,7 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
       <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
 
       <PageHeader title={`${from} → ${to}`}>
-        {!isFinished && <TransferStatusActions transfer={transfer} />}
+        <TransferStepActions transfer={transfer} />
       </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -105,8 +110,36 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
               <Field label="To">{to}</Field>
               <Field label="Reference">{transfer.reference || "—"}</Field>
               <Field label="Created">{formatDate(transfer.createdAt)}</Field>
-              {completedAt && (
-                <Field label="Completed">{formatDate(completedAt)}</Field>
+              {transfer.requestedBy && (
+                <Field label="Requested">
+                  {byAt(transfer.requestedByName, transfer.requestedAt)}
+                </Field>
+              )}
+              {transfer.dispatchedAt && (
+                <Field label="Dispatched">
+                  {byAt(transfer.dispatchedByName, transfer.dispatchedAt)}
+                </Field>
+              )}
+              {transfer.status === "completed" && receivedAt && (
+                <Field label="Received">
+                  {byAt(transfer.receivedByName, receivedAt)}
+                </Field>
+              )}
+              {transfer.status === "cancelled" && transfer.cancelledAt && (
+                <Field
+                  label={
+                    transfer.requestedBy && !transfer.dispatchedAt
+                      ? "Declined or cancelled"
+                      : "Cancelled"
+                  }
+                >
+                  {byAt(transfer.cancelledByName, transfer.cancelledAt)}
+                  {transfer.cancelReason ? (
+                    <div className="text-muted-foreground">
+                      {transfer.cancelReason}
+                    </div>
+                  ) : null}
+                </Field>
               )}
               {transfer.notes && (
                 <div className="sm:col-span-2">
@@ -169,8 +202,11 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
                           </div>
                         )}
                       </div>
-                      <div className="shrink-0 text-sm font-semibold tabular-nums">
-                        × {it.quantity}
+                      <div className="shrink-0 text-right">
+                        <div className="text-sm font-semibold tabular-nums">
+                          × {it.quantity}
+                        </div>
+                        {moving && <LineProgress line={it} />}
                       </div>
                     </div>
                   );
@@ -189,5 +225,32 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Sent, received, damaged and short, for a line past the draft. */
+function LineProgress({
+  line,
+}: {
+  line: NonNullable<ReturnType<typeof useGetTransfer>["data"]>["items"][number];
+}) {
+  const sent = line.quantityDispatched ?? 0;
+  const received = line.quantityReceived ?? 0;
+  const damaged = line.quantityDamaged ?? 0;
+  const writtenOff = line.quantityWrittenOff ?? 0;
+  const returned = line.quantityReturned ?? 0;
+  const short = shortfallOf(line);
+  const parts = [
+    sent !== line.quantity ? `${sent} sent` : null,
+    `${received} received`,
+    damaged ? `${damaged} damaged` : null,
+    writtenOff ? `${writtenOff} written off` : null,
+    returned ? `${returned} returned` : null,
+    short ? `${short} short` : null,
+  ].filter(Boolean);
+  return (
+    <div className="text-xs text-muted-foreground tabular-nums">
+      {parts.join(" · ")}
+    </div>
   );
 }

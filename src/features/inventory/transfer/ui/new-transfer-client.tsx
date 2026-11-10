@@ -39,6 +39,12 @@ const TRANSFERS_HREF = "/inventory/transfers";
 type Props = {
   /** The origin to start on, e.g. the inventory tab it was opened from. */
   initialFromLocationId?: string;
+  /**
+   * send: a draft leaving one of the person's locations (the default).
+   * request: a Sales Lead asking for stock for one of theirs; the origin
+   * accepts or declines it (docs/transfers/plan.md).
+   */
+  mode?: "send" | "request";
 };
 
 /**
@@ -46,7 +52,11 @@ type Props = {
  * two locations and the reference up top, the items below, and the picker
  * sheet only for adding items.
  */
-export function NewTransferPage({ initialFromLocationId }: Props) {
+export function NewTransferPage({
+  initialFromLocationId,
+  mode = "send",
+}: Props) {
+  const isRequest = mode === "request";
   const router = useRouter();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -74,19 +84,30 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Stock goes out only from the person's own locations (any location can
-  // receive it). The asked-for origin while it's one of theirs, else where
-  // they're working (docs/location-access/plan.md).
-  const { mine: fromOptions, preferredId: preferredFromId } =
-    usePersonLocations(activeLocations, (l) => l.locationId);
-  const from =
-    fromOptions.find((l) => l.locationId === fromLocationId) ??
-    fromOptions.find((l) => l.locationId === preferredFromId) ??
-    fromOptions[0];
-  const toOptions = activeLocations.filter(
-    (l) => l.locationId !== from?.locationId,
+  // Sending: stock goes out only from the person's own locations (any
+  // location can receive it). Requesting: it comes to one of theirs, from
+  // anywhere else. Their side starts where they're working
+  // (docs/location-access/plan.md).
+  const { mine, preferredId } = usePersonLocations(
+    activeLocations,
+    (l) => l.locationId,
   );
-  const to = toOptions.find((l) => l.locationId === toLocationId);
+  const pickMine = (asked: string) =>
+    mine.find((l) => l.locationId === asked) ??
+    mine.find((l) => l.locationId === preferredId) ??
+    mine[0];
+
+  const mySide = pickMine(isRequest ? toLocationId : fromLocationId);
+  const otherOptions = activeLocations.filter(
+    (l) => l.locationId !== mySide?.locationId,
+  );
+  const otherSide = otherOptions.find(
+    (l) => l.locationId === (isRequest ? fromLocationId : toLocationId),
+  );
+  const from = isRequest ? otherSide : mySide;
+  const to = isRequest ? mySide : otherSide;
+  const fromOptions = isRequest ? otherOptions : mine;
+  const toOptions = isRequest ? mine : otherOptions;
 
   const setLine = (idx: number, patch: Partial<TransferLine>) =>
     setLines((prev) =>
@@ -135,7 +156,11 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
       }));
 
     if (!from || !to) {
-      setSubmitError("Choose where the stock goes.");
+      setSubmitError(
+        isRequest
+          ? "Choose where the stock comes from."
+          : "Choose where the stock goes.",
+      );
       return;
     }
     if (!items.length) {
@@ -147,16 +172,25 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
     setIsSubmitting(true);
 
     try {
-      const payload: CreateTransferPayload = {
-        fromLocationId: from.locationId,
-        toLocationId: to.locationId,
-        reference: reference.trim() || undefined,
-        notes: notes.trim() || undefined,
-        items,
-      };
-      await axios.post("/api/inventory/transfers", payload);
+      if (isRequest) {
+        await axios.post("/api/inventory/transfers/requests", {
+          fromLocationId: from.locationId,
+          toLocationId: to.locationId,
+          notes: notes.trim() || undefined,
+          items,
+        });
+      } else {
+        const payload: CreateTransferPayload = {
+          fromLocationId: from.locationId,
+          toLocationId: to.locationId,
+          reference: reference.trim() || undefined,
+          notes: notes.trim() || undefined,
+          items,
+        };
+        await axios.post("/api/inventory/transfers", payload);
+      }
 
-      toast.success("Transfer created");
+      toast.success(isRequest ? "Request sent" : "Transfer created");
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
       router.push(TRANSFERS_HREF);
     } catch (err: any) {
@@ -164,7 +198,7 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
       const msg =
         data?.error?.message ?? data?.message ?? "Something went wrong.";
       setSubmitError(Array.isArray(msg) ? msg.join(" | ") : String(msg));
-      toast.error("Transfer not created");
+      toast.error(isRequest ? "Request not sent" : "Transfer not created");
     } finally {
       setIsSubmitting(false);
     }
@@ -196,7 +230,9 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
       <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
 
       <div className="flex items-start justify-between gap-4">
-        <h1 className="text-xl font-semibold">New transfer</h1>
+        <h1 className="text-xl font-semibold">
+          {isRequest ? "Request stock" : "New transfer"}
+        </h1>
 
         <Button
           type="button"
@@ -217,7 +253,7 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
               value={from?.locationId ?? ""}
               onValueChange={(v) => {
                 setFromLocationId(v);
-                if (v === toLocationId) setToLocationId("");
+                if (!isRequest && v === toLocationId) setToLocationId("");
               }}
             >
               <SelectTrigger className="w-full">
@@ -238,7 +274,10 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
             <label className="text-sm font-medium">To</label>
             <Select
               value={to?.locationId ?? ""}
-              onValueChange={setToLocationId}
+              onValueChange={(v) => {
+                setToLocationId(v);
+                if (isRequest && v === fromLocationId) setFromLocationId("");
+              }}
             >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select destination" />
@@ -254,14 +293,16 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Reference</label>
-            <Input
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. TRF-2025-0001"
-            />
-          </div>
+          {!isRequest && (
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Reference</label>
+              <Input
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                placeholder="e.g. TRF-2025-0001"
+              />
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium">Notes</label>
@@ -275,8 +316,9 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
 
         {lines.length === 0 ? (
           <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-            No items yet. Use Add item to pick what to move from{" "}
-            {from?.name ?? "the origin"}.
+            {isRequest
+              ? `No items yet. Use Add item to pick what you need from ${from?.name ?? "the other location"}.`
+              : `No items yet. Use Add item to pick what to move from ${from?.name ?? "the origin"}.`}
           </div>
         ) : (
           <div className="space-y-3">
@@ -313,7 +355,13 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
 
         <FormActionBar>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Creating…" : "Create transfer"}
+            {isSubmitting
+              ? isRequest
+                ? "Sending…"
+                : "Creating…"
+              : isRequest
+                ? "Send request"
+                : "Create transfer"}
           </Button>
           <Button
             type="button"
@@ -335,7 +383,7 @@ export function NewTransferPage({ initialFromLocationId }: Props) {
           locationId={from.locationId}
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
-          title="Add transfer items"
+          title={isRequest ? "Add items to request" : "Add transfer items"}
           description={`Stock shown is what's available at ${from.name}.`}
           requireStock={false}
           disableOutOfStock

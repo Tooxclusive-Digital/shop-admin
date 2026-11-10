@@ -16,7 +16,20 @@ function when(ts: string) {
   return Number.isNaN(d.getTime()) ? ts : d.toLocaleString();
 }
 
+// Each step's entry, named as the person did it (docs/transfers/plan.md).
+const STEP_TITLE: Record<string, string> = {
+  requested: "Requested",
+  accepted: "Request accepted",
+  declined: "Request declined",
+  dispatched: "Dispatched",
+  received: "Received",
+  resolved: "Shortfall settled",
+  cancelled: "Cancelled",
+  recalled: "Recalled",
+};
+
 function title(e: TransferActivity) {
+  if (e.step && STEP_TITLE[e.step]) return STEP_TITLE[e.step];
   switch (e.kind) {
     case "created":
       return "Created";
