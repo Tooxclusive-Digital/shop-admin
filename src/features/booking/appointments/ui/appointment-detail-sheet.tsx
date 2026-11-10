@@ -50,6 +50,15 @@ import {
 import type { Appointment } from "../types/appointment.type";
 import { currencySymbol } from "@/features/booking/services/config/currency-options";
 import { getPaymentStatusVariant } from "@/shared/lib/status-variants";
+import { Fact, FactList } from "@/shared/ui/fact-list";
+import {
+  Banknote,
+  CalendarCheck,
+  Mail,
+  Phone,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 const DEPOSIT_METHODS = [
   { value: "bank_transfer", label: "Bank Transfer" },
@@ -204,48 +213,37 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 
         <ScrollArea className="flex-1 min-h-0 px-4 py-4">
           <div className="space-y-4 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Status</span>
-              <Badge>
-                {isApprovalRequest ? "Awaiting approval" : appointment.status}
-              </Badge>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Email</span>
-              <span>{appointment.guestEmail}</span>
-            </div>
-
-            {appointment.guestPhone && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Phone</span>
-                <span>{appointment.guestPhone}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Party size</span>
-              <span>{appointment.partySize}</span>
-            </div>
-
-            {appointment.priceMinor !== null && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Price</span>
-                <span>
+            <FactList stacked>
+              <Fact icon={CalendarCheck} label="Status">
+                <Badge>
+                  {isApprovalRequest ? "Awaiting approval" : appointment.status}
+                </Badge>
+              </Fact>
+              <Fact icon={Users} label="Party size">
+                {appointment.partySize}
+              </Fact>
+              <Fact icon={Mail} label="Email">
+                {appointment.guestEmail}
+              </Fact>
+              {appointment.guestPhone && (
+                <Fact icon={Phone} label="Phone">
+                  {appointment.guestPhone}
+                </Fact>
+              )}
+              {appointment.priceMinor !== null && (
+                <Fact icon={Banknote} label="Price">
                   {symbol}
                   {(appointment.priceMinor / 100).toLocaleString()}
-                </span>
-              </div>
-            )}
-
-            {appointment.depositMinor && (
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Deposit</span>
-                  <span className="flex items-center gap-2">
-                    {symbol}
-                    {(appointment.depositMinor / 100).toLocaleString()} (
-                    {appointment.depositPercent}%)
+                </Fact>
+              )}
+              {appointment.depositMinor && (
+                <Fact icon={Wallet} label="Deposit">
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <span>
+                      {symbol}
+                      {(appointment.depositMinor / 100).toLocaleString()} (
+                      {appointment.depositPercent}%)
+                    </span>
                     <Badge
                       variant={getPaymentStatusVariant(
                         appointment.paymentStatus,
@@ -258,31 +256,31 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
                           : "Pending"}
                     </Badge>
                   </span>
-                </div>
-                {canConfirmDeposit && (
-                  <div className="flex justify-end mt-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setDepositDialogOpen(true)}
-                      disabled={isConfirmingDeposit}
-                    >
-                      Mark deposit received
-                    </Button>
-                  </div>
-                )}
-                {appointment.orderId && (
-                  <div className="flex justify-end mt-1.5">
-                    <Link
-                      href={`/sales/orders/${appointment.orderId}`}
-                      className="text-xs text-primary underline underline-offset-2"
-                    >
-                      View order
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
+                  {(canConfirmDeposit || appointment.orderId) && (
+                    <span className="mt-1.5 flex flex-wrap items-center gap-3">
+                      {canConfirmDeposit && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDepositDialogOpen(true)}
+                          disabled={isConfirmingDeposit}
+                        >
+                          Mark deposit received
+                        </Button>
+                      )}
+                      {appointment.orderId && (
+                        <Link
+                          href={`/sales/orders/${appointment.orderId}`}
+                          className="text-xs text-primary underline underline-offset-2"
+                        >
+                          View order
+                        </Link>
+                      )}
+                    </span>
+                  )}
+                </Fact>
+              )}
+            </FactList>
 
             {!!appointment.metadata?.addons?.length && (
               <div>
@@ -495,8 +493,8 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             <AlertDialogDescription>
               They paid {symbol}
               {(paidMinor / 100).toLocaleString()}. Did you give it back?
-              Keeping it records the booking as earned; refunding it closes
-              the order out.
+              Keeping it records the booking as earned; refunding it closes the
+              order out.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-2">
