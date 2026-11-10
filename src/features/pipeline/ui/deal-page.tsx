@@ -22,7 +22,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   useArchiveDeal,
   useCreateActivity,
@@ -100,7 +99,6 @@ const COMPOSER: Record<TimelineTab, LoggableType[] | null> = {
 };
 
 function DealView({ detail }: { detail: DealDetail }) {
-  const { wholeFromMinor } = useFormatMoney();
   const { deal, stage } = detail;
   const moveDeal = useMoveDeal();
   const undoMove = useUndoMove();
@@ -216,21 +214,13 @@ function DealView({ detail }: { detail: DealDetail }) {
     return `${how}${hold ? ` ${hold}.` : ""}`;
   })();
 
-  const description = [
-    detail.customer?.displayName,
-    wholeFromMinor(deal.valueMinor, deal.currency),
-    deal.owner?.name ?? "Nobody yet",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <section>
       <BackButton
         href={`/sales/pipeline?pipeline=${deal.pipelineId}`}
         label={pipelineName ?? "Pipeline"}
       />
-      <PageHeader title={deal.title} description={description}>
+      <PageHeader title={deal.title}>
         {canChange && !isClosed && lost && (
           <Button variant="outline" onClick={() => pick(lost)}>
             <XCircle />

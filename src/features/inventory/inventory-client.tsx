@@ -23,11 +23,7 @@ export default function InventoryClient() {
 
   return (
     <>
-      <PageHeader
-        title="Inventory"
-        description="Track stock levels, movements, and locations."
-        tooltip="Inventory shows where your stock is, how it moves, and how much is available."
-      />
+      <PageHeader title="Inventory" />
 
       <FilterChips<InventoryTabKey>
         value={tab}

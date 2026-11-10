@@ -35,11 +35,7 @@ export function FilesClient() {
   if (rows.length === 0 && !search.trim()) {
     return (
       <section className="space-y-4">
-        <PageHeader
-          title="Files"
-          description="Upload and manage your store media files."
-          tooltip="These files can be used across pages, blog posts, and product content."
-        >
+        <PageHeader title="Files">
           <FilesHeaderActions />
         </PageHeader>
 
@@ -54,11 +50,7 @@ export function FilesClient() {
 
   return (
     <section className="space-y-4">
-      <PageHeader
-        title="Files"
-        description="Upload and manage your store media files."
-        tooltip="These files can be used across pages, blog posts, and product content."
-      >
+      <PageHeader title="Files">
         <FilesHeaderActions />
       </PageHeader>
 

@@ -193,8 +193,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
       <PageHeader
         title={`Order ${order.orderNumber}`}
-        description="Order details and actions."
-        tooltip="On hold = pending payment. Completed = fulfilled."
       >
         {(!isLocked ||
           order.status === "fulfilled" ||

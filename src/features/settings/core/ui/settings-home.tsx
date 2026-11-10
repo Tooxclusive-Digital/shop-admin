@@ -37,12 +37,7 @@ export default function SettingsHome() {
   }, [ready, first, router]);
 
   if (ready && items.length === 0) {
-    return (
-      <PageHeader
-        title="Settings"
-        description="Your role doesn't include any settings. Ask the account owner if you need to change one."
-      />
-    );
+    return <PageHeader title="Settings" />;
   }
 
   return (

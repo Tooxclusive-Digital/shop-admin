@@ -179,11 +179,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
   if (isEdit && !isLoading && !existing) {
     return (
       <div className="space-y-4">
-        <PageHeader
-          title="Tax not found"
-          description=""
-          tooltip="This tax rate may have been deleted, or the link is out of date. Your current rates are listed under Tax settings."
-        />
+        <PageHeader title="Tax not found" />
         <p className="text-sm text-muted-foreground">
           This tax no longer exists, or it belongs to a different store.
         </p>
@@ -199,15 +195,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title={isEdit ? "Edit tax" : "Add tax"}
-        description={
-          isEdit
-            ? "Update this tax rate and where it applies."
-            : "Create a tax rate for invoices, quotes and checkout."
-        }
-        tooltip="Inclusive means the rate is already inside your prices; otherwise it's added on top. Turn on website or POS checkout to charge it there. On invoices and quotes you pick a tax per line instead."
-      />
+      <PageHeader title={isEdit ? "Edit tax" : "Add tax"} />
 
       <Form {...form}>
         <form

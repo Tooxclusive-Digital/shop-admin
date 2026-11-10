@@ -169,11 +169,7 @@ export default function CreditsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Credits"
-        description="View your credit balance and usage across email and SMS."
-        tooltip="Credits are consumed when campaigns are sent. 1 credit = 1 email or 1 SMS."
-      >
+      <PageHeader title="Credits">
         {owner && <Button onClick={() => setBuyOpen(true)}>Buy credits</Button>}
       </PageHeader>
 

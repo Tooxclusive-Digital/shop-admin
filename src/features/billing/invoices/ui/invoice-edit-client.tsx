@@ -240,15 +240,6 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
       <BackButton href="/sales/invoices" label="Back to invoices" />
       <PageHeader
         title={inv.number ? `Invoice ${inv.number}` : "Invoice"}
-        description={[
-          inv.meta?.orderNumber ? `Order ${inv.meta.orderNumber}` : null,
-          resolvedInvoiceDate
-            ? `Dated ${format(resolvedInvoiceDate, "d MMM yyyy")}`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        tooltip="Draft invoices are editable. Issued invoices are locked."
       >
         <div className="flex gap-2">
           {isDraft ? (

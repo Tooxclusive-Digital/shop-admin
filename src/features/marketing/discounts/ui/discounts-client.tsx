@@ -59,11 +59,7 @@ export default function DiscountsClient() {
   if (discounts.length === 0) {
     return (
       <section className="space-y-6">
-        <PageHeader
-          title="Discounts"
-          description="Create discount codes your customers can redeem at checkout."
-          tooltip="Codes can take a percentage or a fixed amount off, or give free shipping. Each can have a minimum spend, usage limits and start and end dates."
-        >
+        <PageHeader title="Discounts">
           {canCreate && (
             <Button onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
@@ -88,11 +84,7 @@ export default function DiscountsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Discounts"
-        description="Create discount codes your customers can redeem at checkout."
-        tooltip="Codes can take a percentage or a fixed amount off, or give free shipping. Each can have a minimum spend, usage limits and start and end dates."
-      >
+      <PageHeader title="Discounts">
         {canCreate && (
           <Button onClick={openCreate}>
             <Plus className="mr-2 h-4 w-4" />

@@ -517,12 +517,6 @@ export function CategoryUpsertClient({
 
       <PageHeader
         title={mode === "create" ? "New category" : "Edit category"}
-        description={
-          mode === "create"
-            ? "Create a category (collection) for products."
-            : "Update details, SEO and image."
-        }
-        tooltip="Collections group products for browsing on your storefront, each with its own image and SEO details. A product can belong to more than one."
       />
 
       <Form {...form}>

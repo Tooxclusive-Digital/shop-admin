@@ -86,10 +86,7 @@ export function TransferDetailClient({ transferId }: { transferId: string }) {
     <section className="space-y-6">
       <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
 
-      <PageHeader
-        title={`${from} → ${to}`}
-        description={`Created ${formatDate(transfer.createdAt)}`}
-      >
+      <PageHeader title={`${from} → ${to}`}>
         {!isFinished && <TransferStatusActions transfer={transfer} />}
       </PageHeader>
 

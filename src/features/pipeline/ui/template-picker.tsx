@@ -83,10 +83,7 @@ export function TemplatePicker({
 
   return (
     <>
-      <PageHeader
-        title={`How does ${storeName} sell?`}
-        description="Pick the stages closest to how you work. You can rename, reorder, add or remove any of them later."
-      />
+      <PageHeader title={`How does ${storeName} sell?`} />
 
       <div className="mt-2 flex flex-wrap items-start gap-8">
         <fieldset className="min-w-0 max-w-[520px] flex-[1_1_400px] overflow-hidden rounded-[10px] border">

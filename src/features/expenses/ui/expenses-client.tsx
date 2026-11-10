@@ -147,11 +147,7 @@ export function ExpensesClient() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Expenses"
-        description="What the business spends, so profit is what you actually made."
-        tooltip="Recorded against a category and, optionally, a supplier. Attach a receipt and it stays private to your account."
-      >
+      <PageHeader title="Expenses">
         {canCreate ? (
           <>
             <Button variant="outline" onClick={() => setImportOpen(true)}>

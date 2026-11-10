@@ -202,10 +202,7 @@ export function CreateStoreClient() {
   return (
     <div className="mx-auto space-y-6">
       <BackButton href={LIST_HREF} label="Back to store settings" />
-      <PageHeader
-        title="New store"
-        description="A separate store with its own website, orders and customers."
-      />
+      <PageHeader title="New store" />
 
       <Form {...form}>
         <form

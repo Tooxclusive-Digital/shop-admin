@@ -352,11 +352,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
   return (
     <section className="space-y-6">
       <BackButton href="/sales/rfqs" label="Back to quotes" />
-      <PageHeader
-        title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}
-        description={`Requested ${format(new Date(quote.createdAt), "d MMM yyyy")} · Last updated ${format(new Date(quote.updatedAt), "d MMM yyyy, p")}`}
-        tooltip="Move the status along as you work: In progress while you're on it, Converted once it becomes an order or invoice, Archived to tuck it away. Send the quote to email the PDF to the customer, or download it to send yourself."
-      >
+      <PageHeader title={`Quote ${quote.quoteNumber ?? quote.id.slice(0, 8)}`}>
         {convertedOrderId ? (
           <div className="flex gap-3">
             <DownloadQuotePdfButton

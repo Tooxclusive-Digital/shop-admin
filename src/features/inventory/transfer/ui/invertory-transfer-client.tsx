@@ -34,11 +34,7 @@ const InventoryTransferClient = () => {
   const canCreate = canCreateTransfer && !!activeStoreId;
 
   const header = (
-    <PageHeader
-      title="Transfers"
-      description="Move stock between locations with transfer orders."
-      tooltip="Pending = created, not yet sent. In transit = on its way. Completed = arrived at the destination. Cancelled = called off. Each location keeps its own stock count."
-    >
+    <PageHeader title="Transfers">
       {canCreate && (
         <Button onClick={() => router.push(NEW_TRANSFER_HREF)}>
           <Plus className="w-4 h-4 mr-2" />

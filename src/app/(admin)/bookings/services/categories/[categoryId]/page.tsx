@@ -43,11 +43,7 @@ const Page = ({ params }: PageProps) => {
   return (
     <>
       <BackButton href={LIST_HREF} label="Back to categories" />
-      <PageHeader
-        title={category.name}
-        description="Groups services on your storefront."
-        tooltip="Categories group related services on your storefront, like Bridal or Editorial. Each service sits in one category, or none."
-      />
+      <PageHeader title={category.name} />
 
       <ServiceCategoryForm category={category} storeId={activeStoreId} />
     </>

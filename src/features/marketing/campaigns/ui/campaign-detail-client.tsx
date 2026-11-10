@@ -183,11 +183,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
     <section className="space-y-4">
       <BackButton href="/marketing/campaigns" label="Back to campaigns" />
 
-      <PageHeader
-        title={campaign.subject}
-        description={`Created ${formattedDate(campaign.createdAt)}`}
-        tooltip="Open rate and click rate show how many recipients opened the email and clicked a link in it. Send yourself a test email to check how it looks before it goes out."
-      >
+      <PageHeader title={campaign.subject}>
         <Badge variant={getCampaignStatusVariant(campaign.status)}>
           {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
         </Badge>

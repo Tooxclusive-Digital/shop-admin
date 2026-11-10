@@ -176,8 +176,6 @@ export default function AbandonedCartsClient() {
       <section className="space-y-6">
         <PageHeader
           title="Abandoned carts"
-          description="Customers who added items but didn't complete checkout. Recovery emails send automatically 1 hour after abandonment."
-          tooltip="A cart counts as abandoned when a shopper leaves items behind without paying. Open one to see what was left in it."
         />
 
         <EmptyState
@@ -193,8 +191,6 @@ export default function AbandonedCartsClient() {
     <section className="space-y-6">
       <PageHeader
         title="Abandoned carts"
-        description="Customers who added items but didn't complete checkout. Recovery emails send automatically 1 hour after abandonment."
-        tooltip="A cart counts as abandoned when a shopper leaves items behind without paying. Open one to see what was left in it."
       />
 
       <DataTable
