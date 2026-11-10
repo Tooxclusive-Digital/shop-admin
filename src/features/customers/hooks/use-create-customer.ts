@@ -22,7 +22,8 @@ export type CreateCustomerAddressPayload = {
 };
 
 export type CreateCustomerPayload = {
-  email: string;
+  /** Optional: without one the customer gets no storefront login. */
+  email?: string;
   /** Printed on invoices and quotes; the backend defaults it to the contact's name, else the email. */
   displayName?: string;
   companyName?: string;
@@ -48,7 +49,8 @@ export type CreatedCustomerResponse = {
     firstName: string | null;
     lastName: string | null;
   };
-  inviteToken: string;
+  /** Null when the customer has no email to invite. */
+  inviteToken: string | null;
 };
 
 export function useCreateCustomer() {
