@@ -230,7 +230,7 @@ function DealView({ detail }: { detail: DealDetail }) {
         {detail.can.update && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <MoreActionsButton size="default" />
+              <MoreActionsButton />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {archived ? (
