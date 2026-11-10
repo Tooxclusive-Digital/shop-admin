@@ -7,6 +7,10 @@ import type { PaginationState } from "@tanstack/react-table";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  ListLocationFilter,
+  useListLocation,
+} from "@/features/location-access/list-location-filter";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { Tabs } from "@/shared/ui/tabs";
@@ -96,7 +100,18 @@ export default function OrdersClient() {
     router.replace(`/sales/orders?${params.toString()}`);
   };
 
-  const counts = useOrderCountsForTabs(session, axios, activeStoreId);
+  const loc = useListLocation();
+  const changeLocation = (v: string) => {
+    loc.setValue(v);
+    resetPage();
+  };
+
+  const counts = useOrderCountsForTabs(
+    session,
+    axios,
+    activeStoreId,
+    loc.locationId,
+  );
 
   // Server-driven: one page at a time; search runs on the backend
   // (order #, id, shipping address) so it covers every order, not just
@@ -109,8 +124,9 @@ export default function OrdersClient() {
       status: ORDER_TAB_TO_STATUS[tab],
       channel: channel === "all" ? undefined : channel,
       storeId: activeStoreId,
+      locationId: loc.locationId,
     }),
-    [tab, channel, activeStoreId, pagination, debouncedSearch],
+    [tab, channel, activeStoreId, loc.locationId, pagination, debouncedSearch],
   );
 
   const { data, isLoading } = useGetOrders(session, axios, params);
@@ -125,8 +141,13 @@ export default function OrdersClient() {
       <section className="w-full space-y-6">
         <PageHeader
           title="Orders"
-          description="View and manage customer orders."
-          tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
+          titleAddon={
+            <ListLocationFilter
+              value={loc.value}
+              onChange={changeLocation}
+              locations={loc.locations}
+            />
+          }
         >
           {canCreateManual && <CreateManualOrderButton />}
         </PageHeader>
@@ -215,8 +236,13 @@ export default function OrdersClient() {
     <section className="w-full space-y-6">
       <PageHeader
         title="Orders"
-        description="View and manage customer orders."
-        tooltip="On hold = unpaid orders. Paid = payment received. Fulfilled = shipped/delivered."
+        titleAddon={
+          <ListLocationFilter
+            value={loc.value}
+            onChange={changeLocation}
+            locations={loc.locations}
+          />
+        }
       >
         <div data-tour="orders-more-statuses">
           <Select

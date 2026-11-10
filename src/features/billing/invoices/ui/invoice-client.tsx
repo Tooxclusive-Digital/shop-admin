@@ -11,6 +11,10 @@ import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
 import { Tabs } from "@/shared/ui/tabs";
 import Loading from "@/shared/ui/loading";
+import {
+  ListLocationFilter,
+  useListLocation,
+} from "@/features/location-access/list-location-filter";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { invoiceColumns } from "./invoice-columns";
@@ -56,12 +60,24 @@ export function InvoiceClient() {
     router.replace(`/sales/invoices?${params.toString()}`);
   };
 
-  const counts = useInvoiceCountsForTabs(session, axios, activeStoreId);
+  const loc = useListLocation();
+  const changeLocation = (v: string) => {
+    loc.setValue(v);
+    resetPage();
+  };
+
+  const counts = useInvoiceCountsForTabs(
+    session,
+    axios,
+    activeStoreId,
+    loc.locationId,
+  );
 
   // Server-driven: one page at a time.
   const { data = [], isLoading } = useGetInvoices(
     {
       storeId: activeStoreId,
+      locationId: loc.locationId,
       status: tab === "all" ? undefined : tab,
       q: debouncedSearch.trim() || undefined,
       limit: pagination.pageSize,
@@ -122,8 +138,13 @@ export function InvoiceClient() {
       <div className="space-y-4">
         <PageHeader
           title="Invoices"
-          description="View and manage invoices"
-          tooltip="Invoices are the financial record. Drafts can be edited; issued invoices are locked."
+          titleAddon={
+            <ListLocationFilter
+              value={loc.value}
+              onChange={changeLocation}
+              locations={loc.locations}
+            />
+          }
         />
 
         <EmptyState
@@ -140,8 +161,13 @@ export function InvoiceClient() {
     <div className="space-y-4">
       <PageHeader
         title="Invoices"
-        description="View and manage invoices"
-        tooltip="Invoices are the financial record. Drafts can be edited; issued invoices are locked."
+        titleAddon={
+          <ListLocationFilter
+            value={loc.value}
+            onChange={changeLocation}
+            locations={loc.locations}
+          />
+        }
       />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
