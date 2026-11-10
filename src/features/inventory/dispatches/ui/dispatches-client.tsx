@@ -2,7 +2,7 @@
 
 import { Truck } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -36,6 +36,7 @@ export function DispatchesClient() {
   const columns = useMemo(() => dispatchesColumns(money), [money]);
   // Overview's Dispatch requests row opens straight on the pending ones.
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     searchParams.get("status") === "pending" ? "pending" : "all",
   );
@@ -80,6 +81,7 @@ export function DispatchesClient() {
         filterKey="search"
         filterPlaceholder="Search by order number, customer..."
         mobileRow={DispatchMobileRow}
+        onRowClick={(d) => router.push(`/inventory/dispatches/${d.orderId}`)}
         toolbarClassName="pb-8"
         emptyState={{
           title:
