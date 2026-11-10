@@ -74,7 +74,7 @@ export function TransferStepActions({
       {more.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <MoreActionsButton size="default" />
+            <MoreActionsButton />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {more.map((m) =>

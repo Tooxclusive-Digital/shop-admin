@@ -71,7 +71,7 @@ export function ProductTableActions() {
       {activeStoreId && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <MoreActionsButton size="default" />
+            <MoreActionsButton />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onSelect={() => setImportOpen(true)}>

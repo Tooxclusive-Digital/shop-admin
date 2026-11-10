@@ -468,7 +468,7 @@ export function PipelineClient() {
         </label>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <MoreActionsButton size="default" className="max-md:order-3" />
+            <MoreActionsButton className="max-md:order-3" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             {won && (
