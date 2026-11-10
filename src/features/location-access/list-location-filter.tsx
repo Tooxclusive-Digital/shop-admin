@@ -61,7 +61,7 @@ export function ListLocationFilter({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         aria-label="Location"
-        className="h-8 w-auto gap-1.5 text-sm font-medium"
+        className="w-auto gap-1.5 text-sm font-medium"
       >
         <MapPin className="size-3.5 text-muted-foreground" />
         <SelectValue />
