@@ -58,7 +58,8 @@ export function CustomerLink({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "max-w-full cursor-pointer text-left text-primary underline decoration-dotted underline-offset-2",
+          // The table's own text size: globals.css gives every button 15px.
+          "max-w-full cursor-pointer text-left [font-size:inherit] text-primary underline decoration-dotted underline-offset-2",
           className,
         )}
         onClick={stop}
