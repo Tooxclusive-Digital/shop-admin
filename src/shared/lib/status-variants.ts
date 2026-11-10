@@ -182,19 +182,34 @@ export function getDispatchStatusLabel(status: string): string {
 
 // Inventory transfers — used by invertory-transfer-column
 export const TRANSFER_STATUS_VARIANT = buildMap({
+  requested: "info",
+  pending: "muted",
+  in_transit: "warning",
+  partially_received: "warning",
   completed: "success",
   cancelled: "danger",
-  in_transit: "warning",
-  pending: "muted",
 });
+
+// The backend's names are kept from before the steps: pending is a draft,
+// completed is received (docs/transfers/plan.md).
+const TRANSFER_STATUS_LABEL: Record<string, string> = {
+  requested: "Requested",
+  pending: "Draft",
+  in_transit: "In transit",
+  partially_received: "Partly received",
+  completed: "Received",
+  cancelled: "Cancelled",
+};
 
 export function getTransferStatusVariant(status: string): BadgeVariant {
   return TRANSFER_STATUS_VARIANT[status] ?? "muted";
 }
 
 export function getTransferStatusLabel(status: string): string {
-  if (status === "in_transit") return "In transit";
-  return status.charAt(0).toUpperCase() + status.slice(1);
+  return (
+    TRANSFER_STATUS_LABEL[status] ??
+    status.charAt(0).toUpperCase() + status.slice(1)
+  );
 }
 
 // Stock/inventory movements — used by ledger-columns, ledger-mobile-row

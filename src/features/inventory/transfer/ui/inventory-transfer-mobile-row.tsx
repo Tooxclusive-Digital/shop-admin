@@ -6,7 +6,7 @@ import * as React from "react";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
 import type { TransferListItem } from "../types/transfer.type";
-import { TransferStatusActions } from "./transfer-row-actions";
+import { TransferNextStep } from "./transfer-step-actions";
 
 function StatusBadge({ status }: { status: TransferListItem["status"] }) {
   const variant =
@@ -82,7 +82,7 @@ export function InventoryTransferMobileRow({
           onPointerDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <TransferStatusActions transfer={t} />
+          <TransferNextStep transfer={t} />
         </div>
       </div>
 

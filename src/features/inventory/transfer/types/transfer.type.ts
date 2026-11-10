@@ -1,4 +1,14 @@
-export type TransferStatus = "pending" | "completed" | "cancelled";
+/**
+ * The steps (docs/transfers/plan.md). `pending` is a draft and `completed`
+ * is received; the names are the backend's, kept from before the steps.
+ */
+export type TransferStatus =
+  | "requested"
+  | "pending"
+  | "in_transit"
+  | "partially_received"
+  | "completed"
+  | "cancelled";
 
 export type TransferItemRow = {
   id: string;
@@ -32,8 +42,11 @@ export type TransferListItem = {
   toLocationName: string | null;
 
   reference: string | null;
-  status: "pending" | "completed" | "cancelled" | "in_transit";
+  status: TransferStatus;
   notes: string | null;
+
+  requestedBy?: string | null;
+  dispatchedAt?: string | null;
 
   createdAt: string;
   updatedAt: string;
@@ -45,7 +58,11 @@ export type TransferListItem = {
   items: {
     id: string;
     productVariantId: string;
+    /** Planned. */
     quantity: number;
+    quantityDispatched?: number;
+    quantityReceived?: number;
+    quantityDamaged?: number;
     productName: string | null;
     variantTitle: string | null;
     sku: string | null;
@@ -70,6 +87,8 @@ export type TransferActivity = {
   /** The person's name; null once their account is gone. */
   by: string | null;
   kind: "created" | "status" | "items" | "updated";
+  /** Which step it was; null on entries from before the steps. */
+  step?: string | null;
   fromStatus: string | null;
   toStatus: string | null;
   /** The note given with a status change. */
@@ -83,7 +102,25 @@ export type TransferDetail = Omit<
   TransferListItem,
   "items" | "itemsCount" | "totalQuantity"
 > & {
-  items: (TransferListItem["items"][number] & { productId: string | null })[];
+  requestedAt?: string | null;
+  dispatchedBy?: string | null;
+  receivedBy?: string | null;
+  cancelledBy?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+  /** False on a transfer marked in transit before dispatch moved stock. */
+  stockOut?: boolean;
+  requestedByName?: string | null;
+  dispatchedByName?: string | null;
+  receivedByName?: string | null;
+  cancelledByName?: string | null;
+  items: (TransferListItem["items"][number] & {
+    productId: string | null;
+    quantityWrittenOff?: number;
+    quantityReturned?: number;
+    /** Still to arrive or be settled. */
+    quantityShortfall?: number;
+  })[];
   /** Missing until the backend that returns it is live. */
   activity?: TransferActivity[];
 };

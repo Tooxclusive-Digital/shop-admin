@@ -3,7 +3,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/shared/ui/badge";
 import type { TransferListItem } from "../types/transfer.type";
-import { TransferStatusActions } from "./transfer-row-actions";
+import { TransferNextStep } from "./transfer-step-actions";
 import {
   getTransferStatusLabel,
   getTransferStatusVariant,
@@ -139,6 +139,6 @@ export const transfersColumns: ColumnDef<TransferListItem>[] = [
   {
     id: "actions",
     header: "",
-    cell: ({ row }) => <TransferStatusActions transfer={row.original} />,
+    cell: ({ row }) => <TransferNextStep transfer={row.original} />,
   },
 ];
