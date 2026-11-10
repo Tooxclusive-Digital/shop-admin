@@ -138,7 +138,10 @@ export function TransferAuditCard({
                       </ul>
                     )}
 
+                    {/* Before the steps, completing moved all the stock at
+                        once. A step's own note says what it moved. */}
                     {e.kind === "status" &&
+                      !e.step &&
                       e.toStatus === "completed" &&
                       e.fromStatus !== "completed" && (
                         <div className="text-xs text-muted-foreground">
