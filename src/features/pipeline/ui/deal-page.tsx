@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  Archive,
-  Check,
-  Kanban,
-  MoreHorizontal,
-  Shuffle,
-  XCircle,
-} from "lucide-react";
+import { Archive, Check, Kanban, Shuffle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
@@ -61,6 +54,7 @@ import { MovePipelineDialog } from "./move-pipeline-dialog";
 import { NextFollowUp } from "./next-follow-up";
 import { UNDO_TOAST_MS } from "./deal-actions";
 import { StageBar } from "./stage-bar";
+import { MoreActionsButton } from "@/shared/ui/more-actions-button";
 
 export function DealPage({ dealId }: { dealId: string }) {
   const q = useDeal(dealId);
@@ -236,9 +230,7 @@ function DealView({ detail }: { detail: DealDetail }) {
         {detail.can.update && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" aria-label="More actions">
-                <MoreHorizontal />
-              </Button>
+              <MoreActionsButton size="default" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {archived ? (
