@@ -328,28 +328,10 @@ export function NewTransferPage({
                 <SelectValue placeholder="Select origin" />
               </SelectTrigger>
               <SelectContent>
-                {groupByStore(fromOptions).map((g) =>
-                  g.storeId === activeStoreId ? (
-                    g.places.map((l) => (
-                      <SelectItem key={l.locationId} value={l.locationId}>
-                        {l.name}
-                        {l.type === "warehouse" ? " (Warehouse)" : ""}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectGroup key={g.storeId}>
-                      <SelectLabel>
-                        {g.storeName ?? "Another store"}
-                      </SelectLabel>
-                      {g.places.map((l) => (
-                        <SelectItem key={l.locationId} value={l.locationId}>
-                          {l.name}
-                          {l.type === "warehouse" ? " (Warehouse)" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ),
-                )}
+                <PlaceOptions
+                  places={fromOptions}
+                  withStores={elsewhere.length > 0}
+                />
               </SelectContent>
             </Select>
           </div>
@@ -368,28 +350,10 @@ export function NewTransferPage({
                 <SelectValue placeholder="Select destination" />
               </SelectTrigger>
               <SelectContent>
-                {groupByStore(toOptions).map((g) =>
-                  g.storeId === activeStoreId ? (
-                    g.places.map((l) => (
-                      <SelectItem key={l.locationId} value={l.locationId}>
-                        {l.name}
-                        {l.type === "warehouse" ? " (Warehouse)" : ""}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectGroup key={g.storeId}>
-                      <SelectLabel>
-                        {g.storeName ?? "Another store"}
-                      </SelectLabel>
-                      {g.places.map((l) => (
-                        <SelectItem key={l.locationId} value={l.locationId}>
-                          {l.name}
-                          {l.type === "warehouse" ? " (Warehouse)" : ""}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ),
-                )}
+                <PlaceOptions
+                  places={toOptions}
+                  withStores={elsewhere.length > 0}
+                />
               </SelectContent>
             </Select>
           </div>
@@ -554,4 +518,43 @@ function groupByStore(places: TransferPlace[]) {
       groups.push({ storeId: p.storeId, storeName: p.storeName, places: [p] });
   }
   return groups;
+}
+
+/**
+ * A location picker's options. When the person has other stores, every
+ * location says its store, here and in the closed picker, and a list
+ * with several stores gets a heading per store: stores often share
+ * location names (Lekki in both LSA Home and Serene).
+ */
+function PlaceOptions({
+  places,
+  withStores,
+}: {
+  places: TransferPlace[];
+  /** The person has other stores: say the store on both pickers. */
+  withStores: boolean;
+}) {
+  const groups = groupByStore(places);
+  const item = (l: TransferPlace, withStore: boolean) => (
+    <SelectItem key={l.locationId} value={l.locationId}>
+      {l.name}
+      {l.type === "warehouse" ? " (Warehouse)" : ""}
+      {withStore && l.storeName ? (
+        <span className="text-muted-foreground"> · {l.storeName}</span>
+      ) : null}
+    </SelectItem>
+  );
+  if (groups.length <= 1) {
+    return <>{places.map((l) => item(l, withStores))}</>;
+  }
+  return (
+    <>
+      {groups.map((g) => (
+        <SelectGroup key={g.storeId}>
+          <SelectLabel>{g.storeName ?? "Another store"}</SelectLabel>
+          {g.places.map((l) => item(l, true))}
+        </SelectGroup>
+      ))}
+    </>
+  );
 }
