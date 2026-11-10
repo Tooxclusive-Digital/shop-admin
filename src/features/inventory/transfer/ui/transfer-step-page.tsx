@@ -297,7 +297,7 @@ export function TransferStepPage({
             <span>
               Received at {to} as well
               <span className="block text-muted-foreground">
-                For when you're at both ends. Both steps are recorded under your
+                For when you&apos;re at both ends. Both steps are recorded under your
                 name.
               </span>
             </span>
