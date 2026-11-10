@@ -1,10 +1,6 @@
 export type PaymentMethod = "bank_transfer" | "cash" | "card_manual" | "other";
 export type PaymentStatus =
-  | "pending"
-  | "confirmed"
-  | "failed"
-  | "cancelled"
-  | "succeeded";
+  "pending" | "confirmed" | "failed" | "cancelled" | "succeeded";
 
 export type Payment = {
   id: string;
@@ -49,4 +45,6 @@ export type ListPaymentsParams = {
   limit?: number;
   offset?: number;
   storeId?: string | null;
+  /** Only payments from this location (and those with none). */
+  locationId?: string;
 };

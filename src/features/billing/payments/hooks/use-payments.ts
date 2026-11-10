@@ -83,6 +83,7 @@ export function useGetPaymentsPage(
       "list",
       "page",
       params.storeId ?? "all",
+      params.locationId ?? "all-locations",
       params.q ?? "",
       params.limit ?? 50,
       params.offset ?? 0,

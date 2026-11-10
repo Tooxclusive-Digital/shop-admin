@@ -21,6 +21,7 @@ export function useGetInvoices(
     status?: string;
     type?: string;
     q?: string;
+    locationId?: string;
     limit?: number;
     offset?: number;
   },
@@ -33,6 +34,7 @@ export function useGetInvoices(
       "invoices",
       "list",
       params.storeId ?? "company-default",
+      params.locationId ?? "all-locations",
       params.status ?? "all",
       params.type ?? "all",
       params.q ?? "",
