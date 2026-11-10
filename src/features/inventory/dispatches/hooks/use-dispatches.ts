@@ -22,6 +22,7 @@ export type DispatchListItem = {
   orderStatus: string | null;
   customerId?: string | null;
   customerName: string | null;
+  customerPhone?: string | null;
   currency: string | null;
   total: string | null;
   itemCount: number;
@@ -41,8 +42,29 @@ export type DispatchItem = {
   isCustom: boolean;
 };
 
-export type DispatchDetail = DispatchListItem & {
+export type DispatchDetail = Omit<DispatchListItem, "itemCount"> & {
+  originInventoryLocationId: string | null;
+  /** "warehouse" | "store" | …, for the route's icon. */
+  originLocationType: string | null;
   items: DispatchItem[];
+};
+
+export type DispatchStockCheck = {
+  ready: boolean;
+  fulfillmentModel?: "stock_first" | "payment_first";
+  items: {
+    itemId: string;
+    name: string;
+    requested: number;
+    sellable: number;
+    shortfall: number;
+    sufficient: boolean;
+    availableElsewhere?: {
+      locationId: string;
+      locationName: string;
+      sellable: number;
+    }[];
+  }[];
 };
 
 export function useListDispatches(
@@ -79,6 +101,26 @@ export function useGetDispatch(
   });
 }
 
+/** Whether the origin can cover the order: the order page's stock check,
+ *  open to whoever can see dispatches. Only asked while it's pending. */
+export function useDispatchStockCheck(
+  orderId: string | null,
+  enabled: boolean,
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useQuery({
+    queryKey: ["inventory", "dispatch", orderId, "stock-check"],
+    enabled: enabled && !!orderId && !!session?.backendTokens?.accessToken,
+    queryFn: async (): Promise<DispatchStockCheck> => {
+      const res = await axios.get(
+        `/api/orders/${orderId}/dispatch/stock-check`,
+      );
+      return res.data.data;
+    },
+  });
+}
+
 export function useConfirmDispatch(axios: AxiosInstance) {
   const qc = useQueryClient();
   return useMutation({
@@ -99,6 +141,7 @@ export function useConfirmDispatch(axios: AxiosInstance) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["inventory", "dispatches"] });
+      qc.invalidateQueries({ queryKey: ["inventory", "dispatch"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
     },
   });

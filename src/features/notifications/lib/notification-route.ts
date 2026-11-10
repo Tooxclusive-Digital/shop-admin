@@ -54,6 +54,14 @@ export function notificationRoute(
     case "low_stock":
       return "/inventory";
 
+    case "transfer_requested":
+    case "transfer_declined":
+    case "transfer_dispatched":
+    case "transfer_received_short": {
+      const transferId = data.transferId as string | undefined;
+      return transferId ? `/inventory/transfers/${transferId}` : null;
+    }
+
     // The 8:00 summary.
     case "follow_ups_due":
       return "/sales/follow-ups";

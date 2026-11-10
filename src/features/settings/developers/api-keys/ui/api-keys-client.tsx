@@ -51,11 +51,7 @@ export default function ApiKeysClient() {
   return (
     <section className="space-y-6">
       <div className="flex items-start justify-between gap-4">
-        <PageHeader
-          title="API Keys"
-          description="Create and revoke keys for tenant access."
-          tooltip="Keys let outside tools, like a chat assistant, work with your store. Each key only gets the access you tick, and it's shown once when created, so copy it then."
-        />
+        <PageHeader title="API Keys" />
         {canCreate && (
           <Button onClick={() => setCreateOpen(true)}>Create key</Button>
         )}

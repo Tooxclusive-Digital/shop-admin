@@ -54,10 +54,7 @@ export function BookingSettings() {
 
   return (
     <>
-      <PageHeader
-        title="Bookings"
-        description="Whether you approve bookings, and where this store's bookings take place."
-      />
+      <PageHeader title="Bookings" />
 
       {!bookingsEnabled ? (
         <EmptyState

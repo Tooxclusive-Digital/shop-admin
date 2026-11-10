@@ -154,7 +154,6 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
           here, so it stays reachable without occupying a line. */}
       <PageHeader
         title={report.title}
-        tooltip={report.description}
         icon={reportIcon(report.group)({
           className: "size-6",
           "aria-hidden": true,

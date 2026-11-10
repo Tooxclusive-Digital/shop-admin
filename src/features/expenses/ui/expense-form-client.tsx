@@ -288,11 +288,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
     return (
       <div className="space-y-4">
         <BackButton href={LIST_HREF} label="Back to expenses" />
-        <PageHeader
-          title="Expense not found"
-          description=""
-          tooltip="This expense may have been deleted, or the link is out of date. Your recorded expenses are listed under Expenses."
-        />
+        <PageHeader title="Expense not found" />
         <p className="text-sm text-muted-foreground">
           This expense no longer exists.
         </p>
@@ -304,11 +300,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
     <div className="space-y-4">
       <BackButton href={LIST_HREF} label="Back to expenses" />
 
-      <PageHeader
-        title={isEdit ? "Edit expense" : "Record an expense"}
-        description="What you spent, and what it was for."
-        tooltip="Pick a category so you can see where your money goes, and add a supplier if you buy from them often. Attach a receipt and it stays private to your account."
-      />
+      <PageHeader title={isEdit ? "Edit expense" : "Record an expense"} />
 
       {/* One card, the way billing does it: a tinted header carrying the
           figure that matters, then the inputs beneath a rule. The receipt

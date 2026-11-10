@@ -67,8 +67,6 @@ export function StoreTransferHistoryTable() {
     <section className="space-y-4">
       <PageHeader
         title="Transfer history"
-        description="Recent transfer activity for this store."
-        tooltip="Shows who created/updated transfers that involve this store."
       />
 
       <DataTable

@@ -50,11 +50,7 @@ export default function ContactEmailsClient() {
   if (counts.all === 0) {
     return (
       <section className="space-y-6">
-        <PageHeader
-          title="Contact Emails"
-          description="View and manage messages submitted from your storefront contact forms."
-          tooltip="New messages appear here. Open a message to mark it as read."
-        />
+        <PageHeader title="Contact Emails" />
         <EmptyState
           icon={<Mail />}
           title="No messages yet"
@@ -79,11 +75,7 @@ export default function ContactEmailsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Contact Emails"
-        description="View and manage messages submitted from your storefront contact forms."
-        tooltip="New messages appear here. Open a message to mark it as read."
-      />
+      <PageHeader title="Contact Emails" />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as ContactEmailTab)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

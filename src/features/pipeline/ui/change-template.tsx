@@ -152,7 +152,6 @@ export function ChangeTemplate() {
       <BackButton href={back} label="Pipelines" />
       <PageHeader
         title={`Change ${current?.name ?? "the pipeline"}'s template`}
-        description="Its stages become the template's. Nothing is deleted: a stage that goes can be restored."
       />
 
       {template && !picking ? (

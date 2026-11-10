@@ -24,16 +24,15 @@ export function adminCustomersColumns(
       const isSubscriber = c.entityType === "subscriber";
 
       return (
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <div className="font-medium">{name(c)}</div>
-            {isSubscriber ? (
-              <Badge variant={"clean" as any} className="text-xs">
-                Subscriber
-              </Badge>
-            ) : null}
-          </div>
-          <div className="text-xs text-muted-foreground">{c.email}</div>
+        // Name only, so rows stay one line; email is still searchable
+        // and shows on the customer's page.
+        <div className="flex items-center gap-2">
+          <div className="font-medium">{name(c)}</div>
+          {isSubscriber ? (
+            <Badge variant={"clean" as any} className="text-xs">
+              Subscriber
+            </Badge>
+          ) : null}
         </div>
       );
     },

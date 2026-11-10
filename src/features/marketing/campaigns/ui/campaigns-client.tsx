@@ -192,8 +192,6 @@ export default function CampaignsClient() {
       <section className="space-y-6">
         <PageHeader
           title="Campaigns"
-          description="Create and manage your email campaigns."
-          tooltip="Draft = in progress. Scheduled = queued to send. Sent = delivered to recipients."
         >
           <Button onClick={() => router.push("/marketing/campaigns/new")}>
             <Plus className="mr-2 h-4 w-4" />
@@ -218,8 +216,6 @@ export default function CampaignsClient() {
     <section className="space-y-6">
       <PageHeader
         title="Campaigns"
-        description="Create and manage your email campaigns."
-        tooltip="Draft = in progress. Scheduled = queued to send. Sent = delivered to recipients."
       >
         <Button onClick={() => router.push("/marketing/campaigns/new")}>
           <Plus className="mr-2 h-4 w-4" />

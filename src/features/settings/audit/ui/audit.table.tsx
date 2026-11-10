@@ -19,13 +19,7 @@ import { AuditLog } from "../types/audit.type";
  */
 const PAGE_SIZES = [50, 100, 250, 500, 1000];
 
-const header = (
-  <PageHeader
-    title="Audit Logs"
-    description="View and search through audit logs of system activities."
-    tooltip="Audit logs provide a detailed record of system activities for security and compliance purposes."
-  />
-);
+const header = <PageHeader title="Audit Logs" />;
 
 /**
  * With `data` (the security history tab) it shows those rows as given,

@@ -1,7 +1,8 @@
 // features/inventory/transfer/ui/invertory-transfer-client.tsx
 "use client";
 
-import { ArrowLeftRight, Plus, Store } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeftRight, Inbox, Plus, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
@@ -15,15 +16,50 @@ import { transfersColumns } from "./invertory-transfer-column";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
+import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
+import type { TransferListItem } from "../types/transfer.type";
 
 const NEW_TRANSFER_HREF = "/inventory/transfers/new";
+const REQUEST_HREF = "/inventory/transfers/request";
+
+type View = "all" | "requests" | "incoming" | "outgoing" | "in_transit";
+
+const MOVING = ["in_transit", "partially_received"];
+
+/**
+ * The list's views. Incoming and outgoing are this person's: transfers on
+ * their way to, or still to leave, the locations they work at (every
+ * location for owners and managers).
+ */
+function inView(
+  view: View,
+  t: TransferListItem,
+  worksAt: (id: string) => boolean,
+) {
+  switch (view) {
+    case "requests":
+      return t.status === "requested";
+    case "incoming":
+      return MOVING.includes(t.status) && worksAt(t.toLocationId);
+    case "outgoing":
+      return (
+        ["requested", "pending"].includes(t.status) && worksAt(t.fromLocationId)
+      );
+    case "in_transit":
+      return MOVING.includes(t.status);
+    default:
+      return true;
+  }
+}
 
 const InventoryTransferClient = () => {
   const router = useRouter();
   const axios = useAxiosAuth();
   const { permissions, session, status: authStatus } = useAuthPermissions();
-  const { canCreateTransfer } = useInventoryPermissions(permissions);
-  const { activeStoreId } = useStoreScope();
+  const { canCreateTransfer, canRequestTransfer } =
+    useInventoryPermissions(permissions);
+  const { activeStoreId, allLocations, storeLocations } = useStoreScope();
+  const [view, setView] = useState<View>("all");
 
   const { data: transfers = [], isLoading } = useListTransfers(
     activeStoreId,
@@ -32,13 +68,35 @@ const InventoryTransferClient = () => {
   );
 
   const canCreate = canCreateTransfer && !!activeStoreId;
+  const canRequest = canRequestTransfer && !!activeStoreId;
+
+  const worksAt = (id: string) =>
+    allLocations || storeLocations.some((l) => l.id === id);
+  const shown = transfers.filter((t) => inView(view, t, worksAt));
+  const chips = useMemo<FilterChip<View>[]>(() => {
+    const at = (id: string) =>
+      allLocations || storeLocations.some((l) => l.id === id);
+    const count = (v: View) => transfers.filter((t) => inView(v, t, at)).length;
+    return [
+      { value: "all", label: "All" },
+      { value: "requests", label: "Requests", count: count("requests") },
+      { value: "incoming", label: "Incoming", count: count("incoming") },
+      { value: "outgoing", label: "Outgoing", count: count("outgoing") },
+      { value: "in_transit", label: "In transit", count: count("in_transit") },
+    ];
+  }, [transfers, allLocations, storeLocations]);
 
   const header = (
-    <PageHeader
-      title="Transfers"
-      description="Move stock between locations with transfer orders."
-      tooltip="Pending = created, not yet sent. In transit = on its way. Completed = arrived at the destination. Cancelled = called off. Each location keeps its own stock count."
-    >
+    <PageHeader title="Transfers">
+      {canRequest && (
+        <Button
+          variant={canCreate ? "outline" : "default"}
+          onClick={() => router.push(REQUEST_HREF)}
+        >
+          <Inbox className="w-4 h-4 mr-2" />
+          Request stock
+        </Button>
+      )}
       {canCreate && (
         <Button onClick={() => router.push(NEW_TRANSFER_HREF)}>
           <Plus className="w-4 h-4 mr-2" />
@@ -103,9 +161,10 @@ const InventoryTransferClient = () => {
   return (
     <section className="space-y-6">
       {header}
+      <FilterChips value={view} onChange={setView} chips={chips} />
       <DataTable
         columns={transfersColumns}
-        data={transfers}
+        data={shown}
         filterKey="search"
         filterPlaceholder="Search transfers by ID, location..."
         mobileRow={InventoryTransferMobileRow}

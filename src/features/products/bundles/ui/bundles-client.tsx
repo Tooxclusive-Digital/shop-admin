@@ -43,11 +43,7 @@ export function BundlesClient() {
 
   return (
     <section className="space-y-4">
-      <PageHeader
-        title="Bundles"
-        description="Sell a curated set of products together — customers pick their own variant for each item."
-        tooltip="Bundles are built from your existing products. Stock is drawn from each component's real inventory — you never manage bundle stock separately."
-      >
+      <PageHeader title="Bundles">
         {canCreate && (
           <Button onClick={() => router.push("/products/bundles/new")}>
             <Plus className="w-4 h-4 mr-2" />

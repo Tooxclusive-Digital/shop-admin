@@ -48,11 +48,7 @@ const Page = ({ params }: PageProps) => {
   return (
     <>
       <BackButton href={LIST_HREF} label="Back to discounts" />
-      <PageHeader
-        title={discount.code}
-        description="A code customers enter at checkout for money off."
-        tooltip="Start and end dates are optional: leave them empty and the code has no time limit. Total uses caps redemptions across everyone; uses per customer limits each shopper."
-      />
+      <PageHeader title={discount.code} />
 
       <DiscountForm discount={discount} />
     </>

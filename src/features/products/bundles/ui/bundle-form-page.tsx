@@ -306,8 +306,6 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         <BackButton href="/products/bundles" label="Back to bundles" />
         <PageHeader
           title={mode === "create" ? "New bundle" : "Edit bundle"}
-          description="Sell a curated set of products together — the customer picks their own variant for each item, with one combined price."
-          tooltip="A bundle's stock comes from its products' own stock, so it sells out when any one of them does. Its price is the items' total less the discount you set."
         >
           {mode === "edit" && (
             <ViewLiveProductButton

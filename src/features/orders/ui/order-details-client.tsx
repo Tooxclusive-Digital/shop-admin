@@ -6,8 +6,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { FaBoxOpen } from "react-icons/fa";
 import PageHeader from "@/shared/ui/page-header";
 import { Badge } from "@/shared/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { Separator } from "@/shared/ui/separator";
+import { Fact, FactList } from "@/shared/ui/fact-list";
 import { FaRegEdit } from "react-icons/fa";
 import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
@@ -23,7 +22,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  MapPin,
+  ShoppingBag,
+  Truck,
+} from "lucide-react";
 import { OrderAuditCard } from "./order-audit-card";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Button } from "@/shared/ui/button";
@@ -60,6 +65,41 @@ function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
     <Badge variant={getOrderStatusVariant(status)}>
       {getOrderStatusLabel(status)}
     </Badge>
+  );
+}
+
+/** The pencil beside a summary value that can still change. */
+function EditIconButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-muted-foreground hover:text-foreground"
+      aria-label={label}
+    >
+      <FaRegEdit className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+function MoneyRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="tabular-nums">{children}</span>
+    </div>
   );
 }
 
@@ -169,9 +209,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // and shipping changes then (they would rewrite the invoice the payment
   // was recorded on), so they aren't offered. Addresses can still change.
   const totalsLocked =
-    isLocked ||
-    order.status === "paid" ||
-    order.status === "awaiting_dispatch";
+    isLocked || order.status === "paid" || order.status === "awaiting_dispatch";
   // Delivery, Pickup or In store can still be put right after the sale;
   // only the fee follows totalsLocked.
   const canEditDelivery = canUpdate && order.status !== "cancelled";
@@ -193,8 +231,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
       <PageHeader
         title={`Order ${order.orderNumber}`}
-        description="Order details and actions."
-        tooltip="On hold = pending payment. Completed = fulfilled."
+        titleAddon={<StatusBadge status={order.status} />}
       >
         {(!isLocked ||
           order.status === "fulfilled" ||
@@ -252,111 +289,59 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
-              <div className="space-y-1">
-                <CardTitle className="text-base">Order summary</CardTitle>
-              </div>
-              <StatusBadge status={order.status} />
-            </CardHeader>
+          <section className="rounded-lg border bg-card">
+            <FactList stacked className="px-4 py-3">
+              <Fact icon={ShoppingBag} label="Channel">
+                <ChannelBadge channel={order.channel} />
+              </Fact>
+              <Fact icon={Truck} label="Delivery">
+                <span className="inline-flex items-center gap-2">
+                  <OrderDeliveryText order={order} empty="Not set" />
+                  {canEditDelivery && (
+                    <EditIconButton
+                      label="Edit delivery"
+                      onClick={() => setDeliveryOpen(true)}
+                    />
+                  )}
+                </span>
+              </Fact>
+              <Fact icon={CalendarDays} label="Created">
+                {order.createdAt
+                  ? new Date(order.createdAt).toLocaleString()
+                  : "—"}
+              </Fact>
+              <Fact icon={MapPin} label="Fulfils from">
+                <span className="inline-flex items-center gap-2">
+                  {order.originLocationName ?? "—"}
+                  {canUpdate && canChangeOriginLocation && (
+                    <EditIconButton
+                      label="Change fulfilment location"
+                      onClick={() => setOriginLocationOpen(true)}
+                    />
+                  )}
+                </span>
+              </Fact>
+            </FactList>
 
-            <CardContent className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <div className="text-xs text-muted-foreground">Channel</div>
-                  <div className="text-sm">
-                    <ChannelBadge channel={order.channel} />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">Delivery</div>
-                  <div className="flex items-center gap-2 text-sm">
-                    <OrderDeliveryText order={order} empty="Not set" />
-                    {canEditDelivery && (
-                      <button
-                        type="button"
-                        onClick={() => setDeliveryOpen(true)}
-                        className="text-muted-foreground hover:text-foreground"
-                        aria-label="Edit delivery"
-                      >
-                        <FaRegEdit className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">Created</div>
-                  <div className="text-sm">
-                    {order.createdAt
-                      ? new Date(order.createdAt).toLocaleString()
-                      : "—"}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-muted-foreground">
-                    Fulfillment location
-                  </div>
-                  <div className="flex items-center gap-2 text-sm">
-                    {order.originLocationName ?? "—"}
-                    {canUpdate && canChangeOriginLocation && (
-                      <button
-                        type="button"
-                        onClick={() => setOriginLocationOpen(true)}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <FaRegEdit className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
+            <div className="space-y-2 border-t px-4 py-3">
+              <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                <MoneyRow label="Subtotal">
+                  {money(order.subtotal, order.currency)}
+                </MoneyRow>
+                <MoneyRow label="Shipping">
+                  {money(order.shippingTotal, order.currency)}
+                </MoneyRow>
+                <MoneyRow label="Tax">
+                  {money(order.taxTotal, order.currency)}
+                </MoneyRow>
+                <MoneyRow label="Discount">
+                  {money(order.discountTotal, order.currency)}
+                </MoneyRow>
               </div>
 
-              <Separator />
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">
-                    Subtotal
-                  </span>
-                  <span className="text-sm">
-                    {money(order.subtotal, order.currency)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">
-                    Shipping
-                  </span>
-                  <span className="text-sm">
-                    {money(order.shippingTotal, order.currency)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">Tax</span>
-                  <span className="text-sm">
-                    {money(order.taxTotal, order.currency)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">
-                    Discount
-                  </span>
-                  <span className="text-sm">
-                    {money(order.discountTotal, order.currency)}
-                  </span>
-                </div>
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between border-t pt-2">
                 <span className="text-sm font-medium">Total</span>
-                <span className="text-base font-semibold">
+                <span className="text-base font-semibold tabular-nums">
                   {money(order.total, order.currency)}
                 </span>
               </div>
@@ -367,17 +352,13 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                   on the page that reflects it. */}
               {totalRefundedMinor > 0 && (
                 <>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-destructive">
-                      Refunded
-                    </span>
-                    <span className="text-sm text-destructive">
-                      −{money(totalRefunded, order.currency)}
-                    </span>
+                  <div className="flex items-center justify-between text-sm text-destructive tabular-nums">
+                    <span>Refunded</span>
+                    <span>−{money(totalRefunded, order.currency)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">Net</span>
-                    <span className="text-base font-semibold">
+                    <span className="text-base font-semibold tabular-nums">
                       {money(
                         Number(order.total ?? 0) - totalRefunded,
                         order.currency,
@@ -386,8 +367,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                   </div>
                 </>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           <OrderItemsCard
             currency={order.currency}

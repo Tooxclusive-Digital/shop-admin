@@ -236,8 +236,6 @@ export function LoyaltyClient() {
     <>
       <PageHeader
         title="Loyalty Program"
-        description="Reward repeat customers with points on every paid order. Points and balances are shared across all your stores."
-        tooltip="This is a company-wide programme — a customer's points balance is the same regardless of which store they visit or purchase from."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-2">

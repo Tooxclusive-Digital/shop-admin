@@ -85,13 +85,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
   if (!data.length && tabCounts.all === 0) {
     return (
       <section className="space-y-4">
-        <PageHeader
-          title="Blog posts"
-          description="Write posts and link products to drive SEO and sales."
-          tooltip="Posts can link products; categories can be derived from linked products."
-        >
-          {toolbarRight}
-        </PageHeader>
+        <PageHeader title="Blog posts">{toolbarRight}</PageHeader>
 
         <EmptyState
           icon={<Newspaper />}
@@ -110,13 +104,7 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
   return (
     <section className="space-y-4">
       {!data.length && (
-        <PageHeader
-          title="Blog posts"
-          description="Write posts and link products to drive SEO and sales."
-          tooltip="Posts can link products; categories can be derived from linked products."
-        >
-          {toolbarRight}
-        </PageHeader>
+        <PageHeader title="Blog posts">{toolbarRight}</PageHeader>
       )}
       <div className="mt-12">
         <DataTable

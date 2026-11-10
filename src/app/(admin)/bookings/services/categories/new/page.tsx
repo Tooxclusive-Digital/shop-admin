@@ -25,11 +25,7 @@ const Page = () => {
   return (
     <>
       <BackButton href={LIST_HREF} label="Back to categories" />
-      <PageHeader
-        title="New category"
-        description="Groups services on your storefront."
-        tooltip="Categories group related services on your storefront, like Bridal or Editorial. Each service sits in one category, or none."
-      />
+      <PageHeader title="New category" />
 
       <ServiceCategoryForm category={null} storeId={activeStoreId} />
     </>
