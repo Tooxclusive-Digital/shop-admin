@@ -27,12 +27,6 @@ const CHIPS: FilterChip<StaffTab>[] = [
   { value: "time-off", label: "Time off" },
 ];
 
-const DESCRIPTIONS: Record<StaffTab, string> = {
-  details: "Who they are and what they can be booked for.",
-  hours: "Their usual week. Customers can only book them in these hours.",
-  "time-off": "Days they're away or working different hours.",
-};
-
 type PageProps = { params: Promise<{ resourceId: string }> };
 
 /**
@@ -84,11 +78,7 @@ const Page = ({ params }: PageProps) => {
       className="mt-0 w-full"
     >
       <BackButton href={LIST_HREF} label="Back to staff" />
-      <PageHeader
-        title={resource.name}
-        description={DESCRIPTIONS[tab]}
-        tooltip="Leave every service unchecked and this person can perform any of them, or tick specific services to limit what they can be booked for. Their working hours and time off decide when customers can book them."
-      />
+      <PageHeader title={resource.name} />
 
       <div className="mb-6">
         <FilterChips<StaffTab>

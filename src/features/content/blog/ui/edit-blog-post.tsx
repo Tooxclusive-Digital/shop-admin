@@ -249,11 +249,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
   return (
     <div className="space-y-6 mt-6">
       <BackButton href="/content/blog" label="Back to blog" />
-      <PageHeader
-        title="Edit blog post"
-        description="Update your post, cover image, and linked products."
-        tooltip="The SEO score shows how well the post is set up to be found for its focus keyword. Link the products the post mentions to point readers to them."
-      />
+      <PageHeader title="Edit blog post" />
 
       <Form {...form}>
         <form

@@ -178,8 +178,6 @@ export default function TeamAndSecurity() {
     <div>
       <PageHeader
         title="Team and security"
-        description="Manage users and roles to control access to the system."
-        tooltip="Invite teammates, assign roles, and manage access to keep your account secure."
         icon={<UsersIcon className="w-5 h-5" />}
       >
         <Link href={inviteHref}>

@@ -121,11 +121,7 @@ export default function AdminCustomersClient() {
   if (counts.all === 0 && !debouncedSearch.trim()) {
     return (
       <section className="space-y-4">
-        <PageHeader
-          title="Customers"
-          description="Manage customers for your company."
-          tooltip="Search customers by name, email, phone. View details and manage status."
-        />
+        <PageHeader title="Customers" />
         <EmptyState
           icon={<Users />}
           title="No customers yet"
@@ -151,11 +147,7 @@ export default function AdminCustomersClient() {
 
   return (
     <section className="space-y-4">
-      <PageHeader
-        title="Customers"
-        description="Manage customers for your company."
-        tooltip="Search customers by name, email, phone. View details and manage status."
-      >
+      <PageHeader title="Customers">
         <Button onClick={() => setIsBulkOpen(true)}>
           <LuImport size={16} /> Import
         </Button>

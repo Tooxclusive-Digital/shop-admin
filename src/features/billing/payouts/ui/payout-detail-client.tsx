@@ -90,7 +90,6 @@ export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
         {back}
         <PageHeader
           title={`Payout · ${formatPayoutDate(payout.settlementDate)}`}
-          description="What Paystack paid into your bank, and the orders it covers."
         />
       </div>
 

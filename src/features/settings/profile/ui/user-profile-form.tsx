@@ -126,8 +126,6 @@ export default function UserProfileForm() {
     <section>
       <PageHeader
         title="Profile"
-        description="Update your profile information and settings."
-        tooltip="Manage your personal details like name and profile picture. Your email is used for login and can’t be changed."
         icon={<FaUser size={20} />}
       />
 

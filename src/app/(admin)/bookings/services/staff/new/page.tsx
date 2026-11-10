@@ -25,11 +25,7 @@ const Page = () => {
   return (
     <>
       <BackButton href={LIST_HREF} label="Back to staff" />
-      <PageHeader
-        title="New staff member"
-        description="Who performs your bookable services."
-        tooltip="Leave every service unchecked and this person can perform any of them, or tick specific services to limit what they can be booked for. Set their working hours once they're saved."
-      />
+      <PageHeader title="New staff member" />
 
       <ResourceForm resource={null} storeId={activeStoreId} />
     </>

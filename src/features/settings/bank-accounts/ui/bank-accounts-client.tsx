@@ -50,11 +50,7 @@ export function BankAccountsClient() {
   if (accounts.length === 0) {
     return (
       <div className="mx-auto space-y-6">
-        <PageHeader
-          title="Bank accounts"
-          description="The accounts customers pay into"
-          tooltip="One list, used when issuing an invoice, at checkout, on quotes, and in booking deposit emails. Nigerian accounts are verified with Paystack so a typo can't send a customer's money to the wrong place."
-        />
+        <PageHeader title="Bank accounts" />
         <EmptyState
           icon={<Landmark />}
           title="No bank accounts yet"
@@ -74,11 +70,7 @@ export function BankAccountsClient() {
 
   return (
     <div className="mx-auto space-y-6">
-      <PageHeader
-        title="Bank accounts"
-        description="The accounts customers pay into"
-        tooltip="One list, used when issuing an invoice, at checkout, on quotes, and in booking deposit emails. Nigerian accounts are verified with Paystack so a typo can't send a customer's money to the wrong place."
-      >
+      <PageHeader title="Bank accounts">
         {canWrite && (
           <Button
             size="sm"

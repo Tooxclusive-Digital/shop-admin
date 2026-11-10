@@ -108,11 +108,7 @@ export function TaxClient() {
   if (tab === "all" && taxes.length === 0) {
     return (
       <div className="space-y-4">
-        <PageHeader
-          title="Tax Settings"
-          description="Manage your tax settings"
-          tooltip="Configure tax rates. Each tax decides which channels it applies to — manual orders, your storefront, or the till."
-        />
+        <PageHeader title="Tax Settings" />
         <EmptyState
           icon={<Percent />}
           title="No tax rates yet"
@@ -132,11 +128,7 @@ export function TaxClient() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Tax Settings"
-        description="Manage your tax settings"
-        tooltip="Configure tax rates. Each tax decides which channels it applies to — manual orders, your storefront, or the till."
-      >
+      <PageHeader title="Tax Settings">
         {canCreateTax && (
           <Button onClick={() => router.push("/settings/tax-settings/new")}>
             Add tax

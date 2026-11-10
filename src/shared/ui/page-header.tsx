@@ -1,30 +1,21 @@
 import React from "react";
-import InfoTooltip from "./info-tool-tip";
 
 interface PageHeaderProps {
   title: string;
-  description?: string;
   children?: React.ReactNode;
   icon?: React.ReactNode;
-  tooltip?: string;
   /** Sits beside the title, such as a list's location dropdown. */
   titleAddon?: React.ReactNode;
 }
 
 /**
- * The title block at the top of an admin page: title, optional info tip
- * and description on the left, the page's actions on the right (below
- * on phones). An icon, where a page passes one, sits in a brand-tint
+ * The title block at the top of an admin page: the title (and anything
+ * beside it, like a location dropdown) on the left, the page's actions on
+ * the right (below on phones). No description or info tip: titles stand
+ * on their own (removed across the admin, 2026-11-10). An icon, where a page passes one, sits in a brand-tint
  * tile beside the whole block rather than inline with the title.
  */
-const PageHeader = ({
-  title,
-  description,
-  children,
-  icon,
-  tooltip,
-  titleAddon,
-}: PageHeaderProps) => {
+const PageHeader = ({ title, children, icon, titleAddon }: PageHeaderProps) => {
   return (
     <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div className="flex min-w-0 items-center gap-3.5">
@@ -43,15 +34,8 @@ const PageHeader = ({
             <h1 className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
               {title}
             </h1>
-            {tooltip && <InfoTooltip content={tooltip} />}
             {titleAddon && <div className="ml-1.5">{titleAddon}</div>}
           </div>
-
-          {description && (
-            <p className="mt-1 max-w-2xl text-base text-pretty text-muted-foreground">
-              {description}
-            </p>
-          )}
         </div>
       </div>
 

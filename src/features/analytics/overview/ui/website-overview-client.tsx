@@ -101,10 +101,7 @@ export function WebsiteOverviewClient() {
         className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
         data-tour="overview-header"
       >
-        <PageHeader
-          title={greeting(session?.user?.firstName)}
-          description="Here's what's happening in your store."
-        />
+        <PageHeader title={greeting(session?.user?.firstName)} />
         {/* It only moves the figures, so it goes when there are none. */}
         {canSeeTraffic && (
           <div className="flex items-center gap-2">

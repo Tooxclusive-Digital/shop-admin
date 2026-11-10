@@ -46,11 +46,7 @@ export default function PlansClient() {
     <div className="space-y-8">
       <BackButton href="/billing" label="Back to billing" />
 
-      <PageHeader
-        title="Choose your plan"
-        description="Start with a 14-day free trial. No credit card required."
-        tooltip="Choose monthly or yearly billing, then a plan. You can change plan later from Billing."
-      />
+      <PageHeader title="Choose your plan" />
 
       <PlanPicker />
     </div>
