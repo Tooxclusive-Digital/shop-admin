@@ -6,7 +6,6 @@ import {
   Banknote,
   CalendarDays,
   Hash,
-  MapPin,
   Package,
   PackageCheck,
   StickyNote,
@@ -19,6 +18,7 @@ import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "@/features/orders/hooks/use-order-permissions";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { StockWarning } from "@/features/orders/ui/stock-warning";
+import { OrderAddressCard } from "@/features/orders/ui/order-address-card";
 import { BackButton } from "@/shared/ui/back-button";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -55,13 +55,9 @@ function formatDate(ts?: string | null) {
 
 type Address = Record<string, string | undefined> | null;
 
-/** "12 Admiralty Way, Lekki, Lagos": the lines a packer needs. */
-function addressLine(a: Address) {
-  if (!a) return null;
-  const parts = [a.address1, a.address2, a.city, a.state, a.country]
-    .map((p) => p?.trim())
-    .filter(Boolean);
-  return parts.length ? parts.join(", ") : null;
+/** An address with anything on it: in-store orders often carry an empty one. */
+function hasAddress(a: Address): a is NonNullable<Address> {
+  return !!a && Object.values(a).some((v) => typeof v === "string" && v.trim());
 }
 
 /**
@@ -135,13 +131,6 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
         </div>
       </PageHeader>
 
-      {dispatch.status === "pending" && (
-        <StockWarning
-          insufficientItems={insufficient}
-          fulfillmentModel={stockCheck.data?.fulfillmentModel}
-        />
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <section className="rounded-lg border bg-card">
@@ -174,15 +163,6 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
                   "—"
                 )}
               </Fact>
-              <Fact icon={MapPin} label="Deliver to" wide>
-                {addressLine(address) ?? "No address"}
-                {address?.phone ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {address.phone}
-                  </span>
-                ) : null}
-              </Fact>
               <Fact icon={CalendarDays} label="Requested">
                 {formatDate(dispatch.createdAt)}
               </Fact>
@@ -203,9 +183,32 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
               )}
             </FactList>
           </section>
+
+          <DispatchItems dispatch={dispatch} money={money} />
         </div>
 
-        <DispatchItems dispatch={dispatch} money={money} />
+        {/* As on the order page: the stock warning first, then where
+            it's going. */}
+        <div className="space-y-6">
+          {dispatch.status === "pending" && (
+            <StockWarning
+              insufficientItems={insufficient}
+              fulfillmentModel={stockCheck.data?.fulfillmentModel}
+            />
+          )}
+          <OrderAddressCard
+            title="Shipping address"
+            address={hasAddress(address) ? address : null}
+            contact={
+              dispatch.customerName || dispatch.customerPhone
+                ? {
+                    firstName: dispatch.customerName ?? undefined,
+                    phone: dispatch.customerPhone ?? undefined,
+                  }
+                : null
+            }
+          />
+        </div>
       </div>
     </section>
   );
@@ -224,7 +227,7 @@ function DispatchItems({
     .filter((i) => !i.isCustom)
     .reduce((n, i) => n + Number(i.quantity ?? 0), 0);
   return (
-    <section className="h-fit rounded-lg border bg-card">
+    <section className="rounded-lg border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h3 className="text-sm font-semibold sm:text-base">
           Items <span className="text-muted-foreground">({items.length})</span>
