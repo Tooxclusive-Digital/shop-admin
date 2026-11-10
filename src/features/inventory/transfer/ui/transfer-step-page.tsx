@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, PackageOpen, Scale, Truck } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { BackButton } from "@/shared/ui/back-button";
@@ -12,6 +12,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import Loading from "@/shared/ui/loading";
+import { LocationRoute } from "@/shared/ui/location-route";
 import { Textarea } from "@/shared/ui/textarea";
 import { useGetTransfer } from "../hooks/use-transfers";
 import {
@@ -48,6 +49,16 @@ const TITLE: Record<Step, string> = {
   dispatch: "Dispatch transfer",
   receive: "Receive transfer",
   settle: "Settle shortfall",
+};
+
+/** What the route shows between the two ends on each step's page. */
+const VIA: Record<
+  Step,
+  { icon: typeof Truck; label: string; active?: boolean }
+> = {
+  dispatch: { icon: Truck, label: "Dispatching" },
+  receive: { icon: PackageOpen, label: "Receiving", active: true },
+  settle: { icon: Scale, label: "Settling" },
 };
 
 const SUBMIT: Record<Step, string> = {
@@ -219,12 +230,14 @@ export function TransferStepPage({
     <div className="max-w-3xl space-y-6">
       <BackButton href={detailHref} label="Back to transfer" />
 
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold">{TITLE[step]}</h1>
-        <p className="text-sm text-muted-foreground">
-          {from} → {to}
-        </p>
-      </div>
+      <h1 className="text-xl font-semibold">{TITLE[step]}</h1>
+
+      <LocationRoute
+        className="rounded-lg border bg-card px-4 py-4"
+        from={{ label: "From", name: from, type: transfer.fromLocationType }}
+        to={{ label: "To", name: to, type: transfer.toLocationType }}
+        via={VIA[step]}
+      />
 
       <form onSubmit={onSubmit} className="space-y-6">
         <div className="divide-y rounded-lg border">
@@ -297,8 +310,8 @@ export function TransferStepPage({
             <span>
               Received at {to} as well
               <span className="block text-muted-foreground">
-                For when you&apos;re at both ends. Both steps are recorded under your
-                name.
+                For when you&apos;re at both ends. Both steps are recorded under
+                your name.
               </span>
             </span>
           </label>

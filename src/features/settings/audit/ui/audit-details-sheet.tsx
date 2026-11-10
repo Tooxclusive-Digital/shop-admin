@@ -5,6 +5,8 @@ import { Button } from "@/shared/ui/button";
 import { FaEye } from "react-icons/fa";
 import GenericSheet from "@/shared/ui/generic-sheet";
 import { AuditLog } from "../types/audit.type";
+import { Fact, FactList } from "@/shared/ui/fact-list";
+import { Box, Clock, FileText, Globe, User, Zap } from "lucide-react";
 
 export function AuditLogDetailsSheet({
   initialData,
@@ -26,15 +28,26 @@ export function AuditLogDetailsSheet({
       description={`Action: ${initialData.action}`}
     >
       <div className="space-y-4 text-sm mt-8 p-4">
-        <Detail label="User" value={initialData.name} />
-        <Detail
-          label="Timestamp"
-          value={new Date(initialData.timestamp).toLocaleString()}
-        />
-        <Detail label="Entity" value={initialData.entity} />
-        <Detail label="Action" value={initialData.action} />
-        <Detail label="Details" value={initialData.details || "—"} />
-        <Detail label="IP Address" value={initialData.ipAddress || "—"} />
+        <FactList stacked>
+          <Fact icon={User} label="User">
+            {initialData.name}
+          </Fact>
+          <Fact icon={Clock} label="Time">
+            {new Date(initialData.timestamp).toLocaleString()}
+          </Fact>
+          <Fact icon={Box} label="Entity">
+            {initialData.entity}
+          </Fact>
+          <Fact icon={Zap} label="Action">
+            {initialData.action}
+          </Fact>
+          <Fact icon={FileText} label="Details" wide>
+            <span className="break-all">{initialData.details || "—"}</span>
+          </Fact>
+          <Fact icon={Globe} label="IP address">
+            {initialData.ipAddress || "—"}
+          </Fact>
+        </FactList>
         {initialData.changes && (
           <div>
             <div className="text-muted-foreground font-medium mb-1">
@@ -47,14 +60,5 @@ export function AuditLogDetailsSheet({
         )}
       </div>
     </GenericSheet>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-muted-foreground font-medium">{label}</div>
-      <div className="text-sm break-all">{value}</div>
-    </div>
   );
 }
