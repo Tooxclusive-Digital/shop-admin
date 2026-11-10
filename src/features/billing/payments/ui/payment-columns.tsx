@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -71,16 +72,13 @@ export const paymentColumns = (
             cell: ({ row }) => {
               const { customerId, customerName } = row.original;
               if (!customerName) return "—";
-              return customerId ? (
-                <Link
-                  href={`/customers/${customerId}`}
-                  className="block max-w-48 truncate text-primary underline"
-                  onClick={(e) => e.stopPropagation()}
+              return (
+                <CustomerLink
+                  customerId={customerId}
+                  className="block max-w-48 truncate"
                 >
                   {customerName}
-                </Link>
-              ) : (
-                <span className="block max-w-48 truncate">{customerName}</span>
+                </CustomerLink>
               );
             },
           },
