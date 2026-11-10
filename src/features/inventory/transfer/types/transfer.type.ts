@@ -102,6 +102,9 @@ export type TransferDetail = Omit<
   TransferListItem,
   "items" | "itemsCount" | "totalQuantity"
 > & {
+  /** "warehouse" | "store" | …, for the page's location icons. */
+  fromLocationType?: string | null;
+  toLocationType?: string | null;
   requestedAt?: string | null;
   dispatchedBy?: string | null;
   receivedBy?: string | null;
