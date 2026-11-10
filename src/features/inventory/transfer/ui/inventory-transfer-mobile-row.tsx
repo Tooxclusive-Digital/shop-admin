@@ -27,6 +27,8 @@ export function InventoryTransferMobileRow({
       })
     : null;
   const units = t.totalQuantity ?? 0;
+  const between =
+    !!t.fromStoreId && !!t.toStoreId && t.fromStoreId !== t.toStoreId;
 
   return (
     <div
@@ -39,7 +41,10 @@ export function InventoryTransferMobileRow({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-medium truncate">
-            {t.fromLocationName ?? "Unknown"} → {t.toLocationName ?? "Unknown"}
+            {t.fromLocationName ?? "Unknown"}
+            {between ? ` (${t.fromStoreName})` : ""} →{" "}
+            {t.toLocationName ?? "Unknown"}
+            {between ? ` (${t.toStoreName})` : ""}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
             <Badge variant={getTransferStatusVariant(t.status)}>

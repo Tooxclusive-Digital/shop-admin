@@ -53,13 +53,20 @@ export function TransferSummary({
     <section className="rounded-lg border bg-card">
       <LocationRoute
         className="px-4 py-4"
+        // Between stores, each end says whose it is.
         from={{
-          label: "From",
+          label:
+            transfer.crossStore && transfer.fromStoreName
+              ? `From · ${transfer.fromStoreName}`
+              : "From",
           name: transfer.fromLocationName ?? "Unknown",
           type: transfer.fromLocationType,
         }}
         to={{
-          label: "To",
+          label:
+            transfer.crossStore && transfer.toStoreName
+              ? `To · ${transfer.toStoreName}`
+              : "To",
           name: transfer.toLocationName ?? "Unknown",
           type: transfer.toLocationType,
         }}
