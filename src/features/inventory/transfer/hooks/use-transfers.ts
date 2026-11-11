@@ -52,3 +52,31 @@ export function useGetTransfer(
     },
   });
 }
+
+/**
+ * Every active location in the company, with its store: the far end of a
+ * transfer (where it goes, or where a request asks from) can be any of
+ * them, whatever stores the person works in.
+ */
+export function useTransferPlaces(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useQuery({
+    queryKey: ["inventory", "transfer-places"],
+    enabled: !!session?.backendTokens?.accessToken,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<
+      {
+        id: string;
+        name: string;
+        type: string | null;
+        storeId: string;
+        storeName: string | null;
+      }[]
+    > => {
+      const res = await axios.get("/api/inventory/transfers/places");
+      return res.data.data;
+    },
+  });
+}
