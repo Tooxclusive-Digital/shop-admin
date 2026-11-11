@@ -31,7 +31,10 @@ import {
 import { BackButton } from "@/shared/ui/back-button";
 import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { sortActiveLocations } from "../../core/lib/sort-locations";
-import type { CreateTransferPayload } from "../hooks/use-transfers";
+import {
+  useTransferPlaces,
+  type CreateTransferPayload,
+} from "../hooks/use-transfers";
 import { TransferLineRow, type TransferLine } from "./transfer-line-row";
 import type { DestinationVariant, TransferPlace } from "../types/transfer.type";
 import {
@@ -107,8 +110,13 @@ export function NewTransferPage({
   // This store's locations, then those of the person's other stores: a
   // transfer can go to (or a request come from) another store of the
   // company (docs/transfers/plan.md, phase 3).
+  // The far end can be any location in the company: its people do that
+  // end's step, so the person here needn't work in that store.
+  const { data: places = [] } = useTransferPlaces(session, axios);
   const storeNameOf = (storeId: string | null | undefined) =>
-    myLocations.find((l) => l.storeId === storeId)?.storeName ?? null;
+    places.find((l) => l.storeId === storeId)?.storeName ??
+    myLocations.find((l) => l.storeId === storeId)?.storeName ??
+    null;
   const thisStoreName = storeNameOf(activeStoreId) ?? "This store";
   const here = (l: (typeof activeLocations)[number]): TransferPlace => ({
     locationId: l.locationId,
@@ -117,7 +125,7 @@ export function NewTransferPage({
     storeId: activeStoreId ?? "",
     storeName: thisStoreName,
   });
-  const elsewhere: TransferPlace[] = myLocations
+  const elsewhere: TransferPlace[] = places
     .filter((l) => l.storeId !== activeStoreId)
     .map((l) => ({
       locationId: l.id,
