@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 
 import axios from "axios";
 import { authOptions } from "@/lib/auth/auth-options";
+import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
   const body = await req.json();
 
   const { data } = await axios.post(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/media/copy-to-product`,
+    `${serverBackendUrl()}/api/media/copy-to-product`,
     body,
     {
       headers: {

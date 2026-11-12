@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 
 /**
  * Redeems a support-access handoff code and returns what next-auth needs
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/support-access/redeem`,
+      `${serverBackendUrl()}/api/support-access/redeem`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
