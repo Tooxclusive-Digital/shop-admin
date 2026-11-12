@@ -320,7 +320,6 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Orders",
-    isNew: true,
     link: "/sales/orders",
     icon: <PiPackage size={22} />,
     permissions: ["orders.read"],
@@ -346,7 +345,6 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Quotes",
-    isNew: true,
     link: "/sales/rfqs",
     icon: <PiFileText size={22} />,
     permissions: ["quotes.read"],
@@ -354,7 +352,6 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Invoices",
-    isNew: true,
     link: "/sales/invoices",
     icon: <PiNote size={22} />,
     permissions: ["billing.invoices.read"],
@@ -366,7 +363,6 @@ export const main: readonly MenuItem[] = [
   // emails and notifications link to.
   {
     title: "Deals",
-    isNew: true,
     icon: <PiHandshake size={22} />,
     permissions: ["deals.read"],
     subItems: [
@@ -522,7 +518,6 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Blog",
-    isNew: true,
     icon: <PiNewspaper size={22} />,
     link: "/content/blog",
     permissions: ["blog.posts.read"],
