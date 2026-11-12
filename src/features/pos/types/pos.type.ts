@@ -70,6 +70,9 @@ export type POSCheckoutPayload = {
   amountPaid?: number;
   /** Payment First: hold the order's stock at the till's location. */
   holdStock?: boolean;
+  /** Paid from the customer's store credit first (major); needs
+   * customerId. */
+  storeCreditAmount?: number;
 };
 
 // Matches POSService.getPosTax's return shape — the real tax the till
@@ -100,6 +103,8 @@ export type POSOrder = {
   /** Payment First only: what was taken at the counter, and what's left. */
   amountPaidMajor?: number;
   balanceMajor?: number;
+  /** What the customer's store credit paid (major). */
+  storeCreditMajor?: number;
   /** Payment First only: whether the stock was held, and what's short. */
   stockHeld?: boolean;
   holdShortfalls?: {
