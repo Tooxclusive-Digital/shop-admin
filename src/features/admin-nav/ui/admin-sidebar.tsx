@@ -32,6 +32,7 @@ export default function AdminSidebar() {
     salesView,
     inSettings,
     settingsMenu,
+    enterSalesView,
   } = useAdminNavMenu();
 
   return (
@@ -45,6 +46,7 @@ export default function AdminSidebar() {
       salesView={salesView}
       inSettings={inSettings}
       settingsMenu={settingsMenu}
+      enterSalesView={enterSalesView}
       user={{
         name: session?.user?.firstName,
         email: session?.user?.email,
@@ -67,6 +69,8 @@ type AdminSidebarViewProps = Pick<
   | "settingsMenu"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
+  /** Point of sale's row switches sales view on. */
+  enterSalesView?: () => void;
 };
 
 /**
@@ -85,6 +89,7 @@ export function AdminSidebarView({
   inSettings,
   settingsMenu,
   user,
+  enterSalesView,
 }: AdminSidebarViewProps) {
   // Fade at the top/bottom edge only shows while there's actually more
   // content to scroll toward in that direction — same behavior a
@@ -222,12 +227,14 @@ export function AdminSidebarView({
           />
         ) : (
           <NavMenuList
+            mode="sections"
             filteredMenu={filteredMenu}
             pathname={pathname}
             getItemBadge={getItemBadge}
             openSection={openSection}
             toggleSection={toggleSection}
             sectionRefs={sectionRefs}
+            onEnterSalesView={enterSalesView}
           />
         )}
       </nav>
