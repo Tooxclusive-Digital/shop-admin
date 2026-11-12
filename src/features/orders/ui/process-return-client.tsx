@@ -69,7 +69,9 @@ function ProcessReturnHero({ statusBadge }: { statusBadge: React.ReactNode }) {
         <span className="font-medium text-foreground">restocked</span>,
         missing or discarded — and separately, what the customer gets for
         it: a{" "}
-        <span className="font-medium text-foreground">refund</span>, an{" "}
+        <span className="font-medium text-foreground">refund</span>,{" "}
+        <span className="font-medium text-foreground">store credit</span> to
+        spend next time, an{" "}
         <span className="font-medium text-foreground">exchange</span> for
         something else, or nothing. The two don&apos;t have to match — an
         item can be discarded and still refunded, or restocked and
@@ -95,6 +97,8 @@ const DISPOSITIONS: { value: ReturnItemDisposition; label: string }[] = [
 
 const RESOLUTIONS: { value: ReturnItemResolution; label: string }[] = [
   { value: "refund", label: "Refund" },
+  // The customer keeps the value to spend next time; no money goes out.
+  { value: "store_credit", label: "Store credit" },
   { value: "exchange", label: "Exchange" },
   { value: "none", label: "No payout" },
 ];
@@ -350,7 +354,7 @@ export default function ProcessReturnClient({
                     }
                     disabled={!isProcessable}
                   >
-                    <SelectTrigger className="h-8 w-[120px] text-xs">
+                    <SelectTrigger className="h-8 w-[130px] text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
