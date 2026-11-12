@@ -21,6 +21,7 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
@@ -281,17 +282,22 @@ export function useAdminNavMenu() {
   const canReadInventory = userPermissions.includes("inventory.read");
   const canReadDeals = userPermissions.includes("deals.read");
 
+  // Counted at the location the lists open on (where the person is
+  // working), so Quotes shows no number in Abuja when Abuja has none.
+  const { locationId: listLocationId } = useListLocation();
   const { data: ordersCount = 0 } = useOrdersTotalCount(
     session,
     axios,
     activeStoreId,
     canReadOrders,
+    listLocationId,
   );
   const { data: quotesCount = 0 } = useQuotesTotalCount(
     session,
     axios,
     activeStoreId,
     canReadQuotes,
+    listLocationId,
   );
   const { data: dispatchesCount = 0 } = useDispatchesCount(
     session,

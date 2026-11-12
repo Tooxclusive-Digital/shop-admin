@@ -8,9 +8,12 @@ export function useOrdersTotalCount(
   axios: AxiosInstance,
   storeId: string | null = null,
   enabledOverride = true,
+  /** The location the orders list opens on (useListLocation): the count
+   *  matches what that list shows. Undefined: every location. */
+  locationId?: string,
 ) {
   return useQuery({
-    queryKey: ["orders", "count", "total", storeId],
+    queryKey: ["orders", "count", "total", storeId, locationId ?? "all"],
     enabled:
       !!session?.backendTokens?.accessToken && !!storeId && enabledOverride,
     queryFn: async (): Promise<number> => {
@@ -20,7 +23,7 @@ export function useOrdersTotalCount(
         statuses.map((status) =>
           axios
             .get("/api/orders", {
-              params: { limit: 1, offset: 0, status, storeId },
+              params: { limit: 1, offset: 0, status, storeId, locationId },
             })
             .then((res) => Number(res.data.data.count ?? 0)),
         ),

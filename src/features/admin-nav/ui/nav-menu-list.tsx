@@ -225,7 +225,7 @@ export function NavMenuList({
               <span className="flex items-center gap-2">
                 {item.title}
                 {isNew(item) ? (
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <span className="text-[8px] font-semibold uppercase leading-none tracking-wide text-orange-600 dark:text-orange-400">
                     New
                   </span>
                 ) : null}
