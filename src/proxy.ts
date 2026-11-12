@@ -5,6 +5,7 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -99,7 +100,7 @@ export default async function proxy(request: NextRequest) {
   // (sidebar/topnav still rendered, briefly, before a redirect fired) —
   // this stops it before any dashboard chrome is ever sent.
   try {
-    const res = await fetch(`${process.env.API_URL}/api/subscriptions/me`, {
+    const res = await fetch(`${serverBackendUrl()}/api/subscriptions/me`, {
       headers: { Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
     });
@@ -144,7 +145,7 @@ export default async function proxy(request: NextRequest) {
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
     try {
       const res = await fetch(
-        `${process.env.API_URL}/api/stores/accessible-stores`,
+        `${serverBackendUrl()}/api/stores/accessible-stores`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,

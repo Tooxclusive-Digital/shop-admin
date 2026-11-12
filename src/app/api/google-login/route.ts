@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 
 // Proxies the Google ID token to the backend, mirroring custom-login.
 export async function POST(req: NextRequest) {
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/auth/google`,
+      `${serverBackendUrl()}/api/auth/google`,
       {
         method: "POST",
         body: JSON.stringify({ idToken }),
