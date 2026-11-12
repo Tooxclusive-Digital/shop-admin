@@ -5,13 +5,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/shared/ui/sheet";
+import { FormModal } from "@/shared/ui/form-modal";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
@@ -45,9 +39,12 @@ function describe(e: StoreCreditEntry) {
   }
 }
 
+/** The latest changes shown; the modal shouldn't grow into a page. */
+const SHOWN = 10;
+
 /**
  * The customer's store credit as one figure in their summary row. It opens
- * a side sheet with every change behind it and, for owners and managers,
+ * a modal with the latest changes behind it and, for owners and managers,
  * Adjust credit.
  */
 export function StoreCreditStat({ customerId }: { customerId: string }) {
@@ -81,16 +78,15 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
         </p>
       </button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="w-full bg-card p-0 sm:max-w-md">
-          <SheetHeader className="border-b px-5 py-4">
-            <SheetTitle>Store credit</SheetTitle>
-            <SheetDescription className="sr-only">
-              The customer&apos;s store credit and its history
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="flex items-end justify-between gap-4 px-5 pt-5">
+      <FormModal
+        open={open}
+        title="Store credit"
+        onClose={() => setOpen(false)}
+        onSubmit={(e) => e.preventDefault()}
+        showFooter={false}
+      >
+        <div className="space-y-4">
+          <div className="flex items-end justify-between gap-4">
             <div>
               <div className="text-xs font-medium text-muted-foreground">
                 Balance
@@ -100,21 +96,28 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
               </div>
             </div>
             {canAdjustCredit && (
-              <Button variant="outline" onClick={() => setAdjusting(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOpen(false);
+                  setAdjusting(true);
+                }}
+              >
                 Adjust credit
               </Button>
             )}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4">
-            {entries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No store credit yet. It&apos;s added when a return or
-                overpayment is kept as credit, and spent as a way to pay.
-              </p>
-            ) : (
+          {entries.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No store credit yet. It&apos;s added when a return or overpayment
+              is kept as credit, and spent as a way to pay.
+            </p>
+          ) : (
+            <>
               <ul className="divide-y border-y text-sm">
-                {entries.map((e) => (
+                {entries.slice(0, SHOWN).map((e) => (
                   <li
                     key={e.id}
                     className="flex items-start justify-between gap-4 py-3"
@@ -154,10 +157,15 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+              {entries.length > SHOWN && (
+                <p className="text-xs text-muted-foreground">
+                  Showing the latest {SHOWN} of {entries.length} changes.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </FormModal>
 
       {canAdjustCredit && (
         <AdjustStoreCreditModal

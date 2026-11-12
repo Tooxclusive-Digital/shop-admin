@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { Form } from "@/shared/ui/form";
-import { FormSheet } from "@/shared/ui/form-sheet";
 import {
   CreateAddressPayload,
   CustomerAddress,
@@ -174,11 +173,16 @@ export function CustomerAddressesCard({ customer }: Props) {
               Where invoices and deliveries should go.
             </div>
           </div>
-          {canUpdate && (
-            <Button variant="outline" onClick={openCreate}>
-              Add address
-            </Button>
-          )}
+          {canUpdate &&
+            (sheetOpen ? (
+              <Button variant="outline" onClick={() => setSheetOpen(false)}>
+                Hide form
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={openCreate}>
+                Add address
+              </Button>
+            ))}
         </section>
 
         {addresses.length === 0 ? (
@@ -253,31 +257,46 @@ export function CustomerAddressesCard({ customer }: Props) {
         )}
       </div>
 
-      {/* In a side sheet, so the page reads as the customer's details
-          rather than a form waiting to be filled in. */}
-      <FormSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        mode={mode}
-        title={mode === "create" ? "Add address" : "Edit address"}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit(submit)();
-        }}
-        isSubmitting={form.formState.isSubmitting}
-        submitLabel={mode === "create" ? "Add address" : "Save changes"}
-      >
+      {/* Hidden until Add address or Edit asks for it, so the section
+          reads as the customer's addresses, not a form to fill in. */}
+      {sheetOpen ? (
         <Form {...form}>
-          <div className="space-y-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void form.handleSubmit(submit)();
+            }}
+            className="mt-6 space-y-4 border-t pt-6"
+          >
+            <h3 className="text-sm font-semibold">
+              {mode === "create" ? "Add address" : "Edit address"}
+            </h3>
             {serverError && (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                 {serverError}
               </div>
             )}
             <AddressFields form={form} phoneName="phone" />
-          </div>
+            <div className="flex items-center gap-3 border-t pt-4">
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={form.formState.isSubmitting}
+              >
+                {mode === "create" ? "Add address" : "Save changes"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSheetOpen(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
         </Form>
-      </FormSheet>
+      ) : null}
     </>
   );
 }
