@@ -772,9 +772,11 @@ export function useRecordOrderPayment(
     mutationFn: async (vars: {
       orderId: string;
       amount: number;
-      method: "bank_transfer" | "cash" | "card_manual" | "other";
+      method: "bank_transfer" | "cash" | "card_manual" | "other" | "store_credit";
       reference?: string;
       note?: string;
+      /** Keep anything paid beyond the balance as store credit. */
+      creditExtra?: boolean;
     }) => {
       try {
         const res = await axios.post(
@@ -784,6 +786,7 @@ export function useRecordOrderPayment(
             method: vars.method,
             reference: vars.reference,
             note: vars.note,
+            creditExtra: vars.creditExtra,
           },
         );
         return res.data.data;
@@ -800,6 +803,8 @@ export function useRecordOrderPayment(
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
       qc.invalidateQueries({ queryKey: ["billing", "payments", "list"] });
+      // Store credit spent or kept from the payment.
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }

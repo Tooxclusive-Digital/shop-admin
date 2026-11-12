@@ -18,7 +18,11 @@ export type ReturnItemDisposition =
   | "discarded"
   | "other";
 
-export type ReturnItemResolution = "refund" | "exchange" | "none";
+export type ReturnItemResolution =
+  | "refund"
+  | "exchange"
+  | "store_credit"
+  | "none";
 
 export type ExchangeItem = {
   id: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
@@ -53,6 +53,9 @@ import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import { toast } from "sonner";
+import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
+import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 // ── Record Payment modal ───────────────────────────────────────────────────────
 
@@ -63,7 +66,7 @@ const paymentSchema = z.object({
     .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0, {
       message: "Must be a valid amount greater than 0",
     }),
-  method: z.enum(["bank_transfer", "cash", "card_manual", "other"]),
+  method: z.enum(["bank_transfer", "cash", "card_manual", "other", "store_credit"]),
   reference: z.string().optional(),
   note: z.string().optional(),
 });
@@ -79,17 +82,26 @@ function RecordPaymentModal({
   onSubmit,
   isLoading,
   error,
+  customerId,
 }: {
   open: boolean;
   onClose: () => void;
   orderTotal: number;
   alreadyPaid?: number;
   currency?: string;
-  onSubmit: (values: PaymentFormValues) => void;
+  onSubmit: (values: PaymentFormValues & { creditExtra?: boolean }) => void;
   isLoading: boolean;
   error?: string | null;
+  /** The order's customer: their store credit can pay, and a payment for
+   * more than is owed can be kept as their credit. */
+  customerId?: string | null;
 }) {
   const remaining = orderTotal - (alreadyPaid ?? 0);
+  const { fromMinor } = useFormatMoney();
+  const { data: credit } = useStoreCredit(open ? customerId : null);
+  const creditMinor = credit?.balanceMinor ?? 0;
+  const [creditExtra, setCreditExtra] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
@@ -100,6 +112,8 @@ function RecordPaymentModal({
     },
   });
 
+  const methodValue = useWatch({ control: form.control, name: "method" });
+
   // defaultValues above is only evaluated once, at first mount — if this
   // component mounts before orderPayments' first fetch resolves,
   // `remaining` is briefly the full orderTotal, and react-hook-form
@@ -108,6 +122,8 @@ function RecordPaymentModal({
   // the amount to the real remaining balance every time the modal opens.
   useEffect(() => {
     if (open) {
+      setCreditExtra(false);
+      setLocalError(null);
       form.reset({
         amount: remaining > 0 ? remaining.toFixed(2) : "",
         method: "bank_transfer",
@@ -127,7 +143,24 @@ function RecordPaymentModal({
         form.reset();
         onClose();
       }}
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit((values) => {
+        const overpaid =
+          remaining > 0 &&
+          Math.round(parseFloat(values.amount) * 100) >
+            Math.round(remaining * 100);
+        if (overpaid && values.method === "store_credit") {
+          return setLocalError("Store credit can't pay more than is owed.");
+        }
+        if (overpaid && !creditExtra) {
+          return setLocalError(
+            customerId
+              ? "That's more than is owed. Tick the box to keep the extra as store credit, or lower the amount."
+              : "That's more than is owed.",
+          );
+        }
+        setLocalError(null);
+        onSubmit({ ...values, creditExtra: overpaid ? true : undefined });
+      })}
       isSubmitting={isLoading}
     >
       <Form {...form}>
@@ -146,6 +179,16 @@ function RecordPaymentModal({
                 </p>
               )}
               <FormMessage />
+              {methodValue !== "store_credit" && remaining > 0 && (
+                <OverpaymentCredit
+                  amount={parseFloat(field.value) || 0}
+                  remaining={remaining}
+                  currency={currency}
+                  hasCustomer={!!customerId}
+                  checked={creditExtra}
+                  onCheckedChange={setCreditExtra}
+                />
+              )}
             </FormItem>
           )}
         />
@@ -155,7 +198,20 @@ function RecordPaymentModal({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Payment method</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select
+                value={field.value}
+                onValueChange={(v) => {
+                  field.onChange(v);
+                  // Credit pays what it can: the balance, at most what's
+                  // owed.
+                  if (v === "store_credit") {
+                    form.setValue(
+                      "amount",
+                      Math.min(creditMinor / 100, remaining).toFixed(2),
+                    );
+                  }
+                }}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select method" />
@@ -166,6 +222,11 @@ function RecordPaymentModal({
                   <SelectItem value="cash">Cash</SelectItem>
                   <SelectItem value="card_manual">Card (manual)</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
+                  {creditMinor > 0 && (
+                    <SelectItem value="store_credit">
+                      Store credit ({fromMinor(creditMinor, currency)} available)
+                    </SelectItem>
+                  )}
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -190,7 +251,9 @@ function RecordPaymentModal({
             </FormItem>
           )}
         />
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {(localError || error) && (
+          <p className="text-sm text-destructive">{localError || error}</p>
+        )}
       </Form>
     </FormModal>
   );
@@ -751,6 +814,7 @@ export function OrderActions({
         orderTotal={Number(order.total ?? 0)}
         alreadyPaid={alreadyPaid}
         currency={order.currency}
+        customerId={order.customerId}
         onSubmit={(values) =>
           recordPaymentMut.mutate(
             {
@@ -759,6 +823,7 @@ export function OrderActions({
               method: values.method,
               reference: values.reference || undefined,
               note: values.note || undefined,
+              creditExtra: values.creditExtra,
             },
             {
               onSuccess: () => {

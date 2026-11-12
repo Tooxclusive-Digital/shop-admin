@@ -1,7 +1,13 @@
 import z from "zod";
 
 export const recordPaymentSchema = z.object({
-  method: z.enum(["bank_transfer", "cash", "card_manual", "other"]),
+  method: z.enum([
+    "bank_transfer",
+    "cash",
+    "card_manual",
+    "other",
+    "store_credit",
+  ]),
   amount: z.transform(Number).pipe(z.number()),
   currency: z
     .string()

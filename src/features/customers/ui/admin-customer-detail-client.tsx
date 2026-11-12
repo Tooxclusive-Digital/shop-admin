@@ -6,6 +6,7 @@ import Loading from "@/shared/ui/loading";
 import { useAdminCustomerDetail } from "../hooks/use-admin-customers";
 import { CustomerDetailsCard } from "./customer-details-card";
 import { CustomerAddressesCard } from "./customer-addresses-card";
+import { CustomerStoreCreditSection } from "../store-credit/customer-store-credit-section";
 import { BackButton } from "@/shared/ui/back-button";
 import { useBackTarget } from "@/shared/lib/back-target";
 
@@ -54,6 +55,10 @@ export default function AdminCustomerDetailClient({ customerId }: Props) {
 
       <div className="pt-6">
         <CustomerAddressesCard customer={customer} />
+      </div>
+
+      <div className="pt-6">
+        <CustomerStoreCreditSection customerId={customer.id} />
       </div>
     </section>
   );
