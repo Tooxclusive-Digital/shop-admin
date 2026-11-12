@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import axios from "axios";
 import { authOptions } from "@/lib/auth/auth-options";
+import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 
 type PresignReq = {
   count: number;
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json()) as PresignReq;
   const { data } = await axios.post(
-    `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/media/products/presign`,
+    `${serverBackendUrl()}/api/media/products/presign`,
     body,
     {
       headers: { Authorization: `Bearer ${session.backendTokens.accessToken}` },
