@@ -68,6 +68,8 @@ export function NavMenuList({
   toggleSection,
   sectionRefs,
   onNavigate,
+  mode = "accordion",
+  onEnterSalesView,
 }: {
   filteredMenu: MenuItem[];
   pathname: string;
@@ -78,12 +80,35 @@ export function NavMenuList({
   /** Fired when a real link is clicked — mobile uses this to close the
    * sheet; desktop leaves it undefined since there's nothing to close. */
   onNavigate?: () => void;
+  /**
+   * accordion: groups fold open one at a time (the settings list).
+   * sections: every row opens its page, and a row's other pages show
+   * under it while you're in that section, with no chevrons (the main
+   * nav and the phone's More sheet).
+   */
+  mode?: "accordion" | "sections";
+  /** Point of sale's row also narrows the sidebar to the icon rail. */
+  onEnterSalesView?: () => void;
 }) {
+  const sections = mode === "sections";
+  // Rows the sidebar change moved (temporary; see NavItem.isNew).
+  const isNew = (item: NavItem) => !!item.isNew && !item.locked;
   return (
     <>
       {filteredMenu.map((item, index) => {
         if (isDivider(item)) {
           const label = item.name ?? item.title;
+
+          // Untitled: a plain rule between parts of the menu.
+          if (!item.title) {
+            return (
+              <div
+                key={label}
+                aria-hidden
+                className="mx-3 my-2 h-px bg-sidebar-border"
+              />
+            );
+          }
 
           return (
             <motion.div
@@ -100,26 +125,44 @@ export function NavMenuList({
         }
 
         const hasSub = Boolean(item.subItems?.length);
-        const isSectionOpen = hasSub && openSection === item.title;
+        const subs = (item.subItems ?? []).filter(
+          (s) => !isDivider(s),
+        ) as NavItem[];
+        const activeSub = subs.some((s) =>
+          isLinkOrDescendant(pathname, s.link, s.exact),
+        );
+        // Sections: you're in a row's section on its own page or any page
+        // under it, and that's when its pages show. Accordion: when opened.
+        const inSection =
+          activeSub || isLinkOrDescendant(pathname, item.link, item.exact);
+        const isSectionOpen =
+          hasSub && (sections ? inSection : openSection === item.title);
+        // The row itself is the tab only on its own page, not one under it.
         const isActiveTopLevel =
-          !hasSub && isLinkOrDescendant(pathname, item.link, item.exact);
-        const isActiveParent =
-          hasSub &&
-          (item.subItems ?? []).some(
-            (s) =>
-              !isDivider(s) &&
-              isLinkOrDescendant(
-                pathname,
-                (s as NavItem).link,
-                (s as NavItem).exact,
-              ),
-          );
+          (!hasSub || (sections && !!item.link)) &&
+          !activeSub &&
+          isLinkOrDescendant(pathname, item.link, item.exact);
+        const isActiveParent = hasSub && activeSub;
+        // Where a row goes: its own page, or (a row without one) the
+        // first page under it that can be opened.
+        const href =
+          item.link ??
+          (sections ? subs.find((s) => !s.locked && s.link)?.link : undefined);
 
-        // Group parents no longer show a combined count — a single
-        // number on "Sales" merged orders and quotes into something
-        // that pointed at nothing in particular. The per-item badges
-        // inside the section already say which is which.
-        const topBadge = hasSub ? null : getItemBadge(item);
+        // Accordion groups show no combined count. In sections mode the
+        // groups hold one kind of thing (Inventory: dispatches; Deals:
+        // follow-ups), so a tucked-away section carries its pages' counts
+        // and nothing waiting is hidden.
+        const ownBadge = getItemBadge(item) ?? 0;
+        const tuckedBadge =
+          sections && hasSub && !isSectionOpen
+            ? subs.reduce((n, s) => n + (getItemBadge(s) ?? 0), 0)
+            : 0;
+        const topBadge = hasSub
+          ? sections
+            ? ownBadge + tuckedBadge || null
+            : null
+          : getItemBadge(item);
 
         const isPermissionLocked = item.lockReason === "permission";
         const isPlanLocked = item.locked && !isPermissionLocked;
@@ -179,7 +222,14 @@ export function NavMenuList({
                 match the rest of the app's list rows (see the sidebar
                 store switcher / notification patterns). */}
             <span className="flex w-full items-center justify-between">
-              <span className="flex items-center gap-2">{item.title}</span>
+              <span className="flex items-center gap-2">
+                {item.title}
+                {isNew(item) ? (
+                  <span className="text-[8px] font-semibold uppercase leading-none tracking-wide text-orange-600 dark:text-orange-400">
+                    New
+                  </span>
+                ) : null}
+              </span>
               <span className="flex items-center gap-2">
                 {topBadge && !item.locked ? (
                   // rounded-md, not the shared Badge's default pill —
@@ -192,7 +242,7 @@ export function NavMenuList({
                 ) : null}
                 {isPlanLocked ? (
                   <Lock size={12} className="text-muted-foreground/50" />
-                ) : hasSub ? (
+                ) : hasSub && !sections ? (
                   <ChevronDown
                     size={14}
                     className={`text-muted-foreground/50 transition-transform ${
@@ -250,7 +300,7 @@ export function NavMenuList({
                   {lockTooltipText(item)}
                 </TooltipContent>
               </Tooltip>
-            ) : hasSub ? (
+            ) : hasSub && !sections ? (
               <button
                 type="button"
                 onClick={() => toggleSection(item.title)}
@@ -258,8 +308,15 @@ export function NavMenuList({
               >
                 {TopLevelContent}
               </button>
-            ) : item.link ? (
-              <Link href={item.link} className="block" onClick={onNavigate}>
+            ) : href ? (
+              <Link
+                href={href}
+                className="block"
+                onClick={() => {
+                  if (item.entersSalesView) onEnterSalesView?.();
+                  onNavigate?.();
+                }}
+              >
                 {TopLevelContent}
               </Link>
             ) : (

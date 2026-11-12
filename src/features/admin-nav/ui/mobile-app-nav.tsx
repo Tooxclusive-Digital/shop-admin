@@ -9,6 +9,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
+import { useListLocation } from "@/features/location-access/list-location-filter";
 import { FaFileAlt, FaHome } from "react-icons/fa";
 import { FaShoppingBag } from "react-icons/fa";
 import { FaBoxOpen, FaUsers } from "react-icons/fa6";
@@ -33,10 +34,14 @@ export function MobileAppNav() {
   const { activeStoreId } = useStoreScope();
 
   // badges
+  // At the location the orders list opens on, like the sidebar's.
+  const { locationId: listLocationId } = useListLocation();
   const { data: ordersCount = 0 } = useOrdersTotalCount(
     session,
     axios,
     activeStoreId,
+    true,
+    listLocationId,
   );
   // This tab is labelled "Orders" and links straight to /sales/orders,
   // so it badges orders only — summing quotes in made the number

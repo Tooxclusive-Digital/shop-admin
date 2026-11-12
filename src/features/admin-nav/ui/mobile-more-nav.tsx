@@ -54,6 +54,7 @@ export function MobileMoreNav() {
 
         <nav className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-2 space-y-1">
           <NavMenuList
+            mode="sections"
             filteredMenu={filteredMenu}
             pathname={pathname}
             getItemBadge={getItemBadge}
