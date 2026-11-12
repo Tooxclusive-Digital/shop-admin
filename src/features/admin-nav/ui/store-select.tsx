@@ -70,7 +70,10 @@ export function StoreSwitcher({
           {active?.name ?? placeholder}
         </span>
         {location ? (
-          <span className="hidden min-w-0 truncate text-sm text-muted-foreground sm:block">
+          <span
+            className="hidden min-w-0 truncate text-sm text-muted-foreground sm:block"
+            title={`Working at ${location.name}`}
+          >
             · {location.name}
           </span>
         ) : null}
@@ -109,7 +112,10 @@ export function StoreSwitcher({
                   </span>
                 ) : null}
                 {location ? (
-                  <span className="hidden min-w-0 truncate text-xs text-muted-foreground sm:block">
+                  <span
+                    className="hidden min-w-0 truncate text-xs text-muted-foreground sm:block"
+                    title={`Working at ${location.name}`}
+                  >
                     · {location.name}
                   </span>
                 ) : null}
