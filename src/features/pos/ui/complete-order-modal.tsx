@@ -20,6 +20,7 @@ import {
   PiWarningCircleFill,
 } from "react-icons/pi";
 import type { POSPaymentMethod } from "../types/pos.type";
+import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 
 const PAYMENT_METHODS: {
   value: POSPaymentMethod;
@@ -31,7 +32,12 @@ const PAYMENT_METHODS: {
   { value: "bank_transfer", label: "Transfer", icon: PiBankFill },
 ];
 
-export type ConfirmOptions = { amountPaid?: number; holdStock?: boolean };
+export type ConfirmOptions = {
+  amountPaid?: number;
+  holdStock?: boolean;
+  /** Paid from the customer's store credit first. */
+  storeCreditAmount?: number;
+};
 
 type Props = {
   open: boolean;
@@ -48,6 +54,8 @@ type Props = {
   fulfillmentModel?: "stock_first" | "payment_first";
   /** Where a hold would be, for the tick box's label. */
   locationName?: string | null;
+  /** The sale's customer: their store credit can pay part or all of it. */
+  customerId?: string | null;
 };
 
 /**
@@ -75,12 +83,22 @@ export function CompleteOrderModal({
   error,
   fulfillmentModel = "stock_first",
   locationName,
+  customerId,
 }: Props) {
   const { money } = useFormatMoney();
   const paymentFirst = fulfillmentModel === "payment_first";
   const [takePayment, setTakePayment] = useState(true);
   const [amount, setAmount] = useState("");
   const [holdStock, setHoldStock] = useState(false);
+  const [useCredit, setUseCredit] = useState(false);
+  const { data: credit } = useStoreCredit(open ? customerId : null);
+  const creditAvailable = (credit?.balanceMinor ?? 0) / 100;
+  // What the credit pays: all it can, never more than the total.
+  const creditApplied =
+    useCredit && (!paymentFirst || takePayment)
+      ? Math.min(creditAvailable, total)
+      : 0;
+  const rest = Math.max(Math.round((total - creditApplied) * 100) / 100, 0);
 
   // Each sale starts afresh: the whole total, nothing held. Reset while
   // rendering when the window opens, not in an effect.
@@ -91,19 +109,29 @@ export function CompleteOrderModal({
       setTakePayment(true);
       setAmount(String(Math.round(total * 100) / 100));
       setHoldStock(false);
+      setUseCredit(false);
     }
   }
 
   const amountPaid = takePayment ? Number(amount) || 0 : 0;
   const amountError =
     paymentFirst && takePayment
-      ? amountPaid <= 0
+      ? amountPaid <= 0 && creditApplied <= 0
         ? "Enter the amount paid, or choose Pay later."
-        : amountPaid > total + 0.001
+        : amountPaid + creditApplied > total + 0.001
           ? `That's more than the total of ${money(total, currency)}.`
           : null
       : null;
-  const balance = Math.max(total - amountPaid, 0);
+  const balance = Math.max(total - amountPaid - creditApplied, 0);
+
+  const toggleCredit = (on: boolean) => {
+    setUseCredit(on);
+    // Payment First: the amount box is what's paid on top of the credit.
+    if (paymentFirst) {
+      const applied = on ? Math.min(creditAvailable, total) : 0;
+      setAmount(String(Math.max(Math.round((total - applied) * 100) / 100, 0)));
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && !isSubmitting && onClose()}>
@@ -176,9 +204,32 @@ export function CompleteOrderModal({
           </p>
         )}
 
-        {(!paymentFirst || takePayment) && (
+        {creditAvailable > 0 && (!paymentFirst || takePayment) && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3">
+            <Checkbox
+              checked={useCredit}
+              onCheckedChange={(v) => toggleCredit(v === true)}
+              disabled={isSubmitting}
+              className="mt-0.5"
+            />
+            <span className="flex-1 space-y-0.5">
+              <span className="block text-sm font-medium">Use store credit</span>
+              <span className="block text-xs text-muted-foreground">
+                {!useCredit || paymentFirst
+                  ? `${money(creditAvailable, currency)} available`
+                  : rest > 0
+                    ? `${money(creditApplied, currency)} from credit · ${money(rest, currency)} left to pay`
+                    : `Pays the whole ${money(total, currency)}`}
+              </span>
+            </span>
+          </label>
+        )}
+
+        {(!paymentFirst || takePayment) && (paymentFirst || rest > 0) && (
           <div>
-            <p className="mb-2 text-sm font-medium">Payment method</p>
+            <p className="mb-2 text-sm font-medium">
+              {creditApplied > 0 ? "Pay the rest by" : "Payment method"}
+            </p>
             <div className="grid grid-cols-3 gap-2">
               {PAYMENT_METHODS.map((m) => {
                 const active = paymentMethod === m.value;
@@ -240,7 +291,13 @@ export function CompleteOrderModal({
           size="lg"
           className="w-full"
           onClick={() =>
-            paymentFirst ? onConfirm({ amountPaid, holdStock }) : onConfirm()
+            paymentFirst
+              ? onConfirm({
+                  amountPaid,
+                  holdStock,
+                  storeCreditAmount: creditApplied || undefined,
+                })
+              : onConfirm({ storeCreditAmount: creditApplied || undefined })
           }
           disabled={isSubmitting || !!amountError}
           isLoading={isSubmitting}
@@ -249,8 +306,8 @@ export function CompleteOrderModal({
             ? "Processing…"
             : !paymentFirst
               ? `Confirm Payment of ${money(total, currency)}`
-              : amountPaid > 0
-                ? `Take ${money(amountPaid, currency)} and confirm`
+              : amountPaid + creditApplied > 0
+                ? `Take ${money(amountPaid + creditApplied, currency)} and confirm`
                 : "Confirm order"}
         </Button>
       </DialogContent>
