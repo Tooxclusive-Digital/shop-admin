@@ -50,11 +50,10 @@ export default function AdminCustomerDetailClient({ customerId }: Props) {
       {/* Identity first, then addresses — the layout a merchant already
           knows from their accounting software. Neither section is boxed
           any more, so the gap between them is what separates them. */}
-      <CustomerDetailsCard customer={customer} />
-
-      <div className="pt-6">
-        <CustomerAddressesCard customer={customer} />
-      </div>
+      <CustomerDetailsCard
+        customer={customer}
+        aside={<CustomerAddressesCard customer={customer} />}
+      />
     </section>
   );
 }

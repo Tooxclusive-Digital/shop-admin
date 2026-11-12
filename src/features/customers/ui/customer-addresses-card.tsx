@@ -1,7 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
@@ -36,13 +35,7 @@ function asText(v: string | null | undefined) {
 }
 
 export function CustomerAddressesCard({ customer }: Props) {
-  // The simple case is one address, or none — and there the form *is* the
-  // section: prefilled when there is something to change, blank when there
-  // is not. Only a customer with several needs a read view to pick from.
-  const simple = (customer.addresses ?? []).length <= 1;
-  const [sheetOpen, setSheetOpen] = useState(simple);
-  const formRef = useRef<HTMLFormElement>(null);
-  const openedByUser = useRef(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
@@ -73,7 +66,6 @@ export function CustomerAddressesCard({ customer }: Props) {
   });
 
   const openCreate = () => {
-    openedByUser.current = true;
     setMode("create");
     setEditingId(null);
     setServerError("");
@@ -97,8 +89,7 @@ export function CustomerAddressesCard({ customer }: Props) {
     setSheetOpen(true);
   };
 
-  const openEdit = (addr: CustomerAddress, byUser = false) => {
-    if (byUser) openedByUser.current = true;
+  const openEdit = (addr: CustomerAddress) => {
     setMode("edit");
     setEditingId(addr.id);
     setServerError("");
@@ -162,13 +153,7 @@ export function CustomerAddressesCard({ customer }: Props) {
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
     };
-    // Closing on success is right when there is a read view to return to.
-    // In the simple case the form *is* the section, so closing it would
-    // leave a heading over nothing — the merchant saves and the address
-    // they just typed disappears.
-    const done = () => {
-      if (!simple) setSheetOpen(false);
-    };
+    const done = () => setSheetOpen(false);
 
     if (mode === "create") {
       await createAddress(payload, setServerError, undefined, done);
@@ -177,24 +162,6 @@ export function CustomerAddressesCard({ customer }: Props) {
     }
   };
 
-  // Prefill from the one address there is, so the form opens on the real
-  // values rather than blank fields the merchant has to retype. Keyed on
-  // the address id: a different customer, or an address arriving after
-  // the first render, re-seeds it.
-  const soleAddress = simple ? addresses[0] : undefined;
-  useEffect(() => {
-    if (soleAddress) openEdit(soleAddress);
-    // openEdit is stable enough for this — it only reads setState setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [soleAddress?.id]);
-
-  // Only when the merchant opened it themselves. Scrolling on mount would
-  // yank the page past the customer's own details.
-  useEffect(() => {
-    if (sheetOpen && openedByUser.current) {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }, [sheetOpen]);
 
   return (
     <>
@@ -203,21 +170,23 @@ export function CustomerAddressesCard({ customer }: Props) {
           <div>
             <H4 className="text-lg">Addresses</H4>
             <div className="mt-1 text-sm text-muted-foreground">
-              {simple
-                ? "Where invoices and deliveries should go."
-                : "Billing and shipping addresses for this customer."}
+              Where invoices and deliveries should go.
             </div>
           </div>
-          {canUpdate && !simple && (
-            <Button onClick={openCreate}>Add address</Button>
-          )}
+          {canUpdate &&
+            (sheetOpen ? (
+              <Button variant="outline" onClick={() => setSheetOpen(false)}>
+                Hide form
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={openCreate}>
+                Add address
+              </Button>
+            ))}
         </section>
 
-        {simple ? null : addresses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No addresses yet. Add one so invoices and deliveries know where to
-            go.
-          </p>
+        {addresses.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No address yet.</p>
         ) : (
           /* One address reads as plain rows, like the details above it —
              a card drawn around a single address is a box around nothing.
@@ -230,7 +199,12 @@ export function CustomerAddressesCard({ customer }: Props) {
                 : "space-y-8"
             }
           >
-            {addresses.map((a) => (
+            {/* The one being edited shows as the form below, not twice. */}
+            {addresses
+              .filter(
+                (a) => !(sheetOpen && mode === "edit" && a.id === editingId),
+              )
+              .map((a) => (
               <div key={a.id} className="space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -250,11 +224,12 @@ export function CustomerAddressesCard({ customer }: Props) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 shrink-0 px-2"
-                      onClick={() => openEdit(a, true)}
+                      className="h-7 shrink-0 gap-1.5 px-2"
+                      onClick={() => openEdit(a)}
                       aria-label={`Edit ${a.label || "address"}`}
                     >
                       <FaEdit className="size-3.5" />
+                      Edit
                     </Button>
                   )}
                 </div>
@@ -287,10 +262,8 @@ export function CustomerAddressesCard({ customer }: Props) {
         )}
       </div>
 
-      {/* The form opens in place, under the addresses it belongs to,
-          rather than in a panel over them — a merchant editing an address
-          is usually checking it against the other one. It is a sibling of
-          the heading block, not a child, so the gap is set here. */}
+      {/* Hidden until Add address or Edit asks for it, so the section
+          reads as the customer's addresses, not a form to fill in. */}
       {sheetOpen ? (
         <Form {...form}>
           <form
@@ -298,42 +271,33 @@ export function CustomerAddressesCard({ customer }: Props) {
               e.preventDefault();
               void form.handleSubmit(submit)();
             }}
-            ref={formRef}
-            className="mt-6 max-w-[39rem] space-y-4"
+            className="mt-6 space-y-4 border-t pt-6"
           >
-            {/* No heading in the simple case: the section's own heading is
-                right above it, and two would just repeat each other. */}
-            {simple ? null : (
-              <h3 className="text-sm font-semibold">
-                {mode === "create" ? "Add address" : "Edit address"}
-              </h3>
+            <h3 className="text-sm font-semibold">
+              {mode === "create" ? "Add address" : "Edit address"}
+            </h3>
+            {serverError && (
+              <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                {serverError}
+              </div>
             )}
-
-            <div className="space-y-3">
-              {serverError && (
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                  {serverError}
-                </div>
-              )}
-              <AddressFields form={form} phoneName="phone" />
-            </div>
-
+            <AddressFields form={form} phoneName="phone" />
             <div className="flex items-center gap-3 border-t pt-4">
-              <Button type="submit" size="sm">
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={form.formState.isSubmitting}
+              >
                 {mode === "create" ? "Add address" : "Save changes"}
               </Button>
-              {/* Nothing to cancel back to when the form is the whole
-                  section — closing it would leave an empty heading. */}
-              {simple ? null : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSheetOpen(false)}
-                >
-                  Cancel
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSheetOpen(false)}
+              >
+                Cancel
+              </Button>
             </div>
           </form>
         </Form>

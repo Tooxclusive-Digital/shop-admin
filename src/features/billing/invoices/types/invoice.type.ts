@@ -91,7 +91,12 @@ export type InvoiceWithLines = {
   lines: InvoiceLine[];
 };
 
-export type PaymentMethod = "bank_transfer" | "cash" | "card_manual" | "other";
+export type PaymentMethod =
+  | "bank_transfer"
+  | "cash"
+  | "card_manual"
+  | "other"
+  | "store_credit";
 
 export type RecordInvoicePaymentInput = {
   amount: number; // MAJOR units
@@ -99,6 +104,8 @@ export type RecordInvoicePaymentInput = {
   method: PaymentMethod;
   reference?: string;
   meta?: any;
+  /** Keep anything paid beyond the balance as the customer's store credit. */
+  creditExtra?: boolean;
 
   evidenceDataUrl?: string; // data:<mime>;base64,...
   evidenceFileName?: string;

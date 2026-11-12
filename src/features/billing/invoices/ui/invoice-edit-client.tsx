@@ -384,6 +384,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         invoiceId={invoiceId}
         currency={inv.currency}
         defaultAmountMinor={inv.balanceMinor}
+        customerId={inv.customerId}
       />
 
       <IssueInvoiceSheet
