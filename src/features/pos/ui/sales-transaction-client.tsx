@@ -644,6 +644,7 @@ export function SalesTransactionClient() {
         paymentMethod,
         customerId,
         fulfillmentModel: isCustomPlan ? fulfillmentModel : undefined,
+        storeCreditAmount: options?.storeCreditAmount,
         ...(isPaymentFirst
           ? {
               amountPaid: options?.amountPaid ?? 0,
@@ -1213,6 +1214,7 @@ export function SalesTransactionClient() {
         isSubmitting={isSubmitting}
         error={error}
         fulfillmentModel={isPaymentFirst ? "payment_first" : "stock_first"}
+        customerId={customerId}
         locationName={
           myTillLocations.find((l) => l.locationId === effectiveLocationId)
             ?.name ?? null
