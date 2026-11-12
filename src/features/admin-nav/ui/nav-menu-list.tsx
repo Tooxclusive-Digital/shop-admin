@@ -91,6 +91,8 @@ export function NavMenuList({
   onEnterSalesView?: () => void;
 }) {
   const sections = mode === "sections";
+  // Rows the sidebar change moved (temporary; see NavItem.isNew).
+  const isNew = (item: NavItem) => !!item.isNew && !item.locked;
   return (
     <>
       {filteredMenu.map((item, index) => {
@@ -220,7 +222,14 @@ export function NavMenuList({
                 match the rest of the app's list rows (see the sidebar
                 store switcher / notification patterns). */}
             <span className="flex w-full items-center justify-between">
-              <span className="flex items-center gap-2">{item.title}</span>
+              <span className="flex items-center gap-2">
+                {item.title}
+                {isNew(item) ? (
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    New
+                  </span>
+                ) : null}
+              </span>
               <span className="flex items-center gap-2">
                 {topBadge && !item.locked ? (
                   // rounded-md, not the shared Badge's default pill —

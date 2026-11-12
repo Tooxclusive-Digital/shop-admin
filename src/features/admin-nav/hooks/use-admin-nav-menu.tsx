@@ -101,7 +101,7 @@ export function lockTooltipText(item: NavItem) {
 const SALES_VIEW_ITEMS = [
   "Home",
   // The screen sales view opens into (Point of sale switches it on).
-  "Point of sale",
+  "Point of Sale",
   "Orders",
   "Quotes",
   "Invoices",
@@ -341,7 +341,7 @@ export function useAdminNavMenu() {
   // the shop up rather than as reporting on stock that does not exist.
   const PRODUCT_SIDE = [
     // The till sells products: with none, there is nothing to ring up.
-    "Point of sale",
+    "Point of Sale",
     "Bundles",
     "Inventory",
     // Abandoned Carts is deliberately absent: it is a plugin now, and a
@@ -449,7 +449,7 @@ export function useAdminNavMenu() {
     false,
   );
   const toggleSalesView = () => setSalesViewOn(!salesViewOn);
-  // Point of sale's row: the link goes to the till, this narrows the
+  // Point of Sale's row: the link goes to the till, this narrows the
   // sidebar to the rail around it.
   const enterSalesView = () => setSalesViewOn(true);
 
