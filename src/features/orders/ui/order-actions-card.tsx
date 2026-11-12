@@ -113,6 +113,7 @@ function RecordPaymentModal({
   });
 
   const methodValue = useWatch({ control: form.control, name: "method" });
+  const amountValue = useWatch({ control: form.control, name: "amount" });
 
   // defaultValues above is only evaluated once, at first mount — if this
   // component mounts before orderPayments' first fetch resolves,
@@ -164,75 +165,77 @@ function RecordPaymentModal({
       isSubmitting={isLoading}
     >
       <Form {...form}>
-        <FormField
-          name="amount"
-          control={form.control}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Amount ({currency ?? "NGN"})</FormLabel>
-              <FormControl>
-                <Input type="number" min={0.01} step={0.01} placeholder="0.00" {...field} />
-              </FormControl>
-              {remaining > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  Remaining balance: {remaining.toLocaleString()} {currency ?? "NGN"}
-                </p>
-              )}
-              <FormMessage />
-              {methodValue !== "store_credit" && remaining > 0 && (
-                <OverpaymentCredit
-                  amount={parseFloat(field.value) || 0}
-                  remaining={remaining}
-                  currency={currency}
-                  hasCustomer={!!customerId}
-                  checked={creditExtra}
-                  onCheckedChange={setCreditExtra}
-                />
-              )}
-            </FormItem>
-          )}
-        />
-        <FormField
-          name="method"
-          control={form.control}
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Payment method</FormLabel>
-              <Select
-                value={field.value}
-                onValueChange={(v) => {
-                  field.onChange(v);
-                  // Credit pays what it can: the balance, at most what's
-                  // owed.
-                  if (v === "store_credit") {
-                    form.setValue(
-                      "amount",
-                      Math.min(creditMinor / 100, remaining).toFixed(2),
-                    );
-                  }
-                }}
-              >
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <FormField
+            name="amount"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Amount ({currency ?? "NGN"})</FormLabel>
                 <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select method" />
-                  </SelectTrigger>
+                  <Input type="number" min={0.01} step={0.01} placeholder="0.00" {...field} />
                 </FormControl>
-                <SelectContent>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="card_manual">Card (manual)</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                  {creditMinor > 0 && (
-                    <SelectItem value="store_credit">
-                      Store credit ({fromMinor(creditMinor, currency)} available)
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                {remaining > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Remaining balance: {remaining.toLocaleString()} {currency ?? "NGN"}
+                  </p>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            name="method"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Payment method</FormLabel>
+                <Select
+                  value={field.value}
+                  onValueChange={(v) => {
+                    field.onChange(v);
+                    // Credit pays what it can: the balance, at most what's
+                    // owed.
+                    if (v === "store_credit") {
+                      form.setValue(
+                        "amount",
+                        Math.min(creditMinor / 100, remaining).toFixed(2),
+                      );
+                    }
+                  }}
+                >
+                  <FormControl>
+                    <SelectTrigger size="default" className="w-full">
+                      <SelectValue placeholder="Select method" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="card_manual">Card (manual)</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                    {creditMinor > 0 && (
+                      <SelectItem value="store_credit">
+                        Store credit ({fromMinor(creditMinor, currency)} available)
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        {methodValue !== "store_credit" && remaining > 0 && (
+          <OverpaymentCredit
+            amount={parseFloat(amountValue) || 0}
+            remaining={remaining}
+            currency={currency}
+            hasCustomer={!!customerId}
+            checked={creditExtra}
+            onCheckedChange={setCreditExtra}
+          />
+        )}
         <FormField
           name="reference"
           control={form.control}

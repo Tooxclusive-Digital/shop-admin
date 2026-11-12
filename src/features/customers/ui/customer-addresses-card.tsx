@@ -199,7 +199,12 @@ export function CustomerAddressesCard({ customer }: Props) {
                 : "space-y-8"
             }
           >
-            {addresses.map((a) => (
+            {/* The one being edited shows as the form below, not twice. */}
+            {addresses
+              .filter(
+                (a) => !(sheetOpen && mode === "edit" && a.id === editingId),
+              )
+              .map((a) => (
               <div key={a.id} className="space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">

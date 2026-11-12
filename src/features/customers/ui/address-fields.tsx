@@ -137,71 +137,85 @@ export function AddressFields<T extends FieldValues>({
         }
       />
 
-      <FormField
-        control={form.control}
-        name="city"
-        render={({ field }) =>
-          row(
-            "City",
-            <FormControl>
-              <Input {...field} />
-            </FormControl>,
-          )
-        }
-      />
+      {/* Short fields in pairs, as Contact person pairs first and last
+          name: half the rows, and each pair is read together anyway. */}
+      <Field label="City / State">
+        <div className="grid grid-cols-2 gap-2">
+          <FormField
+            control={form.control}
+            name="city"
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormLabel className="sr-only">City</FormLabel>
+                <FormControl>
+                  <Input placeholder="City" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="state"
+            render={({ field }) => {
+              const countryCode = form.watch("countryCode");
+              return (
+                <FormItem className="min-w-0 space-y-1">
+                  <FormLabel className="sr-only">State</FormLabel>
+                  {countryCode && hasStatesData(countryCode) ? (
+                    <StatesSelector
+                      className="h-10 md:h-12"
+                      countryCode={countryCode}
+                      value={field.value ? [field.value] : []}
+                      onChange={(v) => field.onChange(v[0] ?? "")}
+                      singleSelect
+                    />
+                  ) : (
+                    <RegionsInput
+                      value={field.value ? [field.value] : []}
+                      onChange={(v) => field.onChange(v[0] ?? "")}
+                      singleSelect
+                      placeholder="e.g. Lagos"
+                    />
+                  )}
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
+        </div>
+      </Field>
 
-      <FormField
-        control={form.control}
-        name="state"
-        render={({ field }) => {
-          const countryCode = form.watch("countryCode");
-          return row(
-            "State",
-            countryCode && hasStatesData(countryCode) ? (
-              <StatesSelector
-                className="h-10 md:h-12"
-                countryCode={countryCode}
-                value={field.value ? [field.value] : []}
-                onChange={(v) => field.onChange(v[0] ?? "")}
-                singleSelect
-              />
-            ) : (
-              <RegionsInput
-                value={field.value ? [field.value] : []}
-                onChange={(v) => field.onChange(v[0] ?? "")}
-                singleSelect
-                placeholder="e.g. Lagos"
-              />
-            ),
-          );
-        }}
-      />
-
-      <FormField
-        control={form.control}
-        name="postalCode"
-        render={({ field }) =>
-          row(
-            "Postal code",
-            <FormControl>
-              <Input {...field} />
-            </FormControl>,
-          )
-        }
-      />
-
-      <FormField
-        control={form.control}
-        name={phoneName}
-        render={({ field }) =>
-          row(
-            "Phone",
-            <FormControl>
-              <Input placeholder={phonePlaceholder} {...field} />
-            </FormControl>,
-          )
-        }
-      />
+      <Field label="Postal code / Phone">
+        <div className="grid grid-cols-2 gap-2">
+          <FormField
+            control={form.control}
+            name="postalCode"
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormLabel className="sr-only">Postal code</FormLabel>
+                <FormControl>
+                  <Input placeholder="Postal code" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name={phoneName}
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormLabel className="sr-only">Phone</FormLabel>
+                <FormControl>
+                  <Input placeholder={phonePlaceholder} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </Field>
 
       <FormField
         control={form.control}

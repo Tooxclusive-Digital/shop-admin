@@ -134,7 +134,7 @@ export function AdjustStoreCreditModal({
               value={direction}
               onValueChange={(v) => setDirection(v as "add" | "remove")}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger size="default" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -190,14 +190,14 @@ export function AdjustStoreCreditModal({
             </label>
 
             {paid && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Paid by</Label>
                   <Select
                     value={method}
                     onValueChange={(v) => setMethod(v as Method)}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger size="default" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -219,7 +219,7 @@ export function AdjustStoreCreditModal({
                     onChange={(e) => setReceivedOn(e.target.value)}
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="credit-ref">
                     Reference{" "}
                     <span className="font-normal text-muted-foreground">
