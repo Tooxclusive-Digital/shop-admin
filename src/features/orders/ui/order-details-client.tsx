@@ -375,6 +375,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             items={order.items ?? []}
             orderId={order.id}
             isLocked={totalsLocked}
+            paid={canUpdate && order.status === "paid"}
+            hasCustomer={!!order.customerId}
           />
 
           <OrderAuditCard events={order.events ?? []} />
@@ -416,6 +418,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               currency={order.currency}
               session={session}
               axios={axios}
+              customerId={order.customerId}
             />
           )}
           {/* Counter sales don't collect a shipping/billing address on

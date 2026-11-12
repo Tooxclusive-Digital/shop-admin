@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { keepAsCredit, orderEditError } from "../lib/below-paid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosError, AxiosInstance } from "axios";
@@ -370,29 +371,28 @@ export function useUpdateOrderItemQty(
       orderId,
       itemId,
       quantity,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
       quantity: number;
+      /** Keep what's been paid beyond the new total as store credit. */
+      keepExtraAsCredit?: boolean;
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/items/${itemId}`,
+          `/api/orders/${orderId}/items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
           { quantity },
         );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
@@ -406,27 +406,25 @@ export function useRemoveOrderItem(
     mutationFn: async ({
       orderId,
       itemId,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
+      keepExtraAsCredit?: boolean;
     }) => {
       try {
         const res = await axios.delete(
-          `/api/orders/${orderId}/items/${itemId}`,
+          `/api/orders/${orderId}/items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
         );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
@@ -487,9 +485,11 @@ export function useUpdateOrderCustomItem(
       unitPrice,
       quantity,
       note,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
+      keepExtraAsCredit?: boolean;
       name?: string;
       unitPrice?: number;
       quantity?: number;
@@ -497,22 +497,18 @@ export function useUpdateOrderCustomItem(
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/custom-items/${itemId}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
           { name, unitPrice, quantity, note },
         );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
@@ -526,27 +522,25 @@ export function useRemoveOrderCustomItem(
     mutationFn: async ({
       orderId,
       itemId,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
+      keepExtraAsCredit?: boolean;
     }) => {
       try {
         const res = await axios.delete(
-          `/api/orders/${orderId}/custom-items/${itemId}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
         );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
@@ -671,29 +665,27 @@ export function useApplyDiscount(
       orderId,
       type,
       value,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       type: "flat" | "percent";
       value: number;
+      keepExtraAsCredit?: boolean;
     }) => {
       try {
-        const res = await axios.post(`/api/orders/${orderId}/discount`, {
+        const res = await axios.post(`/api/orders/${orderId}/discount${keepAsCredit(keepExtraAsCredit)}`, {
           type,
           value,
         });
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
