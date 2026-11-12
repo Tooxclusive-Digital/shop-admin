@@ -43,7 +43,7 @@ function describe(e: StoreCreditEntry) {
 const SHOWN = 10;
 
 /**
- * The customer's store credit as one figure in their summary row. It opens
+ * The customer's store credit balance, for a Fact on their page. It opens
  * a modal with the latest changes behind it and, for owners and managers,
  * Adjust credit.
  */
@@ -55,8 +55,8 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
   const [open, setOpen] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
 
-  // Someone who can't read customers' credit just doesn't see it.
-  if (isError) return null;
+  // Someone who can't read customers' credit just sees a dash.
+  if (isError) return <span>—</span>;
 
   const balance = data?.balanceMinor ?? 0;
   const currency = data?.currency;
@@ -64,18 +64,14 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
 
   return (
     <>
+      {/* The value of a Fact: the balance, which opens its history. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group -m-1 space-y-0.5 rounded-md p-1 text-left hover:bg-muted/60"
+        className="group inline-flex items-center gap-0.5 tabular-nums hover:underline"
       >
-        <span className="text-xs font-medium text-muted-foreground">
-          Store credit
-        </span>
-        <p className="flex items-center gap-0.5 truncate text-sm font-semibold tabular-nums">
-          {isLoading ? "—" : fromMinor(balance, currency)}
-          <ChevronRight className="size-3.5 text-muted-foreground group-hover:text-foreground" />
-        </p>
+        {isLoading ? "—" : fromMinor(balance, currency)}
+        <ChevronRight className="size-3.5 text-muted-foreground group-hover:text-foreground" />
       </button>
 
       <FormModal
