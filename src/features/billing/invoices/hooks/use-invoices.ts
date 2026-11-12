@@ -231,6 +231,8 @@ export function useRecordInvoicePayment(
       { key: "billing", params: ["invoices", "list"] },
       { key: "billing", params: ["payments", "list"] },
       { key: "billing", params: ["payments"] },
+      // Store credit spent or kept from the payment.
+      { key: "customers", params: undefined },
     ],
     onSuccess: () => {
       form.reset();

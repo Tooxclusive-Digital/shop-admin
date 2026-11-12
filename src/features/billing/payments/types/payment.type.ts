@@ -1,4 +1,9 @@
-export type PaymentMethod = "bank_transfer" | "cash" | "card_manual" | "other";
+export type PaymentMethod =
+  | "bank_transfer"
+  | "cash"
+  | "card_manual"
+  | "other"
+  | "store_credit";
 export type PaymentStatus =
   "pending" | "confirmed" | "failed" | "cancelled" | "succeeded";
 

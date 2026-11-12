@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
@@ -29,6 +29,9 @@ import {
   recordPaymentSchema,
   RecordPaymentValues,
 } from "../schema/record-payment.schema";
+import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
+import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 type Props = {
   open: boolean;
@@ -38,6 +41,9 @@ type Props = {
   currency: string;
 
   defaultAmountMinor?: number;
+  /** The invoice's customer: their store credit can pay, and a payment for
+   * more than is owed can be kept as their credit. */
+  customerId?: string | null;
 };
 
 export function RecordPaymentSheet({
@@ -46,8 +52,13 @@ export function RecordPaymentSheet({
   invoiceId,
   currency,
   defaultAmountMinor,
+  customerId,
 }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [creditExtra, setCreditExtra] = useState(false);
+  const { fromMinor } = useFormatMoney();
+  const { data: credit } = useStoreCredit(open ? customerId : null);
+  const creditMinor = credit?.balanceMinor ?? 0;
 
   const defaultAmountMajor =
     typeof defaultAmountMinor === "number"
@@ -79,9 +90,29 @@ export function RecordPaymentSheet({
     return "Record a payment against this invoice. Partial payments are supported. You can also attach evidence (receipt screenshot or PDF).";
   }, []);
 
+  const amountValue =
+    Number(useWatch({ control: form.control, name: "amount" })) || 0;
+  const methodValue = useWatch({ control: form.control, name: "method" });
+  const overpaid =
+    typeof defaultAmountMinor === "number" &&
+    Math.round(amountValue * 100) > defaultAmountMinor;
+
   const submit = form.handleSubmit(async (values) => {
+    if (overpaid && values.method === "store_credit") {
+      setSubmitError("Store credit can't pay more than is owed.");
+      return;
+    }
+    if (overpaid && !creditExtra) {
+      setSubmitError(
+        customerId
+          ? "That's more than is owed. Tick the box to keep the extra as store credit, or lower the amount."
+          : "That's more than is owed.",
+      );
+      return;
+    }
     // recordPayment is the function returned by useCreateMutation(...)
     await recordPayment({
+      creditExtra: overpaid ? true : undefined,
       amount: Number(values.amount), // MAJOR
       currency: values.currency,
       method: values.method as PaymentMethod,
@@ -98,6 +129,8 @@ export function RecordPaymentSheet({
       open={open}
       onClose={() => {
         if (!isSubmitting) {
+          setCreditExtra(false);
+          setSubmitError(null);
           form.reset({
             method: "bank_transfer",
             amount: defaultAmountMajor,
@@ -132,7 +165,18 @@ export function RecordPaymentSheet({
                 <FormControl>
                   <Select
                     value={field.value}
-                    onValueChange={(v) => field.onChange(v as PaymentMethod)}
+                    onValueChange={(v) => {
+                      field.onChange(v as PaymentMethod);
+                      // Credit pays what it can: the balance, at most
+                      // what's owed.
+                      if (v === "store_credit") {
+                        const owed = defaultAmountMinor ?? creditMinor;
+                        form.setValue(
+                          "amount",
+                          Math.min(creditMinor, owed) / 100,
+                        );
+                      }
+                    }}
                     disabled={isSubmitting}
                   >
                     <SelectTrigger className="w-full">
@@ -145,6 +189,12 @@ export function RecordPaymentSheet({
                       <SelectItem value="cash">Cash</SelectItem>
                       <SelectItem value="card_manual">Card (manual)</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
+                      {creditMinor > 0 && (
+                        <SelectItem value="store_credit">
+                          Store credit ({fromMinor(creditMinor, currency)}{" "}
+                          available)
+                        </SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </FormControl>
@@ -192,6 +242,18 @@ export function RecordPaymentSheet({
               )}
             />
           </div>
+          {methodValue !== "store_credit" &&
+            typeof defaultAmountMinor === "number" && (
+              <OverpaymentCredit
+                amount={amountValue}
+                remaining={defaultAmountMinor / 100}
+                currency={currency}
+                hasCustomer={!!customerId}
+                checked={creditExtra}
+                onCheckedChange={setCreditExtra}
+              />
+            )}
+
           {/* Evidence upload */}
           <FormField
             control={form.control}
