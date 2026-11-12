@@ -550,7 +550,7 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // Money in one place: what customers paid (Transactions), what's on its
+  // Money in one place: what customers paid (Payments), what's on its
   // way to the bank (Payout, the Wallet page; hidden for Enterprise, which
   // Paystack pays directly), and money out (Expenses).
   {
@@ -559,7 +559,7 @@ export const main: readonly MenuItem[] = [
     icon: <PiCoins size={22} />,
     subItems: [
       {
-        title: "Transactions",
+        title: "Payments",
         link: "/sales/payments-received",
         icon: <PiArrowCircleUp size={22} />,
         permissions: ["billing.payments.read"],

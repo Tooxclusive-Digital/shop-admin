@@ -107,7 +107,7 @@ export function PaymentsClient() {
     return (
       <div className="space-y-4">
         <PageHeader
-          title="Transactions"
+          title="Payments"
           titleAddon={
             <ListLocationFilter
               value={loc.value}
@@ -146,7 +146,7 @@ export function PaymentsClient() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Transactions"
+        title="Payments"
         titleAddon={
           <ListLocationFilter
             value={loc.value}

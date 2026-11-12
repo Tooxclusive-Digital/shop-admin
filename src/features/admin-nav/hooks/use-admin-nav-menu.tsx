@@ -107,7 +107,7 @@ const SALES_VIEW_ITEMS = [
   "Quotes",
   "Invoices",
   // Payments received, lifted out of Finance.
-  "Transactions",
+  "Payments",
   "Customers",
 ];
 
@@ -168,7 +168,7 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
     }
 
     // Children are lifted to the top level in the parent's place, so
-    // Finance contributes Transactions and disappears itself. A row with
+    // Finance contributes Payments and disappears itself. A row with
     // a page of its own (Orders, Inventory) stays, without its children.
     if (item.subItems?.length) {
       const self = item.link ? keep({ ...item, subItems: undefined }) : null;
