@@ -4,6 +4,7 @@ import { Mail, Phone } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { StoreCreditStat } from "../store-credit/store-credit-stat";
 import type { CustomerDetail } from "../types/admin-customer.type";
 import { customerName } from "../lib/customer-name";
 
@@ -122,7 +123,7 @@ export function CustomerIdentityCard({
       </div>
 
       {/* What they are worth, then when they were last seen. */}
-      <div className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-5">
         <Stat label="Orders" value={String(customer.orderCount ?? 0)} />
         <Stat
           label="Total spend"
@@ -132,6 +133,7 @@ export function CustomerIdentityCard({
               : money(0)
           }
         />
+        <StoreCreditStat customerId={customer.id} />
         <Stat label="Customer since" value={fmt(customer.createdAt)} />
         <Stat label="Last login" value={fmt(customer.lastLogin)} />
       </div>
