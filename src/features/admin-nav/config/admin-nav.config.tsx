@@ -19,7 +19,6 @@ import {
   PiEnvelopeSimple,
   PiFileText,
   PiFiles,
-  PiFolderSimple,
   PiFolders,
   PiGift,
   PiGlobeHemisphereWest,
@@ -34,9 +33,7 @@ import {
   PiPercent,
   PiPlugsConnected,
   PiReceipt,
-  PiShoppingBag,
   PiSealPercent,
-  PiShoppingCart,
   PiHandshake,
   PiKanban,
   PiPulse,
@@ -85,6 +82,8 @@ export type NavItem = {
   requiredPlan?: string;
   lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
+  /** Opening it switches on sales view (the icon rail): Point of sale. */
+  entersSalesView?: boolean;
   /** A module group synthesized under "More" (Follow-ups, Payments, etc.)
    * rather than a real top-level nav section — rendered as a plain static
    * header + chevron, not a full interactive nav row. */
@@ -137,6 +136,22 @@ export function filterMenu(
         (item.anyPermissions?.length &&
           !item.anyPermissions.some((p) => userPermissions.includes(p)))
       ) {
+        // A row with a page of its own and pages under it: someone who
+        // may not open the row's page can still reach the others, so it
+        // becomes a plain group of those (opening the first), rather than
+        // locking the lot. Someone who can read Reports but not Analytics
+        // still gets Reports.
+        if (item.link && item.subItems?.length) {
+          const reachable = filterMenu(
+            item.subItems,
+            userPermissions,
+            userPlanName,
+            subscription,
+          ).filter((s) => !isDivider(s) && !(s as NavItem).locked);
+          if (reachable.length) {
+            return { ...item, link: undefined, subItems: reachable };
+          }
+        }
         return {
           ...item,
           locked: true,
@@ -247,6 +262,9 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
     // strip its isMoreGroup styling, since the flattened result inherits
     // the child's fields, not the parent's.
     if (item.isMoreGroup) return item;
+    // A row with a page of its own keeps it: Analytics with only Reports
+    // left is still Analytics, with Reports under it.
+    if (item.link) return item;
     const subs = item.subItems;
     if (subs && subs.length === 1 && !isDivider(subs[0])) {
       const onlyChild = subs[0] as NavItem;
@@ -266,57 +284,50 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
 /** -----------------------------
  * Commerce Admin Menu
  * ------------------------------*/
+/**
+ * The day's work, one row per page people open daily (Settings has its
+ * own list). No accordions: a row opens its page, and a row's other pages
+ * show under it while you're in that section (NavMenuList "sections"
+ * mode), the way Shopify's admin works. A row without a page of its own
+ * (Deals, Marketing, Finance) opens its first page.
+ *
+ * Bookings is reshaped at render time (arrangeBookings): first for a
+ * bookings-only store, or in labelled Bookings and Products blocks for a
+ * store with both. The rule before Marketing splits selling from growing
+ * and money.
+ */
 export const main: readonly MenuItem[] = [
-  // ── Core ──────────────────────────────────────────────────
   {
-    title: "Overview",
+    title: "Home",
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
   },
+  // Opening it switches on sales view (the icon rail): the till gets the
+  // screen. Same "orders" permission as Orders: a sale here is a
+  // POS-channel order.
   {
-    title: "Sales",
-    icon: <PiShoppingCart size={22} />,
+    title: "Point of sale",
+    link: "/sales/transaction",
+    icon: <PiCashRegister size={22} />,
+    permissions: ["orders.read"],
+    planFeature: "pos",
+    entersSalesView: true,
+  },
+  {
+    title: "Orders",
     link: "/sales/orders",
+    icon: <PiPackage size={22} />,
+    permissions: ["orders.read"],
+    badgeKey: "ordersCount",
+    planFeature: "orders",
+    // Orders that haven't happened yet, rarely opened on their own.
     subItems: [
-      // Leads the group, not alphabetical/creation order — this is the
-      // screen a merchant opens to ring up a sale in person, and it's
-      // also what turning on Sales view now jumps straight into (see
-      // useSalesView.toggleSalesView). Same "orders" permission as the
-      // Orders row: POS is a POS-channel order, not a separate resource.
       {
-        title: "POS",
-        link: "/sales/transaction",
-        icon: <PiCashRegister size={22} />,
+        title: "Abandoned Carts",
+        link: "/sales/abandoned-carts",
+        icon: <PiShoppingCartSimple size={22} />,
         permissions: ["orders.read"],
-        planFeature: "pos",
-      },
-      {
-        title: "Orders",
-        link: "/sales/orders",
-        icon: <PiPackage size={22} />,
-        permissions: ["orders.read"],
-        badgeKey: "ordersCount",
-        planFeature: "orders",
-      },
-      {
-        title: "Quotes",
-        link: "/sales/rfqs",
-        icon: <PiFileText size={22} />,
-        permissions: ["quotes.read"],
-        badgeKey: "quotesCount",
-      },
-      {
-        title: "Invoices",
-        link: "/sales/invoices",
-        icon: <PiNote size={22} />,
-        permissions: ["billing.invoices.read"],
-        planFeature: "invoicing",
-      },
-      {
-        title: "Payments Received",
-        link: "/sales/payments-received",
-        icon: <PiArrowCircleUp size={22} />,
-        permissions: ["billing.payments.read"],
+        planFeature: "abandonedCarts",
       },
       {
         title: "Payment Links",
@@ -325,26 +336,29 @@ export const main: readonly MenuItem[] = [
         permissions: ["orders.read"],
         planFeature: "paymentLinks",
       },
-      {
-        title: "Abandoned Carts",
-        link: "/sales/abandoned-carts",
-        icon: <PiShoppingCartSimple size={22} />,
-        permissions: ["orders.read"],
-        planFeature: "abandonedCarts",
-      },
     ],
   },
-
-  // ── Deals ─────────────────────────────────────────────────
-  // The work before a sale, apart from Sales, which is sales already
-  // moving (orders, quotes, invoices, payments). A paid add-on, so the
-  // group shows only once the company has Follow-ups on (see
-  // useAdminNavMenu), and only to roles that can see deals. The pages
-  // keep their /sales addresses, which emails and notifications link to.
+  {
+    title: "Quotes",
+    link: "/sales/rfqs",
+    icon: <PiFileText size={22} />,
+    permissions: ["quotes.read"],
+    badgeKey: "quotesCount",
+  },
+  {
+    title: "Invoices",
+    link: "/sales/invoices",
+    icon: <PiNote size={22} />,
+    permissions: ["billing.invoices.read"],
+    planFeature: "invoicing",
+  },
+  // The work before a sale. A paid add-on, so it shows only once the
+  // company has Follow-ups on (see useAdminNavMenu), and only to roles
+  // that can see deals. The pages keep their /sales addresses, which
+  // emails and notifications link to.
   {
     title: "Deals",
     icon: <PiHandshake size={22} />,
-    link: "/sales/pipeline",
     permissions: ["deals.read"],
     subItems: [
       {
@@ -371,24 +385,47 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-
   {
-    title: "Products",
-    icon: <PiShoppingBag size={22} />,
+    title: "Customers",
+    icon: <PiUsers size={22} />,
+    link: "/customers",
+    permissions: ["customers.read"],
+  },
+  // Vertical-specific, gated to Starter+ to match the backend's own check
+  // in booking-checkout.service.ts's assertEnabled(). Never shown as this
+  // group: arrangeBookings lifts Schedule and Services into rows of their
+  // own, placed by whether the store also sells products.
+  {
+    title: "Bookings",
+    icon: <PiCalendarCheck size={22} />,
+    planFeature: "bookings",
     subItems: [
       {
-        title: "Products",
-        link: "/products",
-        icon: <PiTShirt size={22} />,
-        permissions: ["products.catalog.read"],
-        exact: true,
+        // The calendar and the filterable appointments list live here
+        // (a view toggle on the page). First: it's the screen a bookings
+        // business opens every morning.
+        title: "Schedule",
+        link: "/bookings/schedule",
+        icon: <PiCalendarBlank size={22} />,
+        permissions: ["bookings.availability.read"],
       },
-      // One row for both: neither is opened often, and each used to
-      // cost its own line for a screen that is mostly "set once, forget
-      // it exists". The page itself is tabs — see
-      // catalog-setup-client.tsx. Gated on Collections' permission,
-      // since that is the tab it opens on; Colours' own permissions.read
-      // check still applies once that tab is reached.
+      {
+        title: "Services",
+        link: "/bookings/services",
+        icon: <PiSparkle size={22} />,
+        permissions: ["bookings.services.read"],
+      },
+    ],
+  },
+  {
+    title: "Products",
+    icon: <PiTShirt size={22} />,
+    link: "/products",
+    permissions: ["products.catalog.read"],
+    subItems: [
+      // One row for both: neither is opened often. The page itself is
+      // tabs (catalog-setup-client.tsx), gated on Collections'
+      // permission since that is the tab it opens on.
       {
         title: "Collections & Colours",
         link: "/collections",
@@ -412,32 +449,19 @@ export const main: readonly MenuItem[] = [
     ],
   },
   {
-    title: "Customers",
-    icon: <PiUsers size={22} />,
-    link: "/customers",
-    permissions: ["customers.read"],
-  },
-  {
     title: "Inventory",
     icon: <PiWarehouse size={22} />,
+    link: "/inventory",
+    permissions: ["inventory.read"],
     subItems: [
-      {
-        title: "Overview",
-        link: "/inventory",
-        icon: <PiClipboardText size={22} />,
-        permissions: ["inventory.read"],
-        exact: true,
-      },
       {
         title: "Stock Movements",
         link: "/inventory/movements",
         icon: <PiArrowsLeftRight size={22} />,
         permissions: ["inventory.adjustments.read"],
       },
-      // Enterprise-only (multiLocation/dispatch) — stays in its natural
-      // home for every viewer; filterMenu still marks it locked (with a
-      // tooltip) for anyone without access, it just isn't pulled out into
-      // a separate group anymore.
+      // Enterprise-only (multiLocation/dispatch): filterMenu marks them
+      // locked (with a tooltip) for anyone without access.
       {
         title: "Transfers",
         link: "/inventory/transfers",
@@ -455,38 +479,11 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // ── Bookings (services catalog + appointments) ──────────────
-  // Vertical-specific (only useful to service/appointment-based
-  // merchants), gated to Starter+ to match the backend's own check in
-  // booking-checkout.service.ts's assertEnabled(). Its position within
-  // `main` is also promoted/demoted at render time based on whether the
-  // merchant actually has any services set up — see admin-sidebar.tsx.
-  {
-    title: "Bookings",
-    icon: <PiCalendarCheck size={22} />,
-    planFeature: "bookings",
-    subItems: [
-      {
-        title: "Services",
-        link: "/bookings/services",
-        icon: <PiSparkle size={22} />,
-        permissions: ["bookings.services.read"],
-      },
-      {
-        // Both the calendar and the filterable appointments list live
-        // here now (a view toggle on the page) — no separate
-        // "Appointments" nav item.
-        title: "Schedule",
-        link: "/bookings/schedule",
-        icon: <PiCalendarBlank size={22} />,
-        permissions: ["bookings.availability.read"],
-      },
-    ],
-  },
-  // ── Marketing ─────────────────────────────────────────────
-  // Promotions (checkout incentives, configured once) and Marketing
-  // (actively reaching out to customers) are both "grow sales" tools —
-  // merged into one group so they don't each sit at two items apiece.
+
+  // Selling above, growing the business and its money below.
+  { type: "divider", title: "", name: "grow" },
+
+  // Checkout incentives and reaching out to customers: both "grow sales".
   {
     title: "Marketing",
     icon: <PiMegaphone size={22} />,
@@ -515,37 +512,24 @@ export const main: readonly MenuItem[] = [
     ],
   },
   {
-    title: "Content",
-    icon: <PiFolderSimple size={22} />,
+    title: "Blog",
+    icon: <PiNewspaper size={22} />,
+    link: "/content/blog",
     permissions: ["blog.posts.read"],
-    subItems: [
-      {
-        title: "Blog posts",
-        link: "/content/blog",
-        icon: <PiNewspaper size={22} />,
-        planFeature: "blogPosts",
-      },
-    ],
+    planFeature: "blogPosts",
   },
-  // One group, as Shopify's Analytics holds Reports: Analytics is for
-  // reading on screen, Reports for producing a file to send on or file
-  // away — a desk task for a finance team, which is why the hub is
-  // Enterprise. Below Enterprise the Reports row is dropped and the group
-  // flattens back to a single Analytics row (flattenSingleSubMenus). The
-  // three finance reports everyone wants (Profit & Loss and the expense
-  // breakdowns) are offered as a tab on Expenses instead, so a merchant
-  // without the hub still reaches them. See expense-reports-tab.tsx.
+  // Analytics is for reading on screen, Reports for producing a file to
+  // send on or file away, a desk task for a finance team, which is why
+  // Reports is Enterprise. Below Enterprise it's dropped and Analytics is
+  // a plain row. The finance reports everyone wants (Profit & Loss and
+  // the expense breakdowns) are a tab on Expenses instead.
   {
     title: "Analytics",
     icon: <PiChartBar size={22} />,
+    link: "/analytics",
+    permissions: ["analytics.read"],
+    planFeature: "analyticsDeep",
     subItems: [
-      {
-        title: "Analytics",
-        link: "/analytics",
-        icon: <PiChartBar size={22} />,
-        permissions: ["analytics.read"],
-        planFeature: "analyticsDeep",
-      },
       {
         title: "Reports",
         link: "/reports",
@@ -561,27 +545,32 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-
-  // Top level, not under Sales: money on its way to the merchant's bank,
-  // local (Paystack's payouts) and international (SalesCenta's), in one
-  // place. Replaces the Payouts item that used to sit under Sales. The
-  // row says Payout; the page itself is titled Wallet. It and Expenses
-  // sit together last: the two money rows that aren't sales.
+  // Money in one place: what customers paid (Transactions), what's on its
+  // way to the bank (Payout, the Wallet page; hidden for Enterprise, which
+  // Paystack pays directly), and money out (Expenses).
   {
-    title: "Payout",
-    link: "/wallet",
-    icon: <PiWallet size={22} />,
-    permissions: ["billing.payments.read"],
-  },
-  // Top level rather than grouped: everything else that touches money
-  // is a sale and lives under Sales, which leaves Expenses with no
-  // sibling to sit beside. It is also the one money page that is not a
-  // sale — money out, not in — so a Sales heading would misdescribe it.
-  {
-    title: "Expenses",
-    link: "/sales/expenses",
-    icon: <PiBagSimple size={22} />,
-    permissions: ["expenses.read"],
+    title: "Finance",
+    icon: <PiCoins size={22} />,
+    subItems: [
+      {
+        title: "Transactions",
+        link: "/sales/payments-received",
+        icon: <PiArrowCircleUp size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Payout",
+        link: "/wallet",
+        icon: <PiWallet size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Expenses",
+        link: "/sales/expenses",
+        icon: <PiBagSimple size={22} />,
+        permissions: ["expenses.read"],
+      },
+    ],
   },
 ];
 
@@ -793,7 +782,9 @@ export function isSettingsPath(pathname: string): boolean {
     pathname === link || pathname.startsWith(link + "/");
   const links = settingsMenu.flatMap((item) => [
     item.link,
-    ...(item.subItems ?? []).map((sub) => (isDivider(sub) ? undefined : sub.link)),
+    ...(item.subItems ?? []).map((sub) =>
+      isDivider(sub) ? undefined : sub.link,
+    ),
   ]);
   return (
     pathname === "/settings" ||

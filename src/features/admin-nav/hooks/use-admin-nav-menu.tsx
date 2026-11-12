@@ -49,7 +49,8 @@ export const ENTERPRISE_CONTACT_EMAIL = "billing@salescenta.com";
 
 /** Where "← Settings" goes back to: the last page outside settings, kept
  *  per tab. Falls back to the dashboard. */
-export const LAST_PAGE_OUTSIDE_SETTINGS_KEY = "admin:last-page-outside-settings";
+export const LAST_PAGE_OUTSIDE_SETTINGS_KEY =
+  "admin:last-page-outside-settings";
 
 export function isEnterpriseLocked(item: NavItem) {
   return (
@@ -98,16 +99,14 @@ export function lockTooltipText(item: NavItem) {
  * reason to open it mid-sale.
  */
 const SALES_VIEW_ITEMS = [
-  "Overview",
-  // The screen sales view now opens straight into — see
-  // toggleSalesView below. Kept in the allowlist (not just the
-  // redirect target) so it still shows as a real row once someone is
-  // in sales view and navigates elsewhere.
-  "POS",
+  "Home",
+  // The screen sales view opens into (Point of sale switches it on).
+  "Point of sale",
   "Orders",
   "Quotes",
   "Invoices",
-  "Payments Received",
+  // Payments received, lifted out of Finance.
+  "Transactions",
   "Customers",
 ];
 
@@ -128,29 +127,8 @@ const SALES_VIEW_LINKS: Record<string, string> = {
   "/inventory": "Inventory",
 };
 
-/** Title of the row that only ever makes sense inside sales view — the
- * config lists it under Sales alongside Orders/Quotes because that's
- * where a merchant would look for it, but it isn't a screen someone
- * navigates to outside the till flow the way those are. Stripped from
- * the ordinary (sales view off) menu below rather than left to render
- * as a dead-end row, and kept in SALES_VIEW_ITEMS so it still shows up
- * once sales view is actually on. */
-const POS_TITLE = "POS";
-
-function stripPOS(menu: MenuItem[]): MenuItem[] {
-  return menu.map((item) => {
-    if (isDivider(item) || !item.subItems?.length) return item;
-    return {
-      ...item,
-      subItems: item.subItems.filter(
-        (sub) => isDivider(sub) || sub.title !== POS_TITLE,
-      ),
-    };
-  });
-}
-
 export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
-  if (!enabled) return stripPOS(menu);
+  if (!enabled) return menu;
 
   // Returns the row to show, renamed where a lifted title would be
   // ambiguous on its own, or null to drop it.
@@ -189,9 +167,11 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
     }
 
     // Children are lifted to the top level in the parent's place, so
-    // Sales contributes Orders, Quotes, Invoices and Payments Received
-    // as four rows and disappears itself.
+    // Finance contributes Transactions and disappears itself. A row with
+    // a page of its own (Orders, Inventory) stays, without its children.
     if (item.subItems?.length) {
+      const self = item.link ? keep({ ...item, subItems: undefined }) : null;
+      if (self) push(self);
       for (const sub of item.subItems) {
         if (isDivider(sub)) continue;
         const kept = keep(sub);
@@ -208,22 +188,26 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
 }
 
 /**
- * Lifts Services and Schedule out of the Bookings group and puts them
- * above Products, for a company entitled to bookings.
+ * Places the booking rows, for a store that takes bookings.
  *
- * Flattened rather than promoted as a collapsed parent: for a bookings
- * business the schedule is the screen they open every morning, and
- * making the primary task a click inside a group is backwards. The
- * config keeps its nested shape — this is a render-time reshape, so
- * other consumers of the menu are unaffected.
+ * Schedule and Services come out of the Bookings group as rows of their
+ * own: the schedule is the screen a bookings business opens every
+ * morning, so it is never a click inside a group.
+ *
+ * - Bookings only (no products yet): straight after Home, ahead of
+ *   everything else.
+ * - Bookings and products: a labelled Bookings block, then a labelled
+ *   Products block (Products and Inventory), so the two halves of the
+ *   business read apart.
  *
  * Driven by the entitlement rather than by having services yet: burying
- * the section until a service exists hides the screen needed to create
- * one.
+ * the rows until a service exists hides the screen needed to create one.
+ * The config keeps its nested shape; this is a render-time reshape.
  */
-export function promoteBookings(
+export function arrangeBookings(
   menu: MenuItem[],
   enabled: boolean,
+  bookingsOnly: boolean,
 ): MenuItem[] {
   if (!enabled) return menu;
 
@@ -237,16 +221,27 @@ export function promoteBookings(
 
   const next = [...menu];
   next.splice(bookingsIndex, 1);
+  const rows = bookings.subItems;
+  const indexOf = (title: string) =>
+    next.findIndex((item) => !isDivider(item) && item.title === title);
 
-  // After Products, not before: a merchant doing both sells first and
-  // books second, and a services-only merchant has no Products row for
-  // this to sit under anyway.
-  const productsIndex = next.findIndex(
-    (item) => !isDivider(item) && item.title === "Products",
+  if (bookingsOnly) {
+    const home = indexOf("Home");
+    next.splice(home + 1, 0, ...rows);
+    return next;
+  }
+
+  const products = indexOf("Products");
+  const at = products === -1 ? indexOf("Customers") + 1 : products;
+  next.splice(
+    at,
+    0,
+    { type: "divider", title: "Bookings" },
+    ...rows,
+    ...(products === -1
+      ? []
+      : [{ type: "divider" as const, title: "Products" }]),
   );
-  const at = productsIndex === -1 ? 0 : productsIndex + 1;
-
-  next.splice(at, 0, ...bookings.subItems);
   return next;
 }
 
@@ -345,6 +340,8 @@ export function useAdminNavMenu() {
   // before there is anything to group, and it reads as part of setting
   // the shop up rather than as reporting on stock that does not exist.
   const PRODUCT_SIDE = [
+    // The till sells products: with none, there is nothing to ring up.
+    "Point of sale",
     "Bundles",
     "Inventory",
     // Abandoned Carts is deliberately absent: it is a plugin now, and a
@@ -385,7 +382,7 @@ export function useAdminNavMenu() {
     Loyalty: "loyalty",
     "Payment Links": "payment_links",
     Campaigns: "campaigns",
-    "Blog posts": "blog",
+    Blog: "blog",
     Invoices: "invoicing",
     "Abandoned Carts": "abandoned_carts",
   };
@@ -452,36 +449,41 @@ export function useAdminNavMenu() {
     false,
   );
   const toggleSalesView = () => setSalesViewOn(!salesViewOn);
+  // Point of sale's row: the link goes to the till, this narrows the
+  // sidebar to the rail around it.
+  const enterSalesView = () => setSalesViewOn(true);
 
   const filteredMenu = useMemo(
     () =>
-        salesView(
-          promoteBookings(
-            flattenSingleSubMenus(
-              filterMenu(
-                menuForCompany,
-                userPermissions,
-                planName,
-                // filterMenu only reads what isSubscriptionUsable needs.
-                nav
-                  ? {
-                      status: nav.plan.status ?? "",
-                      currentPeriodEnd: nav.plan.currentPeriodEnd,
-                      trialEndsAt: nav.plan.trialEndsAt,
-                    }
-                  : null,
-              ),
+      salesView(
+        arrangeBookings(
+          flattenSingleSubMenus(
+            filterMenu(
+              menuForCompany,
+              userPermissions,
+              planName,
+              // filterMenu only reads what isSubscriptionUsable needs.
+              nav
+                ? {
+                    status: nav.plan.status ?? "",
+                    currentPeriodEnd: nav.plan.currentPeriodEnd,
+                    trialEndsAt: nav.plan.trialEndsAt,
+                  }
+                : null,
             ),
-            bookingsEnabled,
           ),
-          salesViewOn,
+          bookingsEnabled,
+          hidesProductSide,
         ),
+        salesViewOn,
+      ),
     [
       menuForCompany,
       userPermissions,
       planName,
       nav,
       bookingsEnabled,
+      hidesProductSide,
       salesViewOn,
     ],
   );
@@ -641,6 +643,7 @@ export function useAdminNavMenu() {
     // everyday nav, which settings replaces.
     salesView: salesViewOn && !inSettings,
     toggleSalesView,
+    enterSalesView,
     inSettings,
     settingsMenu: settingsMenuItems,
   };
