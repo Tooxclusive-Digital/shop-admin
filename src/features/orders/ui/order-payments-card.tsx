@@ -6,6 +6,7 @@ import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
 import { format } from "date-fns";
 import { H3 } from "@/shared/ui/typography";
+import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import {
@@ -112,16 +113,29 @@ export function OrderPaymentsCard({
   currency,
   session,
   axios,
+  customerId,
 }: {
   orderId: string;
   orderTotal: number;
   currency: string;
   session: Session | null;
   axios: AxiosInstance;
+  /** For what's been kept from this order as their store credit. */
+  customerId?: string | null;
 }) {
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const receiptPdf = useGeneratePaymentReceiptPdf(axios);
   const { money } = useFormatMoney();
+  const { data: credit } = useStoreCredit(customerId);
+  // Paid on this order but moved to the customer's store credit: an item
+  // dropped, the order cut below what was paid, or a payment for too much.
+  const keptMinor = (credit?.entries ?? [])
+    .filter(
+      (e) =>
+        e.orderId === orderId &&
+        ["overpaid", "dropped_item", "order_reduced"].includes(e.kind),
+    )
+    .reduce((sum, e) => sum + e.amountMinor, 0);
 
   const { data: payments = [] } = useGetPayments(
     { orderId, limit: 50, offset: 0 },
@@ -141,7 +155,7 @@ export function OrderPaymentsCard({
     0,
   );
   const paid = Number(minorToMajor(paidMinor));
-  const remaining = Math.max(orderTotal - paid, 0);
+  const remaining = Math.max(orderTotal - (paid - keptMinor / 100), 0);
 
   const onReceipt = async (paymentId: string) => {
     setReceiptLoadingId(paymentId);
@@ -220,6 +234,12 @@ export function OrderPaymentsCard({
         <span>Paid</span>
         <span>{money(paid, currency)}</span>
       </div>
+      {keptMinor > 0 && (
+        <div className="flex justify-between text-sm text-muted-foreground">
+          <span>Kept as store credit</span>
+          <span>−{money(keptMinor / 100, currency)}</span>
+        </div>
+      )}
       {remaining > 0 && (
         <div className="flex justify-between text-sm text-muted-foreground">
           <span>Outstanding</span>
