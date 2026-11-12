@@ -65,6 +65,14 @@ export function SaleCompleteModal({ open, onClose, order }: Props) {
             <span className="text-muted-foreground">Order number</span>
             <span className="font-medium">{order.orderNumber}</span>
           </div>
+          {(order.storeCreditMajor ?? 0) > 0 && (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Paid with store credit</span>
+              <span className="font-medium">
+                {money(order.storeCreditMajor, order.currency)}
+              </span>
+            </div>
+          )}
           {order.receiptNumber && (
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Receipt number</span>
