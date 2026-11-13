@@ -13,7 +13,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
   useTrafficSources,
   useConversionFunnel,
+  useWhatsAppClicks,
 } from "../hooks/use-web-insights";
+import { WhatsAppClicksCard } from "./whatsapp-clicks-card";
 import { TrafficSourcesCard } from "./traffic-sources-card";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
@@ -85,6 +87,10 @@ export function AnalyticsOverviewFeature({
     { ...range, storeId: activeStoreId },
     deepSession,
   );
+  const whatsapp = useWhatsAppClicks(
+    { ...range, limit: 5, storeId: activeStoreId },
+    deepSession,
+  );
 
   const isLoadingAny = hasDeepAnalytics
     ? overview.isLoading ||
@@ -153,6 +159,13 @@ export function AnalyticsOverviewFeature({
               isLoading={sources.isLoading}
             />
           </div>
+          {/* Only once someone has clicked: a store with no WhatsApp
+              button would otherwise always show an empty panel. */}
+          {(whatsapp.data?.sessions ?? 0) > 0 && (
+            <div className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2">
+              <WhatsAppClicksCard data={whatsapp.data} />
+            </div>
+          )}
         </>
       )}
     </div>
