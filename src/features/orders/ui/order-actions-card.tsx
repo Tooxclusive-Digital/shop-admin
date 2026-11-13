@@ -53,7 +53,10 @@ import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import { toast } from "sonner";
-import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
+import {
+  keptAsCreditMinor,
+  useStoreCredit,
+} from "@/features/customers/store-credit/use-store-credit";
 import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
@@ -66,7 +69,13 @@ const paymentSchema = z.object({
     .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) > 0, {
       message: "Must be a valid amount greater than 0",
     }),
-  method: z.enum(["bank_transfer", "cash", "card_manual", "other", "store_credit"]),
+  method: z.enum([
+    "bank_transfer",
+    "cash",
+    "card_manual",
+    "other",
+    "store_credit",
+  ]),
   reference: z.string().optional(),
   note: z.string().optional(),
 });
@@ -173,11 +182,18 @@ function RecordPaymentModal({
               <FormItem>
                 <FormLabel>Amount ({currency ?? "NGN"})</FormLabel>
                 <FormControl>
-                  <Input type="number" min={0.01} step={0.01} placeholder="0.00" {...field} />
+                  <Input
+                    type="number"
+                    min={0.01}
+                    step={0.01}
+                    placeholder="0.00"
+                    {...field}
+                  />
                 </FormControl>
                 {remaining > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Remaining balance: {remaining.toLocaleString()} {currency ?? "NGN"}
+                    Remaining balance: {remaining.toLocaleString()}{" "}
+                    {currency ?? "NGN"}
                   </p>
                 )}
                 <FormMessage />
@@ -216,7 +232,8 @@ function RecordPaymentModal({
                     <SelectItem value="other">Other</SelectItem>
                     {creditMinor > 0 && (
                       <SelectItem value="store_credit">
-                        Store credit ({fromMinor(creditMinor, currency)} available)
+                        Store credit ({fromMinor(creditMinor, currency)}{" "}
+                        available)
                       </SelectItem>
                     )}
                   </SelectContent>
@@ -248,7 +265,10 @@ function RecordPaymentModal({
                 </span>
               </FormLabel>
               <FormControl>
-                <Input placeholder="e.g. bank teller ref, receipt no." {...field} />
+                <Input
+                  placeholder="e.g. bank teller ref, receipt no."
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -313,9 +333,14 @@ export function OrderActions({
     session,
     axios,
   );
-  const alreadyPaidMinor = orderPayments
-    .filter((p) => p.status === "succeeded")
-    .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0);
+  // What's been paid less anything since kept as the customer's store
+  // credit, which no longer counts toward this order.
+  const { data: orderCredit } = useStoreCredit(order.customerId);
+  const alreadyPaidMinor =
+    orderPayments
+      .filter((p) => p.status === "succeeded")
+      .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0) -
+    keptAsCreditMinor(orderCredit?.entries, order.id);
   const alreadyPaid = Number(minorToMajor(alreadyPaidMinor));
 
   const [openDelete, setOpenDelete] = useState(false);

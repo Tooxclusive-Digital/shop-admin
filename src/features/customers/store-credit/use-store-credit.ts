@@ -45,6 +45,31 @@ export const storeCreditKey = (customerId: string | null | undefined) => [
 
 /** A customer's store credit balance and history. Off without a customer;
  * someone who can't read customers just gets nothing (no credit shown). */
+/** Credit kinds that move money paid on an order onto the customer's
+ * balance, so it no longer counts toward the order. */
+const MOVED_OFF_ORDER: StoreCreditKind[] = [
+  "overpaid",
+  "dropped_item",
+  "order_reduced",
+];
+
+/**
+ * What was paid on an order but has since been kept as the customer's
+ * store credit (an item dropped, the order cut below what was paid, a
+ * payment for too much). Take it off the order's payments to know what
+ * still counts toward it.
+ */
+export function keptAsCreditMinor(
+  entries:
+    | { kind: StoreCreditKind; orderId: string | null; amountMinor: number }[]
+    | undefined,
+  orderId: string,
+) {
+  return (entries ?? [])
+    .filter((e) => e.orderId === orderId && MOVED_OFF_ORDER.includes(e.kind))
+    .reduce((sum, e) => sum + e.amountMinor, 0);
+}
+
 export function useStoreCredit(customerId: string | null | undefined) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
@@ -99,7 +124,8 @@ export function useAdjustStoreCredit(customerId: string) {
           message?: string | string[];
           error?: { message?: string };
         }>;
-        const msg = e.response?.data?.error?.message ?? e.response?.data?.message;
+        const msg =
+          e.response?.data?.error?.message ?? e.response?.data?.message;
         throw new Error(
           (Array.isArray(msg) ? msg[0] : msg) ?? "Couldn't change the credit.",
         );

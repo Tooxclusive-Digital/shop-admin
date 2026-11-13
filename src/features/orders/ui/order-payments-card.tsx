@@ -6,7 +6,10 @@ import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
 import { format } from "date-fns";
 import { H3 } from "@/shared/ui/typography";
-import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
+import {
+  keptAsCreditMinor,
+  useStoreCredit,
+} from "@/features/customers/store-credit/use-store-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
 import {
@@ -129,13 +132,7 @@ export function OrderPaymentsCard({
   const { data: credit } = useStoreCredit(customerId);
   // Paid on this order but moved to the customer's store credit: an item
   // dropped, the order cut below what was paid, or a payment for too much.
-  const keptMinor = (credit?.entries ?? [])
-    .filter(
-      (e) =>
-        e.orderId === orderId &&
-        ["overpaid", "dropped_item", "order_reduced"].includes(e.kind),
-    )
-    .reduce((sum, e) => sum + e.amountMinor, 0);
+  const keptMinor = keptAsCreditMinor(credit?.entries, orderId);
 
   const { data: payments = [] } = useGetPayments(
     { orderId, limit: 50, offset: 0 },
@@ -150,10 +147,7 @@ export function OrderPaymentsCard({
 
   if (succeeded.length === 0 && pendingReview.length === 0) return null;
 
-  const paidMinor = succeeded.reduce(
-    (sum, p) => sum + (p.amountMinor ?? 0),
-    0,
-  );
+  const paidMinor = succeeded.reduce((sum, p) => sum + (p.amountMinor ?? 0), 0);
   const paid = Number(minorToMajor(paidMinor));
   const remaining = Math.max(orderTotal - (paid - keptMinor / 100), 0);
 
@@ -210,10 +204,7 @@ export function OrderPaymentsCard({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <span className="font-semibold">
-                {money(
-                  Number(minorToMajor(p.amountMinor ?? 0)),
-                  p.currency,
-                )}
+                {money(Number(minorToMajor(p.amountMinor ?? 0)), p.currency)}
               </span>
               <Button
                 size="icon"
