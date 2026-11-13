@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { keepAsCredit, orderEditError } from "../lib/below-paid";
+import { keepAsCredit, orderEditError, paidEditQuery } from "../lib/below-paid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosError, AxiosInstance } from "axios";
@@ -372,16 +372,19 @@ export function useUpdateOrderItemQty(
       itemId,
       quantity,
       keepExtraAsCredit,
+      acceptOwing,
     }: {
       orderId: string;
       itemId: string;
       quantity: number;
       /** Keep what's been paid beyond the new total as store credit. */
       keepExtraAsCredit?: boolean;
+      /** A paid order may go back to awaiting payment for what it adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
+          `/api/orders/${orderId}/items/${itemId}${paidEditQuery({ keepExtraAsCredit, acceptOwing })}`,
           { quantity },
         );
         return res.data.data;
@@ -441,28 +444,24 @@ export function useAddOrderCustomItem(
       unitPrice,
       quantity,
       note,
+      acceptOwing,
     }: {
       orderId: string;
       name: string;
       unitPrice: number;
       quantity?: number;
       note?: string | null;
+      /** A paid order may go back to awaiting payment for what it adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
-        const res = await axios.post(`/api/orders/${orderId}/custom-items`, {
-          name,
-          unitPrice,
-          quantity,
-          note,
-        });
+        const res = await axios.post(
+          `/api/orders/${orderId}/custom-items${paidEditQuery({ acceptOwing })}`,
+          { name, unitPrice, quantity, note },
+        );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
     onSuccess: (_data, vars) => {
@@ -486,10 +485,13 @@ export function useUpdateOrderCustomItem(
       quantity,
       note,
       keepExtraAsCredit,
+      acceptOwing,
     }: {
       orderId: string;
       itemId: string;
       keepExtraAsCredit?: boolean;
+      /** A paid order may go back to awaiting payment for what it adds. */
+      acceptOwing?: boolean;
       name?: string;
       unitPrice?: number;
       quantity?: number;
@@ -497,7 +499,7 @@ export function useUpdateOrderCustomItem(
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/custom-items/${itemId}${keepAsCredit(keepExtraAsCredit)}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${paidEditQuery({ keepExtraAsCredit, acceptOwing })}`,
           { name, unitPrice, quantity, note },
         );
         return res.data.data;
@@ -673,10 +675,13 @@ export function useApplyDiscount(
       keepExtraAsCredit?: boolean;
     }) => {
       try {
-        const res = await axios.post(`/api/orders/${orderId}/discount${keepAsCredit(keepExtraAsCredit)}`, {
-          type,
-          value,
-        });
+        const res = await axios.post(
+          `/api/orders/${orderId}/discount${keepAsCredit(keepExtraAsCredit)}`,
+          {
+            type,
+            value,
+          },
+        );
         return res.data.data;
       } catch (err) {
         throw orderEditError(err);
@@ -764,7 +769,8 @@ export function useRecordOrderPayment(
     mutationFn: async (vars: {
       orderId: string;
       amount: number;
-      method: "bank_transfer" | "cash" | "card_manual" | "other" | "store_credit";
+      method:
+        "bank_transfer" | "cash" | "card_manual" | "other" | "store_credit";
       reference?: string;
       note?: string;
       /** Keep anything paid beyond the balance as store credit. */

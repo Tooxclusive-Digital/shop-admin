@@ -18,7 +18,11 @@ import { toast } from "sonner";
 import { EditOrderItemPriceSheet } from "./edit-order-item-price-modal";
 import { EditOrderCustomItemSheet } from "./edit-order-custom-item-modal";
 import { ConfirmOrderActionDialog } from "./confirm-order-action-dialog";
-import { BelowPaidError } from "../lib/below-paid";
+import {
+  BelowPaidError,
+  OrderWillOweError,
+  type PaidEditFlags,
+} from "../lib/below-paid";
 
 type Item = {
   id: string;
@@ -37,18 +41,24 @@ type Props = {
   items: Item[];
   isLocked?: boolean;
   /** A paid order: items can still come off (or down), with their value
-   * kept as the customer's store credit. Nothing can be added. */
+   * kept as the customer's store credit, or go up, with the order going
+   * back to awaiting payment for the difference. */
   paid?: boolean;
   hasCustomer?: boolean;
 };
 
-/** A confirmation before an edit is retried keeping the difference as
- * store credit. */
-type CreditAsk = {
+/** A confirmation before an edit is retried with what follows accepted:
+ * the difference kept as store credit, or the order owing more. */
+type PaidEditAsk = {
   title: string;
   description: string;
+  confirmLabel: string;
   run: () => Promise<unknown>;
+  /** Shown once it's done. */
+  done?: string;
 };
+
+type EditCall = (flags: PaidEditFlags) => Promise<unknown>;
 
 export function OrderItemsCard({
   orderId,
@@ -85,16 +95,19 @@ export function OrderItemsCard({
     | "new"
   >(null);
 
-  const [ask, setAsk] = React.useState<CreditAsk | null>(null);
+  const [ask, setAsk] = React.useState<PaidEditAsk | null>(null);
   const [askBusy, setAskBusy] = React.useState(false);
   const [askError, setAskError] = React.useState<string | null>(null);
 
   const count = items?.length ?? 0;
-  // A paid order can still lose items (kept as credit), not gain them.
-  const lowerLocked = isLocked && !paid;
+  // A paid order can still change quantity and items: what comes off is
+  // kept as credit, what goes on is owed. Prices stay as they were paid.
+  const qtyLocked = isLocked && !paid;
 
   const credited = (res: unknown) => {
-    const minor = Number((res as { creditedMinor?: number })?.creditedMinor ?? 0);
+    const minor = Number(
+      (res as { creditedMinor?: number })?.creditedMinor ?? 0,
+    );
     if (minor > 0) {
       toast.success(`${money(minor / 100, currency)} kept as store credit`);
     }
@@ -110,7 +123,7 @@ export function OrderItemsCard({
     it: Item,
     what: string,
     valueMajor: number,
-    call: (keepExtraAsCredit: boolean) => Promise<unknown>,
+    call: EditCall,
     done: string,
   ) => {
     if (paid) {
@@ -124,13 +137,14 @@ export function OrderItemsCard({
       setAsk({
         title: `Take ${what} off this paid order?`,
         description: `${money(valueMajor, currency)} goes on the customer's store credit to spend next time, and the order's total drops to match. No money is paid back.`,
-        run: () => call(true),
+        confirmLabel: "Keep as store credit",
+        run: () => call({ keepExtraAsCredit: true }),
       });
       return;
     }
     setPendingItemId(it.id);
     try {
-      credited(await call(false));
+      credited(await call({}));
       toast.success(done);
     } catch (e) {
       if (e instanceof BelowPaidError) {
@@ -140,8 +154,51 @@ export function OrderItemsCard({
           description: hasCustomer
             ? `That takes the order to ${money(e.totalMinor / 100, currency)}, below the ${money(e.paidMinor / 100, currency)} already paid. The ${money(e.extraMinor / 100, currency)} difference goes on the customer's store credit to spend next time.`
             : `That takes the order below the ${money(e.paidMinor / 100, currency)} already paid. Add a customer to this order to keep the ${money(e.extraMinor / 100, currency)} difference as their store credit.`,
-          run: () => call(true),
+          confirmLabel: "Keep as store credit",
+          run: () => call({ keepExtraAsCredit: true }),
         });
+      } else {
+        toast.error((e as Error).message ?? "Couldn't change the item");
+      }
+    } finally {
+      setPendingItemId(null);
+    }
+  };
+
+  /** Asks before a paid order goes back to awaiting payment for what an
+   * edit adds, with the amounts the server worked out. */
+  const askToOwe = (
+    e: OrderWillOweError,
+    what: string,
+    run: () => Promise<unknown>,
+  ) => {
+    setAskError(null);
+    setAsk({
+      title: `Add ${what} to this paid order?`,
+      description: `The order goes to ${money(e.totalMinor / 100, currency)}, above the ${money(e.paidMinor / 100, currency)} already paid, so it goes back to awaiting payment for the ${money(e.owedMinor / 100, currency)} difference. Take it with Record Payment: store credit, cash or any other way.`,
+      confirmLabel: "Add to order",
+      run,
+      done: `Order now owes ${money(e.owedMinor / 100, currency)}`,
+    });
+  };
+
+  /**
+   * Runs an edit that raises the order. On a paid order the server refuses
+   * it with what would be owed, and it's asked before going ahead.
+   */
+  const raise = async (
+    it: Item,
+    what: string,
+    call: EditCall,
+    done: string,
+  ) => {
+    setPendingItemId(it.id);
+    try {
+      await call({});
+      toast.success(done);
+    } catch (e) {
+      if (e instanceof OrderWillOweError) {
+        askToOwe(e, what, () => call({ acceptOwing: true }));
       } else {
         toast.error((e as Error).message ?? "Couldn't change the item");
       }
@@ -155,12 +212,12 @@ export function OrderItemsCard({
   const handleQtyChange = async (it: Item, newQty: number) => {
     if (newQty <= 0) return;
     const qty = Number(it.quantity ?? 0);
-    const call = (keepExtraAsCredit: boolean) =>
+    const call: EditCall = (flags) =>
       updateQty.mutateAsync({
         orderId,
         itemId: it.id,
         quantity: newQty,
-        keepExtraAsCredit,
+        ...flags,
       });
     if (newQty < qty) {
       return lower(
@@ -171,14 +228,7 @@ export function OrderItemsCard({
         "Quantity updated",
       );
     }
-    setPendingItemId(it.id);
-    try {
-      await call(false);
-    } catch (e) {
-      toast.error((e as Error).message ?? "Failed to update quantity");
-    } finally {
-      setPendingItemId(null);
-    }
+    return raise(it, `${newQty - qty} × ${it.name}`, call, "Quantity updated");
   };
 
   const commitQty = async (it: Item, fallbackQty: number) => {
@@ -191,12 +241,12 @@ export function OrderItemsCard({
   const handleCustomQtyChange = async (it: Item, newQty: number) => {
     if (newQty <= 0) return;
     const qty = Number(it.quantity ?? 0);
-    const call = (keepExtraAsCredit: boolean) =>
+    const call: EditCall = (flags) =>
       updateCustomQty.mutateAsync({
         orderId,
         itemId: it.id,
         quantity: newQty,
-        keepExtraAsCredit,
+        ...flags,
       });
     if (newQty < qty) {
       return lower(
@@ -207,14 +257,7 @@ export function OrderItemsCard({
         "Quantity updated",
       );
     }
-    setPendingItemId(it.id);
-    try {
-      await call(false);
-    } catch (e) {
-      toast.error((e as Error).message ?? "Failed to update quantity");
-    } finally {
-      setPendingItemId(null);
-    }
+    return raise(it, `${newQty - qty} × ${it.name}`, call, "Quantity updated");
   };
 
   const commitCustomQty = async (it: Item, fallbackQty: number) => {
@@ -229,8 +272,7 @@ export function OrderItemsCard({
       it,
       it.name,
       Number(it.lineTotal ?? 0),
-      (keepExtraAsCredit) =>
-        removeItem.mutateAsync({ orderId, itemId: it.id, keepExtraAsCredit }),
+      (flags) => removeItem.mutateAsync({ orderId, itemId: it.id, ...flags }),
       "Item removed",
     );
 
@@ -239,12 +281,8 @@ export function OrderItemsCard({
       it,
       it.name,
       Number(it.lineTotal ?? 0),
-      (keepExtraAsCredit) =>
-        removeCustomItem.mutateAsync({
-          orderId,
-          itemId: it.id,
-          keepExtraAsCredit,
-        }),
+      (flags) =>
+        removeCustomItem.mutateAsync({ orderId, itemId: it.id, ...flags }),
       "Custom item removed",
     );
 
@@ -254,7 +292,7 @@ export function OrderItemsCard({
         <h3 className="text-sm sm:text-base font-semibold">
           Items <span className="text-muted-foreground">({count})</span>
         </h3>
-        {!isLocked && (
+        {!qtyLocked && (
           <Button
             variant="outline"
             size="sm"
@@ -323,7 +361,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || qty <= 1 || lowerLocked}
+                        disabled={isBusy || qty <= 1 || qtyLocked}
                         onClick={() => handleCustomQtyChange(it, qty - 1)}
                       >
                         <Minus className="h-3 w-3" />
@@ -340,13 +378,13 @@ export function OrderItemsCard({
                           }}
                           className="h-6 w-14 text-center text-[13.5px]"
                           inputMode="numeric"
-                          disabled={isBusy || isLocked}
+                          disabled={isBusy || qtyLocked}
                         />
                       ) : (
                         <button
                           type="button"
                           className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
-                          disabled={isBusy || isLocked}
+                          disabled={isBusy || qtyLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -360,7 +398,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || isLocked}
+                        disabled={isBusy || qtyLocked}
                         onClick={() => handleCustomQtyChange(it, qty + 1)}
                       >
                         <Plus className="h-3 w-3" />
@@ -391,7 +429,7 @@ export function OrderItemsCard({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 -my-1 text-destructive"
-                        disabled={isBusy || lowerLocked}
+                        disabled={isBusy || qtyLocked}
                         onClick={() => handleRemoveCustom(it)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -403,7 +441,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || qty <= 1 || lowerLocked}
+                        disabled={isBusy || qty <= 1 || qtyLocked}
                         onClick={() => handleQtyChange(it, qty - 1)}
                       >
                         <Minus className="h-3 w-3" />
@@ -420,13 +458,13 @@ export function OrderItemsCard({
                           }}
                           className="h-6 w-14 text-center text-[13.5px]"
                           inputMode="numeric"
-                          disabled={isBusy || isLocked}
+                          disabled={isBusy || qtyLocked}
                         />
                       ) : (
                         <button
                           type="button"
                           className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
-                          disabled={isBusy || isLocked}
+                          disabled={isBusy || qtyLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -440,7 +478,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || isLocked}
+                        disabled={isBusy || qtyLocked}
                         onClick={() => handleQtyChange(it, qty + 1)}
                       >
                         <Plus className="h-3 w-3" />
@@ -470,7 +508,7 @@ export function OrderItemsCard({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 -my-1 text-destructive"
-                        disabled={isBusy || lowerLocked}
+                        disabled={isBusy || qtyLocked}
                         onClick={() => handleRemove(it)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -503,6 +541,7 @@ export function OrderItemsCard({
           orderId={orderId}
           currency={currency}
           editing={customItemSheet === "new" ? null : customItemSheet}
+          onWillOwe={(e, name, run) => askToOwe(e, name, run)}
         />
       )}
 
@@ -513,7 +552,7 @@ export function OrderItemsCard({
         }}
         title={ask?.title ?? ""}
         description={ask?.description ?? ""}
-        confirmLabel="Keep as store credit"
+        confirmLabel={ask?.confirmLabel ?? ""}
         isLoading={askBusy}
         error={askError}
         onConfirm={async () => {
@@ -522,9 +561,10 @@ export function OrderItemsCard({
           setAskError(null);
           try {
             credited(await ask.run());
+            if (ask.done) toast.success(ask.done);
             setAsk(null);
           } catch (e) {
-            setAskError((e as Error).message ?? "Couldn't keep it as credit.");
+            setAskError((e as Error).message ?? "Couldn't change the order.");
           } finally {
             setAskBusy(false);
           }

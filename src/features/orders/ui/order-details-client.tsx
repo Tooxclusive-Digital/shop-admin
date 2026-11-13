@@ -210,6 +210,12 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // was recorded on), so they aren't offered. Addresses can still change.
   const totalsLocked =
     isLocked || order.status === "paid" || order.status === "awaiting_dispatch";
+  // A paid order can still take more items (it then owes the difference),
+  // but its discount and shipping stay as they were paid.
+  const canAddToPaid =
+    canUpdate &&
+    order.status === "paid" &&
+    (order.sourceType === "manual" || order.sourceType === "quote");
   // Delivery, Pickup or In store can still be put right after the sale;
   // only the fee follows totalsLocked.
   const canEditDelivery = canUpdate && order.status !== "cancelled";
@@ -248,7 +254,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             }
             hasOpenReturn={hasOpenReturn}
             leading={
-              order.channel !== "online" && !totalsLocked ? (
+              order.channel !== "online" && (!totalsLocked || canAddToPaid) ? (
                 // modal={false}: a modal menu closing as a sheet opens can
                 // leave the page unclickable.
                 <DropdownMenu modal={false}>
@@ -265,12 +271,20 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                         Add Item
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem onSelect={() => setDiscountOpen(true)}>
-                      Discount
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setShippingOpen(true)}>
-                      Shipping
-                    </DropdownMenuItem>
+                    {!totalsLocked && (
+                      <>
+                        <DropdownMenuItem
+                          onSelect={() => setDiscountOpen(true)}
+                        >
+                          Discount
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => setShippingOpen(true)}
+                        >
+                          Shipping
+                        </DropdownMenuItem>
+                      </>
+                    )}
                     {order.status === "pending_payment" && (
                       <DropdownMenuItem
                         disabled={isSubmitting}
@@ -464,6 +478,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         orderId={order.id}
         locationId={order.originInventoryLocationId}
         locationName={order.originLocationName}
+        paid={order.status === "paid"}
         currency={order.currency}
         rows={[]}
       />

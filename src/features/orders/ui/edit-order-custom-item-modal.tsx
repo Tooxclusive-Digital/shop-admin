@@ -3,11 +3,15 @@
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { toast } from "sonner";
-import { CustomItemModal, CustomItemValue } from "@/shared/ui/custom-item-modal";
+import {
+  CustomItemModal,
+  CustomItemValue,
+} from "@/shared/ui/custom-item-modal";
 import {
   useAddOrderCustomItem,
   useUpdateOrderCustomItem,
 } from "../hooks/use-orders";
+import { OrderWillOweError } from "../lib/below-paid";
 
 type Props = {
   open: boolean;
@@ -21,6 +25,13 @@ type Props = {
     unitPrice: string | number;
     quantity: number;
   } | null;
+  /** Adding to a paid order: the server says what it would then owe. This
+   * asks (the sheet has closed by then) and runs `retry` if accepted. */
+  onWillOwe?: (
+    e: OrderWillOweError,
+    name: string,
+    retry: () => Promise<unknown>,
+  ) => void;
 };
 
 /**
@@ -36,6 +47,7 @@ export function EditOrderCustomItemSheet({
   orderId,
   currency,
   editing,
+  onWillOwe,
 }: Props) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
@@ -56,13 +68,24 @@ export function EditOrderCustomItemSheet({
       });
       toast.success("Custom item updated");
     } else {
-      await addItem.mutateAsync({
-        orderId,
-        name: item.name,
-        unitPrice: item.unitPrice,
-        quantity: item.quantity,
-      });
-      toast.success("Custom item added");
+      const add = (acceptOwing?: boolean) =>
+        addItem.mutateAsync({
+          orderId,
+          name: item.name,
+          unitPrice: item.unitPrice,
+          quantity: item.quantity,
+          acceptOwing,
+        });
+      try {
+        await add();
+        toast.success("Custom item added");
+      } catch (e) {
+        if (e instanceof OrderWillOweError && onWillOwe) {
+          onWillOwe(e, item.name, () => add(true));
+          return;
+        }
+        throw e;
+      }
     }
   };
 
