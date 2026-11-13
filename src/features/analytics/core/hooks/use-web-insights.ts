@@ -101,3 +101,41 @@ export function useWebTimeseries(
     },
   });
 }
+
+export type WhatsAppClickPage = {
+  path: string;
+  title: string;
+  clicks: number;
+  /** Visits that clicked on this page, each once. */
+  sessions: number;
+};
+
+export type WhatsAppClicks = {
+  /** Visits that clicked through to WhatsApp, each once. */
+  sessions: number;
+  clicks: number;
+  visits: number;
+  /** sessions / visits */
+  rate: number;
+  pages: WhatsAppClickPage[];
+};
+
+/** Visits that clicked through to the store's WhatsApp. */
+export function useWhatsAppClicks(
+  params: RangeParams & { limit?: number },
+  session: Session,
+) {
+  const axios = useAxiosAuth();
+  const normalized = { ...cleanParams(params), limit: params.limit ?? 5 };
+
+  return useQuery<WhatsAppClicks>({
+    queryKey: ["analytics-dashboard-whatsapp", normalized],
+    enabled: useEnabled(session, params),
+    queryFn: async () => {
+      const res = await axios.get("/api/analytics/dashboard/whatsapp", {
+        params: normalized,
+      });
+      return res.data.data ?? res.data;
+    },
+  });
+}
