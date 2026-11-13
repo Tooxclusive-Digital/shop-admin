@@ -191,13 +191,17 @@ export function RecordPaymentSheet({
                       <SelectItem value="other">Other</SelectItem>
                       {creditMinor > 0 && (
                         <SelectItem value="store_credit">
-                          Store credit ({fromMinor(creditMinor, currency)}{" "}
-                          available)
+                          Store credit
                         </SelectItem>
                       )}
                     </SelectContent>
                   </Select>
                 </FormControl>
+                {creditMinor > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {fromMinor(creditMinor, currency)} store credit available
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
