@@ -5,7 +5,7 @@ import { formatDistanceToNow } from "date-fns";
 import { Bell, CheckCheck, ChevronRight, Mail } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
@@ -14,6 +14,7 @@ import {
   useMarkAllNotificationsAsRead,
   useMarkNotificationAsRead,
 } from "../hooks/use-notifications";
+import { useTabUnreadBadge } from "../hooks/use-tab-unread-badge";
 import { useRealtimeNotifications } from "../hooks/use-realtime-notifications";
 import { notificationRoute } from "../lib/notification-route";
 import type { Notification } from "../types/notification.type";
@@ -27,6 +28,8 @@ import type { Notification } from "../types/notification.type";
  * notifications endpoints — nothing new on the read side, only the
  * Pusher subscription (useRealtimeNotifications) is admin-specific.
  */
+const noSubscribe = () => () => {};
+
 export function NotificationBell({
   newMessages = 0,
 }: {
@@ -52,13 +55,15 @@ export function NotificationBell({
   const [coords, setCoords] = useState<{ top: number; right: number } | null>(
     null,
   );
-  const [mounted, setMounted] = useState(false);
+  // The panel is portalled into document.body, which exists only in the
+  // browser: false while rendering on the server, true once hydrated.
+  const mounted = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const openPanel = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
@@ -105,6 +110,9 @@ export function NotificationBell({
   }, [open]);
 
   const count = unread?.count ?? 0;
+  // The same "something needs you" on the browser tab: "(3) Orders" and
+  // a dot on its icon, for when the admin is open in a background tab.
+  useTabUnreadBadge(count + newMessages);
 
   const handleNotificationClick = (n: Notification) => {
     if (!n.readAt) markAsRead.mutate(n.id);
