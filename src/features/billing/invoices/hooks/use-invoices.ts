@@ -124,6 +124,8 @@ export function useIssueInvoice(session: Session | null, axios: AxiosInstance) {
         queryKey: ["billing", "invoices", "detail", vars.invoiceId],
       });
       qc.invalidateQueries({ queryKey: ["billing", "invoices", "list"] });
+      // The order page shows its invoice's next step (issue, then pay).
+      qc.invalidateQueries({ queryKey: ["orders"] });
     },
   });
 }
@@ -220,6 +222,7 @@ export function useRecordInvoicePayment(
   setSubmitError: any,
   onClose: any,
 ) {
+  const queryClient = useQueryClient();
   // useCreateMutation returns: (data, setError?, resetForm?, onClose?) => Promise<any>
   return useCreateMutation<RecordInvoicePaymentInput>({
     endpoint: `/api/invoices/${invoiceId}/payments`,
@@ -235,6 +238,15 @@ export function useRecordInvoicePayment(
       { key: "customers", params: undefined },
     ],
     onSuccess: () => {
+      // useCreateMutation builds [key, params], which doesn't match the
+      // longer keys above (["billing", ["invoices", "detail", id]] is not
+      // a prefix of ["billing", "invoices", "detail", id]). These do, by
+      // prefix: every invoice and payment query, the customer's credit,
+      // and the order the invoice belongs to (its status, Payments card,
+      // and the order page's Record Payment), which can now be paid from.
+      for (const key of ["billing", "customers", "orders"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       form.reset();
       setSubmitError(null);
       onClose();
