@@ -59,6 +59,12 @@ import {
 } from "@/features/customers/store-credit/use-store-credit";
 import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
+import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
+import { RecordPaymentSheet } from "@/features/billing/invoices/ui/record-payment-modal";
+import { IssueInvoiceSheet } from "@/features/billing/invoices/ui/issue-invoice-sheet";
+import { useIssueInvoice } from "@/features/billing/invoices/hooks/use-invoices";
+import { useOrderInvoice } from "../hooks/use-order-invoice";
 
 // ── Record Payment modal ───────────────────────────────────────────────────────
 
@@ -370,6 +376,44 @@ export function OrderActions({
     !isCustomPlan ||
     (fulfilmentOptions?.directAllowed === true &&
       fulfilmentOptions.stockAtOrigin === true);
+  // Enterprise records payments against the invoice. The order page takes
+  // them too, as a shortcut to the same thing: the invoice stays the
+  // record, so its balance, receipt and reports are as if staff had
+  // gone to it. A draft invoice is issued first (choosing the bank
+  // account it shows, as on the invoice page), then paid. Same rules as
+  // the invoice page: who may issue or record payments, and no payments
+  // here for an invoice kept in Zoho (paid there).
+  const { permissions } = useAuthPermissions();
+  const {
+    canIssue: canIssueInvoice,
+    canRecordPayment: canRecordInvoicePayment,
+  } = useBillingPermissions(permissions);
+  const invoiceStepsHere =
+    isCustomPlan &&
+    (canRecordInvoicePayment || canIssueInvoice) &&
+    !["draft", "cancelled", "refunded", "partially_refunded"].includes(
+      order.status,
+    );
+  const { data: orderInvoice } = useOrderInvoice(
+    order.id,
+    session,
+    axios,
+    invoiceStepsHere,
+  );
+  const issueInvoice = useIssueInvoice(session, axios);
+  const [openIssueInvoice, setOpenIssueInvoice] = useState(false);
+  const showIssueInvoice =
+    invoiceStepsHere && canIssueInvoice && orderInvoice?.status === "draft";
+  const showInvoicePayment =
+    invoiceStepsHere &&
+    canRecordInvoicePayment &&
+    !!orderInvoice &&
+    (orderInvoice.status === "issued" ||
+      orderInvoice.status === "partially_paid") &&
+    Number(orderInvoice.balanceMinor ?? 0) > 0 &&
+    !orderInvoice.zohoOrganizationId;
+  const [openInvoicePayment, setOpenInvoicePayment] = useState(false);
+
   const directShortReason =
     isCustomPlan && fulfilmentOptions?.directAllowed
       ? fulfilmentOptions.reason
@@ -575,6 +619,30 @@ export function OrderActions({
                 onClick={() => setOpenFulfill(true)}
               >
                 Fulfill Order
+              </Button>
+            )}
+
+            {showIssueInvoice && (
+              <Button
+                variant="default"
+                size="sm"
+                disabled={isMutating || issueInvoice.isPending}
+                onClick={() => setOpenIssueInvoice(true)}
+              >
+                Issue Invoice
+              </Button>
+            )}
+
+            {showInvoicePayment && (
+              <Button
+                variant={
+                  showRequestDispatch || showFulfil ? "clean" : "default"
+                }
+                size="sm"
+                disabled={isMutating}
+                onClick={() => setOpenInvoicePayment(true)}
+              >
+                Record Payment
               </Button>
             )}
 
@@ -834,6 +902,41 @@ export function OrderActions({
           })
         }
       />
+
+      {orderInvoice && (
+        <IssueInvoiceSheet
+          open={openIssueInvoice}
+          onOpenChange={setOpenIssueInvoice}
+          isLoading={issueInvoice.isPending}
+          storeId={orderInvoice.storeId ?? order.storeId}
+          onConfirm={async (bankAccountId) => {
+            try {
+              await issueInvoice.mutateAsync({
+                invoiceId: orderInvoice.id,
+                input: { bankAccountId },
+              });
+              setOpenIssueInvoice(false);
+              toast.success("Invoice issued");
+            } catch (e) {
+              const body = (
+                e as { response?: { data?: { error?: { message?: string } } } }
+              ).response?.data;
+              toast.error(body?.error?.message ?? "Couldn't issue the invoice");
+            }
+          }}
+        />
+      )}
+
+      {orderInvoice && (
+        <RecordPaymentSheet
+          open={openInvoicePayment}
+          onClose={() => setOpenInvoicePayment(false)}
+          invoiceId={orderInvoice.id}
+          currency={orderInvoice.currency}
+          defaultAmountMinor={Number(orderInvoice.balanceMinor ?? 0)}
+          customerId={orderInvoice.customerId ?? order.customerId}
+        />
+      )}
 
       <RecordPaymentModal
         open={openRecordPayment}

@@ -46,8 +46,6 @@ import { EditShippingFeeModal } from "./edit-shipping-fee-modal";
 import { EditOrderDeliveryModal } from "./edit-order-delivery-modal";
 import { OrderDeliveryText } from "./order-delivery-text";
 import { EditOriginLocationModal } from "./edit-origin-location-modal";
-import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
-import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { OrderPaymentsCard } from "./order-payments-card";
 import { OrderReturnsCard } from "./order-returns-card";
 import { StartReturnSheet } from "./start-return-sheet";
@@ -162,8 +160,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
     data.status !== "cancelled";
 
   // All hooks must be called unconditionally before any early return
-  const { data: subscription } = useGetMySubscription(session, axios);
-  const isEnterprise = isEnterprisePlan(subscription?.plan.name);
 
   const { createManualPayment, stockCheck } = useManualOrders(
     orderId,
@@ -425,16 +421,17 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               currency={order.currency}
             />
           )}
-          {!isEnterprise && (
-            <OrderPaymentsCard
-              orderId={order.id}
-              orderTotal={Number(order.total ?? 0)}
-              currency={order.currency}
-              session={session}
-              axios={axios}
-              customerId={order.customerId}
-            />
-          )}
+          {/* Every plan: on Enterprise the payments are the invoice's,
+              recorded on the invoice or from this page, and carry the
+              order's id. */}
+          <OrderPaymentsCard
+            orderId={order.id}
+            orderTotal={Number(order.total ?? 0)}
+            currency={order.currency}
+            session={session}
+            axios={axios}
+            customerId={order.customerId}
+          />
           {/* Counter sales don't collect a shipping/billing address on
               the order itself — the customer was right there — but the
               customer picked at the till may still have one on file, so
