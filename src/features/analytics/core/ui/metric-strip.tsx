@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@/shared/ui/skeleton";
 import { MoneyFigure } from "@/shared/ui/money-figure";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type StripMetric = {
@@ -23,6 +24,11 @@ export type StripMetric = {
   /** No data in range: a quiet dash instead of a literal 0, and no
    * change line. */
   empty?: boolean;
+  /** A figure happening now (visitors right now): a small pulsing dot
+   * beside its label. */
+  live?: boolean;
+  /** Makes the figure a link, e.g. to the page that explains it. */
+  href?: string;
 };
 
 /** "+12.4%" in green when it's good news, red when it isn't. No arrow:
@@ -53,6 +59,7 @@ const COLUMNS: Record<number, string> = {
   3: "@2xl/metrics:grid-cols-3",
   4: "@2xl/metrics:grid-cols-4",
   5: "@3xl/metrics:grid-cols-5",
+  6: "@2xl/metrics:grid-cols-3 @5xl/metrics:grid-cols-6",
 };
 
 /**
@@ -88,10 +95,33 @@ export function MetricStrip({
               key={m.label}
               className={cn(
                 "flex min-w-0 flex-col",
-                i > 0 && "@2xl/metrics:border-l @2xl/metrics:pl-6",
+                i > 0 &&
+                  (items.length === 6
+                    ? // Three to a row, then six: no rule at a row's start.
+                      i % 3
+                      ? "@2xl/metrics:border-l @2xl/metrics:pl-6"
+                      : "@5xl/metrics:border-l @5xl/metrics:pl-6"
+                    : "@2xl/metrics:border-l @2xl/metrics:pl-6"),
               )}
             >
-              <dt className="text-[13px] text-muted-foreground">{m.label}</dt>
+              <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                {m.href ? (
+                  <Link
+                    href={m.href}
+                    className="hover:text-foreground hover:underline underline-offset-2"
+                  >
+                    {m.label}
+                  </Link>
+                ) : (
+                  m.label
+                )}
+                {m.live && (
+                  <span className="relative flex size-1.5" aria-hidden="true">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                )}
+              </dt>
               {isLoading ? (
                 <Skeleton
                   className={cn("mt-2", isLead ? "h-8 w-32" : "h-6 w-20")}
