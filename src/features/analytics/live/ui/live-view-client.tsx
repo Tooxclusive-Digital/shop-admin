@@ -114,7 +114,8 @@ function LocationsSection({ data }: { data?: LiveView }) {
 
   return (
     <section className="grid gap-8 lg:grid-cols-3">
-      <div className="space-y-3 lg:col-span-2">
+      {/* Same top rule and heading spacing as AnalyticsPanel beside it. */}
+      <div className="space-y-3 border-t pt-4 lg:col-span-2">
         <div className="flex items-center justify-between gap-4">
           <h3 className="text-base font-semibold text-foreground">
             Where visitors are
