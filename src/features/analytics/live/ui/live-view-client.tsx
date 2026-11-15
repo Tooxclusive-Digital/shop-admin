@@ -35,8 +35,13 @@ const STAGES: { key: LiveStage; label: string; tint: string }[] = [
   { key: "purchased", label: "Just bought", tint: "bg-primary" },
 ];
 
-/** Width of the column of cards floating over the map on a wide screen. */
-const COLUMN_PX = 400;
+/**
+ * Width of the column of cards floating over the map on a wide screen:
+ * 42% of the frame, between 440 and 600 px, so the cards have room and
+ * the map keeps at least half the frame.
+ */
+const columnWidth = (frame: number) =>
+  Math.round(Math.min(600, Math.max(440, frame * 0.42)));
 /** The column's distance from the frame's left edge. */
 const COLUMN_GAP_PX = 16;
 
@@ -52,10 +57,20 @@ function fromSlug(slug: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** "Waffle Robe | Ivory Lane" → "Waffle Robe": the page title without
+ * the store's name after it. */
+function productName(title: string) {
+  return title.split(/\s[|–—]\s/)[0].trim();
+}
+
 function activityLine(a: LiveView["activity"][number]) {
   if (a.event === "purchase") return "Placed an order";
   if (a.event === "begin_checkout") return "Started checkout";
-  const what = a.product ? fromSlug(a.product) : a.title || "an item";
+  // The product page's own title reads better than its web address
+  // ("…duvet-2" → "Duvet 2"); the address is the fallback.
+  const what =
+    (a.title && productName(a.title)) ||
+    (a.product ? fromSlug(a.product) : "an item");
   return `Added ${what} to cart`;
 }
 
@@ -407,13 +422,18 @@ export function LiveViewClient() {
 
   const data = live.data;
   const s = sales.data;
+  const { ref: frameRef, width: frameWidth } = useSize<HTMLDivElement>();
+  const column = columnWidth(frameWidth);
 
   return (
-    <div className="relative lg:h-[calc(100dvh-90px)] lg:overflow-hidden lg:rounded-xl lg:border lg:bg-muted/30">
+    <div
+      ref={frameRef}
+      className="relative lg:h-[calc(100dvh-90px)] lg:overflow-hidden lg:rounded-xl lg:border lg:bg-muted/30"
+    >
       {wide && (
         <MapLayer
           data={data}
-          insetLeft={COLUMN_PX + COLUMN_GAP_PX}
+          insetLeft={column + COLUMN_GAP_PX}
           className="absolute inset-0"
         />
       )}
@@ -422,7 +442,7 @@ export function LiveViewClient() {
           between cards; only the cards catch the pointer. */}
       <div
         className="relative space-y-3 lg:pointer-events-none lg:absolute lg:bottom-4 lg:top-4 lg:overflow-y-auto scrollbar-none lg:[&>*]:pointer-events-auto"
-        style={wide ? { left: COLUMN_GAP_PX, width: COLUMN_PX } : undefined}
+        style={wide ? { left: COLUMN_GAP_PX, width: column } : undefined}
       >
         <div className="flex items-center gap-3 pb-1">
           <Link
