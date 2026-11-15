@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import PageHeader from "@/shared/ui/page-header";
@@ -23,6 +23,8 @@ import {
   type LiveView,
   useLiveView,
 } from "../hooks/use-live-view";
+import { LiveMap, placeName, type MapView } from "./live-map";
+import { FilterChips } from "@/shared/ui/filter-chips";
 
 const count = (n: number) => new Intl.NumberFormat().format(n);
 
@@ -98,6 +100,93 @@ function StageBar({ data }: { data?: LiveView }) {
 }
 
 /**
+ * Where live visitors are: the map (world, or zoomed to Nigeria) and the
+ * same places as a list, which is easier to read than dots.
+ */
+function LocationsSection({ data }: { data?: LiveView }) {
+  const [view, setView] = useState<MapView>("world");
+  const locations = data?.locations ?? [];
+  const placed = locations.reduce((n, l) => n + l.visitors, 0);
+  const unplaced = Math.max(0, (data?.visitors ?? 0) - placed);
+  const abroad = locations
+    .filter((l) => l.country !== "NG")
+    .reduce((n, l) => n + l.visitors, 0);
+
+  return (
+    <section className="grid gap-8 lg:grid-cols-3">
+      <div className="space-y-3 lg:col-span-2">
+        <div className="flex items-center justify-between gap-4">
+          <h3 className="text-base font-semibold text-foreground">
+            Where visitors are
+          </h3>
+          <FilterChips<MapView>
+            value={view}
+            onChange={setView}
+            chips={[
+              { value: "world", label: "World" },
+              { value: "nigeria", label: "Nigeria" },
+            ]}
+            compact
+          />
+        </div>
+        <LiveMap locations={locations} view={view} />
+        <p className="text-xs text-muted-foreground">
+          Approximate locations from each visitor&apos;s connection.{" "}
+          {view === "nigeria" && abroad > 0 && (
+            <>
+              {count(abroad)} {abroad === 1 ? "visitor" : "visitors"} outside
+              Nigeria.{" "}
+            </>
+          )}
+          IP data by{" "}
+          <a
+            href="https://db-ip.com"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            DB-IP
+          </a>
+          .
+        </p>
+      </div>
+
+      <AnalyticsPanel title="Top locations">
+        {!data ? (
+          <Skeleton className="h-32 w-full rounded-lg" />
+        ) : !locations.length ? (
+          <p className="py-6 text-sm text-muted-foreground">
+            {data.visitors
+              ? "Locations show for visitors who arrive from now on."
+              : "Nobody is on your website right now."}
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {locations.slice(0, 8).map((l) => (
+              <li
+                key={`${l.country}-${l.city}`}
+                className="flex items-center justify-between gap-4 py-3"
+              >
+                <span className="min-w-0 truncate text-sm">{placeName(l)}</span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                  {count(l.visitors)}
+                </span>
+              </li>
+            ))}
+            {unplaced > 0 && (
+              <li className="flex items-center justify-between gap-4 py-3 text-muted-foreground">
+                <span className="text-sm">Location unknown</span>
+                <span className="text-sm tabular-nums">{count(unplaced)}</span>
+              </li>
+            )}
+          </ul>
+        )}
+      </AnalyticsPanel>
+    </section>
+  );
+}
+
+/**
  * Live view: who is on the website right now, what stage they're at,
  * where they are, and today's sales so far. Refreshes on its own every
  * LIVE_REFRESH_MS while the tab is visible.
@@ -162,6 +251,8 @@ export function LiveViewClient() {
       />
 
       <StageBar data={data} />
+
+      <LocationsSection data={data} />
 
       <div className="grid gap-8 md:grid-cols-2">
         <AnalyticsPanel title="Pages being viewed">
