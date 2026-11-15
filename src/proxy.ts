@@ -6,6 +6,7 @@ import { getToken } from "next-auth/jwt";
 import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { serverBackendUrl } from "@/shared/lib/server-backend-url";
+import { IS_DEMO, SIGNUP_URL } from "@/features/demo/is-demo";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -60,8 +61,38 @@ function signedOut(request: NextRequest, to: string) {
   return res;
 }
 
+/**
+ * The phone app's demo: the SalesCenta app built for the web, signed into
+ * the same store. Unset until it's deployed, and then phones go there.
+ */
+const DEMO_PHONE_URL = process.env.DEMO_PHONE_URL;
+
+// iPhones, and Android phones (Android tablets don't say "Mobile").
+const isPhone = (request: NextRequest) => {
+  const ua = request.headers.get("user-agent") ?? "";
+  return /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua));
+};
+
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // The demo has no sign-up of its own: a store is made on the real admin.
+  if (IS_DEMO && (pathname === "/signup" || pathname.startsWith("/signup/"))) {
+    return NextResponse.redirect(SIGNUP_URL);
+  }
+
+  // On a phone the demo is the app, as a merchant would use it there.
+  // Pages only: never the dashboard's own scripts or API calls.
+  if (
+    IS_DEMO &&
+    DEMO_PHONE_URL &&
+    isPhone(request) &&
+    !pathname.startsWith("/_next") &&
+    !pathname.startsWith("/api") &&
+    !/\.[a-z0-9]+$/i.test(pathname)
+  ) {
+    return NextResponse.redirect(DEMO_PHONE_URL);
+  }
 
   // ── Skip static and public routes ────────────────────────
   if (

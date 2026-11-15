@@ -8,6 +8,7 @@ import { MobileAppNav } from "@/features/admin-nav/ui/mobile-app-nav";
 import { getServerAuthSession } from "@/lib/auth/auth-options";
 import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
 import { SupportAccessBanner } from "@/features/support-access/ui/support-access-banner";
+import { DemoBar } from "@/features/demo/ui/demo-bar";
 import { ZuriPanelProvider } from "@/features/zuri/context/zuri-panel-provider";
 import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
 import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
@@ -33,6 +34,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
                 merchant whose subscription has lapsed still needs to see
                 that someone is in their account, and still needs the
                 button that ends it. */}
+            <DemoBar />
             <SupportAccessBanner />
 
             {/* 22px above every page's content, under the top bar, and a
