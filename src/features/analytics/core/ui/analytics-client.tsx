@@ -30,6 +30,8 @@ import { CommerceOrdersByChannelPie } from "@/features/analytics/overview/ui/com
 import { AnalyticsOverviewFeature } from "@/features/analytics/core/ui/anaytics-overview-feature";
 import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import PageHeader from "@/shared/ui/page-header";
+import Link from "next/link";
+import { Button } from "@/shared/ui/button";
 import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 
 type AnalyticsSection =
@@ -91,6 +93,12 @@ export function AnalyticsClient() {
   return (
     <div className="space-y-8">
       <PageHeader title="Analytics">
+        <Button asChild variant="outline">
+          <Link href="/analytics/live">
+            <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+            Live view
+          </Link>
+        </Button>
         <OverviewPresetDropdown
           preset={preset}
           onPresetChange={setPreset}
