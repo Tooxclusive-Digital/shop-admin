@@ -7,6 +7,7 @@ import { isSubscriptionUsable } from "@/features/subscription/config/plan-featur
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { serverBackendUrl } from "@/shared/lib/server-backend-url";
 import { IS_DEMO, SIGNUP_URL } from "@/features/demo/is-demo";
+import { DEMO_APP_PATH, isPhoneUserAgent } from "@/features/demo/phone";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -68,13 +69,9 @@ function signedOut(request: NextRequest, to: string) {
  * one, e.g. http://app-demo.railway.internal:8080. Unset: no /app.
  */
 const DEMO_APP_ORIGIN = process.env.DEMO_APP_ORIGIN?.replace(/\/$/, "");
-const DEMO_APP_PATH = "/app";
 
-// iPhones, and Android phones (Android tablets don't say "Mobile").
-const isPhone = (request: NextRequest) => {
-  const ua = request.headers.get("user-agent") ?? "";
-  return /iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua));
-};
+const isPhone = (request: NextRequest) =>
+  isPhoneUserAgent(request.headers.get("user-agent") ?? "");
 
 export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
