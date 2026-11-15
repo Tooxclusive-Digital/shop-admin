@@ -14,8 +14,7 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
-import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
-import { AppleAuthButton } from "@/features/auth/apple/apple-auth-button";
+import { SocialAuthButtons } from "@/features/auth/social-auth-buttons";
 import { rememberAppleTicket } from "@/features/auth/apple/pending-apple-link";
 import { useEffect } from "react";
 import { Mail } from "lucide-react";
@@ -146,15 +145,8 @@ function LoginForm() {
               </Button>
             </div>
             <DividerWithText className="my-6" />
-            {/* Same treatment as the signup chooser: Google's script
-                renders a fixed-size tree its own width option caps at
-                400px, so .google-btn-fill stretches it to match the
-                button above. */}
-            <div className="google-btn-fill h-12 w-full overflow-hidden">
-              <GoogleAuthButton context="signin" />
-            </div>
             {/* Connecting Apple needs this login, not another Apple one. */}
-            {!appleTicket && <AppleAuthButton context="signin" />}
+            <SocialAuthButtons context="signin" apple={!appleTicket} />
             <div className="flex items-center justify-center space-x-1 text-center text-textSecondary text-md">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">

@@ -32,8 +32,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { useRegister } from "../model/useRegister";
-import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
-import { AppleAuthButton } from "@/features/auth/apple/apple-auth-button";
+import { SocialAuthButtons } from "@/features/auth/social-auth-buttons";
 import { MARKET_COUNTRIES } from "@/shared/config/market-countries.config";
 
 /**
@@ -181,21 +180,7 @@ function RegisterForm() {
                 Continue with email
               </Button>
 
-              {/* Google's script renders a div with inline styles fixed
-                  at 40px, and ignores both a height prop and a CSS
-                  override. Scaling is the only thing it cannot defeat:
-                  48/40 = 1.2, with the wrapper's own height set to the
-                  scaled result so it does not overlap what follows. */}
-              {/* Google's script renders a fixed-size div it will not
-                  let CSS resize, and its own `width` option caps at
-                  400px — narrower than this form. So the wrapper scales
-                  it on both axes instead: h-12 to match the button
-                  above, and the child stretched horizontally to fill.
-                  See google-auth-button.tsx for the render call. */}
-              <div className="google-btn-fill h-12 w-full overflow-hidden">
-                <GoogleAuthButton context="signup" />
-              </div>
-              <AppleAuthButton context="signup" />
+              <SocialAuthButtons context="signup" />
             </div>
           ) : stage === 0 ? (
             <>
@@ -416,21 +401,6 @@ function RegisterForm() {
                 </Button>
               </div>
 
-              {/* Hide My Email never matches an existing account by
-                  address, so someone who already has one connects
-                  Apple to it by logging in (see pending-apple-link). */}
-              {isApple && appleTicket && (
-                <P className="text-center text-sm text-textSecondary">
-                  Already use SalesCenta?{" "}
-                  <Link
-                    href={`/login?aticket=${encodeURIComponent(appleTicket)}`}
-                    className="font-medium text-primary underline underline-offset-2"
-                  >
-                    Log in to connect Apple
-                  </Link>
-                </P>
-              )}
-
               {/* Not shown for Google or Apple: that path never saw the
                   chooser, so "back" would take it somewhere it has not
                   been. */}
@@ -488,15 +458,24 @@ function RegisterForm() {
             </div>
           )}
 
+          {/* On an Apple signup, logging in connects that Apple ID to the
+              existing account: Hide My Email never matches one by address
+              (see pending-apple-link). */}
           <P className="text-sm text-center text-textSecondary">
-            Already have an account?{" "}
-            <Link href="/login">
+            {isApple ? "Already use SalesCenta?" : "Already have an account?"}{" "}
+            <Link
+              href={
+                isApple && appleTicket
+                  ? `/login?aticket=${encodeURIComponent(appleTicket)}`
+                  : "/login"
+              }
+            >
               <Button
                 variant="link"
                 size="default"
                 className="px-0 font-bold text-buttonPrimary"
               >
-                Log in
+                {isApple ? "Log in to connect Apple" : "Log in"}
               </Button>
             </Link>
           </P>

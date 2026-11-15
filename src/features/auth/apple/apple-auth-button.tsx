@@ -160,7 +160,8 @@ export function AppleAuthButton({
     <Button
       type="button"
       variant="outline"
-      className="h-12 w-full text-base"
+      // Matches Google's outline button beside it: no shadow, regular weight.
+      className="h-12 w-full text-base font-normal shadow-none"
       isLoading={busy}
       onClick={onClick}
     >
