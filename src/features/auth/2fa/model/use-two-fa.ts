@@ -7,6 +7,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { isAxiosError } from "@/shared/api/axios";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
 import { apiResendCode, apiVerifyCode } from "./two-fa.api";
+import { connectPendingApple } from "@/features/auth/apple/pending-apple-link";
 
 export function useTwoFa(tempToken: string | null) {
   const axiosInstance = useAxiosAuth();
@@ -42,6 +43,9 @@ export function useTwoFa(tempToken: string | null) {
         setVerifyError(signInRes.error);
         return;
       }
+
+      // "Already use SalesCenta?" from an Apple signup, via the 2FA step.
+      await connectPendingApple(data.backendTokens.accessToken);
 
       if (!data.onboardingCompleted && data.user.role === "owner") {
         router.push("/setup");

@@ -33,6 +33,7 @@ import {
 } from "@/shared/ui/select";
 import { useRegister } from "../model/useRegister";
 import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
+import { AppleAuthButton } from "@/features/auth/apple/apple-auth-button";
 import { MARKET_COUNTRIES } from "@/shared/config/market-countries.config";
 
 /**
@@ -51,7 +52,19 @@ function RegisterForm() {
   const { register, error } = useRegister();
   const searchParams = useSearchParams();
   const googleTicket = searchParams.get("gticket");
-  const isGoogle = !!googleTicket;
+  const appleTicket = searchParams.get("aticket");
+  // Google or Apple signup: identity comes from the provider's ticket, so
+  // there's no password step. (Named isGoogle before Apple existed.)
+  const provider: "google" | "apple" | null = googleTicket
+    ? "google"
+    : appleTicket
+      ? "apple"
+      : null;
+  const ticket = googleTicket ?? appleTicket;
+  const isGoogle = !!provider;
+  const isApple = provider === "apple";
+  // Apple's Hide My Email: a relay address Apple forwards to them.
+  const applePrivateEmail = isApple && searchParams.get("aprivate") === "1";
 
   // -1 is the method chooser, shown first. Google's redirect comes back
   // with a ticket and the profile already known, so that path starts at
@@ -76,15 +89,17 @@ function RegisterForm() {
     shouldUnregister: false,
   });
 
-  // Google signup: identity comes from the verified ticket — prefill the
-  // profile fields and satisfy the schema's password requirement with a
-  // throwaway value (the backend ignores it and generates its own).
+  // Google or Apple signup: identity comes from the verified ticket —
+  // prefill the profile fields and satisfy the schema's password
+  // requirement with a throwaway value (the backend ignores it and
+  // generates its own).
   useEffect(() => {
     if (!isGoogle) return;
-    form.setValue("email", searchParams.get("gemail") ?? "");
-    form.setValue("firstName", searchParams.get("gfirst") ?? "");
-    form.setValue("lastName", searchParams.get("glast") ?? "");
-    const filler = `G!${googleTicket?.slice(-14) ?? "google-signup"}a1`;
+    const p = isApple ? "a" : "g";
+    form.setValue("email", searchParams.get(`${p}email`) ?? "");
+    form.setValue("firstName", searchParams.get(`${p}first`) ?? "");
+    form.setValue("lastName", searchParams.get(`${p}last`) ?? "");
+    const filler = `G!${ticket?.slice(-14) ?? "social-signup"}a1`;
     form.setValue("password", filler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGoogle]);
@@ -112,7 +127,10 @@ function RegisterForm() {
   }
 
   async function onSubmit(values: RegisterValues) {
-    await register(values, googleTicket ?? undefined);
+    await register(
+      values,
+      ticket && provider ? { ticket, provider } : undefined,
+    );
   }
 
   const { control } = form;
@@ -177,6 +195,7 @@ function RegisterForm() {
               <div className="google-btn-fill h-12 w-full overflow-hidden">
                 <GoogleAuthButton context="signup" />
               </div>
+              <AppleAuthButton context="signup" />
             </div>
           ) : stage === 0 ? (
             <>
@@ -227,6 +246,12 @@ function RegisterForm() {
                         }
                       />
                     </FormControl>
+                    {applePrivateEmail && (
+                      <P className="text-xs text-textSecondary">
+                        Apple is hiding your email. Mail sent here reaches you
+                        through Apple.
+                      </P>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -391,8 +416,24 @@ function RegisterForm() {
                 </Button>
               </div>
 
-              {/* Not shown for Google: that path never saw the chooser,
-                  so "back" would take it somewhere it has not been. */}
+              {/* Hide My Email never matches an existing account by
+                  address, so someone who already has one connects
+                  Apple to it by logging in (see pending-apple-link). */}
+              {isApple && appleTicket && (
+                <P className="text-center text-sm text-textSecondary">
+                  Already use SalesCenta?{" "}
+                  <Link
+                    href={`/login?aticket=${encodeURIComponent(appleTicket)}`}
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    Log in to connect Apple
+                  </Link>
+                </P>
+              )}
+
+              {/* Not shown for Google or Apple: that path never saw the
+                  chooser, so "back" would take it somewhere it has not
+                  been. */}
               {!isGoogle && (
                 <button
                   type="button"
