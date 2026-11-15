@@ -62,10 +62,13 @@ function signedOut(request: NextRequest, to: string) {
 }
 
 /**
- * The phone app's demo: the SalesCenta app built for the web, signed into
- * the same store. Unset until it's deployed, and then phones go there.
+ * The phone app's demo (shop-app #32): the SalesCenta app built for the
+ * web, signed into the same store, at /app on this same address. It runs
+ * as its own Railway service with no public address; this is its private
+ * one, e.g. http://app-demo.railway.internal:8080. Unset: no /app.
  */
-const DEMO_PHONE_URL = process.env.DEMO_PHONE_URL;
+const DEMO_APP_ORIGIN = process.env.DEMO_APP_ORIGIN?.replace(/\/$/, "");
+const DEMO_APP_PATH = "/app";
 
 // iPhones, and Android phones (Android tablets don't say "Mobile").
 const isPhone = (request: NextRequest) => {
@@ -74,24 +77,35 @@ const isPhone = (request: NextRequest) => {
 };
 
 export default async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   // The demo has no sign-up of its own: a store is made on the real admin.
   if (IS_DEMO && (pathname === "/signup" || pathname.startsWith("/signup/"))) {
     return NextResponse.redirect(SIGNUP_URL);
   }
 
-  // On a phone the demo is the app, as a merchant would use it there.
-  // Pages only: never the dashboard's own scripts or API calls.
-  if (
-    IS_DEMO &&
-    DEMO_PHONE_URL &&
-    isPhone(request) &&
-    !pathname.startsWith("/_next") &&
-    !pathname.startsWith("/api") &&
-    !/\.[a-z0-9]+$/i.test(pathname)
-  ) {
-    return NextResponse.redirect(DEMO_PHONE_URL);
+  if (IS_DEMO && DEMO_APP_ORIGIN) {
+    // /app is the phone app, passed through from its service. It signs
+    // itself in, so none of the checks below apply to it.
+    if (
+      pathname === DEMO_APP_PATH ||
+      pathname.startsWith(`${DEMO_APP_PATH}/`)
+    ) {
+      return NextResponse.rewrite(
+        new URL(`${pathname}${search}`, DEMO_APP_ORIGIN),
+      );
+    }
+
+    // On a phone the demo is the app, as a merchant would use it there.
+    // Pages only: never the dashboard's own scripts or API calls.
+    if (
+      isPhone(request) &&
+      !pathname.startsWith("/_next") &&
+      !pathname.startsWith("/api") &&
+      !/\.[a-z0-9]+$/i.test(pathname)
+    ) {
+      return NextResponse.redirect(new URL(DEMO_APP_PATH, request.url));
+    }
   }
 
   // ── Skip static and public routes ────────────────────────
@@ -212,6 +226,8 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    // All of the demo's /app, images and fonts included (see DEMO_APP_ORIGIN).
+    "/app/:path*",
     "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)",
   ],
 };
