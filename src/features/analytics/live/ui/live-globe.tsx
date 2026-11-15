@@ -10,8 +10,8 @@ type RGB = [number, number, number];
 
 /** Nigeria faces the viewer when the globe is still. */
 const NIGERIA: [number, number] = [9.1, 8.7];
-/** Radians per frame: one turn in roughly 40 seconds at 60 fps. */
-const SPIN = 0.0026;
+/** Radians per frame: one slow turn in about 90 seconds at 60 fps. */
+const SPIN = 0.0012;
 
 /** cobe's rotation that brings a longitude to the front. */
 const phiFor = (lng: number) => Math.PI - ((lng * Math.PI) / 180 - Math.PI / 2);
