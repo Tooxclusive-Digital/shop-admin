@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import { geoEqualEarth, geoMercator, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
@@ -17,8 +18,6 @@ export type MapView = "world" | "nigeria";
 
 type Location = LiveView["locations"][number];
 
-const W = 960;
-const H = 480;
 const NIGERIA = "566";
 const ANTARCTICA = "010";
 
@@ -53,49 +52,133 @@ const radius = (visitors: number, view: MapView) =>
     (view === "world" ? 3 : 5) + Math.sqrt(visitors) * 2.5,
   );
 
+/** Nigeria's centre, where the world view is centred. */
+const NIGERIA_CENTRE: [number, number] = [8.7, 9.1];
+
 /**
  * Where live visitors are: a dot per city, larger with more visitors, on a
- * flat world map, or zoomed to Nigeria (where most merchants' visitors
- * are, and which is one blob at world scale). Drawn here from outline
- * data: no map service, no API key. Colours come from the theme, so it
- * reads in light and dark mode.
+ * world map or zoomed to Nigeria (where most merchants' visitors are, and
+ * which is one blob at world scale). Drawn from outline data: no map
+ * service, no API key. Colours come from the theme, so it reads in light
+ * and dark mode.
+ *
+ * Sized in pixels to fill its container (the Live view's background).
+ * `insetLeft` is the room taken by the details panel floating over the
+ * map: the world view centres Nigeria in the open space to its right, and
+ * the Nigeria view fits Nigeria there.
  */
 export function LiveMap({
   locations,
   view,
+  width,
+  height,
+  insetLeft = 0,
   className,
 }: {
   locations: Location[];
   view: MapView;
+  width: number;
+  height: number;
+  insetLeft?: number;
   className?: string;
 }) {
+  const W = Math.max(1, width);
+  const H = Math.max(1, height);
+  const openLeft = Math.min(insetLeft, W * 0.6);
+
+  const worldShapes = useMemo(
+    () => world.features.filter((f) => f.id !== ANTARCTICA),
+    [],
+  );
+
   const { shapes, project } = useMemo(() => {
     if (view === "nigeria") {
       const nigeria = region.features.find((f) => f.id === NIGERIA)!;
       const projection = geoMercator().fitExtent(
         [
-          [40, 24],
-          [W - 40, H - 24],
+          [openLeft + 48, 48],
+          [W - 48, H - 48],
         ],
         nigeria as Feature,
       );
+      // The world's 110m outlines underneath, the sharper 50m cut of
+      // Nigeria and its neighbours on top.
       return {
-        shapes: region.features,
+        shapes: [...worldShapes, ...region.features],
         project: projection,
       };
     }
-    const features = world.features.filter((f) => f.id !== ANTARCTICA);
-    const projection = geoEqualEarth().fitExtent(
-      [
-        [8, 8],
-        [W - 8, H - 8],
-      ],
-      { type: "FeatureCollection", features } as FeatureCollection,
-    );
-    return { shapes: features, project: projection };
-  }, [view]);
+    // Zoomed in, like a map rather than a poster: the world is wider than
+    // the frame, centred on Nigeria in the open space beside the panel.
+    const projection = geoEqualEarth().fitWidth(Math.max(W, H * 2) * 1.35, {
+      type: "FeatureCollection",
+      features: worldShapes,
+    } as FeatureCollection);
+    const at = projection(NIGERIA_CENTRE)!;
+    const [tx, ty] = projection.translate();
+    const cx = openLeft + (W - openLeft) / 2;
+    projection.translate([tx + (cx - at[0]), ty + (H * 0.52 - at[1])]);
+    return { shapes: worldShapes, project: projection };
+  }, [view, W, H, openLeft, worldShapes]);
 
   const path = useMemo(() => geoPath(project), [project]);
+
+  // Pan and zoom, on top of the projection: drag to move, scroll (or pinch
+  // on a trackpad) to zoom around the pointer, or the +/- buttons. Shapes
+  // scale with the zoom; dots and labels keep their size. The parent keys
+  // this component by view, so switching World/Nigeria starts fresh.
+  const [t, setT] = useState({ k: 1, x: 0, y: 0 });
+  const maxK = view === "world" ? 12 : 8;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  const zoomAt = (px: number, py: number, factor: number) =>
+    setT((c) => {
+      const k = Math.min(maxK, Math.max(1, c.k * factor));
+      const f = k / c.k;
+      return { k, x: px - (px - c.x) * f, y: py - (py - c.y) * f };
+    });
+
+  // Wheel needs a non-passive listener so the page doesn't scroll too.
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const box = el.getBoundingClientRect();
+      // Trackpad pinches arrive as ctrl+wheel with small deltas.
+      const step = e.ctrlKey ? 0.01 : 0.0015;
+      zoomAt(
+        e.clientX - box.left,
+        e.clientY - box.top,
+        Math.exp(-e.deltaY * step),
+      );
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maxK]);
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  };
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    drag.current = { id: d.id, x: e.clientX, y: e.clientY };
+    setT((c) => ({ ...c, x: c.x + dx, y: c.y + dy }));
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+
+  // Zoom buttons work around the middle of the open area.
+  const buttonZoom = (factor: number) =>
+    zoomAt(openLeft + (W - openLeft) / 2, H / 2, factor);
 
   const withVisitors = useMemo(
     () => new Set(locations.map((l) => l.country)),
@@ -107,16 +190,17 @@ export function LiveMap({
     .filter((l) => view === "world" || l.country === "NG")
     .map((l) => {
       const p = project([l.longitude!, l.latitude!]);
-      return p ? { l, x: p[0], y: p[1] } : null;
+      return p ? { l, x: t.x + p[0] * t.k, y: t.y + p[1] * t.k } : null;
     })
     .filter((d): d is { l: Location; x: number; y: number } => !!d)
     // Biggest first, so small dots sit on top and stay hoverable.
     .sort((a, b) => b.l.visitors - a.l.visitors);
 
-  // City names on the Nigeria view, biggest city first; a name that would
-  // overlap one already placed is left off (its dot and hover stay).
+  // City names once zoomed in (the Nigeria view, or the world zoomed past
+  // 3x), biggest city first; a name that would overlap one already placed
+  // is left off (its dot and hover stay).
   const labelled = new Set<Location>();
-  if (view === "nigeria") {
+  if (view === "nigeria" || t.k >= 3) {
     const boxes: { x1: number; y1: number; x2: number; y2: number }[] = [];
     for (const { l, x, y } of dots) {
       if (!l.city) continue;
@@ -133,77 +217,111 @@ export function LiveMap({
   }
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={
-        dots.length
-          ? `Map of visitors right now: ${dots
-              .map((d) => `${placeName(d.l)} ${d.l.visitors}`)
-              .join(", ")}`
-          : "Map of visitors right now: none placed"
-      }
-      className={cn("h-auto w-full", className)}
-    >
-      <g>
-        {shapes.map((f) => {
-          const code = String(f.id);
-          const isNigeria = code === NIGERIA;
-          const lit =
-            view === "world" ? withVisitors.has(isoOf(code)) : isNigeria;
-          return (
-            <path
-              key={code + (f.properties?.name ?? "")}
-              d={path(f as Feature) ?? undefined}
-              className={cn(
-                "stroke-background",
-                lit
-                  ? "fill-primary/20"
-                  : view === "nigeria"
-                    ? "fill-muted-foreground/10"
-                    : "fill-muted-foreground/15",
-              )}
-              strokeWidth={view === "world" ? 0.5 : 1}
-            />
-          );
-        })}
-      </g>
-      <g>
-        {dots.map(({ l, x, y }) => {
-          const r = radius(l.visitors, view);
-          return (
-            <g
-              key={`${l.country}-${l.city}`}
-              transform={`translate(${x} ${y})`}
-            >
-              <title>{`${placeName(l)} · ${l.visitors} ${
-                l.visitors === 1 ? "visitor" : "visitors"
-              }`}</title>
-              <circle
-                r={r}
-                className="live-map-pulse fill-primary/30 motion-reduce:hidden"
+    <div className={cn("absolute inset-0", className)}>
+      <svg
+        ref={svgRef}
+        viewBox={`0 0 ${W} ${H}`}
+        width={W}
+        height={H}
+        role="img"
+        aria-label={
+          dots.length
+            ? `Map of visitors right now: ${dots
+                .map((d) => `${placeName(d.l)} ${d.l.visitors}`)
+                .join(", ")}`
+            : "Map of visitors right now: none placed"
+        }
+        className="block cursor-grab touch-none select-none active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          zoomAt(e.clientX - box.left, e.clientY - box.top, 2);
+        }}
+      >
+        <g transform={`translate(${t.x} ${t.y}) scale(${t.k})`}>
+          {shapes.map((f, i) => {
+            const code = String(f.id);
+            const isNigeria = code === NIGERIA;
+            const lit =
+              view === "world" ? withVisitors.has(isoOf(code)) : isNigeria;
+            return (
+              <path
+                key={`${i}-${code}`}
+                d={path(f as Feature) ?? undefined}
+                vectorEffect="non-scaling-stroke"
+                className={cn(
+                  "stroke-background",
+                  lit
+                    ? "fill-primary/20"
+                    : view === "nigeria"
+                      ? "fill-muted-foreground/10"
+                      : "fill-muted-foreground/15",
+                )}
+                strokeWidth={view === "world" ? 0.5 : 1}
               />
-              <circle
-                r={r}
-                className="fill-primary/70 stroke-background"
-                strokeWidth={1.5}
-              />
-              {/* Zoomed in there's room to name the city. */}
-              {labelled.has(l) && (
-                <text
-                  x={r + 6}
-                  y={4}
-                  fontSize={14}
-                  className="pointer-events-none fill-foreground/70"
-                >
-                  {l.city}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </g>
-    </svg>
+            );
+          })}
+        </g>
+        <g>
+          {dots.map(({ l, x, y }) => {
+            const r = radius(l.visitors, view);
+            return (
+              <g
+                key={`${l.country}-${l.city}`}
+                transform={`translate(${x} ${y})`}
+              >
+                <title>{`${placeName(l)} · ${l.visitors} ${
+                  l.visitors === 1 ? "visitor" : "visitors"
+                }`}</title>
+                <circle
+                  r={r}
+                  className="live-map-pulse fill-primary/30 motion-reduce:hidden"
+                />
+                <circle
+                  r={r}
+                  className="fill-primary/70 stroke-background"
+                  strokeWidth={1.5}
+                />
+                {labelled.has(l) && (
+                  <text
+                    x={r + 6}
+                    y={4}
+                    fontSize={14}
+                    className="pointer-events-none fill-foreground/70"
+                  >
+                    {l.city}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
+      <div className="absolute bottom-4 right-4 flex flex-col overflow-hidden rounded-lg border bg-background/95 shadow-sm">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          onClick={() => buttonZoom(1.6)}
+          disabled={t.k >= maxK}
+          className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+        >
+          <Plus className="size-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => buttonZoom(1 / 1.6)}
+          disabled={t.k <= 1}
+          className="flex size-8 items-center justify-center border-t text-muted-foreground hover:text-foreground disabled:opacity-40"
+        >
+          <Minus className="size-4" />
+        </button>
+      </div>
+    </div>
   );
 }
 

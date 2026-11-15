@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import PageHeader from "@/shared/ui/page-header";
-import { BackButton } from "@/shared/ui/back-button";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { MoneyFigure } from "@/shared/ui/money-figure";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { cn } from "@/lib/utils";
-import { MetricStrip } from "@/features/analytics/core/ui/metric-strip";
-import { AnalyticsPanel } from "@/features/analytics/core/ui/analytics-panel";
 import { usePresetRange } from "@/features/analytics/core/hooks/use-preset-range";
 import { useCommerceCards } from "@/features/analytics/overview/hooks/use-commerce-overview";
 import {
@@ -36,11 +35,15 @@ const STAGES: { key: LiveStage; label: string; tint: string }[] = [
   { key: "purchased", label: "Just bought", tint: "bg-primary" },
 ];
 
+/** Width of the column of cards floating over the map on a wide screen. */
+const COLUMN_PX = 400;
+/** The column's distance from the frame's left edge. */
+const COLUMN_GAP_PX = 16;
+
 function timeAgo(iso: string, now: number) {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return "just now";
-  const m = Math.round(s / 60);
-  return `${m} min ago`;
+  return `${Math.round(s / 60)} min ago`;
 }
 
 /** "bath-towel" → "Bath towel", for add-to-cart rows without a title. */
@@ -66,10 +69,63 @@ function LiveDot() {
   );
 }
 
-function StageBar({ data }: { data?: LiveView }) {
+/** One card floating over the map. */
+function Card({
+  title,
+  children,
+  className,
+}: {
+  title?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cn(
+        "rounded-xl border bg-background/95 p-4 shadow-sm backdrop-blur",
+        className,
+      )}
+    >
+      {title && (
+        <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
+      )}
+      {children}
+    </section>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  money,
+  loading,
+}: {
+  label: string;
+  value: string;
+  money?: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <Card>
+      <div className="text-[13px] text-muted-foreground">{label}</div>
+      {loading ? (
+        <Skeleton className="mt-2 h-6 w-16" />
+      ) : (
+        <div
+          className="mt-1 truncate text-xl font-semibold tracking-tight tabular-nums"
+          title={value}
+        >
+          {money ? <MoneyFigure value={value} /> : value}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function BehaviourCard({ data }: { data?: LiveView }) {
   const total = data?.visitors ?? 0;
   return (
-    <section className="space-y-3">
+    <Card title="Customer behaviour">
       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
         {total > 0 &&
           STAGES.map((s) => {
@@ -84,119 +140,253 @@ function StageBar({ data }: { data?: LiveView }) {
             );
           })}
       </div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2.5">
         {STAGES.map((s) => (
           <div key={s.key} className="flex items-center gap-2">
             <span className={cn("size-2.5 shrink-0 rounded-sm", s.tint)} />
             <dt className="text-[13px] text-muted-foreground">{s.label}</dt>
-            <dd className="ml-auto text-sm font-semibold tabular-nums sm:ml-1">
+            <dd className="ml-auto text-sm font-semibold tabular-nums">
               {data ? count(data.stages[s.key]) : "—"}
             </dd>
           </div>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }
 
-/**
- * Where live visitors are: the map (world, or zoomed to Nigeria) and the
- * same places as a list, which is easier to read than dots.
- */
-function LocationsSection({ data }: { data?: LiveView }) {
-  const [view, setView] = useState<MapView>("world");
+/** The map's places as a list: easier to read than dots. */
+function LocationsCard({ data }: { data?: LiveView }) {
   const locations = data?.locations ?? [];
   const placed = locations.reduce((n, l) => n + l.visitors, 0);
   const unplaced = Math.max(0, (data?.visitors ?? 0) - placed);
+
+  return (
+    <Card title="Top locations">
+      {!data ? (
+        <Skeleton className="h-24 w-full rounded-lg" />
+      ) : !locations.length ? (
+        <p className="text-sm text-muted-foreground">
+          {data.visitors
+            ? "Locations show for visitors who arrive from now on."
+            : "Nobody is on your website right now."}
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {locations.slice(0, 8).map((l) => (
+            <li
+              key={`${l.country}-${l.city}`}
+              className="flex items-center justify-between gap-4 py-2"
+            >
+              <span className="min-w-0 truncate text-sm">{placeName(l)}</span>
+              <span className="shrink-0 text-sm font-semibold tabular-nums">
+                {count(l.visitors)}
+              </span>
+            </li>
+          ))}
+          {unplaced > 0 && (
+            <li className="flex items-center justify-between gap-4 py-2 text-muted-foreground">
+              <span className="text-sm">Location unknown</span>
+              <span className="text-sm tabular-nums">{count(unplaced)}</span>
+            </li>
+          )}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function PagesCard({ data }: { data?: LiveView }) {
+  return (
+    <Card title="Pages being viewed">
+      {!data ? (
+        <Skeleton className="h-24 w-full rounded-lg" />
+      ) : !data.pages.length ? (
+        <p className="text-sm text-muted-foreground">
+          Nobody is on your website right now.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {data.pages.map((p) => (
+            <li
+              key={p.path}
+              className="flex items-center justify-between gap-4 py-2"
+            >
+              <div className="min-w-0">
+                <div className="truncate text-sm">
+                  {p.title || pageLabelFromPath(p.path)}
+                </div>
+                <div
+                  className="truncate text-xs text-muted-foreground"
+                  title={p.path}
+                >
+                  {displayPath(p.path)}
+                </div>
+              </div>
+              <span className="shrink-0 text-sm font-semibold tabular-nums">
+                {count(p.visitors)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function ActivityCard({ data }: { data?: LiveView }) {
+  // Ages are measured from the server's reading, so they move with it.
+  const asOf = data ? new Date(data.asOf).getTime() : 0;
+  return (
+    <Card title="Latest activity">
+      {!data ? (
+        <Skeleton className="h-24 w-full rounded-lg" />
+      ) : !data.activity.length ? (
+        <p className="text-sm text-muted-foreground">
+          No carts, checkouts or orders in the last 30 minutes.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {data.activity.map((a, i) => (
+            <li
+              key={`${a.at}-${i}`}
+              className="flex items-center justify-between gap-4 py-2"
+            >
+              <span className="min-w-0 truncate text-sm">
+                {activityLine(a)}
+              </span>
+              <time
+                dateTime={a.at}
+                className="shrink-0 text-xs text-muted-foreground"
+              >
+                {timeAgo(a.at, asOf)}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** The container's size in pixels, following it as it changes. */
+function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width: Math.round(width), height: Math.round(height) });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, ...size };
+}
+
+/** True once the screen is wide enough for the map behind the cards. */
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+/**
+ * The map filling its box, with the World / Nigeria switch at top right
+ * and the location credit at bottom left of the open area. Behind the
+ * cards on a wide screen (insetLeft keeps the map's focus clear of them);
+ * its own block below the cards on a phone.
+ */
+function MapLayer({
+  data,
+  insetLeft,
+  className,
+}: {
+  data?: LiveView;
+  insetLeft: number;
+  className?: string;
+}) {
+  const [view, setView] = useState<MapView>("world");
+  const { ref, width, height } = useSize<HTMLDivElement>();
+  const locations = data?.locations ?? [];
   const abroad = locations
     .filter((l) => l.country !== "NG")
     .reduce((n, l) => n + l.visitors, 0);
 
   return (
-    <section className="grid gap-8 lg:grid-cols-3">
-      {/* Same top rule and heading spacing as AnalyticsPanel beside it. */}
-      <div className="space-y-3 border-t pt-4 lg:col-span-2">
-        <div className="flex items-center justify-between gap-4">
-          <h3 className="text-base font-semibold text-foreground">
-            Where visitors are
-          </h3>
-          <FilterChips<MapView>
-            value={view}
-            onChange={setView}
-            chips={[
-              { value: "world", label: "World" },
-              { value: "nigeria", label: "Nigeria" },
-            ]}
-            compact
-          />
-        </div>
-        <LiveMap locations={locations} view={view} />
-        <p className="text-xs text-muted-foreground">
-          Approximate locations from each visitor&apos;s connection.{" "}
-          {view === "nigeria" && abroad > 0 && (
-            <>
-              {count(abroad)} {abroad === 1 ? "visitor" : "visitors"} outside
-              Nigeria.{" "}
-            </>
-          )}
-          IP data by{" "}
-          <a
-            href="https://db-ip.com"
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-2"
-          >
-            DB-IP
-          </a>
-          .
-        </p>
+    <div ref={ref} className={cn("relative overflow-hidden", className)}>
+      {width > 0 && height > 0 && (
+        <LiveMap
+          // A fresh map (unzoomed, centred) for each view.
+          key={view}
+          locations={locations}
+          view={view}
+          width={width}
+          height={height}
+          insetLeft={insetLeft}
+        />
+      )}
+      <div className="absolute right-4 top-4">
+        <FilterChips<MapView>
+          value={view}
+          onChange={setView}
+          chips={[
+            { value: "world", label: "World" },
+            { value: "nigeria", label: "Nigeria" },
+          ]}
+          compact
+        />
       </div>
-
-      <AnalyticsPanel title="Top locations">
-        {!data ? (
-          <Skeleton className="h-32 w-full rounded-lg" />
-        ) : !locations.length ? (
-          <p className="py-6 text-sm text-muted-foreground">
-            {data.visitors
-              ? "Locations show for visitors who arrive from now on."
-              : "Nobody is on your website right now."}
-          </p>
-        ) : (
-          <ul className="divide-y">
-            {locations.slice(0, 8).map((l) => (
-              <li
-                key={`${l.country}-${l.city}`}
-                className="flex items-center justify-between gap-4 py-3"
-              >
-                <span className="min-w-0 truncate text-sm">{placeName(l)}</span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {count(l.visitors)}
-                </span>
-              </li>
-            ))}
-            {unplaced > 0 && (
-              <li className="flex items-center justify-between gap-4 py-3 text-muted-foreground">
-                <span className="text-sm">Location unknown</span>
-                <span className="text-sm tabular-nums">{count(unplaced)}</span>
-              </li>
-            )}
-          </ul>
+      <p
+        className="pointer-events-auto absolute bottom-3 text-xs text-muted-foreground"
+        style={{ left: insetLeft + 16 }}
+      >
+        Approximate locations.{" "}
+        {view === "nigeria" && abroad > 0 && (
+          <>
+            {count(abroad)} {abroad === 1 ? "visitor" : "visitors"} outside
+            Nigeria.{" "}
+          </>
         )}
-      </AnalyticsPanel>
-    </section>
+        IP data by{" "}
+        <a
+          href="https://db-ip.com"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-2"
+        >
+          DB-IP
+        </a>
+        .
+      </p>
+    </div>
   );
 }
 
 /**
  * Live view: who is on the website right now, what stage they're at,
- * where they are, and today's sales so far. Refreshes on its own every
- * LIVE_REFRESH_MS while the tab is visible.
+ * where they are, and today's sales so far.
+ *
+ * Wide screens: one frame the height of the window, the map filling it
+ * (drag to move, scroll to zoom) and a column of separate cards floating
+ * over its left side, like Shopify's Live View. Phones: the cards, then
+ * the map in its own block. Refreshes on its own every LIVE_REFRESH_MS
+ * while the tab is visible.
  */
 export function LiveViewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const queryClient = useQueryClient();
   const { money } = useFormatMoney();
+  const wide = useWide();
 
   const live = useLiveView(activeStoreId ?? null, session ?? null);
   const today = usePresetRange("today");
@@ -216,120 +406,79 @@ export function LiveViewClient() {
   }, [queryClient]);
 
   const data = live.data;
-  // Ages are measured from the server's reading, so they move with it.
-  const asOf = data ? new Date(data.asOf).getTime() : 0;
   const s = sales.data;
 
   return (
-    <div className="space-y-8">
-      <BackButton href="/analytics" label="Back to Analytics" />
-      <PageHeader title="Live view" titleAddon={<LiveDot />} />
+    <div className="relative lg:h-[calc(100dvh-90px)] lg:overflow-hidden lg:rounded-xl lg:border lg:bg-muted/30">
+      {wide && (
+        <MapLayer
+          data={data}
+          insetLeft={COLUMN_PX + COLUMN_GAP_PX}
+          className="absolute inset-0"
+        />
+      )}
 
-      <MetricStrip
-        isLoading={live.isLoading}
-        lead={{
-          label: "Visitors right now",
-          value: count(data?.visitors ?? 0),
-        }}
-        metrics={[
-          {
-            label: "Sales today",
-            value: s ? money(s.totalSalesMinor, s.currency) : "—",
-            money: true,
-            empty: !s,
-          },
-          {
-            label: "Orders today",
-            value: count(s?.totalOrders ?? 0),
-            empty: !s,
-          },
-          {
-            label: "Website visits today",
-            value: count(s?.webVisits ?? 0),
-            empty: !s,
-          },
-        ]}
-      />
+      {/* The column itself is see-through and lets the map take drags
+          between cards; only the cards catch the pointer. */}
+      <div
+        className="relative space-y-3 lg:pointer-events-none lg:absolute lg:bottom-4 lg:top-4 lg:overflow-y-auto scrollbar-none lg:[&>*]:pointer-events-auto"
+        style={wide ? { left: COLUMN_GAP_PX, width: COLUMN_PX } : undefined}
+      >
+        <div className="flex items-center gap-3 pb-1">
+          <Link
+            href="/analytics"
+            aria-label="Back to Analytics"
+            className="flex size-8 items-center justify-center rounded-full border bg-background/95 text-muted-foreground shadow-sm hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+          <h1 className="text-lg font-semibold text-foreground">Live view</h1>
+          <LiveDot />
+        </div>
 
-      <StageBar data={data} />
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard
+            label="Visitors right now"
+            value={count(data?.visitors ?? 0)}
+            loading={live.isLoading}
+          />
+          <StatCard
+            label="Sales today"
+            value={s ? money(s.totalSalesMinor, s.currency) : "—"}
+            money={!!s}
+            loading={sales.isLoading}
+          />
+          <StatCard
+            label="Orders today"
+            value={s ? count(s.totalOrders) : "—"}
+            loading={sales.isLoading}
+          />
+          <StatCard
+            label="Website visits today"
+            value={s ? count(s.webVisits) : "—"}
+            loading={sales.isLoading}
+          />
+        </div>
 
-      <LocationsSection data={data} />
+        <BehaviourCard data={data} />
+        <LocationsCard data={data} />
+        <PagesCard data={data} />
+        <ActivityCard data={data} />
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <AnalyticsPanel title="Pages being viewed">
-          {live.isLoading ? (
-            <Skeleton className="h-32 w-full rounded-lg" />
-          ) : !data?.pages.length ? (
-            <p className="py-6 text-sm text-muted-foreground">
-              Nobody is on your website right now.
-            </p>
-          ) : (
-            <div className="divide-y">
-              {data.pages.map((p) => (
-                <div
-                  key={p.path}
-                  className="flex items-center justify-between gap-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
-                      {p.title || pageLabelFromPath(p.path)}
-                    </div>
-                    <div
-                      className="truncate text-xs text-muted-foreground"
-                      title={p.path}
-                    >
-                      {displayPath(p.path)}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <div className="text-sm font-semibold tabular-nums">
-                      {count(p.visitors)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {p.visitors === 1 ? "visitor" : "visitors"}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </AnalyticsPanel>
-
-        <AnalyticsPanel title="Latest activity">
-          {live.isLoading ? (
-            <Skeleton className="h-32 w-full rounded-lg" />
-          ) : !data?.activity.length ? (
-            <p className="py-6 text-sm text-muted-foreground">
-              No carts, checkouts or orders in the last 30 minutes.
-            </p>
-          ) : (
-            <ul className="divide-y">
-              {data.activity.map((a, i) => (
-                <li
-                  key={`${a.at}-${i}`}
-                  className="flex items-center justify-between gap-4 py-3"
-                >
-                  <span className="min-w-0 truncate text-sm">
-                    {activityLine(a)}
-                  </span>
-                  <time
-                    dateTime={a.at}
-                    className="shrink-0 text-xs text-muted-foreground"
-                  >
-                    {timeAgo(a.at, asOf)}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </AnalyticsPanel>
+        <p className="px-1 text-xs text-muted-foreground">
+          Updates every {LIVE_REFRESH_MS / 1000} seconds. Visitors count while
+          they&apos;re active on your website, up to {data?.windowMinutes ?? 5}{" "}
+          minutes since their last page.
+        </p>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Updates every {LIVE_REFRESH_MS / 1000} seconds. Visitors count while
-        they&apos;re active on your website, up to {data?.windowMinutes ?? 5}{" "}
-        minutes since their last page.
-      </p>
+      {!wide && (
+        <MapLayer
+          data={data}
+          insetLeft={0}
+          className="mt-6 h-[60vh] rounded-xl border bg-muted/30"
+        />
+      )}
     </div>
   );
 }
