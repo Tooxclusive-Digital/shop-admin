@@ -13,18 +13,21 @@ export const useRegister = () => {
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const register = async (values: RegisterValues, googleTicket?: string) => {
+  const register = async (
+    values: RegisterValues,
+    social?: { ticket: string; provider: "google" | "apple" },
+  ) => {
     const slug = values.companyName.trim().toLowerCase().replace(/\s+/g, "-");
     try {
-      const res = googleTicket
-        ? await registerApi.registerWithGoogle({
+      const res = social
+        ? await registerApi.registerWithProvider(social.provider, {
             companyName: values.companyName,
             firstName: values.firstName,
             lastName: values.lastName,
             country: values.country,
             useCase: values.useCase,
             allowMarketingEmails: values.allowMarketingEmails,
-            ticket: googleTicket,
+            ticket: social.ticket,
           })
         : await registerApi.register(values, slug);
 

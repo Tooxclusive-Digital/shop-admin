@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { useRegister } from "../model/useRegister";
-import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
+import { SocialAuthButtons } from "@/features/auth/social-auth-buttons";
 import { MARKET_COUNTRIES } from "@/shared/config/market-countries.config";
 
 /**
@@ -51,7 +51,19 @@ function RegisterForm() {
   const { register, error } = useRegister();
   const searchParams = useSearchParams();
   const googleTicket = searchParams.get("gticket");
-  const isGoogle = !!googleTicket;
+  const appleTicket = searchParams.get("aticket");
+  // Google or Apple signup: identity comes from the provider's ticket, so
+  // there's no password step. (Named isGoogle before Apple existed.)
+  const provider: "google" | "apple" | null = googleTicket
+    ? "google"
+    : appleTicket
+      ? "apple"
+      : null;
+  const ticket = googleTicket ?? appleTicket;
+  const isGoogle = !!provider;
+  const isApple = provider === "apple";
+  // Apple's Hide My Email: a relay address Apple forwards to them.
+  const applePrivateEmail = isApple && searchParams.get("aprivate") === "1";
 
   // -1 is the method chooser, shown first. Google's redirect comes back
   // with a ticket and the profile already known, so that path starts at
@@ -76,15 +88,17 @@ function RegisterForm() {
     shouldUnregister: false,
   });
 
-  // Google signup: identity comes from the verified ticket — prefill the
-  // profile fields and satisfy the schema's password requirement with a
-  // throwaway value (the backend ignores it and generates its own).
+  // Google or Apple signup: identity comes from the verified ticket —
+  // prefill the profile fields and satisfy the schema's password
+  // requirement with a throwaway value (the backend ignores it and
+  // generates its own).
   useEffect(() => {
     if (!isGoogle) return;
-    form.setValue("email", searchParams.get("gemail") ?? "");
-    form.setValue("firstName", searchParams.get("gfirst") ?? "");
-    form.setValue("lastName", searchParams.get("glast") ?? "");
-    const filler = `G!${googleTicket?.slice(-14) ?? "google-signup"}a1`;
+    const p = isApple ? "a" : "g";
+    form.setValue("email", searchParams.get(`${p}email`) ?? "");
+    form.setValue("firstName", searchParams.get(`${p}first`) ?? "");
+    form.setValue("lastName", searchParams.get(`${p}last`) ?? "");
+    const filler = `G!${ticket?.slice(-14) ?? "social-signup"}a1`;
     form.setValue("password", filler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGoogle]);
@@ -112,7 +126,10 @@ function RegisterForm() {
   }
 
   async function onSubmit(values: RegisterValues) {
-    await register(values, googleTicket ?? undefined);
+    await register(
+      values,
+      ticket && provider ? { ticket, provider } : undefined,
+    );
   }
 
   const { control } = form;
@@ -163,20 +180,7 @@ function RegisterForm() {
                 Continue with email
               </Button>
 
-              {/* Google's script renders a div with inline styles fixed
-                  at 40px, and ignores both a height prop and a CSS
-                  override. Scaling is the only thing it cannot defeat:
-                  48/40 = 1.2, with the wrapper's own height set to the
-                  scaled result so it does not overlap what follows. */}
-              {/* Google's script renders a fixed-size div it will not
-                  let CSS resize, and its own `width` option caps at
-                  400px — narrower than this form. So the wrapper scales
-                  it on both axes instead: h-12 to match the button
-                  above, and the child stretched horizontally to fill.
-                  See google-auth-button.tsx for the render call. */}
-              <div className="google-btn-fill h-12 w-full overflow-hidden">
-                <GoogleAuthButton context="signup" />
-              </div>
+              <SocialAuthButtons context="signup" />
             </div>
           ) : stage === 0 ? (
             <>
@@ -227,6 +231,12 @@ function RegisterForm() {
                         }
                       />
                     </FormControl>
+                    {applePrivateEmail && (
+                      <P className="text-xs text-textSecondary">
+                        Apple is hiding your email. Mail sent here reaches you
+                        through Apple.
+                      </P>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -391,8 +401,9 @@ function RegisterForm() {
                 </Button>
               </div>
 
-              {/* Not shown for Google: that path never saw the chooser,
-                  so "back" would take it somewhere it has not been. */}
+              {/* Not shown for Google or Apple: that path never saw the
+                  chooser, so "back" would take it somewhere it has not
+                  been. */}
               {!isGoogle && (
                 <button
                   type="button"
@@ -447,15 +458,24 @@ function RegisterForm() {
             </div>
           )}
 
+          {/* On an Apple signup, logging in connects that Apple ID to the
+              existing account: Hide My Email never matches one by address
+              (see pending-apple-link). */}
           <P className="text-sm text-center text-textSecondary">
-            Already have an account?{" "}
-            <Link href="/login">
+            {isApple ? "Already use SalesCenta?" : "Already have an account?"}{" "}
+            <Link
+              href={
+                isApple && appleTicket
+                  ? `/login?aticket=${encodeURIComponent(appleTicket)}`
+                  : "/login"
+              }
+            >
               <Button
                 variant="link"
                 size="default"
                 className="px-0 font-bold text-buttonPrimary"
               >
-                Log in
+                {isApple ? "Log in to connect Apple" : "Log in"}
               </Button>
             </Link>
           </P>
