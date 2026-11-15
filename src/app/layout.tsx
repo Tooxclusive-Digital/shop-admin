@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/lib/providers/theme-provider";
 import { StoreScopeProvider } from "@/lib/providers/store-scope-provider";
 import { Suspense } from "react";
 import Loading from "@/shared/ui/loading";
+import { IS_DEMO } from "@/features/demo/is-demo";
 
 // Self-hosted (the variable latin file from Google Fonts, in ./fonts)
 // rather than next/font/google, which fetched it from Google at build
@@ -28,6 +29,8 @@ export const metadata: Metadata = {
   },
   description:
     "SalesCenta is the all-in-one business tool for running your store — inventory, orders, bookings, invoicing, payments, and sales analytics, all in real time.",
+  // The demo is a made-up store: never in search results.
+  ...(IS_DEMO ? { robots: { index: false, follow: false } } : {}),
 };
 
 export default function RootLayout({

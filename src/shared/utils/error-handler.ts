@@ -14,8 +14,15 @@ export function extractErrorMessage(error: unknown): string {
         .join(" | ");
     }
 
+    // Nest's own exceptions (and the demo's "Locked in the demo") put the
+    // message at the top level, not under `error`; without this fallback
+    // they all read as a generic server error.
+    const topLevel =
+      typeof responseData?.message === "string" ? responseData.message : null;
     return (
-      responseData?.error?.message || "An unexpected server error occurred."
+      responseData?.error?.message ||
+      topLevel ||
+      "An unexpected server error occurred."
     );
   }
 
