@@ -31,6 +31,7 @@ export function OverviewSummaryCards({
   isLoading,
   currency,
   comparisonLabel = "vs the period before",
+  liveVisitors,
 }: {
   /** False for a role that sees traffic but not sales. */
   showSales?: boolean;
@@ -48,6 +49,9 @@ export function OverviewSummaryCards({
   currency?: string | null;
   /** What the trends are measured against, e.g. "vs the previous 30 days". */
   comparisonLabel?: string;
+  /** Visitors on the website right now, for plans with the Live view.
+   * Undefined leaves the figure out. */
+  liveVisitors?: number | null;
 }) {
   const { compactFromMinor } = useFormatMoney();
   const money = (minor?: number | null) =>
@@ -59,6 +63,20 @@ export function OverviewSummaryCards({
     empty: !visits,
     deltaPct: visitsDeltaPct ?? null,
   };
+  // Right now, not for the period: last in the row, with a live dot, and
+  // the way into the Live view.
+  const liveMetric =
+    liveVisitors === undefined
+      ? []
+      : [
+          {
+            label: "Visitors right now",
+            value: fmtInt(liveVisitors ?? 0),
+            live: true,
+            href: "/analytics/live",
+          },
+        ];
+
   const pageViewsMetric = {
     label: "Page views",
     value: fmtInt(pageViews ?? 0),
@@ -73,6 +91,7 @@ export function OverviewSummaryCards({
         metrics={[
           { ...visitsMetric, comparison: comparisonLabel },
           pageViewsMetric,
+          ...liveMetric,
         ]}
       />
     );
@@ -107,6 +126,7 @@ export function OverviewSummaryCards({
         },
         visitsMetric,
         pageViewsMetric,
+        ...liveMetric,
       ]}
     />
   );

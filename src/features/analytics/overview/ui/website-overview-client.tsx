@@ -25,6 +25,8 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import { useLiveView } from "@/features/analytics/live/hooks/use-live-view";
 
 // The backend compares each range with the window of equal length just
 // before it, so only fixed-length presets can name that window exactly.
@@ -61,6 +63,15 @@ export function WebsiteOverviewClient() {
   const canUseDispatch = planHasFeature(
     subscription?.plan.name ?? "Free",
     "dispatch",
+  );
+
+  // The Live view's plan (Growth and up, and every trial).
+  const liveView = usePlanFeature("analyticsDeep");
+  const showLive = canSeeAnalytics && liveView.hasAccess;
+  // Polls only when shown (no session, no requests).
+  const live = useLiveView(
+    activeStoreId ?? null,
+    showLive ? (session ?? null) : null,
   );
 
   const { data: nav } = useNavContext(session, axios);
@@ -152,6 +163,7 @@ export function WebsiteOverviewClient() {
               currency={summary?.currency}
               isLoading={summaryLoading}
               comparisonLabel={comparisonLabel(preset)}
+              liveVisitors={showLive ? (live.data?.visitors ?? 0) : undefined}
             />
           </div>
         )}
