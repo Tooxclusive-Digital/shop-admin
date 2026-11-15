@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -9,6 +10,22 @@ import { useLiveView } from "../hooks/use-live-view";
 import { LiveGlobe } from "./live-globe";
 
 const count = (n: number) => new Intl.NumberFormat().format(n);
+
+/** Card height (px); the globe is centred on it so Nigeria shows. */
+const CARD_H = 224;
+
+/** A smaller globe on phones, so it stays clear of the text. */
+function useGlobeSize() {
+  const [size, setSize] = useState(380);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setSize(mq.matches ? 240 : 380);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return size;
+}
 
 /**
  * Home's live section: visitors on the website right now beside a slowly
@@ -23,6 +40,7 @@ export function LiveHomeCard() {
     session ?? null,
   );
 
+  const globeSize = useGlobeSize();
   const visitors = data?.visitors ?? 0;
   const cities = (data?.locations ?? [])
     .map((l) => l.city)
@@ -33,7 +51,8 @@ export function LiveHomeCard() {
   return (
     <Link
       href="/analytics/live"
-      className="group relative block h-52 overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20"
+      className="group relative block overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20"
+      style={{ height: CARD_H }}
     >
       <div className="relative z-10 flex h-full max-w-[60%] flex-col justify-between p-5">
         <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
@@ -70,9 +89,13 @@ export function LiveHomeCard() {
         </div>
       </div>
 
-      {/* Half off the right edge, like a planet rising. */}
-      <div className="pointer-events-none absolute -right-16 top-1/2 -translate-y-1/2 sm:-right-8">
-        <LiveGlobe locations={data?.locations ?? []} size={320} />
+      {/* Centred on the card's middle, cut by its top and bottom edges,
+          so Nigeria (just above the globe's centre) is always in view. */}
+      <div
+        className="pointer-events-none absolute -right-20 sm:right-8 lg:right-[12%]"
+        style={{ top: (CARD_H - globeSize) / 2 }}
+      >
+        <LiveGlobe locations={data?.locations ?? []} size={globeSize} />
       </div>
     </Link>
   );
