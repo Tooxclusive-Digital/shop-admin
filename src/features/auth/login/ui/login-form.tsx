@@ -15,6 +15,9 @@ import {
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { GoogleAuthButton } from "@/features/auth/google/google-auth-button";
+import { AppleAuthButton } from "@/features/auth/apple/apple-auth-button";
+import { rememberAppleTicket } from "@/features/auth/apple/pending-apple-link";
+import { useEffect } from "react";
 import { Mail } from "lucide-react";
 import FormError from "@/shared/ui/form-error";
 import Link from "next/link";
@@ -27,6 +30,12 @@ function LoginForm() {
   const { login, error } = useLogin();
   const searchParams = useSearchParams();
   const sessionExpired = searchParams.get("reason") === "session_expired";
+  // Sent here from an Apple signup ("Already use SalesCenta?"): connect
+  // that Apple ID once they've signed in the usual way.
+  const appleTicket = searchParams.get("aticket");
+  useEffect(() => {
+    if (appleTicket) rememberAppleTicket(appleTicket);
+  }, [appleTicket]);
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -51,7 +60,9 @@ function LoginForm() {
           <div className="space-y-2">
             <H3 className="text-2xl font-semibold text-center">Welcome back</H3>
             <P className="text-center text-textSecondary">
-              Log in to your account to continue
+              {appleTicket
+                ? "Log in to connect Apple to your account"
+                : "Log in to your account to continue"}
             </P>
           </div>
           <div className="space-y-4">
@@ -142,6 +153,8 @@ function LoginForm() {
             <div className="google-btn-fill h-12 w-full overflow-hidden">
               <GoogleAuthButton context="signin" />
             </div>
+            {/* Connecting Apple needs this login, not another Apple one. */}
+            {!appleTicket && <AppleAuthButton context="signin" />}
             <div className="flex items-center justify-center space-x-1 text-center text-textSecondary text-md">
               <P>Don&apos;t have an account?</P>
               <Link href="/signup">
