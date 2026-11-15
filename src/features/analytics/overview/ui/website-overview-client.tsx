@@ -26,7 +26,6 @@ import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts"
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
-import { LiveMapBackdrop } from "@/features/analytics/live/ui/live-map-backdrop";
 import { useLiveView } from "@/features/analytics/live/hooks/use-live-view";
 
 // The backend compares each range with the window of equal length just
@@ -148,35 +147,24 @@ export function WebsiteOverviewClient() {
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
         {canSeeTraffic && (
-          <div data-tour="overview-summary" className="relative">
-            {/* The Live view's map behind the figures, on the right, with
-                today's live visitors pulsing on it. Wide screens only:
-                on a phone the figures stack and there's no room. */}
-            {showLive && (
-              <LiveMapBackdrop
-                locations={live.data?.locations ?? []}
-                className="-bottom-12 -top-12 right-0 hidden w-[62%] md:block"
-              />
-            )}
-            <div className="relative">
-              <OverviewSummaryCards
-                showSales={canSeeAnalytics}
-                grossSalesMinor={summary?.grossSalesMinor}
-                grossSalesDeltaPct={summary?.grossSalesDeltaPct}
-                fulfilledOrders={summary?.fulfilledOrders}
-                fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
-                pageViews={summary?.pageViews}
-                pageViewsDeltaPct={summary?.pageViewsDeltaPct}
-                visits={summary?.visits}
-                visitsDeltaPct={summary?.visitsDeltaPct}
-                aovMinor={summary?.aovMinor}
-                aovDeltaPct={summary?.aovDeltaPct}
-                currency={summary?.currency}
-                isLoading={summaryLoading}
-                comparisonLabel={comparisonLabel(preset)}
-                liveVisitors={showLive ? (live.data?.visitors ?? 0) : undefined}
-              />
-            </div>
+          <div data-tour="overview-summary">
+            <OverviewSummaryCards
+              showSales={canSeeAnalytics}
+              grossSalesMinor={summary?.grossSalesMinor}
+              grossSalesDeltaPct={summary?.grossSalesDeltaPct}
+              fulfilledOrders={summary?.fulfilledOrders}
+              fulfilledOrdersDeltaPct={summary?.fulfilledOrdersDeltaPct}
+              pageViews={summary?.pageViews}
+              pageViewsDeltaPct={summary?.pageViewsDeltaPct}
+              visits={summary?.visits}
+              visitsDeltaPct={summary?.visitsDeltaPct}
+              aovMinor={summary?.aovMinor}
+              aovDeltaPct={summary?.aovDeltaPct}
+              currency={summary?.currency}
+              isLoading={summaryLoading}
+              comparisonLabel={comparisonLabel(preset)}
+              liveVisitors={showLive ? (live.data?.visitors ?? 0) : undefined}
+            />
           </div>
         )}
 

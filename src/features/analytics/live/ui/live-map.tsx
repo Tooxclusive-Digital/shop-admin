@@ -73,7 +73,6 @@ export function LiveMap({
   width,
   height,
   insetLeft = 0,
-  decorative = false,
   className,
 }: {
   locations: Location[];
@@ -81,9 +80,6 @@ export function LiveMap({
   width: number;
   height: number;
   insetLeft?: number;
-  /** A backdrop (Home): no dragging, zooming or buttons, hidden from
-   * screen readers (the figures beside it carry the information). */
-  decorative?: boolean;
   className?: string;
 }) {
   const W = Math.max(1, width);
@@ -146,7 +142,7 @@ export function LiveMap({
   // Wheel needs a non-passive listener so the page doesn't scroll too.
   useEffect(() => {
     const el = svgRef.current;
-    if (!el || decorative) return;
+    if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const box = el.getBoundingClientRect();
@@ -161,7 +157,7 @@ export function LiveMap({
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maxK, decorative]);
+  }, [maxK]);
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
@@ -227,23 +223,15 @@ export function LiveMap({
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        role={decorative ? undefined : "img"}
-        aria-hidden={decorative || undefined}
+        role="img"
         aria-label={
-          decorative
-            ? undefined
-            : dots.length
-              ? `Map of visitors right now: ${dots
-                  .map((d) => `${placeName(d.l)} ${d.l.visitors}`)
-                  .join(", ")}`
-              : "Map of visitors right now: none placed"
+          dots.length
+            ? `Map of visitors right now: ${dots
+                .map((d) => `${placeName(d.l)} ${d.l.visitors}`)
+                .join(", ")}`
+            : "Map of visitors right now: none placed"
         }
-        className={cn(
-          "block select-none",
-          decorative
-            ? "pointer-events-none"
-            : "cursor-grab touch-none active:cursor-grabbing",
-        )}
+        className="block cursor-grab touch-none select-none active:cursor-grabbing"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -313,28 +301,26 @@ export function LiveMap({
         </g>
       </svg>
 
-      {!decorative && (
-        <div className="absolute bottom-4 right-4 flex flex-col overflow-hidden rounded-lg border bg-background/95 shadow-sm">
-          <button
-            type="button"
-            aria-label="Zoom in"
-            onClick={() => buttonZoom(1.6)}
-            disabled={t.k >= maxK}
-            className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-          >
-            <Plus className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom out"
-            onClick={() => buttonZoom(1 / 1.6)}
-            disabled={t.k <= 1}
-            className="flex size-8 items-center justify-center border-t text-muted-foreground hover:text-foreground disabled:opacity-40"
-          >
-            <Minus className="size-4" />
-          </button>
-        </div>
-      )}
+      <div className="absolute bottom-4 right-4 flex flex-col overflow-hidden rounded-lg border bg-background/95 shadow-sm">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          onClick={() => buttonZoom(1.6)}
+          disabled={t.k >= maxK}
+          className="flex size-8 items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+        >
+          <Plus className="size-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => buttonZoom(1 / 1.6)}
+          disabled={t.k <= 1}
+          className="flex size-8 items-center justify-center border-t text-muted-foreground hover:text-foreground disabled:opacity-40"
+        >
+          <Minus className="size-4" />
+        </button>
+      </div>
     </div>
   );
 }
