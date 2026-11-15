@@ -13,6 +13,16 @@ export type LiveView = {
   visitors: number;
   stages: Record<LiveStage, number>;
   pages: { path: string; title: string; visitors: number }[];
+  /** Live visitors by city, for the map. Unplaced visitors aren't here. */
+  locations: {
+    /** ISO 3166-1 alpha-2. */
+    country: string;
+    region: string | null;
+    city: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    visitors: number;
+  }[];
   activity: {
     event: "add_to_cart" | "begin_checkout" | "purchase";
     path: string;
