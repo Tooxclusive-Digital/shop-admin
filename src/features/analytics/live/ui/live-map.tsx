@@ -113,6 +113,25 @@ export function LiveMap({
     // Biggest first, so small dots sit on top and stay hoverable.
     .sort((a, b) => b.l.visitors - a.l.visitors);
 
+  // City names on the Nigeria view, biggest city first; a name that would
+  // overlap one already placed is left off (its dot and hover stay).
+  const labelled = new Set<Location>();
+  if (view === "nigeria") {
+    const boxes: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    for (const { l, x, y } of dots) {
+      if (!l.city) continue;
+      const x1 = x + radius(l.visitors, view) + 6;
+      const box = { x1, y1: y - 10, x2: x1 + l.city.length * 7.5, y2: y + 8 };
+      const clash = boxes.some(
+        (b) => box.x1 < b.x2 && b.x1 < box.x2 && box.y1 < b.y2 && b.y1 < box.y2,
+      );
+      if (!clash) {
+        boxes.push(box);
+        labelled.add(l);
+      }
+    }
+  }
+
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -138,8 +157,11 @@ export function LiveMap({
               d={path(f as Feature) ?? undefined}
               className={cn(
                 "stroke-background",
-                lit ? "fill-primary/15" : "fill-muted",
-                view === "nigeria" && !isNigeria && "fill-muted/50",
+                lit
+                  ? "fill-primary/20"
+                  : view === "nigeria"
+                    ? "fill-muted-foreground/10"
+                    : "fill-muted-foreground/15",
               )}
               strokeWidth={view === "world" ? 0.5 : 1}
             />
@@ -166,6 +188,17 @@ export function LiveMap({
                 className="fill-primary/70 stroke-background"
                 strokeWidth={1.5}
               />
+              {/* Zoomed in there's room to name the city. */}
+              {labelled.has(l) && (
+                <text
+                  x={r + 6}
+                  y={4}
+                  fontSize={14}
+                  className="pointer-events-none fill-foreground/70"
+                >
+                  {l.city}
+                </text>
+              )}
             </g>
           );
         })}
