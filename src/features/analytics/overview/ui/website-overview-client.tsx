@@ -25,6 +25,8 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import { LiveHomeCard } from "@/features/analytics/live/ui/live-home-card";
 
 // The backend compares each range with the window of equal length just
 // before it, so only fixed-length presets can name that window exactly.
@@ -62,6 +64,10 @@ export function WebsiteOverviewClient() {
     subscription?.plan.name ?? "Free",
     "dispatch",
   );
+
+  // The Live view's plan (Growth and up, and every trial).
+  const liveView = usePlanFeature("analyticsDeep");
+  const showLive = canSeeAnalytics && liveView.hasAccess;
 
   const { data: nav } = useNavContext(session, axios);
   const followUpsOn =
@@ -155,6 +161,8 @@ export function WebsiteOverviewClient() {
             />
           </div>
         )}
+
+        {showLive && <LiveHomeCard />}
 
         <div className="pt-8">
           <AskZuriInline />
