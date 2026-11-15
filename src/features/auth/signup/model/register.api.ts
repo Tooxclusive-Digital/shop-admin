@@ -10,7 +10,10 @@ export const registerApi = {
     );
   },
 
-  async registerWithGoogle(values: {
+  /** Google or Apple: identity comes from the provider's signup ticket. */
+  async registerWithProvider(
+    provider: "google" | "apple",
+    values: {
     companyName: string;
     firstName: string;
     lastName: string;
@@ -18,10 +21,11 @@ export const registerApi = {
     useCase: string;
     allowMarketingEmails?: boolean;
     ticket: string;
-  }) {
+    },
+  ) {
     const slug = values.companyName.trim().toLowerCase().replace(/\s+/g, "-");
     return axiosInstance.post(
-      "/api/companies/register/google",
+      `/api/companies/register/${provider}`,
       {
         companyName: values.companyName,
         slug,

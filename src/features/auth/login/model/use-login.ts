@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { loginApi } from "./login.api";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
 import { isAxiosError } from "@/shared/api/axios";
+import { connectPendingApple } from "@/features/auth/apple/pending-apple-link";
 
 export const useLogin = () => {
   const router = useRouter();
@@ -45,6 +46,9 @@ export const useLogin = () => {
           error: getErrorMessage(signInResult.error),
         };
       }
+
+      // "Already use SalesCenta?" from an Apple signup.
+      await connectPendingApple(data.backendTokens.accessToken);
 
       if (!data.onboardingCompleted && data.user.role === "owner") {
         router.push("/setup");
