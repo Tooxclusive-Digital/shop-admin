@@ -6,6 +6,7 @@ import { getToken } from "next-auth/jwt";
 import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { serverBackendUrl } from "@/shared/lib/server-backend-url";
+import { IS_DEMO, SIGNUP_URL } from "@/features/demo/is-demo";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -62,6 +63,11 @@ function signedOut(request: NextRequest, to: string) {
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // The demo has no sign-up of its own: a store is made on the real admin.
+  if (IS_DEMO && (pathname === "/signup" || pathname.startsWith("/signup/"))) {
+    return NextResponse.redirect(SIGNUP_URL);
+  }
 
   // ── Skip static and public routes ────────────────────────
   if (
