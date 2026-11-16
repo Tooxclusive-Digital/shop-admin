@@ -30,7 +30,7 @@ export function OverviewSummaryCards({
   aovDeltaPct,
   isLoading,
   currency,
-  comparisonLabel = "vs the period before",
+  comparisonLabel = "vs prev period",
   liveVisitors,
   trends,
 }: {
@@ -48,7 +48,7 @@ export function OverviewSummaryCards({
   aovDeltaPct?: number | null;
   isLoading?: boolean;
   currency?: string | null;
-  /** What the trends are measured against, e.g. "vs the previous 30 days". */
+  /** What the trends are measured against, e.g. "vs prev 30 days". */
   comparisonLabel?: string;
   /** Visitors on the website right now, for plans with the Live view.
    * Undefined leaves the figure out. */

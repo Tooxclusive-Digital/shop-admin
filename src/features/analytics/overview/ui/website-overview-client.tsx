@@ -36,9 +36,10 @@ import {
 // The backend compares each range with the window of equal length just
 // before it, so only fixed-length presets can name that window exactly.
 function comparisonLabel(preset: Preset) {
-  if (preset === "7d") return "vs previous 7 days";
-  if (preset === "30d") return "vs previous 30 days";
-  return "vs the period before";
+  // Short: "prev", not "previous" or "the prev".
+  if (preset === "7d") return "vs prev 7 days";
+  if (preset === "30d") return "vs prev 30 days";
+  return "vs prev period";
 }
 
 // Same wording as the app's Home.

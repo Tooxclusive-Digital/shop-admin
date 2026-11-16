@@ -17,7 +17,7 @@ export type StripMetric = {
   invertGood?: boolean;
   /** The same figure for the previous period, already formatted. */
   previous?: string;
-  /** What the change is measured against, e.g. "vs the previous 30
+  /** What the change is measured against, e.g. "vs prev 30
    * days". Read straight after the change. */
   comparison?: string;
   /** A short extra fact, e.g. "3 refunded orders". */
