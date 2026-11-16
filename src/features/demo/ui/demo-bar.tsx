@@ -1,6 +1,5 @@
 import { Button } from "@/shared/ui/button";
 import { IS_DEMO, SIGNUP_URL } from "../is-demo";
-import { DemoToursButton } from "../tours/ui/tours-dialog";
 
 /**
  * Across the top of every page in the demo: whose store this is, that
@@ -27,7 +26,6 @@ export function DemoBar() {
           globals.css greys out on links in dark mode; there it takes the
           dark background colour so it reads on white. */}
       <div className="flex shrink-0 gap-2">
-        <DemoToursButton />
         <Button
           asChild
           size="sm"
