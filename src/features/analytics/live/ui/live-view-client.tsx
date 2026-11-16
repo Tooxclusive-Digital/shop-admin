@@ -27,12 +27,16 @@ import { FilterChips } from "@/shared/ui/filter-chips";
 
 const count = (n: number) => new Intl.NumberFormat().format(n);
 
-/** The journey left to right, each a deeper tint of one colour. */
+/**
+ * The journey left to right, each step its own colour: the funnel's
+ * order reads from the bar's left to right, and the colours tell the
+ * steps apart, ending on green for a sale.
+ */
 const STAGES: { key: LiveStage; label: string; tint: string }[] = [
-  { key: "browsing", label: "Browsing", tint: "bg-primary/20" },
-  { key: "cart", label: "With a cart", tint: "bg-primary/45" },
-  { key: "checkingOut", label: "Checking out", tint: "bg-primary/70" },
-  { key: "purchased", label: "Just bought", tint: "bg-primary" },
+  { key: "browsing", label: "Browsing", tint: "bg-sky-400" },
+  { key: "cart", label: "With a cart", tint: "bg-amber-500" },
+  { key: "checkingOut", label: "Checking out", tint: "bg-violet-500" },
+  { key: "purchased", label: "Just bought", tint: "bg-emerald-500" },
 ];
 
 /**

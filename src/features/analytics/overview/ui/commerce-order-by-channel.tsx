@@ -37,7 +37,7 @@ type OrdersByChannelPoint = {
  */
 function sliceColor(channel: string) {
   return String(channel).toLowerCase() === "manual"
-    ? "color-mix(in srgb, var(--channel-walkin) 50%, var(--card))"
+    ? "var(--channel-walkin-soft)"
     : channelColor(channel);
 }
 

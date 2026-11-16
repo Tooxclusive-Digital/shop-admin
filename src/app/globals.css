@@ -119,6 +119,7 @@
      has one. Data colours only: actions stay --primary. */
   --channel-online: #00626f;
   --channel-walkin: #6366f1;
+  --channel-walkin-soft: #a5b4fc;
   --channel-whatsapp: #25d366;
   --channel-instagram: #e1306c;
   --channel-facebook: #1877f2;
@@ -207,6 +208,7 @@
   /* Channels and sources, lifted to read on the dark background. */
   --channel-online: #2bb5c4;
   --channel-walkin: #8b8ff8;
+  --channel-walkin-soft: #5b5fd6;
   --channel-whatsapp: #3ddc7a;
   --channel-instagram: #f0609a;
   --channel-facebook: #4b95f6;
@@ -505,6 +507,7 @@
      has one. Data colours only: actions stay --primary. */
   --channel-online: #00626f;
   --channel-walkin: #6366f1;
+  --channel-walkin-soft: #a5b4fc;
   --channel-whatsapp: #25d366;
   --channel-instagram: #e1306c;
   --channel-facebook: #1877f2;

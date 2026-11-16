@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { AnalyticsPanel } from "./analytics-panel";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -72,12 +73,17 @@ export function InvoicesStatusChart({
                   <span className="font-medium tabular-nums">{r.count}</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                  {/* The status colours of the invoice badges: issued is
+                      waiting, part-paid is part of the way, paid is done. */}
                   <div
-                    className={
+                    className={cn(
+                      "h-full rounded-full",
                       r.key === "paid"
-                        ? "h-full rounded-full bg-foreground/25"
-                        : "h-full rounded-full bg-primary/70"
-                    }
+                        ? "bg-emerald-500"
+                        : r.key === "partially_paid"
+                          ? "bg-amber-500"
+                          : "bg-sky-500",
+                    )}
                     style={{ width: `${(r.count / total) * 100}%` }}
                   />
                 </div>
