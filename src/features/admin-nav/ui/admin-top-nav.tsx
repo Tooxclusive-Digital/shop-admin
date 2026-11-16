@@ -26,19 +26,14 @@ import {
   OVERVIEW_TOUR_ID,
   adminTourSteps,
 } from "@/features/product-tour/config/overview-tour.config";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-
-const ICON_BUTTON =
-  "flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+import { Button } from "@/shared/ui/button";
 
 /**
- * The bar across the top of the admin: which store, search, and three
- * icons. It used to also carry "Sales view" and a solid "View store"
- * button, which stacked over every page's own actions (Import and Add
- * customer sat right under them), a separate envelope for contact emails
- * beside the bell, and "Take a tour". Sales view is now the collapse
- * button in the sidebar's logo row, contact emails show in the bell, and
- * the tour is in the account menu.
+ * The bar across the top of the admin: which store, search, "View store"
+ * and the bell. "View store" is a primary button with its label (it was a
+ * bare icon for a while), icon-only on a phone where the bar is tight.
+ * Sales view is the collapse button in the sidebar's logo row, contact
+ * emails show in the bell, and the tour is in the account menu.
  */
 export function AdminTopNav() {
   const axios = useAxiosAuth();
@@ -136,20 +131,17 @@ export function AdminTopNav() {
 
       <div className="ml-auto flex items-center gap-1">
         {storefrontDomain && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <a
-                href={`https://${storefrontDomain}`}
-                target="_blank"
-                rel="noreferrer"
-                className={ICON_BUTTON}
-                aria-label="View your store (opens in a new tab)"
-              >
-                <ExternalLink size={19} />
-              </a>
-            </TooltipTrigger>
-            <TooltipContent>View store</TooltipContent>
-          </Tooltip>
+          <Button asChild size="sm" className="mr-1">
+            <a
+              href={`https://${storefrontDomain}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View store (opens in a new tab)"
+            >
+              <ExternalLink />
+              <span className="hidden sm:inline">View store</span>
+            </a>
+          </Button>
         )}
 
         <NotificationBell
