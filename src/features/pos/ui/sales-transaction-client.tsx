@@ -702,7 +702,10 @@ export function SalesTransactionClient() {
   return (
     <div className="flex h-[calc(100vh-148px)] gap-4 md:h-[calc(100vh-90px)]">
       {/* Product grid */}
-      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-4">
+      <div
+        data-tour="till-products"
+        className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-4"
+      >
         <div className="flex items-center gap-3">
           <Button
             type="button"
@@ -808,6 +811,7 @@ export function SalesTransactionClient() {
                   <button
                     key={v.id}
                     type="button"
+                    data-tour="till-product"
                     onClick={() => addToCart(v)}
                     disabled={blocked}
                     className={cn(
@@ -878,7 +882,10 @@ export function SalesTransactionClient() {
           till layout needs for the product grid instead. No title row —
           the cart itself is what this panel obviously is, so a "Detail
           Order" heading was just repeating the panel's own purpose. */}
-      <div className="flex h-full min-h-0 w-[26rem] shrink-0 flex-col overflow-hidden">
+      <div
+        data-tour="till-cart"
+        className="flex h-full min-h-0 w-[26rem] shrink-0 flex-col overflow-hidden"
+      >
         <div className="border-b px-3 pb-3">
           {customerId && !customerPickerOpen ? (
             <div className="flex w-full items-center justify-between gap-2 text-sm">
@@ -899,6 +906,7 @@ export function SalesTransactionClient() {
               type="button"
               size="sm"
               className="w-full"
+              data-tour="till-add-customer"
               onClick={() => setCustomerPickerOpen(true)}
             >
               <PiUserPlus size={14} className="mr-1.5" />
@@ -932,6 +940,7 @@ export function SalesTransactionClient() {
                 type="button"
                 variant="outline"
                 className="h-8 border-primary bg-primary/10 px-3 text-xs text-primary hover:bg-primary/15 hover:text-primary"
+                data-tour="till-hold"
                 onClick={handleHold}
                 disabled={!effectiveLocationId || isSubmitting}
               >
@@ -942,6 +951,7 @@ export function SalesTransactionClient() {
                 type="button"
                 variant="outline"
                 className="h-8 border-destructive/30 bg-destructive/10 px-3 text-xs text-destructive hover:bg-destructive/15 hover:text-destructive"
+                data-tour="till-clear"
                 onClick={() => setClearOpen(true)}
                 disabled={isSubmitting}
               >
@@ -1012,6 +1022,7 @@ export function SalesTransactionClient() {
               variant="outline"
               size="sm"
               className="h-7 flex-1 px-2 text-xs"
+              data-tour="till-discount"
               onClick={() => setDiscountOpen(true)}
             >
               <PiTag size={12} className="mr-1" />
@@ -1116,6 +1127,7 @@ export function SalesTransactionClient() {
             <Button
               className="flex-1"
               size="lg"
+              data-tour="till-complete"
               disabled={
                 (cart.length === 0 && customItems.length === 0) || isSubmitting
               }
@@ -1265,6 +1277,7 @@ export function SalesTransactionClient() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
+              data-tour="till-clear-confirm"
               onClick={() => {
                 clearSale();
                 setError(null);

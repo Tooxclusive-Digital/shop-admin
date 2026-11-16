@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -19,27 +20,144 @@ import { IS_DEMO, SIGNUP_URL } from "../../is-demo";
 import { DEMO_TOURS, DEMO_TOUR_EVENT, type TourMode } from "../tours";
 import {
   fillCaption,
+  targetTexts,
   type TourDefinition,
+  type TourHelpers,
   type TourRecords,
+  type TourRef,
 } from "../tour-types";
 import { DemoTourStartCard } from "./demo-tour-start-card";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+const visible = (el: HTMLElement) => el.getClientRects().length > 0;
+
+/** The element a target means, if it's on the page now. */
+function query(target: TourRef, records: TourRecords): HTMLElement | null {
+  if (target instanceof HTMLElement) {
+    return target.isConnected && visible(target) ? target : null;
+  }
+  const selector = typeof target === "string" ? target : target.selector;
+  const found = [...document.querySelectorAll<HTMLElement>(selector)].filter(
+    visible,
+  );
+  if (typeof target === "string") return found[0] ?? null;
+  // Text whose record is missing means the row isn't there to find.
+  const texts = targetTexts(target, records);
+  if (!texts.length) return null;
+  const has = (el: HTMLElement, wanted: string[]) => {
+    const text = (el.textContent ?? "").toLowerCase();
+    return wanted.every((t) => text.includes(t.toLowerCase()));
+  };
+  // The innermost match: "section" with "Sales by channel" means that
+  // panel, not the page section around it.
+  const innermost = (wanted: string[]) => {
+    const matches = found.filter((el) => has(el, wanted));
+    return (
+      matches.find((el) => !matches.some((o) => o !== el && el.contains(o))) ??
+      null
+    );
+  };
+  return innermost(texts) ?? innermost(texts.slice(0, 1));
+}
 
 /** Waits for an element to be on screen: a page loading, a dialog opening. */
 async function waitFor(
-  selector: string,
+  target: TourRef,
+  records: TourRecords,
   isCancelled: () => boolean,
   timeoutMs = 12_000,
 ): Promise<HTMLElement | null> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     if (isCancelled()) return null;
-    const el = document.querySelector<HTMLElement>(selector);
-    if (el && el.getClientRects().length > 0) return el;
+    const el = query(target, records);
+    if (el) return el;
     await sleep(150);
   }
   return null;
+}
+
+/**
+ * Clicks as a person would. Radix tabs switch on mouse-down, not click, so
+ * a tab gets the whole press; anything else just the click, so nothing
+ * that also listens for presses fires twice.
+ */
+function press(el: HTMLElement) {
+  if (el.getAttribute("role") === "tab") {
+    const opts = { bubbles: true, cancelable: true, view: window, button: 0 };
+    el.dispatchEvent(new PointerEvent("pointerdown", opts));
+    el.dispatchEvent(new MouseEvent("mousedown", opts));
+    el.dispatchEvent(new PointerEvent("pointerup", opts));
+    el.dispatchEvent(new MouseEvent("mouseup", opts));
+  }
+  el.click();
+}
+
+/**
+ * Types into an input or text area a letter at a time, through the native
+ * setter so React sees each change as if typed.
+ */
+async function typeInto(
+  el: HTMLElement,
+  text: string,
+  isCancelled: () => boolean,
+) {
+  if (
+    !(el instanceof HTMLInputElement) &&
+    !(el instanceof HTMLTextAreaElement)
+  ) {
+    return;
+  }
+  const proto =
+    el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  const setValue = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  el.focus();
+  if (!text) {
+    setValue?.call(el, "");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  for (let i = 1; i <= text.length; i++) {
+    if (isCancelled()) return;
+    setValue?.call(el, text.slice(0, i));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(45);
+  }
+}
+
+/**
+ * Helpers for a tour's tidy-up, which runs once the tour has ended: no
+ * ring to move, and nothing to cancel it.
+ */
+function tidyHelpers(records: TourRecords): TourHelpers {
+  const never = () => false;
+  return {
+    records,
+    find: (t, ms = 3_000) => waitFor(t, records, never, ms),
+    has: (t) => !!query(t, records),
+    click: async (t) => {
+      const el = await waitFor(t, records, never, 3_000);
+      if (el) press(el);
+      return !!el;
+    },
+    type: async (t, text) => {
+      const el = await waitFor(t, records, never, 3_000);
+      if (el) await typeInto(el, text, never);
+      return !!el;
+    },
+    ring: async () => false,
+    pause: sleep,
+    cancelled: never,
+  };
+}
+
+/** Runs a tour's tidy-up, if it has one; it never stops the tour ending. */
+function tidy(tour: TourDefinition, records: TourRecords) {
+  if (!tour.tidy) return;
+  void tour.tidy(tidyHelpers(records)).catch(() => {});
 }
 
 /**
@@ -58,6 +176,9 @@ function closeDialog() {
 }
 
 type Run = { tour: TourDefinition; records: TourRecords; index: number };
+
+/** The corner the caption card takes, with its margin. */
+const CARD_ROOM = { width: 480, height: 300 };
 
 /**
  * The caption card is the primary colour, like the demo bar, so it stands
@@ -118,6 +239,8 @@ function TourPlayer() {
       if (!tour || !activeStoreId) return;
       setOffer(null);
       setCardDismissed(true);
+      const running = runRef.current;
+      if (running) tidy(running.tour, running.records);
       setFinding(true);
       try {
         const records = await tour.find(axios, activeStoreId);
@@ -137,6 +260,8 @@ function TourPlayer() {
   );
 
   const end = useCallback(() => {
+    const r = runRef.current;
+    if (r) tidy(r.tour, r.records);
     setRun(null);
     setTarget(null);
     setShown(null);
@@ -152,6 +277,7 @@ function TourPlayer() {
     setStepReady(false);
     const index = r.index + delta;
     if (index >= r.tour.steps.length) {
+      tidy(r.tour, r.records);
       setRun(null);
       setTarget(null);
       setShown(null);
@@ -217,38 +343,73 @@ function TourPlayer() {
       setTarget(el);
     };
 
+    const records = run.records;
+    const helpers: TourHelpers = {
+      records,
+      find: (t, ms = 6_000) => waitFor(t, records, isCancelled, ms),
+      has: (t) => !!query(t, records),
+      click: async (t) => {
+        const el = await waitFor(t, records, isCancelled, 6_000);
+        if (!el || cancelled) return false;
+        press(el);
+        return true;
+      },
+      type: async (t, text) => {
+        const el = await waitFor(t, records, isCancelled, 6_000);
+        if (!el || cancelled) return false;
+        await typeInto(el, fillCaption(text, records), isCancelled);
+        return true;
+      },
+      ring: async (t) => {
+        const el = await waitFor(t, records, isCancelled, 6_000);
+        if (!el || cancelled) return false;
+        focus(el);
+        return true;
+      },
+      pause: sleep,
+      cancelled: isCancelled,
+    };
+
     void (async () => {
       await sleep(0);
       const route = step.route(run.records);
       if (!route) return go(direction.current);
-      if (window.location.pathname !== route) {
+      // A route with a query (the board's ?month=all) is compared whole.
+      const here = () =>
+        route.includes("?")
+          ? window.location.pathname + window.location.search
+          : window.location.pathname;
+      if (here() !== route) {
         router.push(route);
         // Two order pages share their markup: wait for the new address
         // before looking, or the ring lands on the page being left.
         const leftAt = Date.now();
-        while (
-          window.location.pathname !== route &&
-          Date.now() - leftAt < 10_000
-        ) {
+        while (here() !== route && Date.now() - leftAt < 10_000) {
           if (cancelled) return;
           await sleep(100);
         }
       }
-      const el = await waitFor(step.target, isCancelled);
+      const el = await waitFor(step.target, records, isCancelled);
       if (cancelled) return;
       if (!el) return go(direction.current);
       focus(el);
       setShown(run.index);
       for (const action of step.actions ?? []) {
         if (cancelled) return;
-        if (action.kind === "pause") {
-          await sleep(action.ms);
-          continue;
+        let done = true;
+        try {
+          if (action.kind === "pause") await sleep(action.ms);
+          else if (action.kind === "run") await action.run(helpers);
+          else if (action.kind === "type")
+            done = await helpers.type(action.target, action.text);
+          else if (action.kind === "click")
+            done = await helpers.click(action.target);
+          else done = await helpers.ring(action.target);
+        } catch {
+          done = false;
         }
-        const next = await waitFor(action.target, isCancelled, 6_000);
-        if (cancelled || !next) break;
-        if (action.kind === "click") next.click();
-        else focus(next);
+        // Something it needed isn't there: show the step as it stands.
+        if (!done) break;
       }
       if (!cancelled) setStepReady(true);
     })();
@@ -277,6 +438,8 @@ function TourPlayer() {
   useEffect(() => {
     if (!run || mode !== "play") return;
     const onDown = (e: PointerEvent) => {
+      // The tour's own presses aren't the visitor taking over.
+      if (!e.isTrusted) return;
       if (cardRef.current?.contains(e.target as Node)) return;
       setMode("guided");
     };
@@ -325,7 +488,18 @@ function TourPlayer() {
   }, [target]);
 
   const step = run && shown !== null ? run.tour.steps[shown] : null;
+  // Bottom right, unless the ring is down there under the card and the
+  // bottom left is clear: then it moves across.
+  const cardOnLeft =
+    !!rect &&
+    typeof window !== "undefined" &&
+    rect.right > window.innerWidth - CARD_ROOM.width &&
+    rect.bottom > window.innerHeight - CARD_ROOM.height &&
+    rect.left > CARD_ROOM.width;
   const resultIcon = result?.result.icon;
+  const nextTour = result?.result.next
+    ? DEMO_TOURS.find((t) => t.id === result.result.next)
+    : undefined;
   const loading = !!run && shown !== run.index;
   const isLast = !!run && run.index === run.tour.steps.length - 1;
 
@@ -358,7 +532,10 @@ function TourPlayer() {
           aria-label={`${run.tour.title} tour`}
           aria-live="polite"
           aria-busy={loading}
-          className="pointer-events-auto fixed right-4 bottom-20 z-[90] w-[min(440px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-2xl md:right-6 md:bottom-6"
+          className={cn(
+            "pointer-events-auto fixed bottom-20 z-[90] w-[min(440px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-2xl md:bottom-6",
+            cardOnLeft ? "left-4 md:left-6" : "right-4 md:right-6",
+          )}
         >
           <div className="p-5">
             {/* How far along, at a glance: one segment a step. */}
@@ -488,10 +665,26 @@ function TourPlayer() {
             <DialogDescription>{result?.result.body}</DialogDescription>
           </DialogHeader>
           <div className="mt-2 flex flex-col items-center gap-3">
-            <Button className="w-full" onClick={() => setResult(null)}>
-              Keep exploring
-            </Button>
-            {/* A link under the button, like "Explore on my own" on the
+            {/* With a next tour, the two choices share the row equally;
+                without, Keep exploring fills it. */}
+            <div className="flex w-full gap-2">
+              <Button className="flex-1" onClick={() => setResult(null)}>
+                Keep exploring
+              </Button>
+              {nextTour && (
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setResult(null);
+                    void start(nextTour.id, mode);
+                  }}
+                >
+                  Next tour: {nextTour.title}
+                </Button>
+              )}
+            </div>
+            {/* A link under the buttons, like "Explore on my own" on the
                 start card; text-foreground, since globals.css greys
                 text-primary links in dark mode. */}
             <a

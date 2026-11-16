@@ -938,7 +938,10 @@ export function EditProduct({ productId }: Props) {
               </div>
 
               {/* Images */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div
+                data-tour="product-media"
+                className="rounded-lg border p-4 space-y-4"
+              >
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
                 <Button

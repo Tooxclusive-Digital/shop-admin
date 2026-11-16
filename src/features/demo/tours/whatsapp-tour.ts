@@ -1,33 +1,6 @@
-import type { AxiosInstance } from "axios";
 import { FaWhatsapp } from "react-icons/fa";
+import { findOrder, findProduct, firstName } from "./tour-finders";
 import type { TourDefinition } from "./tour-types";
-
-type OrderRow = { id: string; customerName?: string | null };
-
-/**
- * The newest order matching these filters, named first when a name is
- * given. Visitors can move a named order on before the night's rebuild,
- * so the demo setup makes spares in the same state to fall back on
- * (backend demo-history tourStories).
- */
-async function findOrder(
-  api: AxiosInstance,
-  storeId: string,
-  filters: { status: string; channel: string },
-  name: string,
-): Promise<OrderRow | null> {
-  for (const search of [name, undefined]) {
-    const res = await api.get("/api/orders", {
-      params: { storeId, ...filters, search, limit: 1, offset: 0 },
-    });
-    const row = (res.data?.data?.rows ?? [])[0] as OrderRow | undefined;
-    if (row) return row;
-  }
-  return null;
-}
-
-const firstName = (row: OrderRow | null) =>
-  row?.customerName?.trim().split(/\s+/)[0] ?? null;
 
 /**
  * Tour 1 (docs/demo/tours.md): a WhatsApp order from chat to paid and
@@ -39,7 +12,7 @@ export const whatsappTour: TourDefinition = {
   id: "whatsapp",
   title: "From WhatsApp to paid",
   summary: "A real order, from a WhatsApp chat to paid and sent.",
-  length: "75 s",
+  length: "70 s",
 
   async find(api, storeId) {
     const [waiting, sent, product] = await Promise.all([
@@ -55,14 +28,7 @@ export const whatsappTour: TourDefinition = {
         { status: "fulfilled", channel: "whatsapp" },
         "Emeka",
       ),
-      api
-        .get("/api/catalog/products/admin", {
-          params: { storeId, search: "Adire Wrap Dress", limit: 1, offset: 0 },
-        })
-        .then((res) => {
-          const payload = res.data?.data ?? res.data;
-          return ((payload?.items ?? [])[0]?.id as string | undefined) ?? null;
-        }),
+      findProduct(api, storeId, "Adire Wrap Dress"),
     ]);
 
     let invoice: string | null = null;
@@ -76,10 +42,10 @@ export const whatsappTour: TourDefinition = {
 
     return {
       waiting: waiting?.id ?? null,
-      waitingName: firstName(waiting),
+      waitingName: firstName(waiting?.customerName),
       invoice,
       sent: sent?.id ?? null,
-      sentName: firstName(sent),
+      sentName: firstName(sent?.customerName),
       product,
     };
   },
@@ -147,5 +113,6 @@ export const whatsappTour: TourDefinition = {
     body: "Every WhatsApp order becomes an invoice, a payment, a receipt and a stock count, without a notebook.",
     // The order page's WhatsApp mark and colour (orders channel-options).
     icon: { Icon: FaWhatsapp, color: "#25d366" },
+    next: "website",
   },
 };

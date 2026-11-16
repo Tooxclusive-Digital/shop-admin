@@ -107,6 +107,7 @@ export const discountColumns = ({
         <button
           type="button"
           className="text-xs text-muted-foreground underline underline-offset-2"
+          data-tour="discount-usage"
           onClick={() => onViewRedemptions(row.original)}
         >
           Usage

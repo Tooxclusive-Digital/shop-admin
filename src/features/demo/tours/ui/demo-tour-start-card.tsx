@@ -2,7 +2,7 @@
 
 import { Button } from "@/shared/ui/button";
 import type { TourDefinition } from "../tour-types";
-import type { TourMode } from "../tours";
+import { DEMO_TOURS, openToursDialog, type TourMode } from "../tours";
 
 /**
  * Over Home on a first visit, or when a tour link offers one: the tour,
@@ -36,13 +36,27 @@ export function DemoTourStartCard({
           Take the tour
         </Button>
       </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className="mt-3 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
-        Explore on my own
-      </button>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          Explore on my own
+        </button>
+        {DEMO_TOURS.length > 1 && (
+          <button
+            type="button"
+            onClick={() => {
+              onDismiss();
+              openToursDialog();
+            }}
+            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            See all {DEMO_TOURS.length} tours
+          </button>
+        )}
+      </div>
     </section>
   );
 }
