@@ -91,8 +91,6 @@ export function NavMenuList({
   onEnterSalesView?: () => void;
 }) {
   const sections = mode === "sections";
-  // Rows the sidebar change moved (temporary; see NavItem.isNew).
-  const isNew = (item: NavItem) => !!item.isNew && !item.locked;
   return (
     <>
       {filteredMenu.map((item, index) => {
@@ -178,9 +176,9 @@ export function NavMenuList({
         // plain text — the child carries the tab — so only one row ever
         // looks selected.
         const topLevelClassName = item.isMoreGroup
-          ? "flex cursor-pointer items-center justify-between px-3 py-2"
+          ? "flex cursor-pointer items-center justify-between px-3 py-1.5"
           : cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
+              "flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] transition-colors",
               item.locked
                 ? cn(
                     "font-medium text-muted-foreground/60",
@@ -222,14 +220,7 @@ export function NavMenuList({
                 match the rest of the app's list rows (see the sidebar
                 store switcher / notification patterns). */}
             <span className="flex w-full items-center justify-between">
-              <span className="flex items-center gap-2">
-                {item.title}
-                {isNew(item) ? (
-                  <span className="text-[8px] font-semibold uppercase leading-none tracking-wide text-orange-600 dark:text-orange-400">
-                    New
-                  </span>
-                ) : null}
-              </span>
+              <span className="flex items-center gap-2">{item.title}</span>
               <span className="flex items-center gap-2">
                 {topBadge && !item.locked ? (
                   // rounded-md, not the shared Badge's default pill —
@@ -369,7 +360,7 @@ export function NavMenuList({
                             )}
                           >
                             {sub.lockReason === "permission" ? (
-                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground/60">
+                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60">
                                 <span>{sub.title}</span>
                               </div>
                             ) : sub.locked &&
@@ -378,7 +369,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <a
                                     href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -396,7 +387,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <Link
                                     href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -414,7 +405,7 @@ export function NavMenuList({
                                 href={sub.link!}
                                 onClick={onNavigate}
                                 className={cn(
-                                  "flex items-center justify-between rounded-md px-3 py-1.5 text-sm transition-colors",
+                                  "flex items-center justify-between rounded-md px-3 py-1 text-sm transition-colors",
                                   isActiveSub
                                     ? "bg-primary/10 font-semibold text-primary"
                                     : "font-medium text-sidebar-foreground/70 hover:bg-foreground/5 hover:text-sidebar-foreground",
