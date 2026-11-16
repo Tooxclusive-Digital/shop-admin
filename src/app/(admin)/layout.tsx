@@ -9,6 +9,7 @@ import { getServerAuthSession } from "@/lib/auth/auth-options";
 import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
 import { SupportAccessBanner } from "@/features/support-access/ui/support-access-banner";
 import { DemoBar } from "@/features/demo/ui/demo-bar";
+import { DemoTourPlayer } from "@/features/demo/tours/ui/demo-tour-player";
 import { ZuriPanelProvider } from "@/features/zuri/context/zuri-panel-provider";
 import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
 import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
@@ -56,6 +57,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
 
         <ZuriFab />
         <ZuriPanel />
+        <DemoTourPlayer />
       </div>
     </ZuriPanelProvider>
   );

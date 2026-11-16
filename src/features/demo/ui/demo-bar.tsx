@@ -1,5 +1,6 @@
 import { Button } from "@/shared/ui/button";
 import { IS_DEMO, SIGNUP_URL } from "../is-demo";
+import { DemoToursMenu } from "../tours/ui/demo-tours-menu";
 
 /**
  * Across the top of every page in the demo: whose store this is, that
@@ -25,13 +26,16 @@ export function DemoBar() {
           Coloured through the variables rather than text-primary, which
           globals.css greys out on links in dark mode; there it takes the
           dark background colour so it reads on white. */}
-      <Button
-        asChild
-        size="sm"
-        className="shrink-0 bg-primary-foreground text-[var(--primary)] hover:bg-primary-foreground/90 dark:text-[var(--background)]"
-      >
-        <a href={SIGNUP_URL}>Start your free store</a>
-      </Button>
+      <div className="flex shrink-0 gap-2">
+        <DemoToursMenu />
+        <Button
+          asChild
+          size="sm"
+          className="shrink-0 bg-primary-foreground text-[var(--primary)] hover:bg-primary-foreground/90 dark:text-[var(--background)]"
+        >
+          <a href={SIGNUP_URL}>Start your free store</a>
+        </Button>
+      </div>
     </div>
   );
 }

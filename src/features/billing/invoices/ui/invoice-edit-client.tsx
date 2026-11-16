@@ -296,7 +296,10 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         {/* Invoice-style header: who it's billed to on the left, the
             invoice's own details on the right. Runs to the edges of the
             content area, which pads px-3, sm:px-5. */}
-        <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+        <div
+          data-tour="invoice-document"
+          className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
+        >
           <BillTo snapshot={inv.customerSnapshot} />
 
           <dl className="divide-y lg:border-l lg:pl-8">
