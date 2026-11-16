@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Stage } from "../types/pipeline.type";
+import { stageColors, stageFill } from "../config/stage-colors";
 
 type Props = {
   stages: Stage[];
@@ -28,6 +29,8 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
   ];
   const onHold = stages.find((s) => s.type === "on_hold");
   const currentIndex = flow.findIndex((s) => s.id === currentStageId);
+  // The current stage's own colour, as on its board column.
+  const fill = stageFill(stageColors(stages).get(currentStageId));
   const isOnHold = onHold?.id === currentStageId;
 
   const barRef = useRef<HTMLDivElement>(null);
@@ -65,9 +68,9 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
                 first ? "rounded-l-lg pl-3" : "pl-[18px]",
                 last && "rounded-r-lg",
                 current
-                  ? "bg-primary font-semibold text-primary-foreground"
+                  ? cn("font-semibold", fill.current)
                   : done
-                    ? "bg-primary/10 font-semibold text-primary hover:bg-primary/15"
+                    ? cn("font-semibold hover:brightness-95", fill.passed)
                     : "bg-muted font-medium text-foreground/75 hover:bg-secondary",
               )}
               style={{

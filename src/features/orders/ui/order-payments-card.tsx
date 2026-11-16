@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
@@ -193,7 +194,8 @@ export function OrderPaymentsCard({
             className="flex items-center justify-between gap-2 text-sm"
           >
             <div className="flex flex-col min-w-0">
-              <span className="font-medium truncate">
+              <span className="flex items-center gap-2 font-medium truncate">
+                <PaymentMethodIcon method={p.method} />
                 {paymentMethodLabel(p.method)}
               </span>
               <span className="text-xs text-muted-foreground">

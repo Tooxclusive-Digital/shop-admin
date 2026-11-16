@@ -30,7 +30,7 @@ function RevenueBar({ share }: { share: number }) {
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-24 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-foreground/70"
+          className="h-full rounded-full bg-chart-1"
           style={{ width: `${Math.min(share * 100, 100)}%` }}
         />
       </div>

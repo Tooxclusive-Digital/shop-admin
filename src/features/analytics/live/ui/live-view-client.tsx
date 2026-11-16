@@ -27,12 +27,16 @@ import { FilterChips } from "@/shared/ui/filter-chips";
 
 const count = (n: number) => new Intl.NumberFormat().format(n);
 
-/** The journey left to right, each a deeper tint of one colour. */
+/**
+ * The journey left to right, each step its own colour: the funnel's
+ * order reads from the bar's left to right, and the colours tell the
+ * steps apart, ending on green for a sale.
+ */
 const STAGES: { key: LiveStage; label: string; tint: string }[] = [
-  { key: "browsing", label: "Browsing", tint: "bg-primary/20" },
-  { key: "cart", label: "With a cart", tint: "bg-primary/45" },
-  { key: "checkingOut", label: "Checking out", tint: "bg-primary/70" },
-  { key: "purchased", label: "Just bought", tint: "bg-primary" },
+  { key: "browsing", label: "Browsing", tint: "bg-sky-400" },
+  { key: "cart", label: "With a cart", tint: "bg-amber-500" },
+  { key: "checkingOut", label: "Checking out", tint: "bg-violet-500" },
+  { key: "purchased", label: "Just bought", tint: "bg-emerald-500" },
 ];
 
 /**
@@ -89,17 +93,22 @@ function Card({
   title,
   children,
   className,
+  accent,
 }: {
   title?: string;
   children: React.ReactNode;
   className?: string;
+  /** A colour for the card's top edge, e.g. its figure's chart colour. */
+  accent?: string;
 }) {
   return (
     <section
       className={cn(
         "rounded-xl border bg-background/95 p-4 shadow-sm backdrop-blur",
+        accent && "border-t-[3px]",
         className,
       )}
+      style={accent ? { borderTopColor: accent } : undefined}
     >
       {title && (
         <h3 className="mb-3 text-sm font-semibold text-foreground">{title}</h3>
@@ -114,14 +123,17 @@ function StatCard({
   value,
   money,
   loading,
+  accent,
 }: {
   label: string;
   value: string;
   money?: boolean;
   loading?: boolean;
+  /** The figure's colour, the same as its trend line on Home. */
+  accent?: string;
 }) {
   return (
-    <Card>
+    <Card accent={accent}>
       <div className="text-[13px] text-muted-foreground">{label}</div>
       {loading ? (
         <Skeleton className="mt-2 h-6 w-16" />
@@ -458,22 +470,26 @@ export function LiveViewClient() {
 
         <div data-tour="live-today" className="grid grid-cols-2 gap-3">
           <StatCard
+            accent="var(--chart-4)"
             label="Visitors right now"
             value={count(data?.visitors ?? 0)}
             loading={live.isLoading}
           />
           <StatCard
+            accent="var(--chart-1)"
             label="Sales today"
             value={s ? money(s.totalSalesMinor, s.currency) : "—"}
             money={!!s}
             loading={sales.isLoading}
           />
           <StatCard
+            accent="var(--chart-2)"
             label="Orders today"
             value={s ? count(s.totalOrders) : "—"}
             loading={sales.isLoading}
           />
           <StatCard
+            accent="var(--channel-online)"
             label="Website visits today"
             value={s ? count(s.webVisits) : "—"}
             loading={sales.isLoading}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useRouter } from "next/navigation";
@@ -266,7 +267,7 @@ export default function ProcessReturnClient({
         </div>
       )}
 
-      <div className="rounded-lg border bg-card">
+      <div className={`rounded-lg border bg-card ${EDGE.stock}`}>
         {ret.reason && (
           <div className="border-b px-4 py-2.5 text-sm">
             <span className="text-muted-foreground">Reason:</span>{" "}

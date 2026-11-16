@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -32,6 +33,7 @@ import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   getInvoiceStatusLabel,
   getInvoiceStatusVariant,
+  statusBar,
 } from "@/shared/lib/status-variants";
 
 // The backend stores the address as one line; older snapshots carry its parts.
@@ -294,9 +296,13 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         {/* Invoice-style header: who it's billed to on the left, the
             invoice's own details on the right. Runs to the edges of the
             content area, which pads px-3, sm:px-5. */}
+        {/* Its top edge in the status colour: paid, part-paid, waiting. */}
         <div
           data-tour="invoice-document"
-          className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]"
+          className={cn(
+            "-mx-3 grid gap-8 border-y border-t-[3px] bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]",
+            statusBar(getInvoiceStatusVariant(inv.status)),
+          )}
         >
           <BillTo snapshot={inv.customerSnapshot} />
 

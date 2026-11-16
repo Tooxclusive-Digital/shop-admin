@@ -12,9 +12,9 @@ function SellThroughBar({ rate }: { rate: number }) {
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-24 rounded-full bg-muted overflow-hidden">
         <div
-          // One neutral bar, matching the ABC table, rather than a
-          // traffic light per row.
-          className="h-full rounded-full bg-foreground/70"
+          // One bar in the data blue, matching the ABC table, rather
+          // than a traffic light per row.
+          className="h-full rounded-full bg-chart-1"
           style={{ width: `${pct}%` }}
         />
       </div>

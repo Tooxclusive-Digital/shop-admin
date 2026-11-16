@@ -26,10 +26,9 @@ type SalesTimeseriesPoint = { t: string; orders: number; salesMinor: number };
 
 const chartConfig = {
   salesMinor: { label: "Sales", color: "var(--chart-1)" },
-  // Orders in a muted grey, drawn faint: the context line behind sales,
-  // so the chart keeps one colour instead of adding orange to a page
-  // that already has plenty.
-  orders: { label: "Orders", color: "var(--muted-foreground)" },
+  // Orders in amber, as on the Overview's chart: a second colour tells the
+  // two lines apart at a glance, where a faint grey read as gridline.
+  orders: { label: "Orders", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 function diffDays(fromIso: string, toIso: string) {
@@ -212,8 +211,7 @@ export function CommerceSalesChartToday({
                 dataKey="orders"
                 type="monotone"
                 stroke="var(--color-orders)"
-                strokeOpacity={0.45}
-                strokeWidth={1.5}
+                strokeWidth={1.75}
                 dot={false}
               />
 

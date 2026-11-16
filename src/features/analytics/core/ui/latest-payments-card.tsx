@@ -2,6 +2,7 @@
 "use client";
 
 import { Wallet } from "lucide-react";
+import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -70,7 +71,8 @@ export function LatestPaymentsCard({
               {/* Left */}
               <div className="min-w-0">
                 <div className="gap-2">
-                  <div className="mb-1 text-sm font-medium">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-medium">
+                    <PaymentMethodIcon method={p.method} />
                     {paymentMethodLabel(p.method)}
                   </div>
                   <StatusBadge status={p.status} />

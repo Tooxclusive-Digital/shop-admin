@@ -1,6 +1,8 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
+import { cn } from "@/lib/utils";
+import { personTone } from "@/shared/utils/person-tone";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
@@ -144,7 +146,12 @@ export function SidebarUserMenu({
         aria-label="Open account menu"
         aria-expanded={open}
       >
-        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
+        <div
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full",
+            personTone(name),
+          )}
+        >
           {avatar ? (
             <AppImage
               width={36}
@@ -185,7 +192,12 @@ export function SidebarUserMenu({
             style={{ left: coords.left, bottom: coords.bottom }}
           >
             <div className="flex flex-col items-center gap-2 px-2 py-3 text-center">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  "flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full",
+                  personTone(name),
+                )}
+              >
                 {avatar ? (
                   <AppImage
                     width={48}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { personTone } from "@/shared/utils/person-tone";
 import { useDraggable } from "@dnd-kit/core";
 import { CalendarDays, Clock, Flag, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -186,7 +187,10 @@ export function DealCardBody({
         {deal.owner ? (
           <span
             title={deal.owner.name}
-            className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold"
+            className={cn(
+              "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+              personTone(deal.owner.name),
+            )}
           >
             {initials(deal.owner.name)}
           </span>

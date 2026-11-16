@@ -1,6 +1,7 @@
 "use client";
 
 import { FaRegEdit } from "react-icons/fa";
+import { EDGE } from "@/shared/config/section-edges";
 import { PiUserPlus } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
 import { H3 } from "@/shared/ui/typography";
@@ -62,7 +63,7 @@ export function OrderCustomerContactCard({
   if (nobody && !onEdit) return null;
 
   return (
-    <div className="border rounded-lg p-2">
+    <div className={`border rounded-lg p-2 ${EDGE.people}`}>
       <div className="mb-2 flex items-center justify-between gap-4 px-4">
         <H3 className="text-base">Customer</H3>
         {onEdit && (

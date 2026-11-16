@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
+import { EDGE } from "@/shared/config/section-edges";
 import PageHeader from "@/shared/ui/page-header";
 import { Fact, FactList } from "@/shared/ui/fact-list";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -72,7 +73,7 @@ export function CustomerFactsCard({ customer }: { customer: CustomerDetail }) {
   const lastLogin = toDate(customer.lastLogin);
 
   return (
-    <section className="rounded-lg border bg-card">
+    <section className={`rounded-lg border bg-card ${EDGE.people}`}>
       <FactList stacked className="px-4 py-3">
         {company && (
           <Fact icon={Building2} label="Company">

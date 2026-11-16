@@ -423,3 +423,23 @@ export const SEARCH_STATUS_VARIANT: Record<string, BadgeVariant> = {
 export function getSearchStatusVariant(status: string): BadgeVariant {
   return SEARCH_STATUS_VARIANT[status] ?? "muted";
 }
+
+/**
+ * A status as a page's top stripe, in its badge's colour: a 3px top border
+ * on the record's main card or band, like the stages on the Follow-ups
+ * board, so the state reads before the badge does.
+ */
+const VARIANT_BAR: Partial<Record<BadgeVariant, string>> = {
+  success: "border-t-emerald-500",
+  warning: "border-t-amber-500",
+  pending: "border-t-amber-500",
+  danger: "border-t-rose-500",
+  destructive: "border-t-rose-500",
+  primary: "border-t-sky-500",
+  info: "border-t-sky-500",
+  muted: "border-t-slate-300 dark:border-t-slate-600",
+};
+
+export function statusBar(variant: BadgeVariant): string {
+  return VARIANT_BAR[variant] ?? "border-t-border";
+}
