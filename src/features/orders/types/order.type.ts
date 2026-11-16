@@ -77,6 +77,8 @@ export type ListOrdersParams = {
   storeId?: string | null;
   /** Only orders from this location (and those with none). */
   locationId?: string;
+  /** Only this customer's orders. */
+  customerId?: string;
 };
 
 export type OrderItem = {

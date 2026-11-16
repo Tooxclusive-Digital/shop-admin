@@ -12,17 +12,25 @@ export function useOrderCountsForTabs(
   axios: AxiosInstance,
   storeId: string | null,
   locationId?: string,
+  /** Only this customer's orders. */
+  customerId?: string,
 ) {
   const enabled = !!session?.backendTokens?.accessToken && !!storeId;
 
   const query = useQuery({
-    queryKey: ["orders", "status-counts", storeId, locationId ?? "all"],
+    queryKey: [
+      "orders",
+      "status-counts",
+      storeId,
+      locationId ?? "all",
+      customerId ?? "all",
+    ],
     enabled,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
     queryFn: async (): Promise<StatusCountsResponse> => {
       const res = await axios.get("/api/orders/status-counts", {
-        params: { storeId, locationId },
+        params: { storeId, locationId, customerId },
       });
       return res.data.data;
     },
