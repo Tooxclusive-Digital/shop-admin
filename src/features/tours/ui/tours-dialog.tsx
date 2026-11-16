@@ -72,7 +72,7 @@ export function ToursDialog() {
                     · {tour.length}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+                <p className="mt-0.5 text-[13.5px] text-muted-foreground">
                   {tour.summary}
                 </p>
               </div>

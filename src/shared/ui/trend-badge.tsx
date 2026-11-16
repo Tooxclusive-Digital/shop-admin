@@ -42,7 +42,7 @@ export function TrendBadge({
       : "text-emerald-600 dark:text-emerald-400";
 
   const iconClass = size === "sm" ? "h-3 w-3" : "h-4 w-4";
-  const textClass = size === "sm" ? "text-[10px]" : "text-xs";
+  const textClass = size === "sm" ? "text-[11px]" : "text-xs";
   const gapClass = size === "sm" ? "gap-0.5" : "gap-1";
 
   return (

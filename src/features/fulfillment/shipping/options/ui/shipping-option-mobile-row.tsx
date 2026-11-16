@@ -40,7 +40,7 @@ export function ShippingOptionMobileRow({
               <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                 <Badge
                   variant={getActiveInactiveVariant(opt.isActive)}
-                  className="h-5 px-2 text-[10px]"
+                  className="h-5 px-2 text-[11px]"
                 >
                   {opt.isActive ? "Active" : "Inactive"}
                 </Badge>

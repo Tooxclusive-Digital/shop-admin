@@ -66,7 +66,7 @@ function PaymentRow({
         {payment.providerRef && (
           <div className="flex justify-between gap-2">
             <span>Reference</span>
-            <span className="font-mono text-[11px] text-foreground truncate max-w-[180px]">
+            <span className="font-mono text-[12px] text-foreground truncate max-w-[180px]">
               {payment.providerRef}
             </span>
           </div>

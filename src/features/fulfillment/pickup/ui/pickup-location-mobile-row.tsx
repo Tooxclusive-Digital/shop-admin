@@ -38,7 +38,7 @@ export function PickupLocationMobileRow({
               <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                 <Badge
                   variant={getActiveInactiveVariant(p.isActive)}
-                  className="h-5 px-2 text-[10px]"
+                  className="h-5 px-2 text-[11px]"
                 >
                   {p.isActive ? "Active" : "Inactive"}
                 </Badge>

@@ -139,7 +139,7 @@ export function FilterChips<T extends string>({
                   onClick={() => onChange(c.value)}
                   className={cn(
                     // As tall as the search Input beside it.
-                    "relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[13px] whitespace-nowrap transition-colors outline-none select-none md:h-12 md:px-4",
+                    "relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[14px] whitespace-nowrap transition-colors outline-none select-none md:h-12 md:px-4",
                     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     compact && "h-[38px] md:h-[38px] md:px-3.5",
                     active
@@ -174,7 +174,7 @@ export function FilterChips<T extends string>({
                   {typeof c.count === "number" && (
                     <span
                       className={cn(
-                        "relative min-w-5 rounded-full px-1.5 text-center text-[11px] leading-[18px] font-semibold tabular-nums",
+                        "relative min-w-5 rounded-full px-1.5 text-center text-[12px] leading-[18px] font-semibold tabular-nums",
                         active
                           ? "bg-white/20 text-primary-foreground"
                           : "bg-foreground/[0.06] text-muted-foreground",
@@ -224,7 +224,7 @@ export function FilterChips<T extends string>({
                   disabled={disabled}
                   onClick={() => onChange(c.value)}
                   className={cn(
-                    "relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[13px] font-medium md:h-10 md:px-3.5 md:text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[14px] font-medium md:h-10 md:px-3.5 md:text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
                     compact && "h-[30px] md:h-[30px]",
                     iconOnly && "px-2.5 md:px-2.5",
                     active
@@ -261,7 +261,7 @@ export function FilterChips<T extends string>({
                   {typeof c.count === "number" && (
                     <span
                       className={cn(
-                        "relative min-w-5 rounded-full px-1.5 text-center text-[11px] leading-[18px] font-semibold tabular-nums",
+                        "relative min-w-5 rounded-full px-1.5 text-center text-[12px] leading-[18px] font-semibold tabular-nums",
                         active
                           ? "bg-white/20 text-primary-foreground"
                           : "bg-foreground/[0.06] text-muted-foreground",

@@ -66,7 +66,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
         {quote ? (
           <Link
             href={`/sales/rfqs/${quote.id}`}
-            className="text-[13px] font-semibold text-primary hover:underline"
+            className="text-[14px] font-semibold text-primary hover:underline"
           >
             Edit on {quote.quoteNumber ?? "the quote"}
           </Link>
@@ -76,7 +76,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="text-[13px] font-semibold text-primary hover:underline"
+              className="text-[14px] font-semibold text-primary hover:underline"
             >
               Edit
             </button>
@@ -147,7 +147,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
                   </span>
                   {/* Price and stock share a line, so the name has the
                       column's width. */}
-                  <span className="col-span-2 text-[12.5px] text-muted-foreground">
+                  <span className="col-span-2 text-[13.5px] text-muted-foreground">
                     {p.quantity} ×{" "}
                     {wholeFromMinor(p.unitPriceMinor, deal.currency)}
                     {p.sku && ` · ${p.sku}`}
@@ -167,7 +167,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
                 </li>
               ))}
               {quote && (
-                <li className="px-4 py-2 text-[12.5px] text-muted-foreground">
+                <li className="px-4 py-2 text-[13.5px] text-muted-foreground">
                   The total is before tax; the quote has the rest.
                 </li>
               )}
@@ -177,7 +177,7 @@ export function DealProductsPanel({ detail }: { detail: DealDetail }) {
       )}
 
       {pricesMoved && canEdit && !quote && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[14px] text-muted-foreground">
           <span>Catalogue prices have changed since these were added.</span>
           <Button
             variant="ghost"
@@ -227,7 +227,7 @@ function EditProducts({
           currency={deal.currency}
         />
         {!deal.valueFollowsProducts && (
-          <p className="mt-3 text-[13px] text-muted-foreground">
+          <p className="mt-3 text-[14px] text-muted-foreground">
             The deal&apos;s value was typed in, so it stays as it is. Use
             &ldquo;Use the products&apos; total&rdquo; in Details to follow
             these instead.

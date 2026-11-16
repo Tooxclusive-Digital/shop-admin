@@ -122,7 +122,7 @@ export function AttachQuoteDialog({
                       <span className="block font-semibold">
                         {q.quoteNumber ?? "Quote"}
                       </span>
-                      <span className="block text-[12.5px] text-muted-foreground">
+                      <span className="block text-[13.5px] text-muted-foreground">
                         {q.sentAt
                           ? `Sent ${formatDay(lagosDayOf(q.sentAt))}`
                           : words(q.status)}{" "}
@@ -138,7 +138,7 @@ export function AttachQuoteDialog({
             </div>
           )}
           {choice?.moveTo && (
-            <p className="mt-3 text-[13px] text-muted-foreground">
+            <p className="mt-3 text-[14px] text-muted-foreground">
               {choice.quoteNumber ?? "This quote"} is already further along, so
               the deal moves to{" "}
               <span className="font-semibold text-foreground">

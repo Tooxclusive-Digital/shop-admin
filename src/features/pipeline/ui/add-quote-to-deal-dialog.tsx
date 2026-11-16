@@ -139,7 +139,7 @@ export function AddQuoteToDealDialog({
               className="max-h-[340px] divide-y overflow-y-auto rounded-[10px] border"
             >
               {deals.length > 0 && (
-                <div className="bg-muted/40 px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground">
+                <div className="bg-muted/40 px-3.5 py-2 text-[13.5px] font-medium text-muted-foreground">
                   {customerName}&apos;s open deals
                 </div>
               )}
@@ -153,7 +153,7 @@ export function AddQuoteToDealDialog({
                     <span className="block truncate font-semibold">
                       {d.title}
                     </span>
-                    <span className="block text-[12.5px] text-muted-foreground">
+                    <span className="block text-[13.5px] text-muted-foreground">
                       {d.stageName}
                       {d.ownerName ? ` · ${d.ownerName}` : " · Nobody yet"}
                     </span>
@@ -169,7 +169,7 @@ export function AddQuoteToDealDialog({
                     <span className="block font-semibold">
                       New deal from this quote
                     </span>
-                    <span className="block text-[12.5px] text-muted-foreground">
+                    <span className="block text-[13.5px] text-muted-foreground">
                       With {customerName} and the quote&apos;s products, at the
                       first stage.
                     </span>
@@ -187,7 +187,7 @@ export function AddQuoteToDealDialog({
           {picked === NEW && (pipelines.length > 1 || canAssignOthers) && (
             <div className="mt-3 grid grid-cols-2 gap-3">
               {pipelines.length > 1 && (
-                <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+                <label className="flex flex-col gap-1.5 text-[14px] font-medium">
                   Pipeline
                   <Select
                     value={pipeline?.id ?? ""}
@@ -207,7 +207,7 @@ export function AddQuoteToDealDialog({
                 </label>
               )}
               {canAssignOthers && (
-                <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+                <label className="flex flex-col gap-1.5 text-[14px] font-medium">
                   Owner
                   <Select value={owner} onValueChange={setOwner}>
                     <SelectTrigger className="h-9 w-full">
@@ -230,7 +230,7 @@ export function AddQuoteToDealDialog({
           )}
 
           {moveTo && (
-            <p className="mt-3 text-[13px] text-muted-foreground">
+            <p className="mt-3 text-[14px] text-muted-foreground">
               {name} is already further along, so the deal moves to{" "}
               <span className="font-semibold text-foreground">{moveTo}</span>.
             </p>

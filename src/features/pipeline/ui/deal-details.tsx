@@ -102,7 +102,7 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="text-[13px] font-semibold text-primary hover:underline"
+              className="text-[14px] font-semibold text-primary hover:underline"
             >
               Edit
             </button>
@@ -120,7 +120,7 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
             <span className="text-muted-foreground"> · {chance}% likely</span>
           )}
           {(quote || detail.products.length > 0) && (
-            <div className="mt-0.5 text-[12.5px] text-muted-foreground">
+            <div className="mt-0.5 text-[13.5px] text-muted-foreground">
               {deal.valueFollowsProducts ? (
                 quote ? (
                   // The quote is the figure the customer was sent.
@@ -258,14 +258,14 @@ function EditDetails({
             <button
               type="button"
               onClick={onDone}
-              className="text-[13px] font-medium text-muted-foreground hover:text-foreground"
+              className="text-[14px] font-medium text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={update.isPending}
-              className="text-[13px] font-semibold text-primary hover:underline disabled:opacity-60"
+              className="text-[14px] font-semibold text-primary hover:underline disabled:opacity-60"
             >
               {update.isPending ? "Saving…" : "Save"}
             </button>
@@ -331,7 +331,7 @@ function EditDetails({
               <button
                 type="button"
                 onClick={() => setNeededBy(null)}
-                className="text-[13px] text-muted-foreground hover:text-foreground"
+                className="text-[14px] text-muted-foreground hover:text-foreground"
               >
                 Clear
               </button>

@@ -838,7 +838,7 @@ export function SalesTransactionClient() {
                         </span>
                       )}
                       {outOfStock && (
-                        <span className="absolute right-1.5 top-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-semibold text-destructive-foreground">
+                        <span className="absolute right-1.5 top-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">
                           Out of stock
                         </span>
                       )}

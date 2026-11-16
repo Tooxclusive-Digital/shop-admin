@@ -226,7 +226,7 @@ function PipelinesTable({
       <div className="overflow-x-auto rounded-[10px] border">
         <table className="w-full min-w-[720px] border-collapse text-sm">
           <thead>
-            <tr className="text-left text-[13px] text-muted-foreground">
+            <tr className="text-left text-[14px] text-muted-foreground">
               <th className="w-7 py-2">
                 <span className="sr-only">Reorder</span>
               </th>
@@ -401,7 +401,7 @@ function RemovedStages({
           <li key={r.id} className="flex items-center gap-3 px-3.5 py-3">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{r.name}</span>
-              <span className="block text-[12.5px] text-muted-foreground">
+              <span className="block text-[13.5px] text-muted-foreground">
                 Removed on {formatDay(lagosDayOf(r.archivedAt))}
                 {r.archivedBy ? ` by ${r.archivedBy}` : ""}
               </span>
@@ -470,7 +470,7 @@ function StagesTable({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] border-collapse text-sm">
             <thead>
-              <tr className="border-b text-left text-[13px] text-muted-foreground">
+              <tr className="border-b text-left text-[14px] text-muted-foreground">
                 <th className="w-7 py-2">
                   <span className="sr-only">Reorder</span>
                 </th>
@@ -645,7 +645,7 @@ function StageRow({
               />
               <span className="text-muted-foreground">days</span>
             </div>
-            <label className="inline-flex items-center gap-1.5 text-[13px]">
+            <label className="inline-flex items-center gap-1.5 text-[14px]">
               <input
                 type="checkbox"
                 checked={stage.followUpOnNeededBy}
@@ -669,7 +669,7 @@ function StageRow({
               save({ trigger: v === NO_TRIGGER ? null : (v as StageTrigger) })
             }
           >
-            <SelectTrigger className="h-9 w-[214px] text-[13px]">
+            <SelectTrigger className="h-9 w-[214px] text-[14px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -807,7 +807,7 @@ function AddStage({ m }: { m: Mutations }) {
       </Select>
       {type === "open" && (
         <div className="flex h-9 w-[150px] items-center gap-1.5 rounded-md border bg-background px-2.5">
-          <span className="text-[13px] text-muted-foreground">After</span>
+          <span className="text-[14px] text-muted-foreground">After</span>
           <input
             aria-label="Follow-up days"
             inputMode="numeric"
@@ -817,7 +817,7 @@ function AddStage({ m }: { m: Mutations }) {
             }
             className="w-full min-w-0 bg-transparent tabular-nums outline-none"
           />
-          <span className="text-[13px] text-muted-foreground">days</span>
+          <span className="text-[14px] text-muted-foreground">days</span>
         </div>
       )}
       <Button type="submit" isLoading={m.createStage.isPending}>

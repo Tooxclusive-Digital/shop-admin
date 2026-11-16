@@ -230,7 +230,7 @@ export function NotificationBell({
                         {n.body}
                       </span>
                     )}
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       {formatDistanceToNow(new Date(n.createdAt), {
                         addSuffix: true,
                       })}

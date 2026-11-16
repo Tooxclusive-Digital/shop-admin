@@ -44,7 +44,7 @@ export function TemplateCard({
         {template.stages.map((s, i) => (
           <span
             key={s.name}
-            className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-muted px-2 text-[12.5px]"
+            className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-muted px-2 text-[13.5px]"
           >
             <span
               aria-hidden

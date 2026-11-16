@@ -39,7 +39,7 @@ function Stat({
       style={statCardBg(accent)}
     >
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-muted-foreground">
+        <span className="text-[12px] font-medium text-muted-foreground">
           {label}
         </span>
         <span

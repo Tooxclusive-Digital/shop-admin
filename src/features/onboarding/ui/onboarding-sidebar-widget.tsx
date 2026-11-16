@@ -26,14 +26,14 @@ export function OnboardingSidebarWidget() {
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold">Finish setup</span>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[11px] text-muted-foreground">
           {completedTasks}/{totalTasks}
         </span>
       </div>
 
       <Progress value={progressPercentage} className="h-1" />
 
-      <span className="block text-[11px] font-medium text-primary">
+      <span className="block text-[12px] font-medium text-primary">
         Continue setup →
       </span>
     </Link>

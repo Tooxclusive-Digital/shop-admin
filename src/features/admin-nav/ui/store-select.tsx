@@ -107,7 +107,7 @@ export function StoreSwitcher({
                   {active?.name ?? placeholder}
                 </div>
                 {active?.defaultCurrency ? (
-                  <span className="shrink-0 rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-foreground/80">
+                  <span className="shrink-0 rounded-full bg-sidebar-accent px-1.5 py-0.5 text-[11px] font-semibold text-sidebar-foreground/80">
                     {active.defaultCurrency}
                   </span>
                 ) : null}
@@ -166,7 +166,7 @@ export function StoreSwitcher({
                           {store.name}
                         </div>
                         {store.defaultCurrency ? (
-                          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
                             {store.defaultCurrency}
                           </span>
                         ) : null}

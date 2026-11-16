@@ -68,7 +68,7 @@ export function categoryColumns({
         return (
           <Badge
             variant={getActiveInactiveVariant(active)}
-            className="h-5 px-2 text-[10px]"
+            className="h-5 px-2 text-[11px]"
           >
             {active ? "Active" : "Inactive"}
           </Badge>

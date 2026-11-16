@@ -147,7 +147,7 @@ export function RecentOrdersCard({
                   <div className="text-xs font-semibold">
                     {money(o.totalMinor ?? 0, o.currency)}
                   </div>
-                  <div className="text-[10px] text-muted-foreground">
+                  <div className="text-[11px] text-muted-foreground">
                     {fmtWhen(o)}
                   </div>
                 </div>

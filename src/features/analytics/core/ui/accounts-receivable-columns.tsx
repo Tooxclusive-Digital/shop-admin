@@ -77,7 +77,7 @@ export const accountsReceivableColumns: ColumnDef<AccountsReceivableRow>[] = [
               {r.customerName}
             </CustomerLink>
           </div>
-          <div className="text-[10px] text-muted-foreground">
+          <div className="text-[11px] text-muted-foreground">
             {r.invoiceCount} invoice{r.invoiceCount === 1 ? "" : "s"}
           </div>
         </div>

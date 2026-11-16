@@ -183,7 +183,7 @@ function Files({ activities }: { activities: Activity[] }) {
               </span>
             )}
           </a>
-          <p className="mt-1.5 truncate text-[13px] font-medium" title={f.name}>
+          <p className="mt-1.5 truncate text-[14px] font-medium" title={f.name}>
             {f.name}
           </p>
           <p className="truncate text-xs text-muted-foreground">
@@ -275,7 +275,7 @@ function Byline({
   quote?: { id: string; number: string } | null;
 }) {
   return (
-    <div className="text-[13px] text-muted-foreground">
+    <div className="text-[14px] text-muted-foreground">
       <span className="font-semibold text-foreground">{label}</span>
       {quote && (
         <>
@@ -344,7 +344,7 @@ function LogEntry({ activity: a }: { activity: Activity }) {
                 href={f.url ?? undefined}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] hover:bg-muted"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[14px] hover:bg-muted"
               >
                 <FileText className="size-4 text-muted-foreground" />
                 {f.name}
@@ -364,7 +364,7 @@ function FollowUpEntry({ activity: a }: { activity: Activity }) {
   const due = a.dueAt ? followUpState(a.dueAt) : null;
   return (
     <>
-      <div className="text-[13px] text-muted-foreground">
+      <div className="text-[14px] text-muted-foreground">
         <span className="font-semibold text-foreground">
           {a.doneAt ? "Follow-up done" : "Follow-up"}
         </span>

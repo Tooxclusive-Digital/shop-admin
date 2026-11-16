@@ -191,7 +191,7 @@ export function SidebarUserMenu({
           <div
             ref={panelRef}
             role="menu"
-            className="fixed z-50 w-72 rounded-md border bg-popover p-2 text-popover-foreground shadow-lg"
+            className="sidebar-text fixed z-50 w-72 rounded-md border bg-popover p-2 text-popover-foreground shadow-lg"
             style={{ left: coords.left, bottom: coords.bottom }}
           >
             <div className="flex flex-col items-center gap-2 px-2 py-3 text-center">
