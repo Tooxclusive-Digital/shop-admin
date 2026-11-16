@@ -12,7 +12,7 @@ import {
   Settings,
   User,
 } from "lucide-react";
-import { requestTourStart } from "@/features/product-tour/start-tour-event";
+import { openToursDialog } from "@/features/demo/tours/tours";
 import { ThemeSwitch } from "@/shared/ui/theme-switch";
 import { FaUserCircle } from "react-icons/fa";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -243,20 +243,20 @@ export function SidebarUserMenu({
               </Link>
             )}
 
-            {/* Moved here from a "Take a tour" button in the top bar,
-                which stayed in view on every page until the tour was
-                done. */}
+            {/* The guided tours (docs/demo/tours.md), the same list as
+                "Tours" in the demo bar. In a real store they play on the
+                demo, in a new tab. */}
             <button
               type="button"
               onClick={() => {
                 setOpen(false);
-                requestTourStart();
+                openToursDialog();
               }}
               role="menuitem"
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm cursor-pointer hover:bg-muted"
             >
               <Compass className="h-4 w-4" />
-              Take the tour
+              Guided tours
             </button>
 
             <a

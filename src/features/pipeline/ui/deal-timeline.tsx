@@ -131,7 +131,7 @@ export function DealTimeline({
       {tab === "files" ? (
         <Files activities={items} />
       ) : (
-        <ol className="mt-6">
+        <ol data-tour="deal-timeline" className="mt-6">
           {items.map((a, i) => (
             <Entry key={a.id} activity={a} last={i === items.length - 1} />
           ))}
@@ -375,9 +375,7 @@ function FollowUpEntry({ activity: a }: { activity: Activity }) {
             ? `due ${due.kind === "upcoming" ? due.label : due.label.toLowerCase()}`
             : ""}
       </div>
-      <p className="mt-1 text-sm leading-relaxed">
-        {a.body || "Follow up"}
-      </p>
+      <p className="mt-1 text-sm leading-relaxed">{a.body || "Follow up"}</p>
     </>
   );
 }

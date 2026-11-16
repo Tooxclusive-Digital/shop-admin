@@ -46,7 +46,16 @@ export function DemoEnter() {
       });
       if (!result || result.error) throw new Error("demo sign-in failed");
 
-      router.replace("/dashboard");
+      // A tour link (?tour=whatsapp&play=1 or &guided=1, docs/demo/tours.md)
+      // keeps its tour through the sign-in.
+      const from = new URLSearchParams(window.location.search);
+      const keep = new URLSearchParams();
+      for (const key of ["tour", "play", "guided"]) {
+        const value = from.get(key);
+        if (value) keep.set(key, value);
+      }
+      const query = keep.toString();
+      router.replace(query ? `/dashboard?${query}` : "/dashboard");
     } catch {
       setState("failed");
     }
@@ -61,9 +70,7 @@ export function DemoEnter() {
   if (state === "entering") {
     return (
       <div className="text-center">
-        <h1 className="text-xl font-semibold text-foreground">
-          Opening Ìtura
-        </h1>
+        <h1 className="text-xl font-semibold text-foreground">Opening Ìtura</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           A made-up Lagos store, set up and trading. Look around and change
           anything you like.
