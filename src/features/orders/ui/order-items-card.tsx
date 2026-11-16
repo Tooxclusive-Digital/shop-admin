@@ -337,19 +337,19 @@ export function OrderItemsCard({
                       fixed x-position across every row, instead of drifting
                       with each row's name length under flex justify-between. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
-                    <div className="text-[13.5px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
+                    <div className="text-[14.5px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
                       {it.name}
                       {it.isCustom && (
-                        <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                        <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5">
                           Custom
                         </span>
                       )}
                     </div>
-                    <div className="text-right text-[13.5px] font-medium tabular-nums text-foreground whitespace-nowrap">
+                    <div className="text-right text-[14.5px] font-medium tabular-nums text-foreground whitespace-nowrap">
                       {money(it.unitPrice, currency)}
                     </div>
                     <div />
-                    <div className="text-right text-[13.5px] font-bold tabular-nums whitespace-nowrap">
+                    <div className="text-right text-[14.5px] font-bold tabular-nums whitespace-nowrap">
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
@@ -376,14 +376,14 @@ export function OrderItemsCard({
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitCustomQty(it, qty);
                           }}
-                          className="h-6 w-14 text-center text-[13.5px]"
+                          className="h-6 w-14 text-center text-[14.5px]"
                           inputMode="numeric"
                           disabled={isBusy || qtyLocked}
                         />
                       ) : (
                         <button
                           type="button"
-                          className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          className="min-w-6 px-1 text-[14.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
                           disabled={isBusy || qtyLocked}
                           onClick={() => {
                             setEditingItemId(it.id);
@@ -456,14 +456,14 @@ export function OrderItemsCard({
                           onKeyDown={(e) => {
                             if (e.key === "Enter") commitQty(it, qty);
                           }}
-                          className="h-6 w-14 text-center text-[13.5px]"
+                          className="h-6 w-14 text-center text-[14.5px]"
                           inputMode="numeric"
                           disabled={isBusy || qtyLocked}
                         />
                       ) : (
                         <button
                           type="button"
-                          className="min-w-6 px-1 text-[13.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
+                          className="min-w-6 px-1 text-[14.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
                           disabled={isBusy || qtyLocked}
                           onClick={() => {
                             setEditingItemId(it.id);

@@ -297,7 +297,7 @@ function DealView({ detail }: { detail: DealDetail }) {
         onPick={pick}
       />
       {status && (
-        <p className="mt-2 text-[13px] text-muted-foreground">{status}</p>
+        <p className="mt-2 text-[14px] text-muted-foreground">{status}</p>
       )}
 
       {/* Eight to four: the conversation gets the room; one column below

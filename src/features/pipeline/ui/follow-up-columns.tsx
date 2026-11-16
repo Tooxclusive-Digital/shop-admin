@@ -61,7 +61,7 @@ export function followUpColumns(
             >
               {f.customerName}
             </Link>
-            <div className="truncate text-[13px] font-normal text-muted-foreground">
+            <div className="truncate text-[14px] font-normal text-muted-foreground">
               {f.dealTitle}
             </div>
           </div>
@@ -107,7 +107,7 @@ export function followUpColumns(
           <span className="inline-flex items-center gap-2 whitespace-nowrap font-normal">
             <span
               className={cn(
-                "inline-flex size-[22px] items-center justify-center rounded-full text-[10px] font-semibold",
+                "inline-flex size-[22px] items-center justify-center rounded-full text-[11px] font-semibold",
                 personTone(whose.name),
               )}
             >
@@ -200,7 +200,7 @@ function RowActions({
   /** Phone rows: full-width, thumb-sized buttons. */
   large?: boolean;
 }) {
-  const size = large ? "h-11 flex-1 text-sm" : "h-8 px-2.5 text-[13px]";
+  const size = large ? "h-11 flex-1 text-sm" : "h-8 px-2.5 text-[14px]";
   return (
     <>
       <Button
@@ -256,13 +256,13 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
         className={cn("p-4", onRowClick && "cursor-pointer active:bg-muted/40")}
         onClick={() => onRowClick?.(f)}
       >
-        <div className="flex items-center justify-between gap-3 text-[12.5px]">
+        <div className="flex items-center justify-between gap-3 text-[13.5px]">
           <WhenCell row={f} ctx={ctx} />
         </div>
         <div className="mt-1.5 truncate text-base font-semibold">
           {f.customerName}
         </div>
-        <div className="truncate text-[13px] text-muted-foreground">
+        <div className="truncate text-[14px] text-muted-foreground">
           {f.dealTitle} · {f.stageName}
         </div>
         <div className={cn("mt-2 text-sm", !body && "text-muted-foreground")}>

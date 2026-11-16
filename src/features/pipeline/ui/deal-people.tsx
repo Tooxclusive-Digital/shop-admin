@@ -85,7 +85,7 @@ export function DealPeople({ detail }: { detail: DealDetail }) {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="text-[13px] font-semibold text-primary hover:underline"
+                  className="text-[14px] font-semibold text-primary hover:underline"
                 >
                   Add
                 </button>
@@ -141,7 +141,7 @@ export function DealPeople({ detail }: { detail: DealDetail }) {
                     onClick={() =>
                       seesEverything ? leave() : setLeaving(true)
                     }
-                    className="text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:underline"
+                    className="text-[14px] font-semibold text-muted-foreground hover:text-foreground hover:underline"
                   >
                     Leave
                   </button>
@@ -166,7 +166,7 @@ export function DealPeople({ detail }: { detail: DealDetail }) {
         })}
       </ul>
       {!collaborators.length && canManage && (
-        <p className="mt-1.5 text-[13px] text-muted-foreground">
+        <p className="mt-1.5 text-[14px] text-muted-foreground">
           Add someone to share the deal and hand them follow-ups.
         </p>
       )}
@@ -225,7 +225,7 @@ function PersonRow({
           {name}
           {isYou && <span className="text-muted-foreground"> (you)</span>}
         </span>
-        <span className="block text-[12.5px] text-muted-foreground">
+        <span className="block text-[13.5px] text-muted-foreground">
           {note}
         </span>
       </span>
@@ -239,7 +239,7 @@ function Avatar({ name }: { name: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-[26px] shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold",
+        "inline-flex size-[26px] shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold",
         personTone(name),
       )}
     >

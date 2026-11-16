@@ -576,14 +576,14 @@ export function TourPlayer() {
               <h2 className="mt-1.5 text-lg leading-snug font-semibold">
                 {fillCaption(step.title, run.records)}
               </h2>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-primary-foreground/85">
+              <p className="mt-1.5 text-[16px] leading-relaxed text-primary-foreground/85">
                 {fillCaption(step.body, run.records)}
               </p>
             </div>
 
             {mode === "play" ? (
               <>
-                <p className="mt-4 text-[13px] text-primary-foreground/75">
+                <p className="mt-4 text-[14px] text-primary-foreground/75">
                   Playing for you · click anywhere to take over
                 </p>
                 <div className="mt-2.5 flex gap-2">

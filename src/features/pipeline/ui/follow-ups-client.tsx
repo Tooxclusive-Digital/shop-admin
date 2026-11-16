@@ -193,7 +193,7 @@ export function FollowUpsClient() {
         </h1>
         <span aria-hidden className="flex-1" />
         {counts && (
-          <p className="order-2 -mt-1 mb-1 basis-full text-[13px] text-muted-foreground md:hidden">
+          <p className="order-2 -mt-1 mb-1 basis-full text-[14px] text-muted-foreground md:hidden">
             {counts.overdue > 0 && (
               <>
                 <span className="font-semibold text-destructive">

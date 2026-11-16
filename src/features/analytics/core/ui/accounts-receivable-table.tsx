@@ -21,17 +21,17 @@ function SummaryCard({
 }) {
   return (
     <div className="rounded-xl border bg-card p-4">
-      <div className="text-[11px] font-medium text-muted-foreground">
+      <div className="text-[12px] font-medium text-muted-foreground">
         {label}
       </div>
       <div
-        className={`mt-2 text-[15px] font-bold ${
+        className={`mt-2 text-[16px] font-bold ${
           tone === "amber" ? "text-amber-600" : ""
         }`}
       >
         {value}
       </div>
-      <div className="mt-1 text-[10px] text-muted-foreground">{hint}</div>
+      <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>
     </div>
   );
 }

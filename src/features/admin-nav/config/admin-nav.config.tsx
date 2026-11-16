@@ -37,6 +37,7 @@ import {
   PiKanban,
   PiPulse,
   PiListChecks,
+  PiShoppingCart,
   PiShoppingCartSimple,
   PiPuzzlePiece,
   PiSparkle,
@@ -44,7 +45,6 @@ import {
   PiStack,
   PiStar,
   PiStorefront,
-  PiTShirt,
   PiTruck,
   PiUserGear,
   PiUsers,
@@ -83,10 +83,6 @@ export type NavItem = {
   exact?: boolean;
   /** Opening it switches on sales view (the icon rail): Point of Sale. */
   entersSalesView?: boolean;
-  /** A row the sidebar change moved or added: marked "New" so merchants
-   *  spot it. Temporary: remove the flags (and this field) once they're
-   *  used to the new layout. */
-  isNew?: boolean;
   /** A module group synthesized under "More" (Follow-ups, Payments, etc.)
    * rather than a real top-level nav section — rendered as a plain static
    * header + chevron, not a full interactive nav row. */
@@ -310,7 +306,6 @@ export const main: readonly MenuItem[] = [
   // POS-channel order.
   {
     title: "Point of Sale",
-    isNew: true,
     link: "/sales/transaction",
     icon: <PiBarcode size={22} />,
     permissions: ["orders.read"],
@@ -320,7 +315,7 @@ export const main: readonly MenuItem[] = [
   {
     title: "Orders",
     link: "/sales/orders",
-    icon: <PiPackage size={22} />,
+    icon: <PiShoppingCart size={22} />,
     permissions: ["orders.read"],
     badgeKey: "ordersCount",
     planFeature: "orders",
@@ -423,7 +418,7 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Products",
-    icon: <PiTShirt size={22} />,
+    icon: <PiPackage size={22} />,
     link: "/products",
     permissions: ["products.catalog.read"],
     subItems: [
@@ -554,7 +549,6 @@ export const main: readonly MenuItem[] = [
   // Paystack pays directly), and money out (Expenses).
   {
     title: "Finance",
-    isNew: true,
     icon: <PiCoins size={22} />,
     subItems: [
       {

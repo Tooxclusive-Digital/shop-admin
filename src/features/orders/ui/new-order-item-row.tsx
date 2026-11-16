@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 /** Compact inline fields, sized like the order page's quantity control
  * (the shared Input is full-width and 40-48px tall). */
 const FIELD =
-  "rounded-md border border-input bg-background text-[13.5px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+  "rounded-md border border-input bg-background text-[14.5px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 type Props = {
   name: string;
@@ -69,10 +69,10 @@ export function NewOrderItemRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="grid grid-cols-[minmax(0,1fr)_112px_100px] items-start gap-2">
           <div className="min-w-0">
-            <div className="text-[13.5px] font-medium leading-tight capitalize wrap-break-word">
+            <div className="text-[14.5px] font-medium leading-tight capitalize wrap-break-word">
               {name}
               {isCustom && (
-                <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5 normal-case">
+                <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5 normal-case">
                   Custom
                 </span>
               )}
@@ -93,7 +93,7 @@ export function NewOrderItemRow({
             aria-label={`Price of ${name}`}
             className={cn(FIELD, "h-7 w-full px-2 text-right tabular-nums")}
           />
-          <div className="text-right text-[13.5px] font-bold tabular-nums whitespace-nowrap">
+          <div className="text-right text-[14.5px] font-bold tabular-nums whitespace-nowrap">
             {money(lineTotal, currency)}
           </div>
         </div>

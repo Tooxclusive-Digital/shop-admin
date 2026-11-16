@@ -143,7 +143,7 @@ export function HeaderEditor({
         />
 
         <div className="text-xs font-medium pt-2">Menu links</div>
-        <div className="text-[11px] text-muted-foreground">
+        <div className="text-[12px] text-muted-foreground">
           Home is always shown.
         </div>
 

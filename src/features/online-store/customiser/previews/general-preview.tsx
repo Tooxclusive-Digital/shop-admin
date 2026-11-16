@@ -128,7 +128,7 @@ const GeneralPreview = ({
   )[previewHeadingSize];
   const subtextClass = (
     breakpoint === "mobile"
-      ? { sm: "text-[10px]", md: "text-xs", lg: "text-sm" }
+      ? { sm: "text-[11px]", md: "text-xs", lg: "text-sm" }
       : { sm: "text-xs", md: "text-sm", lg: "text-base" }
   )[previewTextSize];
 
@@ -449,7 +449,7 @@ function CategoryRailPreview({
         ))}
       </div>
 
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-[12px] text-muted-foreground">
         Your real categories will show here automatically.
       </div>
     </>
@@ -508,7 +508,7 @@ function CategoryGridPreview({
         ))}
       </div>
 
-      <div className="text-[11px] text-muted-foreground">
+      <div className="text-[12px] text-muted-foreground">
         Your real categories will show here automatically.
       </div>
     </>
@@ -705,13 +705,13 @@ function ImageTextPreview({
           <div className="text-xs text-muted-foreground">{content.subtitle}</div>
         ) : null}
         {(content.paragraphs ?? []).slice(0, 2).map((p: string, i: number) => (
-          <div key={i} className="line-clamp-3 text-[11px] text-muted-foreground">
+          <div key={i} className="line-clamp-3 text-[12px] text-muted-foreground">
             {p}
           </div>
         ))}
         {content.cta?.label ? (
           <span
-            className="inline-block rounded-full px-3 py-1 text-[11px] font-medium"
+            className="inline-block rounded-full px-3 py-1 text-[12px] font-medium"
             style={{
               backgroundColor: "hsl(var(--preview-primary))",
               color: "hsl(var(--preview-primary-foreground))",
@@ -746,7 +746,7 @@ function TestimonialsPreview({
         ) : null}
       </div>
       {items.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+        <div className="rounded-lg border border-dashed p-4 text-center text-[12px] text-muted-foreground">
           Add a quote to show testimonials.
         </div>
       ) : (
@@ -775,8 +775,8 @@ function TestimonialsPreview({
                   />
                 ))}
               </div>
-              <div className="line-clamp-4 text-[11px]">“{it.quote}”</div>
-              <div className="text-[11px] font-semibold">{it.name}</div>
+              <div className="line-clamp-4 text-[12px]">“{it.quote}”</div>
+              <div className="text-[12px] font-semibold">{it.name}</div>
             </div>
           ))}
         </div>
@@ -820,7 +820,7 @@ function BookingSectionPreview({
           <p className="mx-auto max-w-md text-sm leading-relaxed">
             {section.text || "Your statement"}
           </p>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-[12px] text-muted-foreground">
             Open today · your area
             {section.facts?.[0] ? ` · ${section.facts[0]}` : ""}
           </div>
@@ -844,7 +844,7 @@ function BookingSectionPreview({
               </div>
             ))}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-[12px] text-muted-foreground">
             Your services and prices from Bookings
           </div>
         </div>
@@ -861,7 +861,7 @@ function BookingSectionPreview({
               </div>
             ))}
           </div>
-          <div className="text-[11px] text-muted-foreground">
+          <div className="text-[12px] text-muted-foreground">
             Your staff from Bookings; hidden for a one-person business
           </div>
         </div>
@@ -888,7 +888,7 @@ function BookingSectionPreview({
               ))}
             </div>
           ) : (
-            <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+            <div className="rounded-lg border border-dashed p-4 text-center text-[12px] text-muted-foreground">
               Add a photo to show your work.
             </div>
           )}
@@ -903,7 +903,7 @@ function BookingSectionPreview({
             <SketchLine className="w-32" />
             <SketchLine className="w-24" />
             <SketchLine className="w-28" />
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[12px] text-muted-foreground">
               Address and hours from Bookings
             </div>
           </div>
@@ -919,7 +919,7 @@ function BookingSectionPreview({
             {items.map((it: any, i: number) => (
               <div key={i} className="space-y-1">
                 <div className="text-xs font-semibold">{it.title}</div>
-                <div className="text-[11px] leading-relaxed text-muted-foreground">
+                <div className="text-[12px] leading-relaxed text-muted-foreground">
                   {it.text}
                 </div>
               </div>

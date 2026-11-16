@@ -251,7 +251,7 @@ export function ImageTextBoard({
                 onChange={(paragraphs) => patch(i, { content: { paragraphs } })}
               />
               {hasBullets ? (
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-[12px] text-muted-foreground">
                   This section shows a list with icons. Text typed here replaces
                   it.
                 </div>

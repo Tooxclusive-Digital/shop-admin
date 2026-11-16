@@ -64,7 +64,7 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
               onClick={() => onPick(s)}
               title={current ? undefined : `Move to ${s.name}`}
               className={cn(
-                "h-9 min-w-0 flex-1 truncate px-3.5 text-[13px] transition-colors disabled:cursor-default max-md:flex-none",
+                "h-9 min-w-0 flex-1 truncate px-3.5 text-[14px] transition-colors disabled:cursor-default max-md:flex-none",
                 first ? "rounded-l-lg pl-3" : "pl-[18px]",
                 last && "rounded-r-lg",
                 current
@@ -95,7 +95,7 @@ export function StageBar({ stages, currentStageId, disabled, onPick }: Props) {
           aria-pressed={isOnHold}
           onClick={() => onPick(onHold)}
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-colors disabled:cursor-default",
+            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[14px] font-semibold transition-colors disabled:cursor-default",
             isOnHold
               ? "border-primary bg-primary/10 text-primary"
               : "bg-background hover:bg-muted",

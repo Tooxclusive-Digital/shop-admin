@@ -123,7 +123,7 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
               <button
                 type="button"
                 onClick={() => setAttaching(true)}
-                className="text-[13px] font-semibold text-primary hover:underline"
+                className="text-[14px] font-semibold text-primary hover:underline"
               >
                 Add existing quote
               </button>
@@ -133,7 +133,7 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
                 type="button"
                 onClick={newQuote}
                 disabled={create.isPending}
-                className="text-[13px] font-semibold text-primary hover:underline"
+                className="text-[14px] font-semibold text-primary hover:underline"
               >
                 New quote
               </button>

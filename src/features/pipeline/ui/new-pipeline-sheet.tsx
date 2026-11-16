@@ -110,7 +110,7 @@ export function NewPipelineSheet({
             }}
           />
           {nameError && (
-            <p className="text-[13px] text-destructive">{nameError}</p>
+            <p className="text-[14px] text-destructive">{nameError}</p>
           )}
         </div>
 
@@ -122,7 +122,7 @@ export function NewPipelineSheet({
           <div className="flex flex-col gap-2">
             <div>
               <div className="text-sm font-medium">Start from a template</div>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-[14px] text-muted-foreground">
                 Rename, add or remove stages afterwards, right on the board.
               </p>
             </div>
@@ -142,7 +142,7 @@ export function NewPipelineSheet({
             <div className="flex flex-col gap-2">
               <div>
                 <div className="text-sm font-medium">Or copy one of yours</div>
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-[14px] text-muted-foreground">
                   Its stages and follow-up days, without its deals.
                 </p>
               </div>
@@ -197,7 +197,7 @@ function TemplateRow({
           {template.stages.map((s, i) => (
             <span
               key={s.name}
-              className="inline-flex h-[26px] items-center gap-1.5 rounded-md border bg-background px-2 text-[12.5px]"
+              className="inline-flex h-[26px] items-center gap-1.5 rounded-md border bg-background px-2 text-[13.5px]"
             >
               <span
                 aria-hidden
@@ -248,8 +248,8 @@ function Choice({
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-3">
-          <span className="text-[13.5px] font-semibold">{title}</span>
-          <span className="shrink-0 text-[12.5px] text-muted-foreground">
+          <span className="text-[14.5px] font-semibold">{title}</span>
+          <span className="shrink-0 text-[13.5px] text-muted-foreground">
             {aside}
           </span>
         </span>

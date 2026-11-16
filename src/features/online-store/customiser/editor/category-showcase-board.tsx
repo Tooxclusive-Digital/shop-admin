@@ -157,7 +157,7 @@ export function CategoryShowcaseBoard({
       </div>
 
       {noCategoriesAtAll && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           You don&apos;t have any categories yet — create one in Products →
           Categories, then come back here to feature it on your homepage.
         </p>
@@ -307,7 +307,7 @@ export function CategoryShowcaseBoard({
       })}
 
       {atLimit && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           You&apos;ve reached the limit of {MAX_SHOWCASES} category showcases.
           Remove one to add a different category.
         </p>

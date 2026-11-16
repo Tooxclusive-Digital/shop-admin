@@ -157,14 +157,14 @@ export const EditableOption = ({
                       ) : (
                         <span
                           key={v.id}
-                          className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                          className="rounded border border-border bg-background px-1.5 py-0.5 text-[12px] text-muted-foreground"
                         >
                           {v.value}
                         </span>
                       ),
                     )}
                     {valueCount > 6 && (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[12px] text-muted-foreground">
                         +{valueCount - 6}
                       </span>
                     )}
@@ -320,7 +320,7 @@ export const EditableOption = ({
                         Add
                       </Button>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-[12px] text-muted-foreground">
                       Separate multiple values with commas.
                     </p>
                   </div>

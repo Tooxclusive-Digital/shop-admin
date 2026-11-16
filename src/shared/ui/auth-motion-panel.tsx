@@ -98,12 +98,12 @@ function AlertCard({ alert, age }: { alert: Alert; age: string }) {
           <p className="truncate text-sm font-semibold text-foreground">
             {alert.title}
           </p>
-          <span className="shrink-0 text-[11px] text-muted-foreground">
+          <span className="shrink-0 text-[12px] text-muted-foreground">
             {age}
           </span>
         </div>
         <div className="mt-0.5 flex items-baseline justify-between gap-3">
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate text-[14px] text-muted-foreground">
             {alert.detail}
           </p>
           {alert.amount && (

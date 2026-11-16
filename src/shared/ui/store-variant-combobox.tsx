@@ -72,7 +72,7 @@ export function StoreVariantCombobox({
                       ? "secondary"
                       : "destructive"
                   }
-                  className="ml-auto shrink-0 text-[10px] px-1.5 py-0"
+                  className="ml-auto shrink-0 text-[11px] px-1.5 py-0"
                 >
                   {(selected as any).available > 0
                     ? `${(selected as any).available} in stock`
@@ -148,11 +148,11 @@ export function StoreVariantCombobox({
                       <span className="truncate text-xs font-medium leading-tight">
                         {opt.productName ?? "Product"}
                       </span>
-                      <span className="truncate text-[10px] text-muted-foreground leading-tight">
+                      <span className="truncate text-[11px] text-muted-foreground leading-tight">
                         {opt.title}
                       </span>
                       {opt.sku && (
-                        <span className="text-[9px] text-muted-foreground/60">
+                        <span className="text-[10px] text-muted-foreground/60">
                           SKU: {opt.sku}
                         </span>
                       )}
@@ -168,7 +168,7 @@ export function StoreVariantCombobox({
                       </span>
                     </div>
                     {opt.sku && (
-                      <span className="hidden sm:block text-[10px] text-muted-foreground/70">
+                      <span className="hidden sm:block text-[11px] text-muted-foreground/70">
                         SKU: {opt.sku}
                       </span>
                     )}
@@ -177,13 +177,13 @@ export function StoreVariantCombobox({
                   {!requireStock && (
                     <div className="shrink-0 flex items-center gap-1">
                       {outOfStock ? (
-                        <span className="flex items-center gap-0.5 text-[10px] text-destructive font-medium">
+                        <span className="flex items-center gap-0.5 text-[11px] text-destructive font-medium">
                           <AlertCircle className="h-3 w-3" />
                           <span className="hidden sm:inline">Out of stock</span>
                           <span className="sm:hidden">OOS</span>
                         </span>
                       ) : (
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[11px] text-muted-foreground">
                           {opt.available}
                           <span className="hidden sm:inline"> in stock</span>
                         </span>

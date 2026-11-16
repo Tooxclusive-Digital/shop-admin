@@ -152,7 +152,7 @@ function Row({
         <label htmlFor={htmlFor} className="block text-sm font-medium">
           {label}
         </label>
-        <p className="text-[13px] text-muted-foreground">{hint}</p>
+        <p className="text-[14px] text-muted-foreground">{hint}</p>
       </div>
       {children}
     </div>

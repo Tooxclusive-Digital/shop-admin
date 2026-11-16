@@ -79,7 +79,7 @@ export function NextFollowUp({
         <CalendarDays className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-[1_1_240px]">
-        <div className="text-[12.5px] text-muted-foreground">
+        <div className="text-[13.5px] text-muted-foreground">
           Next follow-up ·{" "}
           <span
             className={cn(
@@ -227,7 +227,7 @@ export function WhatsNext({
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
             }}
             placeholder="He'll pay on Friday, once his manager signs off."
-            className="block w-full resize-none bg-transparent px-3 py-2.5 text-[13.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
+            className="block w-full resize-none bg-transparent px-3 py-2.5 text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
           />
         </div>
         <div className="flex flex-col gap-1.5">
@@ -249,7 +249,7 @@ export function WhatsNext({
                 aria-pressed={day === c.day}
                 onClick={() => setDay(c.day)}
                 className={cn(
-                  "h-9 rounded-lg border px-3 text-[13px] transition-colors",
+                  "h-9 rounded-lg border px-3 text-[14px] transition-colors",
                   day === c.day
                     ? "border-primary bg-primary/10 font-semibold text-primary"
                     : "font-medium hover:bg-muted",
