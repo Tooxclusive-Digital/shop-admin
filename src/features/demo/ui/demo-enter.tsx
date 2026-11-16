@@ -46,11 +46,11 @@ export function DemoEnter() {
       });
       if (!result || result.error) throw new Error("demo sign-in failed");
 
-      // A tour link (?tour=whatsapp&play=1, docs/demo/tours.md) keeps its
-      // tour through the sign-in.
+      // A tour link (?tour=whatsapp&play=1 or &guided=1, docs/demo/tours.md)
+      // keeps its tour through the sign-in.
       const from = new URLSearchParams(window.location.search);
       const keep = new URLSearchParams();
-      for (const key of ["tour", "play"]) {
+      for (const key of ["tour", "play", "guided"]) {
         const value = from.get(key);
         if (value) keep.set(key, value);
       }

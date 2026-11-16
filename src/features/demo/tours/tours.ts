@@ -1,3 +1,4 @@
+import { DEMO_URL } from "../is-demo";
 import type { TourDefinition } from "./tour-types";
 import { whatsappTour } from "./whatsapp-tour";
 
@@ -7,9 +8,8 @@ export const DEMO_TOURS: TourDefinition[] = [whatsappTour];
 export type TourMode = "play" | "guided";
 
 /**
- * Starting a tour is an event, like START_TOUR_EVENT for the onboarding
- * tour, so the start card and the demo bar's menu don't need to sit inside
- * the player.
+ * Starting a tour is an event, so the start card and the tours dialog
+ * don't need to sit inside the player.
  */
 export const DEMO_TOUR_EVENT = "demo-tour:start";
 
@@ -17,4 +17,22 @@ export function startDemoTour(id: string, mode: TourMode) {
   window.dispatchEvent(
     new CustomEvent(DEMO_TOUR_EVENT, { detail: { id, mode } }),
   );
+}
+
+/**
+ * The tours dialog opens from "Tours" in the demo bar and "Guided tours"
+ * in the account menu, by event, so it's mounted once in the layout.
+ */
+export const OPEN_TOURS_EVENT = "salescenta:open-tours";
+
+export function openToursDialog() {
+  window.dispatchEvent(new Event(OPEN_TOURS_EVENT));
+}
+
+/**
+ * A tour on the demo: how a real store's admin plays one, since the tours
+ * walk through Ìtura's records and must never act on a merchant's own.
+ */
+export function demoTourLink(id: string, mode: TourMode) {
+  return `${DEMO_URL}/?tour=${encodeURIComponent(id)}&${mode === "play" ? "play" : "guided"}=1`;
 }
