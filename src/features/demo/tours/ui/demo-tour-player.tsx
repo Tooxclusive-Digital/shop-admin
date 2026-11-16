@@ -155,7 +155,8 @@ function TourPlayer() {
     return () => window.removeEventListener(DEMO_TOUR_EVENT, onStart);
   }, [start]);
 
-  // A tour link, `?tour=whatsapp&play=1`: offers that tour, or plays it.
+  // A tour link, `?tour=whatsapp`: offers that tour. `&play=1` plays it
+  // and `&guided=1` steps through it (how the real admin's tours arrive).
   const linkHandled = useRef(false);
   useEffect(() => {
     if (linkHandled.current || !activeStoreId) return;
@@ -163,17 +164,23 @@ function TourPlayer() {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("tour");
     if (!id || !DEMO_TOURS.some((t) => t.id === id)) return;
-    const play = params.get("play") === "1";
+    const mode: TourMode | null =
+      params.get("play") === "1"
+        ? "play"
+        : params.get("guided") === "1"
+          ? "guided"
+          : null;
     // Off the address, so a reload doesn't start it again.
     params.delete("tour");
     params.delete("play");
+    params.delete("guided");
     const rest = params.toString();
     window.history.replaceState(
       null,
       "",
       window.location.pathname + (rest ? `?${rest}` : ""),
     );
-    void sleep(0).then(() => (play ? start(id, "play") : setOffer(id)));
+    void sleep(0).then(() => (mode ? start(id, mode) : setOffer(id)));
   }, [activeStoreId, start]);
 
   // Each step: go to its page, wait for it, ring it, do its actions.

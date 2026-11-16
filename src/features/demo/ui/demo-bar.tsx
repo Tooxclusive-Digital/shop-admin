@@ -1,6 +1,6 @@
 import { Button } from "@/shared/ui/button";
 import { IS_DEMO, SIGNUP_URL } from "../is-demo";
-import { DemoToursButton } from "../tours/ui/demo-tours-dialog";
+import { DemoToursButton } from "../tours/ui/tours-dialog";
 
 /**
  * Across the top of every page in the demo: whose store this is, that
