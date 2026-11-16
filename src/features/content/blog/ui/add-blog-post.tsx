@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -228,7 +229,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-8 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField
@@ -290,7 +291,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
                 )}
               />
 
-              <div className="rounded-lg border p-4 space-y-6">
+              <div className={`rounded-lg border p-4 space-y-6 ${EDGE.seo}`}>
                 <SectionHeading>SEO</SectionHeading>
                 <SeoQuickPanel
                   form={form}
@@ -334,7 +335,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
             {/* RIGHT */}
             <div className="lg:col-span-4 space-y-6">
               {/* Publish settings */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
                 <SectionHeading>Publishing</SectionHeading>
 
                 <FormField
@@ -405,7 +406,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
               />
 
               {/* ✅ Cover image upload (dropzone) */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
                 <SectionHeading>Cover image</SectionHeading>
 
                 <div
@@ -469,7 +470,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
               </div>
 
               {/* Linked products */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.links}`}>
                 <SectionHeading>Linked products</SectionHeading>
                 <BlogProductsPicker session={session} />
                 <div className="text-xs text-muted-foreground">

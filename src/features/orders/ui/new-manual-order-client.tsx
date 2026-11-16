@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -279,7 +280,7 @@ export function NewManualOrderPage() {
       <form onSubmit={onSubmit}>
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="min-w-0 space-y-6">
-            <section className="rounded-lg border bg-card">
+            <section className={`rounded-lg border bg-card ${EDGE.stock}`}>
               <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                 <h3 className="text-sm font-semibold sm:text-base">
                   Items{" "}
@@ -412,7 +413,7 @@ export function NewManualOrderPage() {
               </div>
             )}
 
-            <section className="space-y-3 rounded-lg border bg-card p-4">
+            <section className={`space-y-3 rounded-lg border bg-card p-4 ${EDGE.money}`}>
               <H3 className="text-base">Summary</H3>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">
@@ -437,7 +438,7 @@ export function NewManualOrderPage() {
           </div>
 
           <div className="space-y-6">
-            <section className="space-y-3 rounded-lg border p-4">
+            <section className={`space-y-3 rounded-lg border p-4 ${EDGE.people}`}>
               <H3 className="text-base">Customer</H3>
               <AdminCustomerCombobox
                 allowAddNew
@@ -471,7 +472,7 @@ export function NewManualOrderPage() {
               )}
             </section>
 
-            <section className="space-y-4 rounded-lg border p-4">
+            <section className={`space-y-4 rounded-lg border p-4 ${EDGE.details}`}>
               <H3 className="text-base">Order details</H3>
 
               <div className="space-y-1.5">

@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -78,7 +79,7 @@ export function CreateCategoryCard({ categories, onCreate }: Props) {
   };
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
+    <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
       <SectionHeading>Create collection</SectionHeading>
 
       <Form {...form}>

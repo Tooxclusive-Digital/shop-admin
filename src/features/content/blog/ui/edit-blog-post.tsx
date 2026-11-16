@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -266,7 +267,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-8 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField
@@ -320,7 +321,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
                 />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
                 <SectionHeading>Content</SectionHeading>
                 <FormField
                   control={form.control}
@@ -341,7 +342,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
                   )}
                 />
               </div>
-              <div className="rounded-lg border p-4 space-y-6">
+              <div className={`rounded-lg border p-4 space-y-6 ${EDGE.seo}`}>
                 <SectionHeading>SEO</SectionHeading>
                 <SeoQuickPanel
                   form={form}
@@ -384,7 +385,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
 
             {/* RIGHT */}
             <div className="lg:col-span-4 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
                 <SectionHeading>Publishing</SectionHeading>
 
                 <FormField
@@ -436,7 +437,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
               </div>
 
               {/* Cover */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
                 <SectionHeading>Cover image</SectionHeading>
 
                 <div
@@ -515,7 +516,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
               </div>
 
               {/* Linked products */}
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.links}`}>
                 <SectionHeading>Linked products</SectionHeading>
                 <BlogProductsPicker session={session} />
                 <div className="text-xs text-muted-foreground">

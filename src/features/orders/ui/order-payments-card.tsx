@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { EDGE } from "@/shared/config/section-edges";
 import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { AxiosInstance } from "axios";
@@ -162,7 +163,7 @@ export function OrderPaymentsCard({
   };
 
   return (
-    <div className="border rounded-lg p-4 space-y-3">
+    <div className={`border rounded-lg p-4 space-y-3 ${EDGE.money}`}>
       <div className="flex items-center justify-between">
         <H3 className="text-base">Payments</H3>
         <span className="text-xs text-muted-foreground">
