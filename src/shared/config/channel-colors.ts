@@ -54,3 +54,19 @@ export function sourceColor(source: string | null | undefined): string {
   const token = SOURCE_TOKENS[k] ?? CHANNEL_TOKENS[k];
   return `var(${token ?? "--channel-other"})`;
 }
+
+const DEAL_SOURCE_TOKENS: Record<string, string> = {
+  referral: "--chart-6",
+  returning: "--chart-2",
+  exhibition: "--chart-7",
+};
+
+/**
+ * Where a deal came from, on the Follow-ups pages: WhatsApp, Instagram,
+ * the website and walk-ins keep their channel colours; referrals,
+ * returning customers and exhibitions take chart colours.
+ */
+export function dealSourceColor(source: string | null | undefined): string {
+  const token = DEAL_SOURCE_TOKENS[key(source)];
+  return token ? `var(${token})` : channelColor(source);
+}

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { personTone } from "@/shared/utils/person-tone";
 import { ColumnDef } from "@tanstack/react-table";
 import { RowActions } from "@/shared/ui/row-actions";
 import { Badge } from "@/shared/ui/badge";
@@ -25,7 +27,12 @@ export function resourceColumns(): ColumnDef<BookingResource>[] {
       cell: ({ row }) => {
         const url = row.original.avatarUrl;
         return (
-          <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border bg-muted text-xs font-medium text-muted-foreground">
+          <div
+            className={cn(
+              "relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border text-xs font-medium",
+              personTone(row.original.name),
+            )}
+          >
             {url ? (
               <Image
                 src={url}

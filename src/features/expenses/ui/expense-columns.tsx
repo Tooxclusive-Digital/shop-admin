@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { softTone } from "@/shared/utils/tone";
 import { MoreVertical, Paperclip, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/ui/badge";
@@ -58,7 +59,12 @@ export const expenseColumns = ({
     header: "Category",
     cell: ({ row }) =>
       row.original.categoryName ? (
-        <Badge variant="secondary">{row.original.categoryName}</Badge>
+        <Badge
+          variant="secondary"
+          className={softTone(row.original.categoryName)}
+        >
+          {row.original.categoryName}
+        </Badge>
       ) : (
         <span className="text-muted-foreground">—</span>
       ),

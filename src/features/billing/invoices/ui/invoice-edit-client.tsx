@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -32,6 +33,7 @@ import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   getInvoiceStatusLabel,
   getInvoiceStatusVariant,
+  statusBar,
 } from "@/shared/lib/status-variants";
 
 // The backend stores the address as one line; older snapshots carry its parts.
@@ -78,14 +80,14 @@ function BillTo({ snapshot }: { snapshot: Invoice["customerSnapshot"] }) {
           {(snapshot?.email || snapshot?.phone) && (
             <div className="flex flex-wrap gap-x-2 text-muted-foreground">
               {snapshot?.email && <span>{snapshot.email}</span>}
-              {snapshot?.email && snapshot?.phone && (
-                <span aria-hidden>·</span>
-              )}
+              {snapshot?.email && snapshot?.phone && <span aria-hidden>·</span>}
               {snapshot?.phone && <span>{snapshot.phone}</span>}
             </div>
           )}
           {snapshot?.taxId && (
-            <div className="text-muted-foreground">Tax ID: {snapshot.taxId}</div>
+            <div className="text-muted-foreground">
+              Tax ID: {snapshot.taxId}
+            </div>
           )}
         </div>
       ) : (
@@ -238,9 +240,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
   return (
     <div className="space-y-6">
       <BackButton href="/sales/invoices" label="Back to invoices" />
-      <PageHeader
-        title={inv.number ? `Invoice ${inv.number}` : "Invoice"}
-      >
+      <PageHeader title={inv.number ? `Invoice ${inv.number}` : "Invoice"}>
         <div className="flex gap-2">
           {isDraft ? (
             <>
@@ -296,7 +296,13 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         {/* Invoice-style header: who it's billed to on the left, the
             invoice's own details on the right. Runs to the edges of the
             content area, which pads px-3, sm:px-5. */}
-        <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+        {/* Its top edge in the status colour: paid, part-paid, waiting. */}
+        <div
+          className={cn(
+            "-mx-3 grid gap-8 border-y border-t-[3px] bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]",
+            statusBar(getInvoiceStatusVariant(inv.status)),
+          )}
+        >
           <BillTo snapshot={inv.customerSnapshot} />
 
           <dl className="divide-y lg:border-l lg:pl-8">

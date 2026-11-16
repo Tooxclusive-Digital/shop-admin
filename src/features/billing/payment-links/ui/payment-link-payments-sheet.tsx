@@ -1,5 +1,6 @@
 "use client";
 
+import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import {
   Sheet,
   SheetContent,
@@ -55,7 +56,8 @@ function PaymentRow({
       <div className="text-xs text-muted-foreground space-y-0.5">
         <div className="flex justify-between gap-2">
           <span>Method</span>
-          <span className="font-medium text-foreground">
+          <span className="flex items-center gap-1.5 font-medium text-foreground">
+            <PaymentMethodIcon method={payment.method} className="size-3.5" />
             {payment.method === "gateway"
               ? (payment.provider ?? "Gateway")
               : paymentMethodLabel(payment.method)}
