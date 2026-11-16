@@ -2,7 +2,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import {
   Table,
   TableBody,
@@ -126,7 +125,7 @@ export function InvoiceLineItemsTable({
   return (
     <div className="space-y-4">
       {/* Desktop — boxed like the quote page's item table */}
-      <div className={`hidden overflow-hidden rounded-md border md:block ${EDGE.stock}`}>
+      <div className="hidden overflow-hidden rounded-md border md:block">
         <div className="border-b bg-muted/40 px-4 py-3">
           <h3 className="text-base font-semibold">
             Items
@@ -193,7 +192,7 @@ export function InvoiceLineItemsTable({
       </div>
 
       {/* Mobile */}
-      <div className={`md:hidden rounded-lg border divide-y ${EDGE.stock}`}>
+      <div className="md:hidden rounded-lg border divide-y">
         {sortedLines.map((l) => {
           const isShipping = l.meta?.kind === "shipping";
           const quantity = Number(l.quantity ?? 1);

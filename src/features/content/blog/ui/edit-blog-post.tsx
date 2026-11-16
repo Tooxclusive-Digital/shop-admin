@@ -321,7 +321,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Content</SectionHeading>
                 <FormField
                   control={form.control}
@@ -342,7 +342,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
                   )}
                 />
               </div>
-              <div className={`rounded-lg border p-4 space-y-6 ${EDGE.seo}`}>
+              <div className="rounded-lg border p-4 space-y-6">
                 <SectionHeading>SEO</SectionHeading>
                 <SeoQuickPanel
                   form={form}
@@ -437,7 +437,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
               </div>
 
               {/* Cover */}
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Cover image</SectionHeading>
 
                 <div
@@ -516,7 +516,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
               </div>
 
               {/* Linked products */}
-              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.links}`}>
+              <div className="rounded-lg border p-4 space-y-2">
                 <SectionHeading>Linked products</SectionHeading>
                 <BlogProductsPicker session={session} />
                 <div className="text-xs text-muted-foreground">

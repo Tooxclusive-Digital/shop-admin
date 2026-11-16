@@ -438,7 +438,7 @@ export function NewManualOrderPage() {
           </div>
 
           <div className="space-y-6">
-            <section className={`space-y-3 rounded-lg border p-4 ${EDGE.people}`}>
+            <section className="space-y-3 rounded-lg border p-4">
               <H3 className="text-base">Customer</H3>
               <AdminCustomerCombobox
                 allowAddNew
@@ -472,7 +472,7 @@ export function NewManualOrderPage() {
               )}
             </section>
 
-            <section className={`space-y-4 rounded-lg border p-4 ${EDGE.details}`}>
+            <section className="space-y-4 rounded-lg border p-4">
               <H3 className="text-base">Order details</H3>
 
               <div className="space-y-1.5">

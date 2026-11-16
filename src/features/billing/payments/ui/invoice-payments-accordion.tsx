@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
@@ -86,11 +85,7 @@ export function InvoicePaymentsAccordion({
     <Accordion
       type="single"
       collapsible
-      className={cn(
-        "w-full border rounded-md px-5 py-2 mb-10",
-        EDGE.money,
-        className,
-      )}
+      className={cn("w-full border rounded-md px-5 py-2 mb-10", className)}
     >
       <AccordionItem value="payments">
         <AccordionTrigger className="text-left">

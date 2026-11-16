@@ -1,7 +1,6 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
-import { EDGE } from "@/shared/config/section-edges";
 import * as React from "react";
 import { Trash2, Minus, Plus, Loader2, PenLine } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -288,7 +287,7 @@ export function OrderItemsCard({
     );
 
   return (
-    <section className={`rounded-lg border bg-card ${EDGE.stock}`}>
+    <section className="rounded-lg border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h3 className="text-sm sm:text-base font-semibold">
           Items <span className="text-muted-foreground">({count})</span>

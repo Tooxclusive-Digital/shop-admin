@@ -291,7 +291,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
                 )}
               />
 
-              <div className={`rounded-lg border p-4 space-y-6 ${EDGE.seo}`}>
+              <div className="rounded-lg border p-4 space-y-6">
                 <SectionHeading>SEO</SectionHeading>
                 <SeoQuickPanel
                   form={form}
@@ -406,7 +406,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
               />
 
               {/* ✅ Cover image upload (dropzone) */}
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Cover image</SectionHeading>
 
                 <div
@@ -470,7 +470,7 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
               </div>
 
               {/* Linked products */}
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.links}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Linked products</SectionHeading>
                 <BlogProductsPicker session={session} />
                 <div className="text-xs text-muted-foreground">
