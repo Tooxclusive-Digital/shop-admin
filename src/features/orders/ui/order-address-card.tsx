@@ -1,7 +1,7 @@
 "use client";
 
 import { H3 } from "@/shared/ui/typography";
-import { EDGE } from "@/shared/config/section-edges";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FaRegEdit } from "react-icons/fa";
 
@@ -111,6 +111,7 @@ export function OrderAddressCard({
   editable = false,
   onEdit,
   canUpdate = false,
+  className,
 }: {
   title: string;
   address: Address | null | undefined;
@@ -121,9 +122,11 @@ export function OrderAddressCard({
   editable?: boolean;
   onEdit?: () => void;
   canUpdate?: boolean;
+  /** E.g. its top edge, where it heads a page (a dispatch). */
+  className?: string;
 }) {
   return (
-    <div className={`border rounded-lg p-4 space-y-3 ${EDGE.delivery}`}>
+    <div className={cn("border rounded-lg p-4 space-y-3", className)}>
       <div className="flex items-center justify-between gap-4">
         <H3 className="text-base">{title}</H3>
 

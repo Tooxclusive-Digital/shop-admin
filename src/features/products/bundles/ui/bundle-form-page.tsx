@@ -387,7 +387,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   />
                 </div>
 
-                <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
+                <div className="rounded-lg border p-4 space-y-4">
                   <div className="flex items-center justify-between gap-4">
                     <SectionHeading className="flex-1">
                       Bundle details
@@ -584,7 +584,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   onOpenLibrary={() => setLibraryOpen(true)}
                 />
 
-                <div className={`rounded-lg border p-4 space-y-2 ${EDGE.organise}`}>
+                <div className="rounded-lg border p-4 space-y-2">
                   <SectionHeading>Categories</SectionHeading>
                   <CategoryCheckboxPicker
                     name="categoryIds"

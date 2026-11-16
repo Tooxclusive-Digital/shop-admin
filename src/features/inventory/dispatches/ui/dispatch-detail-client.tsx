@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EDGE } from "@/shared/config/section-edges";
 import {
   Ban,
   Banknote,
@@ -31,6 +32,7 @@ import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   getDispatchStatusLabel,
   getDispatchStatusVariant,
+  statusBar,
 } from "@/shared/lib/status-variants";
 import {
   useDispatchStockCheck,
@@ -133,7 +135,10 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
-          <section className="rounded-lg border bg-card">
+          {/* The top row's edges: the dispatch's status, then delivery. */}
+          <section
+            className={`rounded-lg border border-t-[3px] bg-card ${statusBar(getDispatchStatusVariant(dispatch.status))}`}
+          >
             <LocationRoute
               className="px-4 py-4"
               from={{
@@ -197,6 +202,7 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
             />
           )}
           <OrderAddressCard
+            className={EDGE.delivery}
             title="Shipping address"
             address={hasAddress(address) ? address : null}
             contact={

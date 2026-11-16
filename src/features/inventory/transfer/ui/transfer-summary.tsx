@@ -11,7 +11,11 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { getTransferStatusLabel } from "@/shared/lib/status-variants";
+import {
+  getTransferStatusLabel,
+  getTransferStatusVariant,
+  statusBar,
+} from "@/shared/lib/status-variants";
 import { Fact, FactList } from "@/shared/ui/fact-list";
 import { LocationRoute } from "@/shared/ui/location-route";
 import type { TransferDetail, TransferStatus } from "../types/transfer.type";
@@ -50,7 +54,10 @@ export function TransferSummary({
   receivedAt?: string | null;
 }) {
   return (
-    <section className="rounded-lg border bg-card">
+    // Its top edge in the transfer's status colour, as on invoices.
+    <section
+      className={`rounded-lg border border-t-[3px] bg-card ${statusBar(getTransferStatusVariant(transfer.status))}`}
+    >
       <LocationRoute
         className="px-4 py-4"
         // Between stores, each end says whose it is.

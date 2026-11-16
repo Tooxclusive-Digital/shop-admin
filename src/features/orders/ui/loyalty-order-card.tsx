@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { CardTitle } from "@/shared/ui/card";
@@ -88,7 +87,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
 
   return (
     <>
-      <div className={`p-4 space-y-3 border rounded-lg ${EDGE.money}`}>
+      <div className="p-4 space-y-3 border rounded-lg">
         <div className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Gift size={14} className="text-primary" />

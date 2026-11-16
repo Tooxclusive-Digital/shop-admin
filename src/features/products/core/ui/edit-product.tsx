@@ -756,7 +756,7 @@ export function EditProduct({ productId }: Props) {
                 <SimpleProductFields form={form} />
               ) : null}
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>Product details</SectionHeading>
                   <GenerateProductContentButton
@@ -823,11 +823,11 @@ export function EditProduct({ productId }: Props) {
               {/* Specs save to their own endpoint, not through this form:
                   the merchant edits a table and saves it, and the create
                   page has no product id to hang them on yet. */}
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.specs}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <ProductSpecsSection productId={productId} />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.seo}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>SEO</SectionHeading>
                   <GenerateSeoButton
@@ -877,7 +877,7 @@ export function EditProduct({ productId }: Props) {
             <div className="lg:col-span-5 space-y-6">
               <ProductTypeCard />
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Sales channels</SectionHeading>
                 <p className="text-xs text-muted-foreground -mt-2">
                   Where this product is sellable. Turn a channel off to hide it
@@ -939,7 +939,7 @@ export function EditProduct({ productId }: Props) {
               </div>
 
               {/* Images */}
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
                 <Button
@@ -1094,7 +1094,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.organise}`}>
+              <div className="rounded-lg border p-4 space-y-2">
                 <SectionHeading>Collections</SectionHeading>
                 <CategoryCheckboxPicker
                   name="categoryIds"
@@ -1104,7 +1104,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.links}`}>
+              <div className="rounded-lg border p-4 space-y-2">
                 <SectionHeading>Linked products</SectionHeading>
                 <ProductUpsellCrossSellLinks />
               </div>

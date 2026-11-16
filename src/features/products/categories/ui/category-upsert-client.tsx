@@ -571,7 +571,7 @@ export function CategoryUpsertClient({
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>After content</SectionHeading>
                 <FormField
                   control={form.control}
@@ -591,7 +591,7 @@ export function CategoryUpsertClient({
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.seo}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>SEO</SectionHeading>
                   <GenerateSeoButton
@@ -680,7 +680,7 @@ export function CategoryUpsertClient({
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.organise}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Parent</SectionHeading>
                 <FormField
                   control={form.control}
@@ -711,7 +711,7 @@ export function CategoryUpsertClient({
                 />
               </div>
 
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Category image</SectionHeading>
 
                 <Button

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
 import { Button } from "@/shared/ui/button";
@@ -46,7 +45,7 @@ export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
   const remaining = list.length - DEFAULT_VISIBLE;
 
   return (
-    <div className={`border rounded-lg p-2 ${EDGE.history}`}>
+    <div className="border rounded-lg p-2">
       <H3 className="text-base mb-2 px-4">Audit</H3>
 
       <div className="space-y-3 p-3">
