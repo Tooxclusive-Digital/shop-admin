@@ -102,7 +102,7 @@ export function NavMenuList({
           // Untitled: a small gap between parts of the menu (above
           // Marketing), no rule (2026-11-16).
           if (!item.title) {
-            return <div key={label} aria-hidden className="h-2" />;
+            return <div key={label} aria-hidden className="h-4" />;
           }
 
           return (
