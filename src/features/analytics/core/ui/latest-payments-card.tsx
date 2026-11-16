@@ -2,6 +2,7 @@
 "use client";
 
 import { Wallet } from "lucide-react";
+import { paymentMethodTone } from "@/features/billing/payments/config/payment-method-tone";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -20,6 +21,11 @@ type PaymentRow = {
 function humanize(value: string) {
   const s = value.replace(/_/g, " ").toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function MethodIcon({ method }: { method?: string | null }) {
+  const { Icon, className } = paymentMethodTone(method);
+  return <Icon aria-hidden className={`size-4 shrink-0 ${className}`} />;
 }
 
 // Status as plain text beside the method, not a pill: nearly every row
@@ -70,7 +76,8 @@ export function LatestPaymentsCard({
               {/* Left */}
               <div className="min-w-0">
                 <div className="gap-2">
-                  <div className="mb-1 text-sm font-medium">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-medium">
+                    <MethodIcon method={p.method} />
                     {paymentMethodLabel(p.method)}
                   </div>
                   <StatusBadge status={p.status} />
