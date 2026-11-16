@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Sparkline } from "@/shared/ui/sparkline";
 import { MoneyFigure } from "@/shared/ui/money-figure";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,8 @@ export type StripMetric = {
   /** A figure happening now (visitors right now): a small pulsing dot
    * beside its label. */
   live?: boolean;
+  /** Its shape over the period, drawn small under it in its own colour. */
+  trend?: { values: number[]; color: string };
   /** Makes the figure a link, e.g. to the page that explains it. */
   href?: string;
 };
@@ -161,6 +164,14 @@ export function MetricStrip({
                           {m.hint}
                         </>
                       )}
+                    </dd>
+                  )}
+                  {m.trend && !m.empty && (
+                    <dd className="mt-2">
+                      <Sparkline
+                        values={m.trend.values}
+                        color={m.trend.color}
+                      />
                     </dd>
                   )}
                 </>

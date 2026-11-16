@@ -19,6 +19,7 @@ import {
 
 import { useCommerceOrdersByChannel } from "../hooks/use-commerce-overview";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { channelColor } from "@/shared/config/channel-colors";
 
 type OrdersByChannelPoint = {
   channel: string; // "online" | "manual" | "pos" | "unknown"
@@ -28,29 +29,20 @@ type OrdersByChannelPoint = {
   revenueMinor: number;
 };
 
-function channelKey(c: string) {
-  const v = String(c ?? "unknown").toLowerCase();
-  if (v === "pos") return "pos";
-  if (v === "manual") return "manual";
-  if (v === "online") return "online";
-  return "unknown";
+/**
+ * Each channel in its own colour, the same as in the orders list
+ * (channel-colors.ts). Till sales and walk-in orders from the order page
+ * share the walk-in colour; the second is drawn lighter so the two
+ * slices stay apart.
+ */
+function sliceColor(channel: string) {
+  return String(channel).toLowerCase() === "manual"
+    ? "color-mix(in srgb, var(--channel-walkin) 50%, var(--card))"
+    : channelColor(channel);
 }
 
-// Shades of the brand blue rather than blue, orange, green and red: the
-// ring compares parts of one whole, which tints say as well as hues do,
-// without adding three more colours to the page.
 const chartConfig = {
   value: { label: "Sales" },
-  online: { label: "Online", color: "var(--primary)" },
-  pos: {
-    label: "POS",
-    color: "color-mix(in srgb, var(--primary) 55%, white)",
-  },
-  manual: {
-    label: "Manual",
-    color: "color-mix(in srgb, var(--primary) 28%, white)",
-  },
-  unknown: { label: "Unknown", color: "var(--border)" },
 } satisfies ChartConfig;
 
 export function CommerceOrdersByChannelPie({
@@ -75,14 +67,12 @@ export function CommerceOrdersByChannelPie({
     return (
       rows
         .map((r) => {
-          const key = channelKey(r.channel);
           return {
             ...r,
-            channelKey: key,
+            channelKey: String(r.channel ?? "unknown"),
             // pie uses revenue
             value: Number(r.revenueMinor ?? r.value ?? 0),
-            // ChartContainer uses --color-{key}
-            fill: `var(--color-${key})`,
+            fill: sliceColor(r.channel),
           };
         })
         // optional: hide 0 slices
@@ -194,15 +184,7 @@ export function CommerceOrdersByChannelPie({
                   <div className="flex items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      // The chart's --color-* variables only exist inside
-                      // ChartContainer, so the key below it reads the config.
-                      style={{
-                        backgroundColor: (
-                          chartConfig[
-                            r.channelKey as keyof typeof chartConfig
-                          ] as { color?: string }
-                        ).color,
-                      }}
+                      style={{ backgroundColor: r.fill }}
                     />
                     <span className="text-muted-foreground">{r.label}</span>
                   </div>

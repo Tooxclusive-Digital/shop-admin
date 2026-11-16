@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import {
   CalendarCheck,
   FileText,
@@ -21,6 +22,8 @@ const ROWS: {
   hint: string;
   href: string;
   icon: LucideIcon;
+  /** The icon's colour, by what's waiting: money, stock, people, papers. */
+  tone: string;
 }[] = [
   {
     key: "onHold",
@@ -28,6 +31,7 @@ const ROWS: {
     hint: "Waiting for payment",
     href: "/sales/orders?status=on_hold",
     icon: PauseCircle,
+    tone: "text-amber-600 dark:text-amber-400",
   },
   {
     key: "toFulfil",
@@ -35,6 +39,7 @@ const ROWS: {
     hint: "Paid, waiting to go out",
     href: "/sales/orders?status=paid",
     icon: PackageCheck,
+    tone: "text-emerald-600 dark:text-emerald-400",
   },
   {
     key: "followUps",
@@ -42,6 +47,7 @@ const ROWS: {
     hint: "Due today or overdue",
     href: "/sales/follow-ups",
     icon: CalendarCheck,
+    tone: "text-violet-600 dark:text-violet-400",
   },
   {
     key: "dispatch",
@@ -49,6 +55,7 @@ const ROWS: {
     hint: "Waiting to be sent",
     href: "/inventory/dispatches?status=pending",
     icon: Truck,
+    tone: "text-teal-600 dark:text-teal-400",
   },
   {
     key: "quotes",
@@ -56,6 +63,7 @@ const ROWS: {
     hint: "Not picked up yet",
     href: "/sales/rfqs?status=new",
     icon: FileText,
+    tone: "text-sky-600 dark:text-sky-400",
   },
 ];
 
@@ -130,7 +138,7 @@ export function OverviewNeedsYou({
             className="h-9 w-full justify-start gap-2 rounded-full px-3.5 text-[13px] font-medium sm:w-auto"
           >
             <Link href={row.href} title={row.hint}>
-              <Icon aria-hidden className="size-4 text-muted-foreground" />
+              <Icon aria-hidden className={cn("size-4", row.tone)} />
               {row.title}
               <span className="ml-auto font-semibold tabular-nums text-foreground sm:ml-1">
                 {count > 99 ? "99+" : count}

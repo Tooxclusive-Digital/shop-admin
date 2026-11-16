@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { personTone } from "@/shared/utils/person-tone";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -100,10 +101,16 @@ export function followUpColumns(
       header: "Whose",
       cell: ({ row }) => {
         const whose = row.original.whose;
-        if (!whose) return <span className="text-muted-foreground">Nobody</span>;
+        if (!whose)
+          return <span className="text-muted-foreground">Nobody</span>;
         return (
           <span className="inline-flex items-center gap-2 whitespace-nowrap font-normal">
-            <span className="inline-flex size-[22px] items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
+            <span
+              className={cn(
+                "inline-flex size-[22px] items-center justify-center rounded-full text-[10px] font-semibold",
+                personTone(whose.name),
+              )}
+            >
               {initials(whose.name)}
             </span>
             {whose.isYou ? "You" : whose.name}
@@ -258,12 +265,7 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
         <div className="truncate text-[13px] text-muted-foreground">
           {f.dealTitle} · {f.stageName}
         </div>
-        <div
-          className={cn(
-            "mt-2 text-sm",
-            !body && "text-muted-foreground",
-          )}
-        >
+        <div className={cn("mt-2 text-sm", !body && "text-muted-foreground")}>
           {body || "Follow up"}
         </div>
         {ctx.canAct && ctx.tab !== "done" && (
