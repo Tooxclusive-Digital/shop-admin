@@ -456,7 +456,7 @@ export function LiveViewClient() {
           <LiveDot />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div data-tour="live-today" className="grid grid-cols-2 gap-3">
           <StatCard
             label="Visitors right now"
             value={count(data?.visitors ?? 0)}

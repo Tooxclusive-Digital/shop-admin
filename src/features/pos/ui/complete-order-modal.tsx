@@ -213,7 +213,9 @@ export function CompleteOrderModal({
               className="mt-0.5"
             />
             <span className="flex-1 space-y-0.5">
-              <span className="block text-sm font-medium">Use store credit</span>
+              <span className="block text-sm font-medium">
+                Use store credit
+              </span>
               <span className="block text-xs text-muted-foreground">
                 {!useCredit || paymentFirst
                   ? `${money(creditAvailable, currency)} available`
@@ -238,6 +240,7 @@ export function CompleteOrderModal({
                   <button
                     key={m.value}
                     type="button"
+                    data-tour={`till-method-${m.value}`}
                     disabled={isSubmitting}
                     onClick={() => onPaymentMethodChange(m.value)}
                     className={cn(
@@ -290,6 +293,7 @@ export function CompleteOrderModal({
           type="button"
           size="lg"
           className="w-full"
+          data-tour="till-confirm"
           onClick={() =>
             paymentFirst
               ? onConfirm({
