@@ -23,7 +23,7 @@ import {
 // and orange: two series need telling apart, not two loud colours.
 const chartConfig = {
   newCustomers: { label: "New", color: "var(--primary)" },
-  returningCustomers: { label: "Returning", color: "var(--muted-foreground)" },
+  returningCustomers: { label: "Returning", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 export function NewVsReturningChart({

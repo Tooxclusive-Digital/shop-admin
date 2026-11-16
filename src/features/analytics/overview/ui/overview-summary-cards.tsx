@@ -30,8 +30,9 @@ export function OverviewSummaryCards({
   aovDeltaPct,
   isLoading,
   currency,
-  comparisonLabel = "vs the period before",
+  comparisonLabel = "vs prev period",
   liveVisitors,
+  trends,
 }: {
   /** False for a role that sees traffic but not sales. */
   showSales?: boolean;
@@ -47,12 +48,23 @@ export function OverviewSummaryCards({
   aovDeltaPct?: number | null;
   isLoading?: boolean;
   currency?: string | null;
-  /** What the trends are measured against, e.g. "vs the previous 30 days". */
+  /** What the trends are measured against, e.g. "vs prev 30 days". */
   comparisonLabel?: string;
   /** Visitors on the website right now, for plans with the Live view.
    * Undefined leaves the figure out. */
   liveVisitors?: number | null;
+  /** Each figure's values over the period, for the small trend lines. */
+  trends?: {
+    sales?: number[];
+    orders?: number[];
+    aov?: number[];
+    visits?: number[];
+    pageViews?: number[];
+  };
 }) {
+  // Each figure in its own colour, from the chart palette (globals.css).
+  const trend = (values: number[] | undefined, color: string) =>
+    values && values.length > 1 ? { values, color } : undefined;
   const { compactFromMinor } = useFormatMoney();
   const money = (minor?: number | null) =>
     compactFromMinor(minor ?? 0, currency ?? undefined);
@@ -62,6 +74,7 @@ export function OverviewSummaryCards({
     value: fmtInt(visits ?? 0),
     empty: !visits,
     deltaPct: visitsDeltaPct ?? null,
+    trend: trend(trends?.visits, "var(--channel-online)"),
   };
   // Right now, not for the period: last in the row, with a live dot, and
   // the way into the Live view.
@@ -82,6 +95,7 @@ export function OverviewSummaryCards({
     value: fmtInt(pageViews ?? 0),
     empty: !pageViews,
     deltaPct: pageViewsDeltaPct ?? null,
+    trend: trend(trends?.pageViews, "var(--chart-7)"),
   };
 
   if (!showSales) {
@@ -109,6 +123,7 @@ export function OverviewSummaryCards({
         // Said once, on the lead figure; the others share it.
         comparison: comparisonLabel,
         hint: !grossSalesMinor ? "No sales in this period yet" : undefined,
+        trend: trend(trends?.sales, "var(--chart-1)"),
       }}
       metrics={[
         {
@@ -116,6 +131,7 @@ export function OverviewSummaryCards({
           value: fmtInt(fulfilledOrders ?? 0),
           empty: !fulfilledOrders,
           deltaPct: fulfilledOrdersDeltaPct ?? null,
+          trend: trend(trends?.orders, "var(--chart-2)"),
         },
         {
           label: "Avg. order value",
@@ -123,6 +139,7 @@ export function OverviewSummaryCards({
           money: true,
           empty: !aovMinor,
           deltaPct: aovDeltaPct ?? null,
+          trend: trend(trends?.aov, "var(--chart-6)"),
         },
         visitsMetric,
         pageViewsMetric,

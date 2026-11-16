@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import { H3 } from "@/shared/ui/typography";
@@ -93,7 +94,8 @@ export function TransferAuditCard({
   const remaining = activity.length - DEFAULT_VISIBLE;
 
   return (
-    <div className="border rounded-lg p-2">
+    // Beside the summary at the top of a transfer, so it gets history's edge.
+    <div className={`border rounded-lg p-2 ${EDGE.history}`}>
       <H3 className="text-base mb-2 px-4">Audit</H3>
 
       <div className="space-y-3 p-3">

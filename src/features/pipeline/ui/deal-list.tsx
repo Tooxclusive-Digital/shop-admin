@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import { personTone } from "@/shared/utils/person-tone";
 import { useRouter } from "next/navigation";
 import type {
   PaginationState,
@@ -301,7 +303,12 @@ export function DealList({
                       )
                     }
                   >
-                    <span className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
+                    <span
+                      className={cn(
+                        "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                        personTone(p.name),
+                      )}
+                    >
                       {initials(p.name)}
                     </span>
                     <span className="truncate">

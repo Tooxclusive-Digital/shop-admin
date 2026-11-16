@@ -57,3 +57,65 @@ export function stageColor(type: StageType, openRank: number): string {
     ? OPEN_COLORS[openRank % OPEN_COLORS.length]
     : TYPE_COLORS[type];
 }
+
+/**
+ * A stage's colour filled in on the deal page's stage bar: the stage the
+ * deal is at solid, a shade darker so white text reads, and the stages it
+ * has passed lightly tinted in the same hue, so the bar fills up to where
+ * the deal is in the colour its column has on the board.
+ */
+const FILLS: Record<string, { current: string; passed: string }> = {
+  "bg-sky-500": {
+    current: "bg-sky-700 text-white",
+    passed: "bg-sky-500/15 text-sky-800 dark:text-sky-200",
+  },
+  "bg-violet-500": {
+    current: "bg-violet-600 text-white",
+    passed: "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+  },
+  "bg-teal-500": {
+    current: "bg-teal-700 text-white",
+    passed: "bg-teal-500/15 text-teal-800 dark:text-teal-200",
+  },
+  "bg-indigo-500": {
+    current: "bg-indigo-600 text-white",
+    passed: "bg-indigo-500/15 text-indigo-800 dark:text-indigo-200",
+  },
+  "bg-pink-500": {
+    current: "bg-pink-600 text-white",
+    passed: "bg-pink-500/15 text-pink-800 dark:text-pink-200",
+  },
+  "bg-orange-500": {
+    current: "bg-orange-700 text-white",
+    passed: "bg-orange-500/15 text-orange-800 dark:text-orange-200",
+  },
+  "bg-cyan-500": {
+    current: "bg-cyan-700 text-white",
+    passed: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-200",
+  },
+  "bg-lime-500": {
+    current: "bg-lime-700 text-white",
+    passed: "bg-lime-500/15 text-lime-800 dark:text-lime-200",
+  },
+  "bg-amber-500": {
+    current: "bg-amber-700 text-white",
+    passed: "bg-amber-500/15 text-amber-800 dark:text-amber-200",
+  },
+  "bg-emerald-500": {
+    current: "bg-emerald-700 text-white",
+    passed: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200",
+  },
+  "bg-rose-500": {
+    current: "bg-rose-600 text-white",
+    passed: "bg-rose-500/15 text-rose-800 dark:text-rose-200",
+  },
+};
+
+export function stageFill(color: string | undefined) {
+  return (
+    (color ? FILLS[color] : undefined) ?? {
+      current: "bg-primary text-primary-foreground",
+      passed: "bg-primary/10 text-primary",
+    }
+  );
+}

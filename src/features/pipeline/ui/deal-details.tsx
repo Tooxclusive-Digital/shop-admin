@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dealSourceColor } from "@/shared/config/channel-colors";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -176,7 +177,16 @@ export function DealDetails({ detail }: { detail: DealDetail }) {
             <span className="text-muted-foreground">Not set</span>
           )}
         </Row>
-        <Row label="Source">{SOURCE_LABELS[deal.source]}</Row>
+        <Row label="Source">
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: dealSourceColor(deal.source) }}
+            />
+            {SOURCE_LABELS[deal.source]}
+          </span>
+        </Row>
         <Row label="Wants">
           {deal.productInterest ?? (
             <span className="text-muted-foreground">Not noted</span>

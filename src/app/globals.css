@@ -20,6 +20,8 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-7: var(--chart-7);
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -105,10 +107,32 @@
 
   /* Charts */
   --chart-1: #0050a3;
-  --chart-2: #f08a2e;               /* amber — distinct from primary */
-  --chart-3: oklch(0.70 0.12 150);  /* mint */
-  --chart-4: #16a34a;               /* green — distinct from primary blue */
-  --chart-5: #f3432a;               /* error-400 */
+  --chart-2: #f08a2e; /* amber — distinct from primary */
+  --chart-3: oklch(0.7 0.12 150); /* mint */
+  --chart-4: #16a34a; /* green — distinct from primary blue */
+  --chart-5: #f3432a; /* error-400 */
+  --chart-6: #7c3aed; /* violet */
+  --chart-7: #db2777; /* pink */
+
+  /* Sales channels and traffic sources: each keeps its own colour wherever
+     it appears (charts, the orders list, traffic), the brand's own where it
+     has one. Data colours only: actions stay --primary. */
+  --channel-online: #00626f;
+  --channel-walkin: #6366f1;
+  --channel-walkin-soft: #a5b4fc;
+  --channel-whatsapp: #25d366;
+  --channel-instagram: #e1306c;
+  --channel-facebook: #1877f2;
+  --channel-tiktok: #111827;
+  --channel-amazon: #ff9900;
+  --channel-jumia: #f68b1e;
+  --channel-konga: #ed017f;
+  --channel-glovo: #f5b400;
+  --channel-chowdeck: #0d9b55;
+  --channel-other: #94a3b8;
+  --source-direct: #64748b;
+  --source-search: #f59e0b;
+  --source-email: #0ea5e9;
 
   /* Sidebar */
   --sidebar: #f6f9fc;
@@ -174,10 +198,30 @@
 
   /* Charts */
   --chart-1: #2b80d9;
-  --chart-2: #e69657;               /* amber */
-  --chart-3: oklch(0.82 0.12 140);  /* mint */
-  --chart-4: #4ade80;               /* green — distinct from primary blue */
-  --chart-5: #f3432a;               /* error-400 */
+  --chart-2: #e69657; /* amber */
+  --chart-3: oklch(0.82 0.12 140); /* mint */
+  --chart-4: #4ade80; /* green — distinct from primary blue */
+  --chart-5: #f3432a; /* error-400 */
+  --chart-6: #a78bfa; /* violet */
+  --chart-7: #f472b6; /* pink */
+
+  /* Channels and sources, lifted to read on the dark background. */
+  --channel-online: #2bb5c4;
+  --channel-walkin: #8b8ff8;
+  --channel-walkin-soft: #5b5fd6;
+  --channel-whatsapp: #3ddc7a;
+  --channel-instagram: #f0609a;
+  --channel-facebook: #4b95f6;
+  --channel-tiktok: #e5e7eb;
+  --channel-amazon: #ffad33;
+  --channel-jumia: #f8a24e;
+  --channel-konga: #f5409f;
+  --channel-glovo: #ffc933;
+  --channel-chowdeck: #2fc27a;
+  --channel-other: #64748b;
+  --source-direct: #94a3b8;
+  --source-search: #fbbf24;
+  --source-email: #38bdf8;
 
   /* Sidebar */
   --sidebar: #141b29;
@@ -406,7 +450,6 @@
   }
 }
 
-
 /* Dark mode: text links in the page description's grey (muted-foreground),
    not blue — bright blue text read loud on the dark surface. Covers links
    styled text-primary (table names, order numbers) and any text-primary
@@ -452,10 +495,32 @@
   --input: #e3e8ee;
   --ring: #0050a3;
   --chart-1: #0050a3;
-  --chart-2: #f08a2e;               /* amber — distinct from primary */
-  --chart-3: oklch(0.70 0.12 150);  /* mint */
-  --chart-4: #16a34a;               /* green — distinct from primary blue */
-  --chart-5: #f3432a;               /* error-400 */
+  --chart-2: #f08a2e; /* amber — distinct from primary */
+  --chart-3: oklch(0.7 0.12 150); /* mint */
+  --chart-4: #16a34a; /* green — distinct from primary blue */
+  --chart-5: #f3432a; /* error-400 */
+  --chart-6: #7c3aed; /* violet */
+  --chart-7: #db2777; /* pink */
+
+  /* Sales channels and traffic sources: each keeps its own colour wherever
+     it appears (charts, the orders list, traffic), the brand's own where it
+     has one. Data colours only: actions stay --primary. */
+  --channel-online: #00626f;
+  --channel-walkin: #6366f1;
+  --channel-walkin-soft: #a5b4fc;
+  --channel-whatsapp: #25d366;
+  --channel-instagram: #e1306c;
+  --channel-facebook: #1877f2;
+  --channel-tiktok: #111827;
+  --channel-amazon: #ff9900;
+  --channel-jumia: #f68b1e;
+  --channel-konga: #ed017f;
+  --channel-glovo: #f5b400;
+  --channel-chowdeck: #0d9b55;
+  --channel-other: #94a3b8;
+  --source-direct: #64748b;
+  --source-search: #f59e0b;
+  --source-email: #0ea5e9;
   --sidebar: #f6f9fc;
   --sidebar-foreground: #30313d;
   --sidebar-primary: #0050a3;

@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useQueryClient } from "@tanstack/react-query";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -715,7 +716,7 @@ export function EditProduct({ productId }: Props) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField

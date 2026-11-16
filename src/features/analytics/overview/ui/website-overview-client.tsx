@@ -27,13 +27,19 @@ import { useGetMySubscription } from "@/features/subscription/hooks/use-subscrip
 import { planHasFeature } from "@/features/subscription/config/plan-features.map";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 import { useLiveView } from "@/features/analytics/live/hooks/use-live-view";
+import { useWebTimeseries } from "@/features/analytics/core/hooks/use-web-insights";
+import {
+  useCommerceSalesTimeseries,
+  type SalesChartPreset,
+} from "../hooks/use-commerce-overview";
 
 // The backend compares each range with the window of equal length just
 // before it, so only fixed-length presets can name that window exactly.
 function comparisonLabel(preset: Preset) {
-  if (preset === "7d") return "vs previous 7 days";
-  if (preset === "30d") return "vs previous 30 days";
-  return "vs the period before";
+  // Short: "prev", not "previous" or "the prev".
+  if (preset === "7d") return "vs prev 7 days";
+  if (preset === "30d") return "vs prev 30 days";
+  return "vs prev period";
 }
 
 // Same wording as the app's Home.
@@ -50,6 +56,16 @@ function greeting(name?: string | null) {
 // backend leaves out whatever the person can't see. Deeper website/traffic
 // breakdowns (top pages, funnel, traffic sources) live on the Analytics
 // tab's Website section now, not here.
+const SALES_PRESETS = [
+  "today",
+  "yesterday",
+  "7d",
+  "30d",
+  "90d",
+  "365d",
+  "12m",
+] as const satisfies readonly SalesChartPreset[];
+
 export function WebsiteOverviewClient() {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
@@ -105,6 +121,34 @@ export function WebsiteOverviewClient() {
     session,
   );
   const canSeeTraffic = canSeeAnalytics || summary?.visits !== undefined;
+
+  // The figures' trend lines. Sales come by named range only, so a
+  // custom range shows the figures without their lines.
+  const salesPreset = (SALES_PRESETS as readonly string[]).includes(preset)
+    ? (preset as SalesChartPreset)
+    : null;
+  const salesSeries = useCommerceSalesTimeseries(
+    { preset: salesPreset ?? "30d", storeId: activeStoreId },
+    canSeeAnalytics && salesPreset ? session : null,
+  );
+  const webSeries = useWebTimeseries(
+    { from: range.from, to: range.to, storeId: activeStoreId },
+    canSeeTraffic ? session : null,
+  );
+  const trends = React.useMemo(() => {
+    const sales = salesSeries.data ?? [];
+    const web = webSeries.data ?? [];
+    return {
+      sales: sales.map((p) => Number(p.salesMinor) || 0),
+      orders: sales.map((p) => Number(p.orders) || 0),
+      // A day without orders has no average: left out, not drawn as 0.
+      aov: sales
+        .filter((p) => Number(p.orders) > 0)
+        .map((p) => Number(p.salesMinor) / Number(p.orders)),
+      visits: web.map((p) => Number(p.visits) || 0),
+      pageViews: web.map((p) => Number(p.pageViews) || 0),
+    };
+  }, [salesSeries.data, webSeries.data]);
 
   return (
     <div className="space-y-6">
@@ -164,6 +208,7 @@ export function WebsiteOverviewClient() {
               isLoading={summaryLoading}
               comparisonLabel={comparisonLabel(preset)}
               liveVisitors={showLive ? (live.data?.visitors ?? 0) : undefined}
+              trends={trends}
             />
           </div>
         )}

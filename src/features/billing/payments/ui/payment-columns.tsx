@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
@@ -95,7 +96,10 @@ export const paymentColumns = (
               const provider = row.original.provider;
               return (
                 <div className="min-w-0">
-                  <div>{paymentMethodLabel(method)}</div>
+                  <div className="flex items-center gap-2">
+                    <PaymentMethodIcon method={method} />
+                    {paymentMethodLabel(method)}
+                  </div>
                   {provider && (
                     <div className="text-xs text-muted-foreground truncate">
                       {provider.charAt(0).toUpperCase() + provider.slice(1)}

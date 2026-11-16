@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormContext, useWatch } from "react-hook-form";
+import { EDGE } from "@/shared/config/section-edges";
 import { Layers, Package } from "lucide-react";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { ProductChoiceTile } from "./product-choice-tile";
@@ -19,7 +20,7 @@ export function ProductTypeCard() {
     form.setValue("productType", value, { shouldDirty: true });
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
+    <div className={`rounded-lg border p-4 space-y-4 ${EDGE.organise}`}>
       <SectionHeading>Product type</SectionHeading>
       <div
         role="radiogroup"

@@ -4,6 +4,7 @@ import { Globe } from "lucide-react";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { Skeleton } from "@/shared/ui/skeleton";
 import type { TrafficSources } from "../hooks/use-web-insights";
+import { sourceColor } from "@/shared/config/channel-colors";
 
 /**
  * Where visits came from, as a ranked list: each source with its visits,
@@ -46,7 +47,14 @@ export function TrafficSourcesCard({
           return (
             <li key={row.source}>
               <div className="flex items-baseline justify-between gap-4 text-sm">
-                <span className="truncate">{row.source}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: sourceColor(row.source) }}
+                  />
+                  <span className="truncate">{row.source}</span>
+                </span>
                 <span className="shrink-0 tabular-nums">
                   <span className="font-medium">{fmt.format(row.visits)}</span>
                   <span className="ml-2 inline-block w-10 text-right text-xs text-muted-foreground">
@@ -55,9 +63,14 @@ export function TrafficSourcesCard({
                 </span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                {/* Each source in its own colour, the social ones as on the
+                    orders list (channel-colors.ts). */}
                 <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${Math.min(share * 100, 100)}%` }}
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.min(share * 100, 100)}%`,
+                    backgroundColor: sourceColor(row.source),
+                  }}
                 />
               </div>
             </li>

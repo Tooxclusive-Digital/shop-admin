@@ -1,6 +1,7 @@
 "use client";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { channelColor } from "@/shared/config/channel-colors";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaBoxOpen } from "react-icons/fa";
@@ -299,7 +300,12 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
-          <section className="rounded-lg border bg-card" data-tour="order-facts">
+          {/* Its top edge in the channel's colour, as in the orders list. */}
+          <section
+            className="rounded-lg border border-t-[3px] bg-card"
+            style={{ borderTopColor: channelColor(order.channel) }}
+            data-tour="order-facts"
+          >
             <FactList stacked className="px-4 py-3">
               <Fact icon={ShoppingBag} label="Channel">
                 <ChannelBadge channel={order.channel} />

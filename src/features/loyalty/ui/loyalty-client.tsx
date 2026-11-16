@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { personTone } from "@/shared/utils/person-tone";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
@@ -27,7 +29,13 @@ function initials(first: string | null, last: string | null) {
   return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";
 }
 
-function TopCustomerRow({ customer, rank }: { customer: TopCustomer; rank: number }) {
+function TopCustomerRow({
+  customer,
+  rank,
+}: {
+  customer: TopCustomer;
+  rank: number;
+}) {
   const name =
     [customer.firstName, customer.lastName].filter(Boolean).join(" ") ||
     "Guest";
@@ -36,8 +44,13 @@ function TopCustomerRow({ customer, rank }: { customer: TopCustomer; rank: numbe
       <span className="w-5 text-xs text-muted-foreground text-right shrink-0">
         {rank}
       </span>
-      <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-        <span className="text-xs font-bold text-primary">
+      <div
+        className={cn(
+          "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+          personTone(name),
+        )}
+      >
+        <span className="text-xs font-bold">
           {initials(customer.firstName, customer.lastName)}
         </span>
       </div>
@@ -96,7 +109,8 @@ function SettingsForm() {
     );
   };
 
-  if (isLoading) return <div className="h-24 animate-pulse bg-muted rounded-lg" />;
+  if (isLoading)
+    return <div className="h-24 animate-pulse bg-muted rounded-lg" />;
 
   return (
     <div className="space-y-4">
@@ -105,8 +119,8 @@ function SettingsForm() {
         <div>
           <p className="text-sm font-medium">Programme status</p>
           <p className="text-xs text-muted-foreground">
-            Points are {settings?.enabled ? "actively being" : "not"} awarded
-            on paid orders
+            Points are {settings?.enabled ? "actively being" : "not"} awarded on
+            paid orders
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -191,8 +205,7 @@ function SettingsForm() {
             <div>
               <p className="text-xs text-muted-foreground mb-0.5">Earn rate</p>
               <p className="font-medium">
-                {settings?.earnRate ?? 1} pt per ₦
-                {settings?.earnAmount ?? 100}
+                {settings?.earnRate ?? 1} pt per ₦{settings?.earnAmount ?? 100}
               </p>
             </div>
             <div>
@@ -200,8 +213,7 @@ function SettingsForm() {
                 Point value
               </p>
               <p className="font-medium">
-                1 pt ={" "}
-                {money((settings?.pointValueMinor ?? 1000) / 100)}
+                1 pt = {money((settings?.pointValueMinor ?? 1000) / 100)}
               </p>
             </div>
             <div>
@@ -234,9 +246,7 @@ export function LoyaltyClient() {
 
   return (
     <>
-      <PageHeader
-        title="Loyalty Program"
-      />
+      <PageHeader title="Loyalty Program" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-2">
         {/* Settings */}
@@ -257,44 +267,72 @@ export function LoyaltyClient() {
           <Card className="bg-muted/30">
             <CardContent className="pt-5 pb-5">
               <div className="flex items-start gap-3">
-                <TrendingUp size={16} className="text-primary mt-0.5 shrink-0" />
+                <TrendingUp
+                  size={16}
+                  className="text-primary mt-0.5 shrink-0"
+                />
                 <div className="space-y-4 text-sm flex-1">
                   <p className="font-medium">How it works</p>
 
                   <div className="space-y-3">
                     <div className="flex gap-3">
-                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        1
+                      </span>
                       <div>
-                        <p className="font-medium text-foreground">Customer makes a purchase</p>
+                        <p className="font-medium text-foreground">
+                          Customer makes a purchase
+                        </p>
                         <p className="text-muted-foreground mt-0.5">
-                          When an order is marked paid, points are automatically credited to the linked customer. With an earn rate of <em>1 pt per ₦100</em>, a ₦5,000 order earns the customer 50 points — no action needed from you.
+                          When an order is marked paid, points are automatically
+                          credited to the linked customer. With an earn rate of{" "}
+                          <em>1 pt per ₦100</em>, a ₦5,000 order earns the
+                          customer 50 points — no action needed from you.
                         </p>
                       </div>
                     </div>
 
                     <div className="flex gap-3">
-                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        2
+                      </span>
                       <div>
-                        <p className="font-medium text-foreground">Customer wants to redeem</p>
+                        <p className="font-medium text-foreground">
+                          Customer wants to redeem
+                        </p>
                         <p className="text-muted-foreground mt-0.5">
-                          When recording a payment, search for the customer to see their current point balance. If they have enough points (above the minimum you set), you can apply a loyalty discount before completing the payment.
+                          When recording a payment, search for the customer to
+                          see their current point balance. If they have enough
+                          points (above the minimum you set), you can apply a
+                          loyalty discount before completing the payment.
                         </p>
                       </div>
                     </div>
 
                     <div className="flex gap-3">
-                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                      <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        3
+                      </span>
                       <div>
-                        <p className="font-medium text-foreground">Points are converted to a discount</p>
+                        <p className="font-medium text-foreground">
+                          Points are converted to a discount
+                        </p>
                         <p className="text-muted-foreground mt-0.5">
-                          Enter how many points to redeem. Each point is worth the <em>point value</em> you set — for example, 100 pts at ₦10/pt = ₦1,000 off the order. Points are deducted instantly and the discount is logged against the order.
+                          Enter how many points to redeem. Each point is worth
+                          the <em>point value</em> you set — for example, 100
+                          pts at ₦10/pt = ₦1,000 off the order. Points are
+                          deducted instantly and the discount is logged against
+                          the order.
                         </p>
                       </div>
                     </div>
                   </div>
 
                   <p className="text-xs text-muted-foreground border-t pt-3">
-                    This is a <strong>company-wide</strong> programme — a customer&apos;s points balance is the same across all your stores and locations. Points only accrue when a customer is linked to an order at the time of payment.
+                    This is a <strong>company-wide</strong> programme — a
+                    customer&apos;s points balance is the same across all your
+                    stores and locations. Points only accrue when a customer is
+                    linked to an order at the time of payment.
                   </p>
                 </div>
               </div>
@@ -331,7 +369,11 @@ export function LoyaltyClient() {
             ) : (
               <div className="divide-y divide-border/50">
                 {topCustomers.map((c, i) => (
-                  <TopCustomerRow key={c.customerId} customer={c} rank={i + 1} />
+                  <TopCustomerRow
+                    key={c.customerId}
+                    customer={c}
+                    rank={i + 1}
+                  />
                 ))}
               </div>
             )}

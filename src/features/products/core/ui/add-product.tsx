@@ -3,6 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -615,7 +616,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             {/* LEFT COLUMN */}
             <div className="lg:col-span-7 space-y-6">
               {/* Basics */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField

@@ -2,6 +2,7 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
+import { EDGE } from "@/shared/config/section-edges";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -323,7 +324,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left: bundle details */}
               <div className="space-y-6 lg:col-span-8">
-                <div className="rounded-lg border p-4 space-y-4">
+                <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                   <SectionHeading>Basic information</SectionHeading>
 
                   <FormField
