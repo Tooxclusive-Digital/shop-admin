@@ -7,6 +7,7 @@ import {
   Coins,
   FileWarning,
   Gift,
+  Hash,
   Mail,
   Phone,
   Receipt,
@@ -69,15 +70,18 @@ export function CustomerPageTitle({
 
 /**
  * Who they are and how to reach them: the first card of the page's top
- * row, so it carries the people edge. Its fields are edited in Customer
- * details lower down, which Edit scrolls to.
+ * row, so it carries the people edge. Edit opens the customer's details
+ * in a sheet.
  */
 export function CustomerContactCard({
   customer,
   lastOrderAt,
+  onEdit,
 }: {
   customer: CustomerDetail;
   lastOrderAt?: string | null;
+  /** Left out for a role that can't change customers. */
+  onEdit?: () => void;
 }) {
   const name = customerName(customer);
   // Only when it adds something beside the name.
@@ -106,12 +110,15 @@ export function CustomerContactCard({
     >
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-sm font-semibold sm:text-base">Contact</h2>
-        <a
-          href="#customer-details"
-          className="text-sm font-medium text-[var(--primary)] hover:underline"
-        >
-          Edit
-        </a>
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="text-sm font-medium text-[var(--primary)] hover:underline"
+          >
+            Edit
+          </button>
+        )}
       </div>
       <FactList stacked className="px-4 py-3">
         {company && (
@@ -144,6 +151,11 @@ export function CustomerContactCard({
             "—"
           )}
         </Fact>
+        {customer.taxId && (
+          <Fact icon={Hash} label="Tax ID">
+            {customer.taxId}
+          </Fact>
+        )}
         <Fact icon={CalendarDays} label="Customer since">
           {since ? since.toLocaleDateString() : "—"}
         </Fact>
