@@ -59,7 +59,7 @@ export function LogKindTabs<T extends LoggableType>({
           aria-selected={value === k.type}
           onClick={() => onChange(k.type as T)}
           className={cn(
-            "inline-flex h-8 items-center rounded-md text-[13px] transition-colors",
+            "inline-flex h-8 items-center rounded-md text-[14px] transition-colors",
             compact ? "gap-1 px-2" : "gap-1.5 px-3",
             value === k.type
               ? "bg-primary/10 font-semibold text-primary"

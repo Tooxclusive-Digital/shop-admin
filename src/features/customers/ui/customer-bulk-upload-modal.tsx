@@ -355,7 +355,7 @@ export function CustomerBulkUploadModal({
                 <span className="text-muted-foreground">·</span>
                 <span className="text-muted-foreground">{rows.length} rows</span>
                 {isShopifyExport(headers) && (
-                  <Badge variant="outline" className="text-[10px] ml-1">
+                  <Badge variant="outline" className="text-[11px] ml-1">
                     Shopify detected
                   </Badge>
                 )}
@@ -371,7 +371,7 @@ export function CustomerBulkUploadModal({
             {/* Progress */}
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Map your columns to the correct fields</span>
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-[12px]">
                 {mappedCount} / {TARGET_FIELDS.length} mapped
               </Badge>
             </div>

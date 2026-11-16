@@ -119,7 +119,7 @@ export function FilterMenu({
             >
               <ListFilter />
               {active > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 inline-flex size-[18px] items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground tabular-nums ring-2 ring-background">
+                <span className="absolute -top-1.5 -right-1.5 inline-flex size-[18px] items-center justify-center rounded-full bg-primary text-[12px] font-semibold text-primary-foreground tabular-nums ring-2 ring-background">
                   {active}
                 </span>
               )}

@@ -55,7 +55,7 @@ export function AccountsReceivableMobileRow({
               {r.customerName}
             </CustomerLink>
           </div>
-          <div className="mt-0.5 text-[11px] text-muted-foreground">
+          <div className="mt-0.5 text-[12px] text-muted-foreground">
             {r.invoiceCount} invoice{r.invoiceCount === 1 ? "" : "s"}
           </div>
         </div>
@@ -64,14 +64,14 @@ export function AccountsReceivableMobileRow({
           <div className="text-sm font-semibold tabular-nums">
             {fromMinor(r.outstandingMinor)}
           </div>
-          <div className="text-[10px] text-muted-foreground">owing</div>
+          <div className="text-[11px] text-muted-foreground">owing</div>
         </div>
       </div>
 
       {buckets.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {buckets.map((b) => (
-            <div key={b.label} className="text-[11px]">
+            <div key={b.label} className="text-[12px]">
               <span className="text-muted-foreground">{b.label}: </span>
               <span className={`tabular-nums ${toneCls(b.tone)}`}>
                 {fromMinor(b.minor)}

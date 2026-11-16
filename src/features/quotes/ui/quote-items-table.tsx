@@ -235,7 +235,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                             <div className="font-medium">
                               {item.nameSnapshot}
                               {isCustom && (
-                                <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                                <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5">
                                   Custom
                                 </span>
                               )}
@@ -357,7 +357,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                       <div className="truncate font-medium">
                         {item.nameSnapshot}
                         {isCustom && (
-                          <span className="ml-2 align-middle text-[10px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+                          <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5">
                             Custom
                           </span>
                         )}

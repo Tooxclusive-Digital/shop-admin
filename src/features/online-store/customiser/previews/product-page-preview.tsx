@@ -105,10 +105,10 @@ export function ProductPagePreview({
                   key={label}
                   className="flex items-center justify-between rounded border px-2 py-1.5"
                 >
-                  <span className="text-[10px] font-medium text-muted-foreground">
+                  <span className="text-[11px] font-medium text-muted-foreground">
                     {label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">+</span>
+                  <span className="text-[11px] text-muted-foreground">+</span>
                 </div>
               ))}
             </div>
@@ -120,7 +120,7 @@ export function ProductPagePreview({
       <div className="rounded border bg-muted/20 p-3">
         {showInfoSections ? (
           <>
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Reviews
             </div>
             <div className="space-y-1.5">
@@ -131,10 +131,10 @@ export function ProductPagePreview({
         ) : (
           <>
             <div className="mb-2 flex gap-4">
-              <span className="border-b-2 border-foreground/60 pb-1 text-[10px] font-semibold text-foreground">
+              <span className="border-b-2 border-foreground/60 pb-1 text-[11px] font-semibold text-foreground">
                 Description
               </span>
-              <span className="pb-1 text-[10px] text-muted-foreground">
+              <span className="pb-1 text-[11px] text-muted-foreground">
                 Reviews
               </span>
             </div>
@@ -150,15 +150,15 @@ export function ProductPagePreview({
       <div className="space-y-2">
         {recommendationsVariant === "TABBED" ? (
           <div className="flex gap-3">
-            <span className="border-b-2 border-foreground/60 pb-1 text-[10px] font-semibold text-foreground">
+            <span className="border-b-2 border-foreground/60 pb-1 text-[11px] font-semibold text-foreground">
               Related
             </span>
-            <span className="pb-1 text-[10px] text-muted-foreground">
+            <span className="pb-1 text-[11px] text-muted-foreground">
               Recently viewed
             </span>
           </div>
         ) : (
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Related products
           </div>
         )}
@@ -173,7 +173,7 @@ export function ProductPagePreview({
             them behind the tabs above. */}
         {recommendationsVariant === "STACKED" ? (
           <>
-            <div className="pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className="pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Recently viewed
             </div>
             <div className="flex gap-2">

@@ -43,7 +43,7 @@ export function ZuriFab() {
           <Badge
             variant="danger"
             icon={false}
-            className="h-[18px] min-w-[18px] justify-center border-2 border-white px-1 text-[10px]"
+            className="h-[18px] min-w-[18px] justify-center border-2 border-white px-1 text-[11px]"
           >
             {nudges.length > 99 ? "99+" : nudges.length}
           </Badge>

@@ -122,7 +122,7 @@ export function DealCardBody({
       <div className="truncate pr-6 text-sm font-semibold">
         {deal.customer.name}
       </div>
-      <div className="-mt-1 truncate text-[12.5px] text-muted-foreground">
+      <div className="-mt-1 truncate text-[13.5px] text-muted-foreground">
         {deal.title}
       </div>
 
@@ -149,7 +149,7 @@ export function DealCardBody({
       {/* Three lines: who, what, then the value, the follow-up and
           whose it is on one. */}
       <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-        <span className="shrink-0 text-[13px] font-semibold tabular-nums">
+        <span className="shrink-0 text-[14px] font-semibold tabular-nums">
           {wholeFromMinor(deal.valueMinor, deal.currency)}
         </span>
         {fu && (
@@ -179,7 +179,7 @@ export function DealCardBody({
         {inStage >= STALE_AFTER_DAYS && (
           <span
             title={`${inStage} days in this stage`}
-            className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums"
+            className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums"
           >
             {inStage}d
           </span>
@@ -188,7 +188,7 @@ export function DealCardBody({
           <span
             title={deal.owner.name}
             className={cn(
-              "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+              "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
               personTone(deal.owner.name),
             )}
           >
@@ -197,7 +197,7 @@ export function DealCardBody({
         ) : (
           <span
             title="Nobody yet"
-            className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border border-dashed text-[10px] text-muted-foreground"
+            className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border border-dashed text-[11px] text-muted-foreground"
           >
             ?
           </span>

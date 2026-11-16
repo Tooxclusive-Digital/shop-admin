@@ -47,7 +47,7 @@ export function CategoriesMobileRow({
                 <div className="text-sm font-semibold truncate">{c.name}</div>
                 <Badge
                   variant={getActiveInactiveVariant(c.isActive)}
-                  className="h-5 px-2 text-[10px]"
+                  className="h-5 px-2 text-[11px]"
                 >
                   {c.isActive ? "Active" : "Inactive"}
                 </Badge>

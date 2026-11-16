@@ -146,7 +146,7 @@ export function SeoQuickPanel({
     <div className={cn("space-y-4 ", className)}>
       {/* ✅ SERP-like preview (no badges/counters here) */}
       <div className="space-y-2 ">
-        <div className="text-[11px] text-muted-foreground break-all">
+        <div className="text-[12px] text-muted-foreground break-all">
           {previewUrl}
         </div>
 

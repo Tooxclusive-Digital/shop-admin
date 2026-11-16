@@ -55,7 +55,7 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
             {insufficientItems.length} item{insufficientItems.length > 1 ? "s" : ""} with insufficient stock
           </p>
           {anyTransferable && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 flex items-center gap-1">
+            <p className="text-[12px] text-amber-600 dark:text-amber-400 mt-0.5 flex items-center gap-1">
               <ArrowRightLeft className="h-3 w-3" />
               Stock available at other locations — transfer to fulfil
             </p>
@@ -81,17 +81,17 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
                       {item.name}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                      <span className="text-[12px] text-amber-600 dark:text-amber-400">
                         Requested: <span className="font-medium">{item.requested}</span>
                       </span>
                       <span className="text-amber-300 dark:text-amber-700">·</span>
-                      <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                      <span className="text-[12px] text-amber-600 dark:text-amber-400">
                         Available: <span className="font-medium">{item.sellable}</span>
                       </span>
                     </div>
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-1">
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 text-[12px] font-semibold">
                       −{item.shortfall} short
                     </span>
                   </div>
@@ -100,7 +100,7 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
                 {/* Transfer hint */}
                 {(item.availableElsewhere?.length ?? 0) > 0 && (
                   <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-3 py-2 space-y-1.5">
-                    <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <p className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                       <ArrowRightLeft className="h-3 w-3" />
                       Can transfer from:
                     </p>
@@ -110,11 +110,11 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
                           key={loc.locationId}
                           className="flex items-center justify-between"
                         >
-                          <span className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
+                          <span className="flex items-center gap-1 text-[12px] text-emerald-700 dark:text-emerald-400">
                             <MapPin className="h-2.5 w-2.5 shrink-0" />
                             {loc.locationName}
                           </span>
-                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="text-[12px] font-semibold text-emerald-700 dark:text-emerald-400">
                             {loc.sellable} units
                           </span>
                         </div>
@@ -128,7 +128,7 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
 
           {/* Footer */}
           <div className="px-4 py-2.5 bg-amber-100/50 dark:bg-amber-900/20 border-t border-amber-200 dark:border-amber-800">
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">
+            <p className="text-[12px] text-amber-700 dark:text-amber-400">
               {fulfillmentModel === "payment_first" ? (
                 <>
                   <span className="font-semibold">Payment first</span> — stock will be checked at fulfillment.

@@ -79,7 +79,7 @@ export function MediaMobileRow({ row }: DataTableMobileRowProps<MediaRow>) {
               </div>
 
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge className="capitalize h-5 px-2 text-[10px]">
+                <Badge className="capitalize h-5 px-2 text-[11px]">
                   {shortType}
                 </Badge>
                 <span>{formatBytes(m.size)}</span>

@@ -80,7 +80,7 @@ export function ConversionFunnelCard({
                 className="flex shrink-0 flex-col items-center justify-end pb-10"
                 style={{ width: 56 }}
               >
-                <div className="flex items-center gap-1 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                <div className="flex items-center gap-1 text-[12px] font-semibold tabular-nums text-muted-foreground">
                   <MoveRight className="h-3 w-3" />
                   {fmtPct(s.rateFromPrevious, s.rateFromPrevious < 0.1 ? 1 : 0)}
                 </div>

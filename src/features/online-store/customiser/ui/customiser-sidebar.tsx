@@ -260,7 +260,7 @@ export function CustomiserSidebar({
       <div className="border-t p-3">
         <div className="text-xs text-muted-foreground flex items-center justify-between">
           <span>Preview</span>
-          <span className="rounded-full bg-muted px-2 py-1 text-[11px]">
+          <span className="rounded-full bg-muted px-2 py-1 text-[12px]">
             Resolved config
           </span>
         </div>
@@ -326,7 +326,7 @@ export function CustomiserSidebarMobile({
           <div className="border-t p-3">
             <div className="text-xs text-muted-foreground flex items-center justify-between">
               <span>Preview</span>
-              <span className="rounded-full bg-muted px-2 py-1 text-[11px]">
+              <span className="rounded-full bg-muted px-2 py-1 text-[12px]">
                 Resolved config
               </span>
             </div>

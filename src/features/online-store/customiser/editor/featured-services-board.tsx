@@ -155,7 +155,7 @@ export function FeaturedServicesBoard({
       </div>
 
       {noServicesAtAll && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           You don&apos;t have any services yet — create one in Bookings →
           Services, then come back here to feature it on your homepage.
         </p>
@@ -278,7 +278,7 @@ export function FeaturedServicesBoard({
       })}
 
       {atLimit && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[12px] text-muted-foreground">
           You&apos;ve reached the limit of {MAX_SERVICES} featured services.
           Remove one to add a different service.
         </p>

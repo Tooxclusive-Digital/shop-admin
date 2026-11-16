@@ -262,7 +262,7 @@ export function PreviewShell({
                   <div className="text-xs font-medium">
                     {footer?.newsletter?.title || "Subscribe to our emails"}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-[12px] text-muted-foreground">
                     {footer?.newsletter?.description ||
                       "Get news and updates."}
                   </div>
@@ -275,7 +275,7 @@ export function PreviewShell({
                       </span>
                     </div>
                     <span
-                      className="shrink-0 rounded-md px-3 py-2 text-[11px] font-medium"
+                      className="shrink-0 rounded-md px-3 py-2 text-[12px] font-medium"
                       style={{
                         backgroundColor: "hsl(var(--preview-primary))",
                         color: "hsl(var(--preview-primary-foreground))",

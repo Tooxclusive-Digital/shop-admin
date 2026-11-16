@@ -245,7 +245,7 @@ export function DealProductsEditor({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-semibold transition-colors hover:bg-muted"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[14px] font-semibold transition-colors hover:bg-muted"
               >
                 <Search className="size-3.5 text-muted-foreground" />
                 Add a product
@@ -300,7 +300,7 @@ export function DealProductsEditor({
           <button
             type="button"
             onClick={addWritten}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <PenLine className="size-3.5" />
             Something not in the catalogue

@@ -129,7 +129,7 @@ export function AdminSidebarView({
       // A very light wash of the brand blue, so the sidebar reads as the
       // frame around the page rather than more of the same white, with
       // the content area left pure white.
-      className="md:fixed hidden left-0 top-0 z-40 h-dvh flex-col overflow-hidden border-r border-sidebar-border bg-background dark:bg-[color-mix(in_srgb,var(--primary)_2%,var(--background))] text-sidebar-foreground transition-[width] duration-150 md:flex"
+      className="sidebar-text md:fixed hidden left-0 top-0 z-40 h-dvh flex-col overflow-hidden border-r border-sidebar-border bg-background dark:bg-[color-mix(in_srgb,var(--primary)_2%,var(--background))] text-sidebar-foreground transition-[width] duration-150 md:flex"
       style={{
         width,
         WebkitOverflowScrolling: "touch",

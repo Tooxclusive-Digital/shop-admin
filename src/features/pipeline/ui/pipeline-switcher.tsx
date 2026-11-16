@@ -76,7 +76,7 @@ export function PipelineSwitcher({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
-                <span className="block text-[12.5px] text-muted-foreground">
+                <span className="block text-[13.5px] text-muted-foreground">
                   {deals(p.liveDealCount)} ·{" "}
                   {wholeFromMinor(p.liveTotalMinor, currency)}
                 </span>
@@ -118,7 +118,7 @@ export function PhonePipelineSwitcher({
           {current?.name ?? "Pipeline"}
         </span>
         {pipelines.length > 1 && (
-          <span className="text-[12.5px] font-medium text-muted-foreground">
+          <span className="text-[13.5px] font-medium text-muted-foreground">
             {pipelines.length} pipelines
           </span>
         )}
@@ -155,7 +155,7 @@ export function PhonePipelineSwitcher({
                       <span className="block truncate text-base font-semibold">
                         {p.name}
                       </span>
-                      <span className="block text-[12.5px] text-muted-foreground">
+                      <span className="block text-[13.5px] text-muted-foreground">
                         {deals(p.liveDealCount)} ·{" "}
                         {wholeFromMinor(p.liveTotalMinor, currency)}
                       </span>

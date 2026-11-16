@@ -105,7 +105,7 @@ export function DealActionSheet({
                           />
                           <span className="flex-1">{s.name}</span>
                           {current && (
-                            <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 text-[13.5px] font-medium text-muted-foreground">
                               <Check className="size-3.5" />
                               Here now
                             </span>
@@ -208,7 +208,7 @@ function SheetButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[13.5px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border text-[14.5px] font-semibold active:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
     >
       {icon}
       {children}

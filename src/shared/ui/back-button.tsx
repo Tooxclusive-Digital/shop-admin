@@ -25,7 +25,7 @@ export function BackButton({
   const router = useRouter();
 
   const linkClassName = cn(
-    "group mb-4 inline-flex items-center gap-2 rounded-full pr-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    "group mb-4 inline-flex items-center gap-2 rounded-full pr-1 text-[14px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
     className,
   );
 

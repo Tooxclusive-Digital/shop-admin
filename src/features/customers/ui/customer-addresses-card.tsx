@@ -193,12 +193,12 @@ export function CustomerAddressesCard({ customer }: Props) {
                       {a.label || "Address"}
                     </span>
                     {a.isDefaultBilling && (
-                      <Badge variant="secondary" className="h-5 text-[11px]">
+                      <Badge variant="secondary" className="h-5 text-[12px]">
                         Billing
                       </Badge>
                     )}
                     {a.isDefaultShipping && (
-                      <Badge className="h-5 text-[11px]">Shipping</Badge>
+                      <Badge className="h-5 text-[12px]">Shipping</Badge>
                     )}
                   </div>
                   {canUpdate && (

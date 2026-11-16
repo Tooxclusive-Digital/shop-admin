@@ -91,8 +91,10 @@ export function NavMenuList({
   onEnterSalesView?: () => void;
 }) {
   const sections = mode === "sections";
+  // `contents`: no box of its own, so the rows stay direct items of the
+  // list around them; it only carries the sidebar's text sizes.
   return (
-    <>
+    <div className="sidebar-text contents">
       {filteredMenu.map((item, index) => {
         if (isDivider(item)) {
           const label = item.name ?? item.title;
@@ -435,6 +437,6 @@ export function NavMenuList({
           </motion.div>
         );
       })}
-    </>
+    </div>
   );
 }

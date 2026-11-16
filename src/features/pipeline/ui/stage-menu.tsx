@@ -291,7 +291,7 @@ function AddStageForm({
             />
             <span className="text-sm text-muted-foreground">days</span>
           </span>
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-[14px] text-muted-foreground">
             Left empty, a deal moved in asks for its date.
           </span>
         </label>
@@ -433,7 +433,7 @@ function RemoveStageForm({
                 <span className="block truncate text-sm font-semibold">
                   {d.customer.name}
                 </span>
-                <span className="block truncate text-[12.5px] text-muted-foreground">
+                <span className="block truncate text-[13.5px] text-muted-foreground">
                   {d.title}
                 </span>
               </span>
@@ -443,14 +443,14 @@ function RemoveStageForm({
             </li>
           ))}
           {n > shown.length && (
-            <li className="px-3.5 py-2 text-[13px] text-muted-foreground">
+            <li className="px-3.5 py-2 text-[14px] text-muted-foreground">
               and {n - shown.length} more
             </li>
           )}
         </ul>
       )}
 
-      <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
         Their next follow-ups stay as they are. {stage.name} comes off the
         board; their timelines keep its name, and you can bring it back from
         Settings → Pipelines.

@@ -264,7 +264,7 @@ function DispatchItems({
                     item.name
                   )}
                   {item.isCustom && (
-                    <span className="ml-1.5 rounded border px-1 py-0.5 align-middle text-[10px] font-medium text-muted-foreground">
+                    <span className="ml-1.5 rounded border px-1 py-0.5 align-middle text-[11px] font-medium text-muted-foreground">
                       Custom
                     </span>
                   )}

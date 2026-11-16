@@ -338,7 +338,7 @@ export function MediaLibrary({
                             ) : (
                               <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2">
                                 <File className="size-6 text-muted-foreground" />
-                                <span className="break-all text-center text-[10px] leading-tight text-muted-foreground">
+                                <span className="break-all text-center text-[11px] leading-tight text-muted-foreground">
                                   {item.fileName.slice(0, 20)}
                                 </span>
                               </div>
@@ -481,7 +481,7 @@ export function MediaLibrary({
                     ] as [string, string][]
                   ).map(([label, value]) => (
                     <div key={label}>
-                      <p className="mb-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <p className="mb-0.5 text-[12px] uppercase tracking-wide text-muted-foreground">
                         {label}
                       </p>
                       <p className="break-all text-sm">{value}</p>

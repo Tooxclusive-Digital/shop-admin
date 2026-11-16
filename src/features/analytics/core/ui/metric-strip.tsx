@@ -107,7 +107,7 @@ export function MetricStrip({
                     : "@2xl/metrics:border-l @2xl/metrics:pl-6"),
               )}
             >
-              <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <dt className="flex items-center gap-1.5 text-[14px] text-muted-foreground">
                 {m.href ? (
                   <Link
                     href={m.href}
@@ -148,7 +148,7 @@ export function MetricStrip({
                     )}
                   </dd>
                   {(m.deltaPct != null || m.previous || m.hint) && (
-                    <dd className="mt-1 text-[13px] text-muted-foreground">
+                    <dd className="mt-1 text-[14px] text-muted-foreground">
                       {m.deltaPct != null && !m.empty && (
                         <>
                           <Delta pct={m.deltaPct} invertGood={m.invertGood} />

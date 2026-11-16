@@ -36,7 +36,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             "rounded-md border border-input bg-muted",
             "px-3 py-2",
             // iOS Safari: prevent zoom/expanding by ensuring >= 16px font size
-            "text-[16px] sm:text-base",
+            "text-[17px] sm:text-base",
             "leading-5",
             "appearance-none",
             "placeholder:text-muted-foreground placeholder:text-sm sm:placeholder:text-xs",
