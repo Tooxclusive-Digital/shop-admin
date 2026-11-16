@@ -38,7 +38,7 @@ export const whatsappTour: TourDefinition = {
   id: "whatsapp",
   title: "From WhatsApp to paid",
   summary: "A real order, from a WhatsApp chat to paid and sent.",
-  length: "90 s",
+  length: "75 s",
 
   async find(api, storeId) {
     const [waiting, sent, product] = await Promise.all([
@@ -69,8 +69,7 @@ export const whatsappTour: TourDefinition = {
       const res = await api.get("/api/invoices", {
         params: { orderId: waiting.id, limit: 5, offset: 0 },
       });
-      const rows: { id: string; status: string }[] =
-        res.data?.data?.rows ?? [];
+      const rows: { id: string; status: string }[] = res.data?.data?.rows ?? [];
       invoice = rows.find((r) => r.status !== "void")?.id ?? null;
     }
 
