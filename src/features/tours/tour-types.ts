@@ -36,9 +36,10 @@ export type TourHelpers = {
 
 /**
  * Something "Play it for me" does on a step once the ring shows. There is
- * deliberately no save (docs/demo/tours.md): Ìtura is one store for every
- * visitor, so a tour opens and fills a dialog, rings its button and closes
- * it, and shows the result on a record already in that state.
+ * deliberately no save: tours run on the merchant's own store, so a tour
+ * opens a form or dialog, rings its button and closes it, and shows the
+ * result on a record already in that state. Never type into anything that
+ * saves by itself.
  */
 export type TourAction =
   /** Clicks the element, e.g. a button that opens a dialog or a tab. */
@@ -54,6 +55,11 @@ export type TourAction =
 export type TourStep = {
   /** The page it's on; null when its record wasn't found, which skips it. */
   route: (records: TourRecords) => string | null;
+  /**
+   * A sidebar or settings link this step needs open to this person; the
+   * step is skipped when their plan, role or plugins hide it.
+   */
+  needs?: string;
   /** What the ring goes round on arrival. */
   target: TourTarget;
   /** Caption heading and text; `{name}` placeholders come from the records. */
@@ -70,6 +76,11 @@ export type TourDefinition = {
   /** One line for the start card and the tours dialog. */
   summary: string;
   length: string;
+  /**
+   * Sidebar or settings links the whole tour needs open to this person.
+   * The tours dialog lists it only when every one is.
+   */
+  needs: string[];
   find: (api: AxiosInstance, storeId: string) => Promise<TourRecords>;
   steps: TourStep[];
   /**

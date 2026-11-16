@@ -9,16 +9,17 @@ const panel = (title: string) => ({ selector: "section", text: title });
 const ASK_ZURI = '[data-tour="ask-zuri"]';
 
 /**
- * Tour 5 (docs/demo/tours.md): where the money came from this month,
- * ending with a question for Zuri. It asks nothing: the question is typed
- * and Send ringed, never pressed, since an answer costs a call to the
- * model and adds to the shared owner's conversations.
+ * Tour 5: where the money came from this month, ending with a question
+ * for Zuri. It asks nothing: the question is typed and Send ringed, never
+ * pressed, since an answer costs a call to the model and AI credits. The
+ * typed question is cleared when the tour ends.
  */
 export const numbersTour: TourDefinition = {
   id: "numbers",
   title: "Know your numbers",
   summary: "Where the money came from this month, and what to do next.",
   length: "60 s",
+  needs: ["/analytics"],
 
   async find() {
     return {};
@@ -60,12 +61,14 @@ export const numbersTour: TourDefinition = {
     },
     {
       route: () => "/marketing/discounts",
-      target: { selector: "tbody tr", text: "WELCOME10" },
+      needs: "/marketing/discounts",
+      target: "tbody tr",
       title: "Did the promo pay off?",
       body: "Every code counts the orders that used it, so you can see which ones work.",
     },
     {
       route: () => "/sales/expenses",
+      needs: "/sales/expenses",
       target: { selector: '[role="tab"]', text: "Reports" },
       title: "Profit, not just sales.",
       body: "Record what you spend, and Profit & Loss shows what you actually made.",
@@ -96,6 +99,10 @@ export const numbersTour: TourDefinition = {
       ],
     },
   ],
+
+  async tidy(h) {
+    if (h.has(`${ASK_ZURI} input`)) await h.type(`${ASK_ZURI} input`, "");
+  },
 
   result: {
     title: "Now you know what's working.",

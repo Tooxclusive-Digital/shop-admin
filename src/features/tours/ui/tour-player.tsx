@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import {
@@ -16,8 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { IS_DEMO, SIGNUP_URL } from "../../is-demo";
-import { DEMO_TOURS, DEMO_TOUR_EVENT, type TourMode } from "../tours";
+import {
+  START_TOUR_EVENT,
+  TOURS,
+  canOpen,
+  type OpenLinks,
+  type TourMode,
+} from "../tours";
 import {
   fillCaption,
   targetTexts,
@@ -26,7 +30,7 @@ import {
   type TourRecords,
   type TourRef,
 } from "../tour-types";
-import { DemoTourStartCard } from "./demo-tour-start-card";
+import { TourStartCard } from "./tour-start-card";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -175,16 +179,22 @@ function closeDialog() {
   );
 }
 
-type Run = { tour: TourDefinition; records: TourRecords; index: number };
+type Run = {
+  tour: TourDefinition;
+  records: TourRecords;
+  index: number;
+  /** The links this person can open; steps needing another are skipped. */
+  open: OpenLinks;
+};
 
 /** The corner the caption card takes, with its margin. */
 const CARD_ROOM = { width: 480, height: 300 };
 
 /**
- * The caption card is the primary colour, like the demo bar, so it stands
- * out on the admin's white pages. Its buttons are the demo bar's: outlined
- * in white, and Next inverted (coloured through the variables, as
- * globals.css greys text-primary links in dark mode).
+ * The caption card is the primary colour, so it stands out on the admin's
+ * white pages. Its buttons are outlined in white, and Next inverted
+ * (coloured through the variables, as globals.css greys text-primary
+ * links in dark mode).
  */
 const ON_PRIMARY = {
   outline:
@@ -194,19 +204,13 @@ const ON_PRIMARY = {
 };
 
 /**
- * The demo's guided tours (docs/demo/tours.md), like AltarDesk's: "Play it
- * for me" moves through the real pages by itself, rings what it's about to
- * use and does the clicks, with a caption card in the corner. A click
- * anywhere takes over, turning it into Back and Next. Only in the demo.
+ * The guided tours: "Play it for me" moves through the merchant's own
+ * pages by itself, rings what it's about to use and does the clicks, with
+ * a caption card in the corner. A click anywhere takes over, turning it
+ * into Back and Next. Tours never save anything (tour-types.ts).
  */
-export function DemoTourPlayer() {
-  if (!IS_DEMO) return null;
-  return <TourPlayer />;
-}
-
-function TourPlayer() {
+export function TourPlayer() {
   const router = useRouter();
-  const pathname = usePathname();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
 
@@ -214,6 +218,8 @@ function TourPlayer() {
   const [mode, setMode] = useState<TourMode>("play");
   const [finding, setFinding] = useState(false);
   const [result, setResult] = useState<TourDefinition | null>(null);
+  // The links the finished tour ran with, for the next tour it offers.
+  const [resultOpen, setResultOpen] = useState<OpenLinks>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [stepReady, setStepReady] = useState(false);
@@ -221,11 +227,8 @@ function TourPlayer() {
   // loaded and its target is ringed, so a slow page never shows the words
   // for something that isn't there yet.
   const [shown, setShown] = useState<number | null>(null);
+  // A tour a link offered, shown as the start card.
   const [offer, setOffer] = useState<string | null>(null);
-  const [cardDismissed, setCardDismissed] = usePersistedState(
-    "demo:tour-card-dismissed",
-    false,
-  );
 
   const cardRef = useRef<HTMLElement>(null);
   const runRef = useRef(run);
@@ -234,11 +237,10 @@ function TourPlayer() {
   });
 
   const start = useCallback(
-    async (id: string, startMode: TourMode) => {
-      const tour = DEMO_TOURS.find((t) => t.id === id);
+    async (id: string, startMode: TourMode, open: OpenLinks = null) => {
+      const tour = TOURS.find((t) => t.id === id);
       if (!tour || !activeStoreId) return;
       setOffer(null);
-      setCardDismissed(true);
       const running = runRef.current;
       if (running) tidy(running.tour, running.records);
       setFinding(true);
@@ -249,14 +251,14 @@ function TourPlayer() {
         setStepReady(false);
         setTarget(null);
         setShown(null);
-        setRun({ tour, records, index: 0 });
+        setRun({ tour, records, index: 0, open });
       } catch {
         toast.error("The tour couldn't start. Try again in a moment.");
       } finally {
         setFinding(false);
       }
     },
-    [axios, activeStoreId, setCardDismissed],
+    [axios, activeStoreId],
   );
 
   const end = useCallback(() => {
@@ -281,32 +283,37 @@ function TourPlayer() {
       setRun(null);
       setTarget(null);
       setShown(null);
+      setResultOpen(r.open);
       setResult(r.tour);
       return;
     }
     setRun({ ...r, index: Math.max(0, index) });
   }, []);
 
-  // The start card and the demo bar's menu start tours by event.
+  // The tours dialog starts tours by event.
   useEffect(() => {
     const onStart = (e: Event) => {
-      const { id, mode: m } = (e as CustomEvent<{ id: string; mode: TourMode }>)
+      const {
+        id,
+        mode: m,
+        open,
+      } = (e as CustomEvent<{ id: string; mode: TourMode; open: OpenLinks }>)
         .detail;
-      void start(id, m);
+      void start(id, m, open);
     };
-    window.addEventListener(DEMO_TOUR_EVENT, onStart);
-    return () => window.removeEventListener(DEMO_TOUR_EVENT, onStart);
+    window.addEventListener(START_TOUR_EVENT, onStart);
+    return () => window.removeEventListener(START_TOUR_EVENT, onStart);
   }, [start]);
 
-  // A tour link, `?tour=whatsapp`: offers that tour. `&play=1` plays it
-  // and `&guided=1` steps through it (how the real admin's tours arrive).
+  // A tour link, `?tour=whatsapp` (a help article, an email): offers that
+  // tour. `&play=1` plays it and `&guided=1` steps through it.
   const linkHandled = useRef(false);
   useEffect(() => {
     if (linkHandled.current || !activeStoreId) return;
     linkHandled.current = true;
     const params = new URLSearchParams(window.location.search);
     const id = params.get("tour");
-    if (!id || !DEMO_TOURS.some((t) => t.id === id)) return;
+    if (!id || !TOURS.some((t) => t.id === id)) return;
     const mode: TourMode | null =
       params.get("play") === "1"
         ? "play"
@@ -373,7 +380,10 @@ function TourPlayer() {
     void (async () => {
       await sleep(0);
       const route = step.route(run.records);
-      if (!route) return go(direction.current);
+      // No record for it, or a page this person can't open: skip it.
+      if (!route || (step.needs && !canOpen([step.needs], run.open))) {
+        return go(direction.current);
+      }
       // A route with a query (the board's ?month=all) is compared whole.
       const here = () =>
         route.includes("?")
@@ -498,15 +508,16 @@ function TourPlayer() {
     rect.left > CARD_ROOM.width;
   const resultIcon = result?.result.icon;
   const nextTour = result?.result.next
-    ? DEMO_TOURS.find((t) => t.id === result.result.next)
+    ? TOURS.find(
+        (t) => t.id === result.result.next && canOpen(t.needs, resultOpen),
+      )
     : undefined;
   const loading = !!run && shown !== run.index;
   const isLast = !!run && run.index === run.tour.steps.length - 1;
 
   const offered =
-    pathname === "/dashboard" && !run && !result && !finding
-      ? (DEMO_TOURS.find((t) => t.id === offer) ??
-        (cardDismissed ? null : DEMO_TOURS[0]))
+    !run && !result && !finding
+      ? (TOURS.find((t) => t.id === offer) ?? null)
       : null;
 
   return (
@@ -634,13 +645,10 @@ function TourPlayer() {
       )}
 
       {offered && (
-        <DemoTourStartCard
+        <TourStartCard
           tour={offered}
           onStart={(m) => void start(offered.id, m)}
-          onDismiss={() => {
-            setOffer(null);
-            setCardDismissed(true);
-          }}
+          onDismiss={() => setOffer(null)}
         />
       )}
 
@@ -677,22 +685,13 @@ function TourPlayer() {
                   className="flex-1"
                   onClick={() => {
                     setResult(null);
-                    void start(nextTour.id, mode);
+                    void start(nextTour.id, mode, resultOpen);
                   }}
                 >
                   Next tour: {nextTour.title}
                 </Button>
               )}
             </div>
-            {/* A link under the buttons, like "Explore on my own" on the
-                start card; text-foreground, since globals.css greys
-                text-primary links in dark mode. */}
-            <a
-              href={SIGNUP_URL}
-              className="text-sm font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
-            >
-              Start your free store
-            </a>
           </div>
         </DialogContent>
       </Dialog>

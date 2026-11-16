@@ -175,7 +175,11 @@ export default function OrdersClient() {
             />
           }
         >
-          {canCreateManual && <CreateManualOrderButton />}
+          {canCreateManual && (
+            <div data-tour="orders-create-manual">
+              <CreateManualOrderButton />
+            </div>
+          )}
         </PageHeader>
 
         <EmptyState
