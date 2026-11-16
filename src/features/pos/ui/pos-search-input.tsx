@@ -39,6 +39,7 @@ export const PosSearchInput = forwardRef<HTMLInputElement, Props>(
         <input
           ref={ref}
           type="text"
+          data-tour="till-search"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}

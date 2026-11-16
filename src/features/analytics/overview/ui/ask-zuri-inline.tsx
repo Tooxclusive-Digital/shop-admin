@@ -31,6 +31,7 @@ export function AskZuriInline() {
         Ask Zuri
       </h3>
       <form
+        data-tour="ask-zuri"
         onSubmit={(e) => {
           e.preventDefault();
           submit(question);

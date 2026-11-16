@@ -191,7 +191,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div data-tour="theme-gallery" className="space-y-6">
         <div className="space-y-3">
           <div className="text-sm font-semibold">Available themes</div>
 
@@ -199,8 +199,8 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
             <div className="flex items-center gap-2 rounded-lg border border-[#fdab3d]/25 bg-[#fdab3d]/10 px-3 py-2 dark:border-[#fdab3d]/30 dark:bg-[#fdab3d]/15">
               <Badge variant="warning">Not live yet</Badge>
               <span className="text-sm text-[#a15c00] dark:text-[#fdab3d]">
-                Your theme choice won&apos;t appear on your storefront until
-                you publish.
+                Your theme choice won&apos;t appear on your storefront until you
+                publish.
               </span>
             </div>
           )}
