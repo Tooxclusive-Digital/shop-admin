@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -41,9 +42,12 @@ async function waitFor(
   return null;
 }
 
-/** How long a caption stays up when playing: long enough to read once. */
+/**
+ * How long a caption stays up when playing: long enough to read once, at
+ * a brisk pace (about 9 s for a two-line caption).
+ */
 function dwellFor(title: string, body: string) {
-  return Math.min(14_000, Math.max(6_000, 4_000 + 60 * (title + body).length));
+  return Math.min(11_000, Math.max(5_000, 3_000 + 50 * (title + body).length));
 }
 
 /** Closes the dialog a step opened. Never its submit button: tours save nothing. */
@@ -54,6 +58,19 @@ function closeDialog() {
 }
 
 type Run = { tour: TourDefinition; records: TourRecords; index: number };
+
+/**
+ * The caption card is the primary colour, like the demo bar, so it stands
+ * out on the admin's white pages. Its buttons are the demo bar's: outlined
+ * in white, and Next inverted (coloured through the variables, as
+ * globals.css greys text-primary links in dark mode).
+ */
+const ON_PRIMARY = {
+  outline:
+    "border-primary-foreground/50 bg-transparent text-sm text-primary-foreground shadow-none hover:bg-primary-foreground/15 hover:text-primary-foreground",
+  solid:
+    "bg-primary-foreground px-4 text-sm font-semibold text-[var(--primary)] hover:bg-primary-foreground/90 dark:text-[var(--background)]",
+};
 
 /**
  * The demo's guided tours (docs/demo/tours.md), like AltarDesk's: "Play it
@@ -340,71 +357,101 @@ function TourPlayer() {
           aria-label={`${run.tour.title} tour`}
           aria-live="polite"
           aria-busy={loading}
-          className="pointer-events-auto fixed right-4 bottom-20 z-[90] w-[min(360px,calc(100vw-2rem))] rounded-xl border bg-card p-4 shadow-xl md:bottom-4"
+          className="pointer-events-auto fixed right-4 bottom-20 z-[90] w-[min(440px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-primary text-primary-foreground shadow-2xl md:right-6 md:bottom-6"
         >
-          <div
-            className={
-              loading
-                ? "opacity-50 transition-opacity duration-200 motion-reduce:transition-none"
-                : "transition-opacity duration-200 motion-reduce:transition-none"
-            }
-          >
-            <p className="text-xs font-semibold tracking-wide text-primary uppercase">
-              {(shown ?? 0) + 1} of {run.tour.steps.length}
-            </p>
-            <h2 className="mt-1 text-base font-semibold text-foreground">
-              {fillCaption(step.title, run.records)}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {fillCaption(step.body, run.records)}
-            </p>
-          </div>
+          <div className="p-5">
+            {/* How far along, at a glance: one segment a step. */}
+            <div aria-hidden className="mb-3 flex gap-1">
+              {run.tour.steps.map((_, i) => (
+                <span
+                  key={i}
+                  className={
+                    i <= (shown ?? 0)
+                      ? "h-1 flex-1 rounded-full bg-primary-foreground"
+                      : "h-1 flex-1 rounded-full bg-primary-foreground/25"
+                  }
+                />
+              ))}
+            </div>
 
-          {mode === "play" ? (
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
-                Playing for you · click anywhere to take over
+            <div
+              className={
+                loading
+                  ? "opacity-60 transition-opacity duration-200 motion-reduce:transition-none"
+                  : "transition-opacity duration-200 motion-reduce:transition-none"
+              }
+            >
+              <p className="text-xs font-semibold tracking-wide text-primary-foreground/75 uppercase">
+                {(shown ?? 0) + 1} of {run.tour.steps.length}
               </p>
-              <div className="flex shrink-0 gap-1">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setMode("guided")}
-                >
-                  Pause
-                </Button>
-                <Button size="sm" variant="ghost" onClick={end}>
-                  Skip tour
-                </Button>
-              </div>
+              <h2 className="mt-1.5 text-lg leading-snug font-semibold">
+                {fillCaption(step.title, run.records)}
+              </h2>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-primary-foreground/85">
+                {fillCaption(step.body, run.records)}
+              </p>
             </div>
-          ) : (
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <Button size="sm" variant="ghost" onClick={end}>
-                End tour
-              </Button>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setMode("play")}
-                >
-                  Play
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={run.index === 0}
-                  onClick={() => go(-1)}
-                >
-                  Back
-                </Button>
-                <Button size="sm" onClick={() => go(1)}>
-                  {isLast ? "Finish" : "Next"}
-                </Button>
+
+            {mode === "play" ? (
+              <>
+                <p className="mt-4 text-[13px] text-primary-foreground/75">
+                  Playing for you · click anywhere to take over
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={ON_PRIMARY.outline}
+                    onClick={() => setMode("guided")}
+                  >
+                    <Pause aria-hidden />
+                    Pause
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={ON_PRIMARY.outline}
+                    onClick={end}
+                  >
+                    <X aria-hidden />
+                    Skip tour
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={ON_PRIMARY.outline}
+                    onClick={end}
+                  >
+                    <X aria-hidden />
+                    End tour
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={ON_PRIMARY.outline}
+                    onClick={() => setMode("play")}
+                  >
+                    <Play aria-hidden />
+                    Play
+                  </Button>
+                </div>
+                <div className="ml-auto flex gap-2">
+                  <Button
+                    variant="outline"
+                    className={ON_PRIMARY.outline}
+                    disabled={run.index === 0}
+                    onClick={() => go(-1)}
+                  >
+                    Back
+                  </Button>
+                  <Button className={ON_PRIMARY.solid} onClick={() => go(1)}>
+                    {isLast ? "Finish" : "Next"}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       )}
 
