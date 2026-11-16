@@ -37,6 +37,7 @@ import {
   PiKanban,
   PiPulse,
   PiListChecks,
+  PiShoppingCart,
   PiShoppingCartSimple,
   PiPuzzlePiece,
   PiSparkle,
@@ -44,7 +45,6 @@ import {
   PiStack,
   PiStar,
   PiStorefront,
-  PiTShirt,
   PiTruck,
   PiUserGear,
   PiUsers,
@@ -320,7 +320,7 @@ export const main: readonly MenuItem[] = [
   {
     title: "Orders",
     link: "/sales/orders",
-    icon: <PiPackage size={22} />,
+    icon: <PiShoppingCart size={22} />,
     permissions: ["orders.read"],
     badgeKey: "ordersCount",
     planFeature: "orders",
@@ -423,7 +423,7 @@ export const main: readonly MenuItem[] = [
   },
   {
     title: "Products",
-    icon: <PiTShirt size={22} />,
+    icon: <PiPackage size={22} />,
     link: "/products",
     permissions: ["products.catalog.read"],
     subItems: [
