@@ -1,4 +1,5 @@
 import type { AxiosInstance } from "axios";
+import { FaWhatsapp } from "react-icons/fa";
 import type { TourDefinition } from "./tour-types";
 
 type OrderRow = { id: string; customerName?: string | null };
@@ -144,5 +145,7 @@ export const whatsappTour: TourDefinition = {
   result: {
     title: "From chat to paid and sent.",
     body: "Every WhatsApp order becomes an invoice, a payment, a receipt and a stock count, without a notebook.",
+    // The order page's WhatsApp mark and colour (orders channel-options).
+    icon: { Icon: FaWhatsapp, color: "#25d366" },
   },
 };

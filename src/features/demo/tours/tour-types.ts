@@ -1,4 +1,5 @@
 import type { AxiosInstance } from "axios";
+import type { IconType } from "react-icons";
 
 /**
  * What a tour walks through, found when it starts: record ids, and the
@@ -41,7 +42,12 @@ export type TourDefinition = {
   length: string;
   find: (api: AxiosInstance, storeId: string) => Promise<TourRecords>;
   steps: TourStep[];
-  result: { title: string; body: string };
+  result: {
+    title: string;
+    body: string;
+    /** A mark for the story, e.g. WhatsApp's, white on its colour. */
+    icon?: { Icon: IconType; color: string };
+  };
 };
 
 /** Fills `{name}` placeholders from the records. */
