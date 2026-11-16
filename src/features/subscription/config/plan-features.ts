@@ -254,13 +254,6 @@ export const PLAN_COMPARISON = {
           Pro: false,
         },
         {
-          key: "apiAccess",
-          label: "API access",
-          Starter: false,
-          Growth: false,
-          Pro: false,
-        },
-        {
           key: "webhooks",
           label: "Webhooks",
           Starter: false,

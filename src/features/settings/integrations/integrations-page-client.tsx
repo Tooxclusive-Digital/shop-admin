@@ -306,7 +306,7 @@ export function IntegrationsPageClient() {
           Zoho route for a self-serve plan. Hidden outright rather than
           shown as a locked upgrade card: Zoho is a negotiated Enterprise
           integration, not something a self-serve merchant would ever be
-          expected to want or upgrade for, unlike apiAccess/webhooks. */}
+          expected to want or upgrade for. */}
       <PlanGate feature="zohoIntegration" mode="hide">
         <ZohoIntegrationPanel
           row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
