@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { personTone } from "@/shared/utils/person-tone";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { X } from "lucide-react";
@@ -236,7 +238,10 @@ function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-full bg-secondary text-[10.5px] font-semibold"
+      className={cn(
+        "inline-flex size-[26px] shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold",
+        personTone(name),
+      )}
     >
       {initials(name)}
     </span>
