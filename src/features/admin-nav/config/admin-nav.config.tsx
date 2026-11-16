@@ -12,7 +12,6 @@ import {
   PiChartBar,
   PiChartLine,
   PiClipboardText,
-  PiCode,
   PiCoins,
   PiCreditCard,
   PiEnvelopeOpen,
@@ -746,24 +745,11 @@ export const settingsMenu: readonly NavItem[] = [
     permissions: ["media.upload"],
   },
   {
-    title: "Developer",
-    icon: <PiCode size={22} />,
-    subItems: [
-      {
-        title: "Integrations",
-        link: "/settings/integrations",
-        icon: <PiPlugsConnected size={22} />,
-        permissions: ["integrations.analytics.read", "integrations.zoho.read"],
-        planFeature: "googleAnalytics",
-      },
-      {
-        title: "API & webhooks",
-        link: "/settings/developers",
-        icon: <PiCode size={22} />,
-        permissions: ["apikeys.read"],
-        planFeature: "apiAccess",
-      },
-    ],
+    title: "Integrations",
+    link: "/settings/integrations",
+    icon: <PiPlugsConnected size={22} />,
+    permissions: ["integrations.analytics.read", "integrations.zoho.read"],
+    planFeature: "googleAnalytics",
   },
   {
     title: "Audit logs",

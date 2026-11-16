@@ -203,16 +203,6 @@ export const PERMISSION_CATALOG: PermissionModuleCatalog[] = [
   },
 
   {
-    moduleKey: "apikeys",
-    label: "API Keys",
-    levels: {
-      view: ["apikeys.read"],
-      manage: ["apikeys.create", "apikeys.update"],
-      admin: ["apikeys.delete"],
-    },
-  },
-
-  {
     moduleKey: "audit",
     label: "Audit Logs",
     levels: {
