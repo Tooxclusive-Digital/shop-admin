@@ -37,8 +37,7 @@ const firstName = (row: OrderRow | null) =>
 export const whatsappTour: TourDefinition = {
   id: "whatsapp",
   title: "From WhatsApp to paid",
-  summary:
-    "A 90-second tour of a real order, from a WhatsApp chat to paid and sent.",
+  summary: "A real order, from a WhatsApp chat to paid and sent.",
   length: "90 s",
 
   async find(api, storeId) {
