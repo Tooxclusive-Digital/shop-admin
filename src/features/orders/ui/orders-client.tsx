@@ -1,7 +1,7 @@
 // features/orders/components/orders-client.tsx
 "use client";
 
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -28,6 +28,8 @@ import { FilterChip, FilterChips } from "@/shared/ui/filter-chips";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
+import { customerName } from "@/features/customers/lib/customer-name";
 import {
   Select,
   SelectContent,
@@ -100,6 +102,20 @@ export default function OrdersClient() {
     router.replace(`/sales/orders?${params.toString()}`);
   };
 
+  // One customer's orders: "View all" on a customer's page.
+  const customerId = searchParams.get("customer") ?? undefined;
+  const { data: filterCustomer } = useAdminCustomerDetail(
+    customerId ?? null,
+    session,
+    axios,
+  );
+  const clearCustomer = () => {
+    resetPage();
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("customer");
+    router.replace(`/sales/orders?${params.toString()}`);
+  };
+
   const loc = useListLocation();
   const changeLocation = (v: string) => {
     loc.setValue(v);
@@ -111,6 +127,7 @@ export default function OrdersClient() {
     axios,
     activeStoreId,
     loc.locationId,
+    customerId,
   );
 
   // Server-driven: one page at a time; search runs on the backend
@@ -125,8 +142,17 @@ export default function OrdersClient() {
       channel: channel === "all" ? undefined : channel,
       storeId: activeStoreId,
       locationId: loc.locationId,
+      customerId,
     }),
-    [tab, channel, activeStoreId, loc.locationId, pagination, debouncedSearch],
+    [
+      tab,
+      channel,
+      activeStoreId,
+      loc.locationId,
+      customerId,
+      pagination,
+      debouncedSearch,
+    ],
   );
 
   const { data, isLoading } = useGetOrders(session, axios, params);
@@ -136,7 +162,7 @@ export default function OrdersClient() {
   const rows = data?.rows ?? [];
   const totalCount = data?.count ?? 0;
 
-  if (counts.all === 0) {
+  if (counts.all === 0 && !customerId) {
     return (
       <section className="w-full space-y-6">
         <PageHeader
@@ -329,6 +355,17 @@ export default function OrdersClient() {
                 chips={orderChips}
                 scrollable
               />
+              {customerId && (
+                <button
+                  type="button"
+                  onClick={clearCustomer}
+                  aria-label="Show every customer's orders"
+                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-[13px] font-medium whitespace-nowrap hover:bg-muted md:h-12"
+                >
+                  {filterCustomer ? customerName(filterCustomer) : "Customer"}
+                  <X className="size-3.5 text-muted-foreground" />
+                </button>
+              )}
 
               {/* <div className="hidden w-full overflow-x-auto sm:block sm:w-auto">
                 <TabsList className="w-max whitespace-nowrap">

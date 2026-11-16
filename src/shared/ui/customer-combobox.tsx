@@ -31,6 +31,9 @@ type Props = {
    * lets consumers autofill other fields (name/email) without a second
    * fetch, since the combobox already has the row in memory. */
   onSelectCustomer?: (customer: AdminCustomerRow | null) => void;
+  /** The chosen customer's name, for when they aren't in the first page
+   * of the list (one chosen before the list loaded, from a link). */
+  selectedLabel?: string;
   placeholder?: string;
   disabled?: boolean;
   /** Shows a "New Customer" link at the foot of the list that opens the
@@ -48,6 +51,7 @@ export function AdminCustomerCombobox({
   value,
   onChange,
   onSelectCustomer,
+  selectedLabel,
   placeholder = "Select a customer",
   disabled,
   allowAddNew = false,
@@ -116,7 +120,9 @@ export function AdminCustomerCombobox({
           disabled={disabled}
         >
           <span className="truncate text-sm">
-            {selected?.label ?? placeholder}
+            {selected?.label ??
+              (value ? selectedLabel : undefined) ??
+              placeholder}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
