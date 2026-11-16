@@ -28,7 +28,7 @@ export function AnalyticsPanel({
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           {description && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
+            <p className="mt-0.5 text-[14px] text-muted-foreground">
               {description}
             </p>
           )}
@@ -36,7 +36,7 @@ export function AnalyticsPanel({
         {action && (
           <Link
             href={action.href}
-            className="shrink-0 rounded text-[13px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="shrink-0 rounded text-[14px] font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             {action.label ?? "View all"}
           </Link>

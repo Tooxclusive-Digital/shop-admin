@@ -135,7 +135,7 @@ export function OverviewNeedsYou({
             key={row.key}
             asChild
             variant="outline"
-            className="h-9 w-full justify-start gap-2 rounded-full px-3.5 text-[13px] font-medium sm:w-auto"
+            className="h-9 w-full justify-start gap-2 rounded-full px-3.5 text-[14px] font-medium sm:w-auto"
           >
             <Link href={row.href} title={row.hint}>
               <Icon aria-hidden className={cn("size-4", row.tone)} />

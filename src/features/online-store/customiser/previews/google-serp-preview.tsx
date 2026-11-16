@@ -56,7 +56,7 @@ export function GoogleSerpPreview({
               />
             ) : (
               <div className="size-4 rounded-full bg-muted flex items-center justify-center ml-2">
-                <span className="text-[10px] font-semibold">{initial}</span>
+                <span className="text-[11px] font-semibold">{initial}</span>
               </div>
             )}
           </div>
@@ -68,7 +68,7 @@ export function GoogleSerpPreview({
         {/* Title */}
         <div
           className={cn(
-            "text-[15px] font-medium text-[#1a0dab] leading-snug w-fit",
+            "text-[16px] font-medium text-[#1a0dab] leading-snug w-fit",
             fieldHighlightClass(focusedField, "seo.title")
           )}
         >

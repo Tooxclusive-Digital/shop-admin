@@ -86,7 +86,7 @@ export function TopProductsMobileRow({
                   <Badge
                     key={c}
                     variant="secondary"
-                    className="h-5 px-2 text-[10px] font-normal"
+                    className="h-5 px-2 text-[11px] font-normal"
                   >
                     {c}
                   </Badge>
@@ -94,7 +94,7 @@ export function TopProductsMobileRow({
                 {rest > 0 ? (
                   <Badge
                     variant="outline"
-                    className="h-5 px-2 text-[10px] font-normal"
+                    className="h-5 px-2 text-[11px] font-normal"
                   >
                     +{rest}
                   </Badge>

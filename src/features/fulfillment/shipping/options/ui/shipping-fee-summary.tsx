@@ -39,7 +39,7 @@ export function ShippingFeeSummary({
     >
       <span>{shippingFeeLabel(opt, money)}</span>
       {threshold > 0 && (
-        <Badge variant="outline" className="h-5 px-2 text-[10px] font-normal">
+        <Badge variant="outline" className="h-5 px-2 text-[11px] font-normal">
           Free from {money(threshold)}
         </Badge>
       )}

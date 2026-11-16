@@ -37,7 +37,7 @@ export function MobileMoreNav() {
       <SheetTrigger asChild>
         <button
           type="button"
-          className="flex flex-col items-center justify-center gap-1 py-2 text-[10px] text-muted-foreground"
+          className="flex flex-col items-center justify-center gap-1 py-2 text-[11px] text-muted-foreground"
         >
           <FiMoreHorizontal className="h-6 w-6 border p-1 rounded-full" />
           <span className="leading-none">More</span>

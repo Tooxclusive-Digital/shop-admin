@@ -105,7 +105,7 @@ export function HeroSlideCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">
+            <div className="flex h-full items-center justify-center px-1 text-center text-[11px] leading-tight text-muted-foreground">
               Same as above
             </div>
           )}
@@ -113,7 +113,7 @@ export function HeroSlideCard({
         <div className="space-y-2">
           <div>
             <div className="text-xs font-medium">Phone image</div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[12px] text-muted-foreground">
               Optional. A portrait crop usually reads better on a phone.
             </div>
           </div>

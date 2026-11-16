@@ -22,7 +22,7 @@ export function SaveStatus({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px]",
+          "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[12px]",
           "border-destructive/30 bg-destructive/10 text-destructive",
           className
         )}
@@ -37,7 +37,7 @@ export function SaveStatus({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px]",
+          "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px]",
           "border-emerald-200 bg-emerald-50 text-emerald-700",
           className
         )}

@@ -114,7 +114,7 @@ export function NavItemsEditor({
                 <div className="truncate text-sm font-medium">
                   {item.label}
                 </div>
-                <div className="truncate text-[11px] text-muted-foreground">
+                <div className="truncate text-[12px] text-muted-foreground">
                   {item.href}
                 </div>
               </div>

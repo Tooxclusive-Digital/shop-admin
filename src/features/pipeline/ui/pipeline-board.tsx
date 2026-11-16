@@ -308,13 +308,13 @@ function Column({
                 <span className="truncate text-sm font-semibold">
                   {spec.name}
                 </span>
-                <span className="text-[12.5px] text-muted-foreground tabular-nums">
+                <span className="text-[13.5px] text-muted-foreground tabular-nums">
                   {pile.count}
                 </span>
               </>
             )}
           </div>
-          <div className="mt-0.5 text-[12.5px] text-muted-foreground tabular-nums">
+          <div className="mt-0.5 text-[13.5px] text-muted-foreground tabular-nums">
             {wholeFromMinor(pile.totalMinor)}
           </div>
         </div>
@@ -343,13 +343,13 @@ function Column({
 
       <div className="flex flex-col gap-2 p-2 md:min-h-0 md:flex-1 md:overflow-y-auto">
         {emptyHint && (
-          <div className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+          <div className="rounded-lg border border-dashed px-3 py-4 text-[14px] text-muted-foreground">
             No deals yet.
             {canCreate && (
               <>
                 {" "}
                 Press{" "}
-                <kbd className="rounded border bg-background px-1 font-sans text-[11px]">
+                <kbd className="rounded border bg-background px-1 font-sans text-[12px]">
                   N
                 </kbd>{" "}
                 or{" "}
@@ -367,7 +367,7 @@ function Column({
         )}
 
         {spec.emptyText && pile.count === 0 && (
-          <p className="rounded-lg border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+          <p className="rounded-lg border border-dashed px-3 py-4 text-[14px] text-muted-foreground">
             {spec.emptyText}
           </p>
         )}

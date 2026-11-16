@@ -157,7 +157,7 @@ export function GlobalSearch() {
             <X size={13} className="text-muted-foreground hover:text-muted-foreground" />
           </button>
         ) : shortcut ? (
-          <kbd className="pointer-events-none shrink-0 rounded border bg-popover px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
+          <kbd className="pointer-events-none shrink-0 rounded border bg-popover px-1.5 py-0.5 font-sans text-[12px] font-medium text-muted-foreground">
             {shortcut}
           </kbd>
         ) : null}
@@ -182,7 +182,7 @@ export function GlobalSearch() {
                       inputRef.current?.focus();
                     }}
                     className={[
-                      "px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors",
+                      "px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors",
                       active
                         ? "bg-primary/10 text-primary"
                         : "bg-muted text-muted-foreground hover:bg-muted",
@@ -199,7 +199,7 @@ export function GlobalSearch() {
           {showQuickFilters && (
             <>
               <div className="px-3 py-2 border-b">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                <span className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">
                   Quick Filters
                 </span>
               </div>
@@ -248,7 +248,7 @@ export function GlobalSearch() {
                 return (
                   <div key={section}>
                     <div className="flex items-center justify-between px-3 py-1.5 bg-muted border-b">
-                      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                      <span className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">
                         {meta.label}
                       </span>
 
@@ -259,7 +259,7 @@ export function GlobalSearch() {
                           );
                           clear();
                         }}
-                        className="flex items-center gap-0.5 text-[11px] text-primary hover:underline"
+                        className="flex items-center gap-0.5 text-[12px] text-primary hover:underline"
                       >
                         See all
                         <ChevronRight size={11} />

@@ -70,7 +70,7 @@ export function AboutFeaturesEditor({
       </div>
 
       {features.length === 0 ? (
-        <div className="rounded-md border border-dashed p-3 text-[11px] text-muted-foreground">
+        <div className="rounded-md border border-dashed p-3 text-[12px] text-muted-foreground">
           Add two to four short lines, like &ldquo;Organic, all-natural
           ingredients&rdquo;, each with an icon.
         </div>

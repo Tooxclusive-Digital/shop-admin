@@ -243,7 +243,7 @@ function QuickAddForm({
               <button
                 type="button"
                 onClick={() => setMode("new")}
-                className="text-[13px] font-semibold text-primary hover:underline"
+                className="text-[14px] font-semibold text-primary hover:underline"
               >
                 New customer
               </button>
@@ -263,7 +263,7 @@ function QuickAddForm({
                 <button
                   type="button"
                   onClick={() => setMode("existing")}
-                  className="text-[13px] font-semibold text-primary hover:underline"
+                  className="text-[14px] font-semibold text-primary hover:underline"
                 >
                   Pick an existing customer
                 </button>
@@ -280,7 +280,7 @@ function QuickAddForm({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="803 456 7812"
-                  className="min-w-0 flex-1 bg-transparent px-3 text-[15px] tabular-nums outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3 text-[16px] tabular-nums outline-none"
                 />
               </div>
 
@@ -293,7 +293,7 @@ function QuickAddForm({
                     <div className="text-sm font-semibold">
                       {matched.customer.displayName}
                     </div>
-                    <div className="text-[12.5px] text-muted-foreground">
+                    <div className="text-[13.5px] text-muted-foreground">
                       {matched.stats.ordersCount}{" "}
                       {matched.stats.ordersCount === 1 ? "order" : "orders"} ·{" "}
                       {wholeFromMinor(
@@ -305,13 +305,13 @@ function QuickAddForm({
                         ` · last order ${formatShortDay(lagosDayOf(matched.stats.lastOrderAt))}`}
                     </div>
                     {matched.openDeal && (
-                      <div className="mt-0.5 text-[12.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[13.5px] text-muted-foreground">
                         Has an open deal: {matched.openDeal.title}, in{" "}
                         {matched.openDeal.stageName}
                       </div>
                     )}
                   </div>
-                  <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[12.5px] font-semibold text-primary-foreground">
+                  <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2.5 text-[13.5px] font-semibold text-primary-foreground">
                     <Check className="size-3.5" aria-hidden />
                     Matched
                   </span>
@@ -321,7 +321,7 @@ function QuickAddForm({
                 <button
                   type="button"
                   onClick={() => setDeclinedMatch(matched.customer.id)}
-                  className="self-start text-[13px] font-semibold text-primary hover:underline"
+                  className="self-start text-[14px] font-semibold text-primary hover:underline"
                 >
                   Not {firstName}? Add a new customer
                 </button>
@@ -393,7 +393,7 @@ function QuickAddForm({
                     ? (productsTotal / 100).toLocaleString("en-NG")
                     : "0"
                 }
-                className="min-w-0 flex-1 bg-transparent text-[15px] tabular-nums outline-none"
+                className="min-w-0 flex-1 bg-transparent text-[16px] tabular-nums outline-none"
               />
             </div>
           </div>
@@ -429,7 +429,7 @@ function QuickAddForm({
                 aria-pressed={source === s}
                 onClick={() => setSource(s)}
                 className={cn(
-                  "h-8 rounded-lg border px-3 text-[13px] transition-colors",
+                  "h-8 rounded-lg border px-3 text-[14px] transition-colors",
                   source === s
                     ? "border-primary bg-primary/10 font-semibold text-primary"
                     : "font-medium hover:bg-muted",
@@ -474,7 +474,7 @@ function QuickAddForm({
                     aria-pressed={day === d}
                     onClick={() => setDay(d)}
                     className={cn(
-                      "h-8 rounded-md px-2.5 text-[13px]",
+                      "h-8 rounded-md px-2.5 text-[14px]",
                       day === d
                         ? "bg-primary font-semibold text-primary-foreground"
                         : "font-medium hover:bg-background",
@@ -496,7 +496,7 @@ function QuickAddForm({
         </div>
       </div>
 
-      <p className="text-[12.5px] text-muted-foreground">
+      <p className="text-[13.5px] text-muted-foreground">
         Press{" "}
         <kbd className="rounded border bg-background px-1.5 font-sans">N</kbd>{" "}
         on the board to open this.

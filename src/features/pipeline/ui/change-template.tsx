@@ -158,7 +158,7 @@ export function ChangeTemplate() {
         <section className="rounded-[10px] border p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-[12.5px] text-muted-foreground">
+              <div className="text-[13.5px] text-muted-foreground">
                 Template
               </div>
               <div className="mt-0.5 font-semibold">{template.name}</div>
@@ -175,7 +175,7 @@ export function ChangeTemplate() {
             {template.stages.map((t, i) => (
               <span
                 key={t.name}
-                className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-muted px-2 text-[12.5px]"
+                className="inline-flex h-[26px] items-center gap-1.5 rounded-md bg-muted px-2 text-[13.5px]"
               >
                 <span
                   aria-hidden
@@ -221,7 +221,7 @@ export function ChangeTemplate() {
             <div className="overflow-x-auto rounded-[10px] border">
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead>
-                  <tr className="text-left text-[13px] text-muted-foreground">
+                  <tr className="text-left text-[14px] text-muted-foreground">
                     <th className="px-3.5 py-2.5 font-medium">
                       {current?.name ?? "Now"} now
                     </th>

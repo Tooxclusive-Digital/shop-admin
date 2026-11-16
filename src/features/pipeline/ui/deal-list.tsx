@@ -305,7 +305,7 @@ export function DealList({
                   >
                     <span
                       className={cn(
-                        "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                        "inline-flex size-[22px] shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
                         personTone(p.name),
                       )}
                     >
@@ -360,7 +360,7 @@ export function DealList({
 
           <span className="flex-1" />
           {bulk.isPending && (
-            <span className="text-[13px] text-muted-foreground">Working…</span>
+            <span className="text-[14px] text-muted-foreground">Working…</span>
           )}
           <Button
             variant="ghost"

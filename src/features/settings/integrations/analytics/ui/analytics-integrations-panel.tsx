@@ -289,7 +289,7 @@ export function AnalyticsIntegrationsPanel(props: {
                                   {f.help ?? ""}
                                 </span>
                                 {f.patternHint ? (
-                                  <span className="text-[11px] text-muted-foreground">
+                                  <span className="text-[12px] text-muted-foreground">
                                     {f.patternHint}
                                   </span>
                                 ) : null}

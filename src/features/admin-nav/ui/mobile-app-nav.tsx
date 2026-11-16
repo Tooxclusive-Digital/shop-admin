@@ -102,7 +102,7 @@ export function MobileAppNav() {
                 key={t.key}
                 href={t.href}
                 className={cn(
-                  "relative flex flex-col items-center justify-center gap-1 py-2 text-[10px]",
+                  "relative flex flex-col items-center justify-center gap-1 py-2 text-[11px]",
                   active
                     ? "text-primary font-extrabold"
                     : "text-muted-foreground font-semibold",
@@ -112,7 +112,7 @@ export function MobileAppNav() {
                   {t.icon}
                   {t.badge ? (
                     <span className="absolute -top-2 -right-3">
-                      <Badge className="h-5 px-2 text-[10px]">{t.badge}</Badge>
+                      <Badge className="h-5 px-2 text-[11px]">{t.badge}</Badge>
                     </span>
                   ) : null}
                 </div>

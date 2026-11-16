@@ -59,7 +59,7 @@ export function Panel({
           <button
             type="button"
             onClick={onRemove}
-            className="shrink-0 text-[11px] text-muted-foreground transition-colors hover:text-destructive"
+            className="shrink-0 text-[12px] text-muted-foreground transition-colors hover:text-destructive"
           >
             {removeLabel}
           </button>
@@ -104,7 +104,7 @@ export function LabeledInput({
         onBlur={fieldId ? () => onBlurField?.(fieldId) : undefined}
       />
       {hint ? (
-        <div className="text-[11px] text-muted-foreground">{hint}</div>
+        <div className="text-[12px] text-muted-foreground">{hint}</div>
       ) : null}
     </div>
   );
@@ -160,7 +160,7 @@ export function LabeledChoice<T extends string>({
         })}
       </div>
       {hint ? (
-        <div className="text-[11px] text-muted-foreground">{hint}</div>
+        <div className="text-[12px] text-muted-foreground">{hint}</div>
       ) : null}
     </div>
   );

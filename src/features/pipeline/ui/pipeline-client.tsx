@@ -521,7 +521,7 @@ export function PipelineClient() {
           >
             <Plus />
             Add deal
-            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[11px] font-semibold max-md:hidden">
+            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[12px] font-semibold max-md:hidden">
               N
             </kbd>
           </Button>
@@ -801,7 +801,7 @@ function OtherMonths({
   if (!board.month || !n || (!current && !searching)) return null;
   const deals = `${n} ${n === 1 ? "open deal" : "open deals"}`;
   return (
-    <p className="-mt-3 mb-3 text-[13px] text-muted-foreground">
+    <p className="-mt-3 mb-3 text-[14px] text-muted-foreground">
       {searching
         ? `${n} more ${n === 1 ? "open deal matches" : "open deals match"} in other months.`
         : `${deals} from before ${monthName(board.month)}.`}{" "}
@@ -827,7 +827,7 @@ function PhoneFigures({
   const { wholeFromMinor } = useFormatMoney();
   const s = board.summary;
   return (
-    <p className={cn("text-[13px] text-muted-foreground", className)}>
+    <p className={cn("text-[14px] text-muted-foreground", className)}>
       <span className="font-semibold text-foreground tabular-nums">
         {wholeFromMinor(s.openTotalMinor, board.currency)}
       </span>{" "}

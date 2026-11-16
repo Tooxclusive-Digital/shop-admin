@@ -177,7 +177,7 @@ function MoveForm({
                     </span>
                     <span
                       className={cn(
-                        "text-[12.5px]",
+                        "text-[13.5px]",
                         checked ? "text-primary" : "text-muted-foreground",
                       )}
                     >
@@ -229,7 +229,7 @@ function MoveForm({
                 }}
               />
               {isHold && (
-                <span className="text-[12.5px] text-muted-foreground">
+                <span className="text-[13.5px] text-muted-foreground">
                   From the reason. Change it if they gave you a date.
                 </span>
               )}

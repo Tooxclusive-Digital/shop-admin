@@ -77,7 +77,7 @@ export function LocationRoute({
           <ViaIcon className={cn("size-4", via.active && "text-foreground")} />
           <span className={line} />
         </div>
-        <span className="text-[11px] whitespace-nowrap">{via.label}</span>
+        <span className="text-[12px] whitespace-nowrap">{via.label}</span>
       </div>
       <End end={to} align="end" />
     </div>

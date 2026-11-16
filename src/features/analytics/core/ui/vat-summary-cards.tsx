@@ -32,7 +32,7 @@ function DeltaBadge({ changePct }: { changePct: number | null }) {
   // More VAT means more sales, so up is neutral-to-good here — but VAT is a
   // liability, so it is not coloured as a win. Muted either way.
   return (
-    <div className="flex items-center gap-0.5 text-[10px] font-semibold text-muted-foreground">
+    <div className="flex items-center gap-0.5 text-[11px] font-semibold text-muted-foreground">
       {!isZero &&
         (changePct > 0 ? (
           <ArrowUpRight className="h-3 w-3" />
@@ -109,7 +109,7 @@ export function VatSummaryCards({
             style={statCardBg(statCardAccent(c.iconColor))}
           >
             <div className="flex items-center justify-between">
-              <span className="truncate pr-2 text-[11px] font-medium text-muted-foreground">
+              <span className="truncate pr-2 text-[12px] font-medium text-muted-foreground">
                 {c.label}
               </span>
               <span
@@ -122,14 +122,14 @@ export function VatSummaryCards({
             <div>
               <div className="flex items-end justify-between gap-1">
                 <span
-                  className="min-w-0 truncate text-[15px] font-bold text-foreground"
+                  className="min-w-0 truncate text-[16px] font-bold text-foreground"
                   title={c.exact}
                 >
                   {c.value}
                 </span>
                 {c.delta !== null ? <DeltaBadge changePct={c.delta} /> : null}
               </div>
-              <div className="mt-1 truncate text-[10px] text-muted-foreground">
+              <div className="mt-1 truncate text-[11px] text-muted-foreground">
                 on {new Intl.NumberFormat().format(data.invoiceCount)} issued
                 invoice{data.invoiceCount === 1 ? "" : "s"}
               </div>

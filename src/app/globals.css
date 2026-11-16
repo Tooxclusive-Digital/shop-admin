@@ -3,15 +3,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Type sizes, stepped up 1px on 2026-11-16 (were 14 / 13.5 / 12.8px for
+   base / sm / xs, and Tailwind's defaults above that). Kept out of the
+   inline block so they're CSS variables: the sidebar (.sidebar-text)
+   puts back its old sizes by overriding them. */
+@theme {
+  --text-xs: 0.8625rem; /* 13.8px */
+  --text-sm: 0.90625rem; /* 14.5px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-lg: 1.1875rem; /* 19px */
+  --text-xl: 1.3125rem; /* 21px */
+  --text-2xl: 1.5625rem; /* 25px */
+  --text-3xl: 1.9375rem; /* 31px */
+  --text-4xl: 2.3125rem; /* 37px */
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
-  /* One step smaller than before (15.2px / 14.4px), 2026-11-04. */
-  --text-base: 0.875rem; /* 14px */
-  --text-sm: 0.84375rem; /* 13.5px */
-  --text-xs: 0.8rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -240,7 +251,7 @@
   }
   body {
     @apply font-sans bg-background text-foreground;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   /* 16px stops iPhones zooming in when a field is tapped; a size class on
@@ -252,6 +263,19 @@
   }
 
   button {
+    font-size: 16px;
+  }
+
+  /* The sidebar keeps the sizes it had before everything else stepped up
+     1px (2026-11-16): its rows were tightened to fit. On the sidebar, its
+     menu list wherever that's used, and the account menu. */
+  .sidebar-text {
+    --text-xs: 0.8rem;
+    --text-sm: 0.84375rem;
+    --text-base: 0.875rem;
+    font-size: 15px;
+  }
+  .sidebar-text button {
     font-size: 15px;
   }
 

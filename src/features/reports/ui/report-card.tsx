@@ -59,7 +59,7 @@ export function ReportCard({
             {report.title}
           </span>
           {!ready ? (
-            <span className="shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Soon
             </span>
           ) : null}

@@ -82,7 +82,7 @@ export function PhoneBoard({
               aria-selected={selected}
               onClick={() => setPicked(c.key)}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors",
+                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[14px] font-medium transition-colors",
                 selected
                   ? "border-primary bg-primary font-semibold text-primary-foreground"
                   : "bg-background text-foreground",
@@ -117,7 +117,7 @@ export function PhoneBoard({
       >
         <div className="flex items-baseline justify-between px-0.5 pt-3 pb-2.5">
           <span className="text-sm font-semibold">{current.name}</span>
-          <span className="text-[13px] text-muted-foreground tabular-nums">
+          <span className="text-[14px] text-muted-foreground tabular-nums">
             {wholeFromMinor(pile.totalMinor, board.currency)}
           </span>
         </div>
@@ -134,7 +134,7 @@ export function PhoneBoard({
         </div>
 
         {pile.count === 0 && (
-          <p className="rounded-[10px] border border-dashed bg-background px-4 py-5 text-center text-[13px] text-muted-foreground">
+          <p className="rounded-[10px] border border-dashed bg-background px-4 py-5 text-center text-[14px] text-muted-foreground">
             Nothing in {current.name} yet.
           </p>
         )}
@@ -152,7 +152,7 @@ export function PhoneBoard({
         )}
 
         {canMove && pile.deals.length > 0 && (
-          <p className="mt-3.5 text-center text-[12.5px] text-muted-foreground">
+          <p className="mt-3.5 text-center text-[13.5px] text-muted-foreground">
             Press and hold a deal to move it to another stage
           </p>
         )}
@@ -204,18 +204,18 @@ function PhoneDealCard({
         <span className="min-w-0 truncate text-base font-semibold">
           {deal.customer.name}
         </span>
-        <span className="shrink-0 text-[13.5px] font-semibold tabular-nums">
+        <span className="shrink-0 text-[14.5px] font-semibold tabular-nums">
           {wholeFromMinor(deal.valueMinor, deal.currency)}
         </span>
       </div>
-      <div className="mt-0.5 truncate text-[13px] text-muted-foreground">
+      <div className="mt-0.5 truncate text-[14px] text-muted-foreground">
         {deal.title}
       </div>
 
       {deal.neededBy && (
         <div
           className={cn(
-            "mt-2 flex items-center gap-1.5 text-[12.5px]",
+            "mt-2 flex items-center gap-1.5 text-[13.5px]",
             neededSoon
               ? "font-semibold text-amber-700 dark:text-amber-400"
               : "text-muted-foreground",
@@ -226,7 +226,7 @@ function PhoneDealCard({
         </div>
       )}
       {holdReason && (
-        <div className="mt-2 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <div className="mt-2 flex items-center gap-1.5 text-[13.5px] text-muted-foreground">
           <PauseCircle className="size-3" aria-hidden />
           {holdReason}
         </div>
@@ -234,19 +234,19 @@ function PhoneDealCard({
 
       <div className="mt-2.5 flex items-center gap-1.5">
         {fu?.kind === "overdue" && (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-destructive">
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-destructive">
             <Clock className="size-[13px]" aria-hidden />
             {fu.label}
           </span>
         )}
         {fu?.kind === "today" && (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold">
             <span className="size-[7px] rounded-full bg-orange-500 dark:bg-orange-400" />
             Today
           </span>
         )}
         {fu?.kind === "upcoming" && (
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 text-[13.5px] text-muted-foreground">
             <CalendarDays className="size-[13px]" aria-hidden />
             {fu.label}
           </span>
@@ -260,7 +260,7 @@ function PhoneDealCard({
         <span
           title={deal.owner?.name ?? "Nobody yet"}
           className={cn(
-            "inline-flex size-6 items-center justify-center rounded-full text-[10px] font-semibold",
+            "inline-flex size-6 items-center justify-center rounded-full text-[11px] font-semibold",
             deal.owner
               ? "bg-secondary"
               : "border border-dashed text-muted-foreground",

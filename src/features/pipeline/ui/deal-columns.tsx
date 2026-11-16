@@ -89,7 +89,7 @@ export function dealColumns(ctx: DealColumnsContext): ColumnDef<DealCard>[] {
             >
               {d.customer.name}
             </Link>
-            <div className="truncate text-[13px] font-normal text-muted-foreground">
+            <div className="truncate text-[14px] font-normal text-muted-foreground">
               {d.title}
             </div>
           </div>
@@ -139,7 +139,7 @@ export function dealColumns(ctx: DealColumnsContext): ColumnDef<DealCard>[] {
         const owner = row.original.owner;
         return owner ? (
           <span className="inline-flex items-center gap-2">
-            <span className="inline-flex size-[22px] items-center justify-center rounded-full bg-secondary text-[10px] font-semibold">
+            <span className="inline-flex size-[22px] items-center justify-center rounded-full bg-secondary text-[11px] font-semibold">
               {initials(owner.name)}
             </span>
             {owner.name}
@@ -272,7 +272,7 @@ export function makeDealMobileRow(
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="truncate font-semibold">{d.customer.name}</div>
-            <div className="truncate text-[13px] text-muted-foreground">
+            <div className="truncate text-[14px] text-muted-foreground">
               {d.title}
             </div>
           </div>
@@ -280,7 +280,7 @@ export function makeDealMobileRow(
             {wholeFromMinor(d.valueMinor, d.currency)}
           </div>
         </div>
-        <div className="mt-2.5 flex items-center justify-between gap-3 text-[13px]">
+        <div className="mt-2.5 flex items-center justify-between gap-3 text-[14px]">
           <span className="inline-flex items-center gap-2">
             <span
               aria-hidden

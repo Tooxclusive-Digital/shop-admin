@@ -134,7 +134,7 @@ function StatCard({
 }) {
   return (
     <Card accent={accent}>
-      <div className="text-[13px] text-muted-foreground">{label}</div>
+      <div className="text-[14px] text-muted-foreground">{label}</div>
       {loading ? (
         <Skeleton className="mt-2 h-6 w-16" />
       ) : (
@@ -171,7 +171,7 @@ function BehaviourCard({ data }: { data?: LiveView }) {
         {STAGES.map((s) => (
           <div key={s.key} className="flex items-center gap-2">
             <span className={cn("size-2.5 shrink-0 rounded-sm", s.tint)} />
-            <dt className="text-[13px] text-muted-foreground">{s.label}</dt>
+            <dt className="text-[14px] text-muted-foreground">{s.label}</dt>
             <dd className="ml-auto text-sm font-semibold tabular-nums">
               {data ? count(data.stages[s.key]) : "—"}
             </dd>

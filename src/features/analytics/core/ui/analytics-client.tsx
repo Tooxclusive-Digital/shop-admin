@@ -181,7 +181,7 @@ export function AnalyticsClient() {
             data={fulfillment.data}
             isLoading={fulfillment.isLoading}
           />
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[14px] text-muted-foreground">
             Measured from when an order is placed to when it&apos;s marked
             fulfilled.
           </p>

@@ -120,7 +120,7 @@ function OrderedTile({
           thumbnail, so it is worth saying out loud rather than leaving
           the merchant to discover it. */}
       {isFirst ? (
-        <span className="absolute inset-x-0 bottom-0 bg-primary/90 text-center text-[9px] font-medium leading-tight text-primary-foreground">
+        <span className="absolute inset-x-0 bottom-0 bg-primary/90 text-center text-[10px] font-medium leading-tight text-primary-foreground">
           Main
         </span>
       ) : null}

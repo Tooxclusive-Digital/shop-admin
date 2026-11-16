@@ -63,7 +63,7 @@ export function TransferLineRow({
             {line.sku ? (
               <span
                 className={[
-                  "text-[10px] truncate",
+                  "text-[11px] truncate",
                   hasError ? "text-red-400" : "text-muted-foreground",
                 ].join(" ")}
               >

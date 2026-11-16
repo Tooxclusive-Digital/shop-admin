@@ -92,7 +92,7 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
               rel="noreferrer"
               onClick={() => onReachOut("whatsapp")}
               className={cn(
-                "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors",
+                "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[14px] font-semibold transition-colors",
                 TONES.whatsapp.hover,
               )}
             >
@@ -107,7 +107,7 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
             href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`}
             onClick={() => onReachOut("call")}
             className={cn(
-              "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition-colors",
+              "inline-flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border text-[14px] font-semibold transition-colors",
               TONES.call.hover,
             )}
           >
@@ -119,19 +119,19 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
 
       <div className="mt-4 flex">
         <div className="pr-[18px]">
-          <div className="text-[12.5px] text-muted-foreground">Spent</div>
+          <div className="text-[13.5px] text-muted-foreground">Spent</div>
           <div className="text-base font-semibold tabular-nums">
             {wholeFromMinor(stats.spentMinor, stats.currency)}
           </div>
         </div>
         <div className="border-l px-[18px]">
-          <div className="text-[12.5px] text-muted-foreground">Orders</div>
+          <div className="text-[13.5px] text-muted-foreground">Orders</div>
           <div className="text-base font-semibold tabular-nums">
             {stats.ordersCount}
           </div>
         </div>
         <div className="border-l px-[18px]">
-          <div className="text-[12.5px] text-muted-foreground">Unpaid</div>
+          <div className="text-[13.5px] text-muted-foreground">Unpaid</div>
           <div
             className={
               stats.unpaidMinor > 0
@@ -160,12 +160,12 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
               <span className="text-sm tabular-nums">
                 {wholeFromMinor(inv.totalMinor, stats.currency)}
               </span>
-              <span className="text-[12.5px] text-muted-foreground">
+              <span className="text-[13.5px] text-muted-foreground">
                 {inv.issuedAt
                   ? `Issued ${formatShortDay(lagosDayOf(inv.issuedAt))}`
                   : "Not issued"}
               </span>
-              <span className="text-right text-[12.5px] text-amber-700 dark:text-amber-400">
+              <span className="text-right text-[13.5px] text-amber-700 dark:text-amber-400">
                 {wholeFromMinor(inv.balanceMinor, stats.currency)} unpaid
               </span>
             </li>
@@ -184,10 +184,10 @@ export function CustomerPanel({ detail, onReachOut }: Props) {
               <span className="text-sm tabular-nums">
                 {wholeFromMinor(o.totalMinor, stats.currency)}
               </span>
-              <span className="text-[12.5px] text-muted-foreground">
+              <span className="text-[13.5px] text-muted-foreground">
                 {formatShortDay(lagosDayOf(o.createdAt))}
               </span>
-              <span className="text-right text-[12.5px] text-muted-foreground">
+              <span className="text-right text-[13.5px] text-muted-foreground">
                 {ORDER_STATUS[o.status] ?? o.status.replace(/_/g, " ")}
               </span>
             </li>

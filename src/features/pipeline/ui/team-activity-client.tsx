@@ -276,7 +276,7 @@ function Row({ activity: a }: { activity: TeamActivity }) {
         {done ? <CalendarCheck2 /> : ICONS[a.type]}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[13px] text-muted-foreground">
+        <div className="text-[14px] text-muted-foreground">
           <span className="font-semibold text-foreground">
             {a.person.isYou ? "You" : a.person.name}
           </span>{" "}
@@ -294,12 +294,12 @@ function Row({ activity: a }: { activity: TeamActivity }) {
           </span>
         </Link>
         {body && (
-          <p className="mt-1.5 line-clamp-3 text-[13.5px] leading-relaxed whitespace-pre-wrap">
+          <p className="mt-1.5 line-clamp-3 text-[14.5px] leading-relaxed whitespace-pre-wrap">
             {body}
           </p>
         )}
         {a.attachments > 0 && (
-          <p className="mt-1 inline-flex items-center gap-1 text-[12.5px] text-muted-foreground">
+          <p className="mt-1 inline-flex items-center gap-1 text-[13.5px] text-muted-foreground">
             <Paperclip className="size-3.5" aria-hidden />
             {a.attachments} {a.attachments === 1 ? "file" : "files"}
           </p>

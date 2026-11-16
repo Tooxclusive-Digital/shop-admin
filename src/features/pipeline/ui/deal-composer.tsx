@@ -252,7 +252,7 @@ export const DealComposer = forwardRef<
                 </span>
               )}
               {u.status === "failed" && (
-                <span className="absolute inset-x-0 bottom-0 bg-destructive px-1 text-center text-[10px] font-semibold text-destructive-foreground">
+                <span className="absolute inset-x-0 bottom-0 bg-destructive px-1 text-center text-[11px] font-semibold text-destructive-foreground">
                   {u.file.size > MAX_BYTES ? "Over 10 MB" : "Didn't upload"}
                 </span>
               )}
@@ -286,7 +286,7 @@ export const DealComposer = forwardRef<
                 aria-pressed={dueOn === c.day}
                 onClick={() => setDueOn(c.day)}
                 className={cn(
-                  "h-8 rounded-md border px-2.5 text-[13px] transition-colors",
+                  "h-8 rounded-md border px-2.5 text-[14px] transition-colors",
                   dueOn === c.day
                     ? "border-primary bg-primary/10 font-semibold text-primary"
                     : "font-medium hover:bg-muted",
@@ -371,7 +371,7 @@ function ForPicker({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-8 max-w-[180px] items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium hover:bg-muted"
+          className="inline-flex h-8 max-w-[180px] items-center gap-1.5 rounded-md border px-2.5 text-[14px] font-medium hover:bg-muted"
         >
           <span className="text-muted-foreground">For</span>
           <span className="truncate font-semibold">

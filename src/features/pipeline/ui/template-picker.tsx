@@ -119,12 +119,12 @@ export function TemplatePicker({
                       {t.name}
                     </span>
                     {reason && (
-                      <span className="text-[12.5px] text-primary">
+                      <span className="text-[13.5px] text-primary">
                         {reason}
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted-foreground">
+                  <span className="mt-0.5 block text-[14px] text-muted-foreground">
                     {flow(t)}
                   </span>
                 </span>
@@ -147,7 +147,7 @@ export function TemplatePicker({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px] border-collapse text-sm">
               <thead>
-                <tr className="border-b text-left text-[13px] text-muted-foreground">
+                <tr className="border-b text-left text-[14px] text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Stage</th>
                   <th className="px-3 py-2 font-medium">Kind</th>
                   <th className="px-3 py-2 font-medium">Follow up after</th>
