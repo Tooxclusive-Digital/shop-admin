@@ -11,7 +11,6 @@ export type PlanFeatureKey =
   | "abandonedCarts"
   | "analyticsBasic"
   | "analyticsDeep"
-  | "apiAccess"
   | "barcodes"
   | "blogPosts"
   | "bookings"
@@ -98,7 +97,6 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   // is an audit trail for staff you don't have yet on a solo/small team.
   dispatch: ENTERPRISE_PLAN_NAME,
   staffActivityLogs: ENTERPRISE_PLAN_NAME,
-  apiAccess: ENTERPRISE_PLAN_NAME,
   customDomain: ENTERPRISE_PLAN_NAME,
   webhooks: ENTERPRISE_PLAN_NAME,
   zohoIntegration: ENTERPRISE_PLAN_NAME,

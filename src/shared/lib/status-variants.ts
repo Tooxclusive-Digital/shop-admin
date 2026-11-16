@@ -262,13 +262,8 @@ export function getUserStatusLabel(status: string): string {
   return USER_STATUS_LABEL[status] ?? "Inactive";
 }
 
-// API key status — used by api-keys.columns, api-keys-mobile-row
-export function getApiKeyStatusVariant(active: boolean): BadgeVariant {
-  return active ? "success" : "muted";
-}
-
 // Generic active/inactive — used by tax rates, pickup/inventory locations,
-// product categories, API keys, review approval, loyalty program toggle
+// product categories, review approval, loyalty program toggle
 export function getActiveInactiveVariant(
   active: boolean | undefined | null,
 ): BadgeVariant {
