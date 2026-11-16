@@ -14,9 +14,9 @@ export function extractErrorMessage(error: unknown): string {
         .join(" | ");
     }
 
-    // Nest's own exceptions (and the demo's "Locked in the demo") put the
-    // message at the top level, not under `error`; without this fallback
-    // they all read as a generic server error.
+    // Nest's own exceptions put the message at the top level, not under
+    // `error`; without this fallback they all read as a generic server
+    // error.
     const topLevel =
       typeof responseData?.message === "string" ? responseData.message : null;
     return (

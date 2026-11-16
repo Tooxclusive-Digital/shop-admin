@@ -6,8 +6,6 @@ import { getToken } from "next-auth/jwt";
 import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { serverBackendUrl } from "@/shared/lib/server-backend-url";
-import { IS_DEMO, SIGNUP_URL } from "@/features/demo/is-demo";
-import { DEMO_APP_PATH, isPhoneUserAgent } from "@/features/demo/phone";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -62,48 +60,8 @@ function signedOut(request: NextRequest, to: string) {
   return res;
 }
 
-/**
- * The phone app's demo (shop-app #32): the SalesCenta app built for the
- * web, signed into the same store, at /app on this same address. It runs
- * as its own Railway service with no public address; this is its private
- * one, e.g. http://app-demo.railway.internal:8080. Unset: no /app.
- */
-const DEMO_APP_ORIGIN = process.env.DEMO_APP_ORIGIN?.replace(/\/$/, "");
-
-const isPhone = (request: NextRequest) =>
-  isPhoneUserAgent(request.headers.get("user-agent") ?? "");
-
 export default async function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
-
-  // The demo has no sign-up of its own: a store is made on the real admin.
-  if (IS_DEMO && (pathname === "/signup" || pathname.startsWith("/signup/"))) {
-    return NextResponse.redirect(SIGNUP_URL);
-  }
-
-  if (IS_DEMO && DEMO_APP_ORIGIN) {
-    // /app is the phone app, passed through from its service. It signs
-    // itself in, so none of the checks below apply to it.
-    if (
-      pathname === DEMO_APP_PATH ||
-      pathname.startsWith(`${DEMO_APP_PATH}/`)
-    ) {
-      return NextResponse.rewrite(
-        new URL(`${pathname}${search}`, DEMO_APP_ORIGIN),
-      );
-    }
-
-    // On a phone the demo is the app, as a merchant would use it there.
-    // Pages only: never the dashboard's own scripts or API calls.
-    if (
-      isPhone(request) &&
-      !pathname.startsWith("/_next") &&
-      !pathname.startsWith("/api") &&
-      !/\.[a-z0-9]+$/i.test(pathname)
-    ) {
-      return NextResponse.redirect(new URL(DEMO_APP_PATH, request.url));
-    }
-  }
+  const { pathname } = request.nextUrl;
 
   // ── Skip static and public routes ────────────────────────
   if (
@@ -223,8 +181,6 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // All of the demo's /app, images and fonts included (see DEMO_APP_ORIGIN).
-    "/app/:path*",
     "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)",
   ],
 };
