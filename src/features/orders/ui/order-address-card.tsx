@@ -1,6 +1,7 @@
 "use client";
 
 import { H3 } from "@/shared/ui/typography";
+import { EDGE } from "@/shared/config/section-edges";
 import { Button } from "@/shared/ui/button";
 import { FaRegEdit } from "react-icons/fa";
 
@@ -122,7 +123,7 @@ export function OrderAddressCard({
   canUpdate?: boolean;
 }) {
   return (
-    <div className="border rounded-lg p-4 space-y-3">
+    <div className={`border rounded-lg p-4 space-y-3 ${EDGE.delivery}`}>
       <div className="flex items-center justify-between gap-4">
         <H3 className="text-base">{title}</H3>
 

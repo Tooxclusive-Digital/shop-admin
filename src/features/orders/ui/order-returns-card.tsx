@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EDGE } from "@/shared/config/section-edges";
 import { format } from "date-fns";
 import { H3 } from "@/shared/ui/typography";
 import { Badge } from "@/shared/ui/badge";
@@ -33,7 +34,7 @@ export function OrderReturnsCard({
   if (returns.length === 0) return null;
 
   return (
-    <div className="border rounded-lg p-2">
+    <div className={`border rounded-lg p-2 ${EDGE.stock}`}>
       <H3 className="text-base mb-2 px-4">Returns</H3>
 
       <div className="space-y-2 p-3">

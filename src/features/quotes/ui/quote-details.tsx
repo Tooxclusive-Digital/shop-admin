@@ -49,6 +49,7 @@ import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import {
   getQuoteStatusLabel,
   getQuoteStatusVariant,
+  statusBar,
 } from "@/shared/lib/status-variants";
 
 const STATUSES: { value: QuoteStatus; label: string }[] = [
@@ -425,7 +426,10 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
         {/* Invoice-style header: who it's for on the left, the quote's own
             details on the right. Runs to the edges of the content area,
             which pads px-3, sm:px-5. */}
-        <div className="-mx-3 grid gap-8 border-y bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+        {/* Its top edge in the status colour, as on invoices. */}
+        <div
+          className={`-mx-3 grid gap-8 border-y border-t-[3px] bg-muted/30 px-3 py-6 sm:-mx-5 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] ${statusBar(getQuoteStatusVariant(quote.status))}`}
+        >
           <CustomerField
             quote={quote}
             canEdit={canEdit}

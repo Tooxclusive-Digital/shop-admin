@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useQueryClient } from "@tanstack/react-query";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -715,7 +716,7 @@ export function EditProduct({ productId }: Props) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField
@@ -755,7 +756,7 @@ export function EditProduct({ productId }: Props) {
                 <SimpleProductFields form={form} />
               ) : null}
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
                 <div className="flex items-center justify-between">
                   <SectionHeading>Product details</SectionHeading>
                   <GenerateProductContentButton
@@ -822,11 +823,11 @@ export function EditProduct({ productId }: Props) {
               {/* Specs save to their own endpoint, not through this form:
                   the merchant edits a table and saves it, and the create
                   page has no product id to hang them on yet. */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.specs}`}>
                 <ProductSpecsSection productId={productId} />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.seo}`}>
                 <div className="flex items-center justify-between">
                   <SectionHeading>SEO</SectionHeading>
                   <GenerateSeoButton
@@ -876,7 +877,7 @@ export function EditProduct({ productId }: Props) {
             <div className="lg:col-span-5 space-y-6">
               <ProductTypeCard />
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
                 <SectionHeading>Sales channels</SectionHeading>
                 <p className="text-xs text-muted-foreground -mt-2">
                   Where this product is sellable. Turn a channel off to hide it
@@ -938,7 +939,7 @@ export function EditProduct({ productId }: Props) {
               </div>
 
               {/* Images */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
                 <Button
@@ -1093,7 +1094,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.organise}`}>
                 <SectionHeading>Collections</SectionHeading>
                 <CategoryCheckboxPicker
                   name="categoryIds"
@@ -1103,7 +1104,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.links}`}>
                 <SectionHeading>Linked products</SectionHeading>
                 <ProductUpsellCrossSellLinks />
               </div>

@@ -3,6 +3,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -615,7 +616,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             {/* LEFT COLUMN */}
             <div className="lg:col-span-7 space-y-6">
               {/* Basics */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField
@@ -654,7 +655,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               <div className="lg:hidden space-y-6">
                 <ProductTypeCard />
 
-                <div className="rounded-lg border p-4 space-y-3">
+                <div className={`rounded-lg border p-4 space-y-3 ${EDGE.channels}`}>
                   <p className="text-sm font-medium">Sales channels</p>
                   <FormField
                     control={form.control}
@@ -713,7 +714,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 </div>
 
                 {/* Images */}
-                <div className="rounded-lg border p-4 space-y-4">
+                <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
                   <Button
@@ -850,7 +851,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 </div>
 
                 {/* Categories */}
-                <div className="rounded-lg border p-4 space-y-2">
+                <div className={`rounded-lg border p-4 space-y-2 ${EDGE.organise}`}>
                   <SectionHeading>Collections</SectionHeading>
                   <CategoryCheckboxPicker
                     name="categoryIds"
@@ -866,7 +867,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               ) : null}
 
               {/* Product details */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.content}`}>
                 <div className="flex items-center justify-between">
                   <SectionHeading>Product details</SectionHeading>
                   <GenerateProductContentButton
@@ -939,7 +940,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               </div>
 
               {/* Specs */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.specs}`}>
                 <ProductSpecsSection
                   value={specRows}
                   onChange={setSpecRows}
@@ -949,7 +950,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               </div>
 
               {/* SEO */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.seo}`}>
                 <div className="flex items-center justify-between">
                   <SectionHeading>SEO</SectionHeading>
                   <GenerateSeoButton
@@ -1009,7 +1010,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 <ProductTypeCard />
 
                 {/* Sales channels */}
-                <div className="rounded-lg border p-4 space-y-4">
+                <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
                   <SectionHeading>Sales channels</SectionHeading>
                   <p className="text-xs text-muted-foreground -mt-2">
                     Where this product is sellable. Turn a channel off to hide
@@ -1072,7 +1073,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 </div>
 
                 {/* Images */}
-                <div className="rounded-lg border p-4 space-y-4">
+                <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
                   <SectionHeading>{`Images (optional, up to ${maxImages})`}</SectionHeading>
 
                   <Button
@@ -1209,7 +1210,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
                 </div>
 
                 {/* Categories */}
-                <div className="rounded-lg border p-4 space-y-2">
+                <div className={`rounded-lg border p-4 space-y-2 ${EDGE.organise}`}>
                   <SectionHeading>Collections</SectionHeading>
                   <CategoryCheckboxPicker
                     name="categoryIds"
@@ -1221,7 +1222,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
               </div>
 
               {/* Linked Products */}
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className={`rounded-lg border p-4 space-y-2 ${EDGE.links}`}>
                 <SectionHeading>Linked products</SectionHeading>
                 <ProductUpsellCrossSellLinks />
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { EDGE } from "@/shared/config/section-edges";
 import { useSession } from "next-auth/react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -193,7 +194,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
     <section className="space-y-4">
       {/* Laid out like a Zoho estimate: a boxed table with its own header
           band, and the add buttons underneath it. */}
-      <div className="overflow-hidden rounded-md border">
+      <div className={`overflow-hidden rounded-md border ${EDGE.stock}`}>
       <div className="border-b bg-muted/40 px-4 py-3">
         <h3 className="text-base font-semibold">
           Items
