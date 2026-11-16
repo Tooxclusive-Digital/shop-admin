@@ -319,7 +319,10 @@ export function VariantsCard({
               Renders nothing when the product has no colour option. */}
           <AssignPhotoToColourButton productId={productId} />
 
-          <div className="overflow-auto rounded-md border">
+          <div
+            className="overflow-auto rounded-md border"
+            data-tour="product-variants-table"
+          >
             <table className="w-full text-sm">
               {/* Price, cost and stock are columns now, edited in place.
                     They were the reason every change meant opening a

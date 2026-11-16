@@ -109,8 +109,7 @@ function CartDetailSheetContent({
                 )}
                 <div className="text-xs text-muted-foreground">
                   Qty: {item.quantity} ·{" "}
-                  {money(Number(item.unitPrice), data.currency)}{" "}
-                  each
+                  {money(Number(item.unitPrice), data.currency)} each
                 </div>
               </div>
               <div className="font-medium tabular-nums shrink-0">
@@ -135,6 +134,7 @@ function CartDetailSheetContent({
       {data.customerEmail && canSendRecovery ? (
         <Button
           className="w-full"
+          data-tour="cart-send-recovery"
           onClick={() => sendRecovery(cartId)}
           isLoading={isPending}
           disabled={isPending}
@@ -174,9 +174,7 @@ export default function AbandonedCartsClient() {
   if (carts.length === 0) {
     return (
       <section className="space-y-6">
-        <PageHeader
-          title="Abandoned carts"
-        />
+        <PageHeader title="Abandoned carts" />
 
         <EmptyState
           icon={<ShoppingCart />}
@@ -189,9 +187,7 @@ export default function AbandonedCartsClient() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
-        title="Abandoned carts"
-      />
+      <PageHeader title="Abandoned carts" />
 
       <DataTable
         columns={columns}

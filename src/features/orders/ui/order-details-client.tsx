@@ -304,6 +304,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
           <section
             className="rounded-lg border border-t-[3px] bg-card"
             style={{ borderTopColor: channelColor(order.channel) }}
+            data-tour="order-facts"
           >
             <FactList stacked className="px-4 py-3">
               <Fact icon={ShoppingBag} label="Channel">

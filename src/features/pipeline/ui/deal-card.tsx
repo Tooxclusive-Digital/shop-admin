@@ -57,6 +57,7 @@ export function DealCard({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      data-tour="deal-card"
       className={cn(
         "group relative touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
         // The overlay draws the card under the pointer; the original

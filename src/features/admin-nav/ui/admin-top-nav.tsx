@@ -1,7 +1,6 @@
 // features/admin-nav/ui/admin-top-nav.tsx
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
@@ -15,17 +14,11 @@ import { usePrimaryStoreDomain } from "@/features/settings/stores/core/hooks/use
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import { NotificationBell } from "@/features/notifications/ui/notification-bell";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useProductTour } from "@/features/product-tour/hooks/use-product-tour";
-import { START_TOUR_EVENT } from "@/features/product-tour/start-tour-event";
 import { useSalesView } from "../hooks/use-sales-view";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
 } from "../config/sales-view";
-import {
-  OVERVIEW_TOUR_ID,
-  adminTourSteps,
-} from "@/features/product-tour/config/overview-tour.config";
 import { Button } from "@/shared/ui/button";
 
 /**
@@ -63,23 +56,6 @@ export function AdminTopNav() {
   );
 
   const { domain: storefrontDomain } = usePrimaryStoreDomain(activeStoreId);
-
-  // One cross-page tour, always starting from the nav/sidebar steps —
-  // AdminTopNav is mounted on every admin route, so this hook instance
-  // (and its resume-on-navigate effect, see useProductTour) is alive
-  // throughout the whole tour, including the page navigations it
-  // triggers as later steps require a different route. It starts from
-  // "Take the tour" in the account menu, which asks through an event.
-  const tour = useProductTour(OVERVIEW_TOUR_ID, adminTourSteps);
-  const tourRef = useRef(tour);
-  useEffect(() => {
-    tourRef.current = tour;
-  });
-  useEffect(() => {
-    const start = () => tourRef.current.start();
-    window.addEventListener(START_TOUR_EVENT, start);
-    return () => window.removeEventListener(START_TOUR_EVENT, start);
-  }, []);
 
   const sidebarWidth = salesView
     ? SIDEBAR_WIDTH_ICON_ONLY_PX
@@ -137,6 +113,7 @@ export function AdminTopNav() {
               target="_blank"
               rel="noreferrer"
               aria-label="View store (opens in a new tab)"
+              data-tour="view-store"
             >
               <ExternalLink />
               <span className="hidden sm:inline">View store</span>
