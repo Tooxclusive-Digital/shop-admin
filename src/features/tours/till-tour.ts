@@ -123,7 +123,7 @@ export const tillTour: TourDefinition = {
     {
       route: () => "/inventory/transfers",
       needs: "/inventory/transfers",
-      target: 'a[href="/inventory/transfers/new"]',
+      target: { selector: "button", text: "Create transfer" },
       title: "Running low at one shop?",
       body: "Send stock over from another location with a transfer. Both sides see it arrive.",
     },
