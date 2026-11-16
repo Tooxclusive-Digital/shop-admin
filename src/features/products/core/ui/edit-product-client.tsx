@@ -36,7 +36,7 @@ const EditProductClient = ({ productId }: { productId: string }) => {
         <Tabs defaultValue="attributes" className="space-y-6 mt-0">
           <TabsList>
             <TabsTrigger value="attributes">Edit Product</TabsTrigger>
-            <TabsTrigger value="variations">
+            <TabsTrigger value="variations" data-tour="product-variations-tab">
               Attributes & Variations
             </TabsTrigger>
           </TabsList>
