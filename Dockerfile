@@ -30,8 +30,6 @@ ARG NEXT_PUBLIC_PUSHER_CLUSTER
 ARG NEXT_PUBLIC_PUBLIC_INVOICE_BASE_URL
 ARG NEXT_PUBLIC_APPLE_SERVICES_ID
 ARG NEXT_PUBLIC_APPLE_REDIRECT_URI
-# "true" only on the demo service (demo.salescenta.com).
-ARG NEXT_PUBLIC_DEMO
 
 # Same memory ceiling as CI; the build runs out at Node's default.
 ENV NODE_OPTIONS=--max-old-space-size=6144 \
