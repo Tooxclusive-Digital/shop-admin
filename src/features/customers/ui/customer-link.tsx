@@ -77,9 +77,7 @@ export function CustomerLink({
           <UserRound className="size-4" />
           View customer
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => router.push(`${href}#customer-details`)}
-        >
+        <DropdownMenuItem onSelect={() => router.push(`${href}?edit=1`)}>
           <Pencil className="size-4" />
           Edit customer
         </DropdownMenuItem>

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { Form } from "@/shared/ui/form";
+import { FormSheet } from "@/shared/ui/form-sheet";
 import {
   CreateAddressPayload,
   CustomerAddress,
@@ -16,7 +17,6 @@ import {
   customerAddressSchema,
 } from "../schema/customer.schema";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
-import { H4 } from "@/shared/ui/typography";
 import { FaEdit } from "react-icons/fa";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import { countryCodeFromName } from "@/shared/ui/country-state-select";
@@ -165,47 +165,28 @@ export function CustomerAddressesCard({ customer }: Props) {
 
   return (
     <>
-      <div className="space-y-4">
-        <section className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <H4 className="text-lg">Addresses</H4>
-            <div className="mt-1 text-sm text-muted-foreground">
-              Where invoices and deliveries should go.
-            </div>
-          </div>
-          {canUpdate &&
-            (sheetOpen ? (
-              <Button variant="outline" onClick={() => setSheetOpen(false)}>
-                Hide form
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={openCreate}>
-                Add address
-              </Button>
-            ))}
-        </section>
+      <section aria-label="Addresses" className="rounded-lg border bg-card">
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+          <h2 className="text-sm font-semibold sm:text-base">Addresses</h2>
+          {canUpdate && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="text-sm font-medium text-[var(--primary)] hover:underline"
+            >
+              Add address
+            </button>
+          )}
+        </div>
 
         {addresses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No address yet.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">
+            No address yet.
+          </p>
         ) : (
-          /* One address reads as plain rows, like the details above it —
-             a card drawn around a single address is a box around nothing.
-             Two or more get columns, because at that point a merchant is
-             comparing billing against shipping. */
-          <div
-            className={
-              addresses.length > 1
-                ? "grid gap-x-10 gap-y-8 lg:grid-cols-2"
-                : "space-y-8"
-            }
-          >
-            {/* The one being edited shows as the form below, not twice. */}
-            {addresses
-              .filter(
-                (a) => !(sheetOpen && mode === "edit" && a.id === editingId),
-              )
-              .map((a) => (
-              <div key={a.id} className="space-y-2">
+          <ul className="divide-y">
+            {addresses.map((a) => (
+              <li key={a.id} className="space-y-1 px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-semibold">
@@ -224,7 +205,7 @@ export function CustomerAddressesCard({ customer }: Props) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 shrink-0 gap-1.5 px-2"
+                      className="-my-1 h-7 shrink-0 gap-1.5 px-2"
                       onClick={() => openEdit(a)}
                       aria-label={`Edit ${a.label || "address"}`}
                     >
@@ -256,52 +237,36 @@ export function CustomerAddressesCard({ customer }: Props) {
                   {a.country && <Row label="Country">{a.country}</Row>}
                   {a.phone && <Row label="Phone">{a.phone}</Row>}
                 </dl>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
-      {/* Hidden until Add address or Edit asks for it, so the section
-          reads as the customer's addresses, not a form to fill in. */}
-      {sheetOpen ? (
+      <FormSheet
+        open={sheetOpen}
+        onClose={() => {
+          if (!form.formState.isSubmitting) setSheetOpen(false);
+        }}
+        title={mode === "create" ? "Add address" : "Edit address"}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void form.handleSubmit(submit)();
+        }}
+        isSubmitting={form.formState.isSubmitting}
+        submitLabel={mode === "create" ? "Add address" : "Save changes"}
+      >
         <Form {...form}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void form.handleSubmit(submit)();
-            }}
-            className="mt-6 space-y-4 border-t pt-6"
-          >
-            <h3 className="text-sm font-semibold">
-              {mode === "create" ? "Add address" : "Edit address"}
-            </h3>
+          <div className="space-y-4">
             {serverError && (
               <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                 {serverError}
               </div>
             )}
             <AddressFields form={form} phoneName="phone" />
-            <div className="flex items-center gap-3 border-t pt-4">
-              <Button
-                type="submit"
-                size="sm"
-                isLoading={form.formState.isSubmitting}
-              >
-                {mode === "create" ? "Add address" : "Save changes"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setSheetOpen(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
+          </div>
         </Form>
-      ) : null}
+      </FormSheet>
     </>
   );
 }
@@ -316,7 +281,7 @@ function Row({
 }) {
   return (
     <div className="flex items-start gap-3 py-1.5">
-      <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+      <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 font-medium">{children}</dd>
     </div>
   );
