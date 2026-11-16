@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { EDGE } from "@/shared/config/section-edges";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -98,7 +98,11 @@ export function NewManualOrderPage() {
     (l: { locationId: string }) => l.locationId,
   );
 
-  const [customerId, setCustomerId] = useState<string | null>(null);
+  // "Create order" on a customer's page starts with them chosen.
+  const searchParams = useSearchParams();
+  const [customerId, setCustomerId] = useState<string | null>(() =>
+    searchParams.get("customer"),
+  );
   const [channel, setChannel] =
     useState<NonNullable<ManualOrderFormValues["channel"]>>("manual");
   const [fulfillmentModel, setFulfillmentModel] = useState<
@@ -445,6 +449,7 @@ export function NewManualOrderPage() {
                 storeId={activeStoreId}
                 value={customerId ?? ""}
                 onChange={(id) => setCustomerId(id || null)}
+                selectedLabel={customerName || undefined}
                 placeholder="Find or add a customer"
                 disabled={!activeStoreId}
               />

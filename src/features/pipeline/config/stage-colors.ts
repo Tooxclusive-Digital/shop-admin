@@ -119,3 +119,23 @@ export function stageFill(color: string | undefined) {
     }
   );
 }
+
+/** A stage's colour as a card's top edge, e.g. a deal's next step. */
+const EDGES: Record<string, string> = {
+  "bg-sky-500": "border-t-sky-500",
+  "bg-violet-500": "border-t-violet-500",
+  "bg-teal-500": "border-t-teal-500",
+  "bg-indigo-500": "border-t-indigo-500",
+  "bg-pink-500": "border-t-pink-500",
+  "bg-orange-500": "border-t-orange-500",
+  "bg-cyan-500": "border-t-cyan-500",
+  "bg-lime-500": "border-t-lime-500",
+  "bg-amber-500": "border-t-amber-500",
+  "bg-emerald-500": "border-t-emerald-500",
+  "bg-rose-500": "border-t-rose-500",
+  "bg-slate-400": "border-t-slate-400",
+};
+
+export function stageEdge(color: string | undefined) {
+  return `border-t-[3px] ${(color && EDGES[color]) ?? "border-t-primary"}`;
+}

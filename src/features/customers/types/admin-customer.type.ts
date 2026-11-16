@@ -84,3 +84,73 @@ export type UpdateCustomerPayload = {
   marketingOptIn?: boolean;
   isActive?: boolean;
 };
+
+/**
+ * The customer page's summary (GET /api/admin/customers/:id/summary). Each
+ * part is null for a role that can't read it elsewhere, and its card is
+ * left out. Amounts in minor units.
+ */
+export type CustomerSummary = {
+  orders: {
+    count: number;
+    spentMinor: number;
+    avgOrderMinor: number;
+    lastOrderAt: string | null;
+    currency: string | null;
+    recent: {
+      id: string;
+      orderNumber: string;
+      channel: string;
+      status: string;
+      totalMinor: number;
+      currency: string;
+      createdAt: string;
+    }[];
+    channels: { channel: string; count: number; revenueMinor: number }[];
+    topProducts: {
+      productId: string | null;
+      name: string;
+      quantity: number;
+      revenueMinor: number;
+    }[];
+  } | null;
+  invoices: {
+    openCount: number;
+    owesMinor: number;
+    open: {
+      id: string;
+      number: string | null;
+      status: string;
+      totalMinor: number;
+      balanceMinor: number;
+      currency: string;
+      orderId: string | null;
+      orderNumber: string | null;
+      issuedAt: string | null;
+    }[];
+  } | null;
+  payments: {
+    recent: {
+      id: string;
+      method: string;
+      status: string;
+      amountMinor: number;
+      currency: string;
+      provider: string | null;
+      createdAt: string;
+      orderId: string | null;
+      orderNumber: string | null;
+    }[];
+  } | null;
+  /** Missing for a role without deals; null when none is open. */
+  deal?: {
+    id: string;
+    title: string;
+    valueMinor: number;
+    currency: string;
+    nextFollowUpAt: string | null;
+    stageName: string;
+    stageType: "open" | "on_hold" | "won" | "lost";
+    openRank: number;
+  } | null;
+};
