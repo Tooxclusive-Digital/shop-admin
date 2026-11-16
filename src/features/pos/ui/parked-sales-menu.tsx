@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { PiPauseCircle, PiTrash } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,7 +68,12 @@ export function ParkedSalesMenu({
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" className="shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0"
+            data-tour="till-parked"
+          >
             <PiPauseCircle />
             Parked Sales ({parked.length})
           </Button>
@@ -91,6 +92,7 @@ export function ParkedSalesMenu({
                 >
                   <button
                     type="button"
+                    data-tour="till-parked-sale"
                     onClick={() => {
                       setOpen(false);
                       onResume(sale);

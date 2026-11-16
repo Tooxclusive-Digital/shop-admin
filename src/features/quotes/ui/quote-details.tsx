@@ -411,6 +411,7 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
 
             {canUpdate && (
               <Button
+                data-tour="quote-create-order"
                 onClick={() => setConvertOpen(true)}
                 disabled={quote.status === "archived"}
               >

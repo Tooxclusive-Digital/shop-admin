@@ -641,6 +641,7 @@ export function OrderActions({
                 size="sm"
                 disabled={isMutating}
                 onClick={() => setOpenInvoicePayment(true)}
+                data-tour="order-record-payment"
               >
                 Record Payment
               </Button>
@@ -652,6 +653,7 @@ export function OrderActions({
                 size="sm"
                 disabled={!canUpdate || isMutating}
                 onClick={() => setOpenRecordPayment(true)}
+                data-tour="order-record-payment"
               >
                 Record Payment
               </Button>

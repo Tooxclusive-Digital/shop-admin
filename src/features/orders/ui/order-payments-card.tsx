@@ -91,6 +91,7 @@ function PendingBankTransferPayment({
       <Button
         size="sm"
         className="w-full"
+        data-tour="order-confirm-transfer"
         isLoading={finalize.isPending}
         onClick={() =>
           finalize.mutate(
@@ -162,7 +163,7 @@ export function OrderPaymentsCard({
   };
 
   return (
-    <div className="border rounded-lg p-4 space-y-3">
+    <div className="border rounded-lg p-4 space-y-3" data-tour="order-payments">
       <div className="flex items-center justify-between">
         <H3 className="text-base">Payments</H3>
         <span className="text-xs text-muted-foreground">
