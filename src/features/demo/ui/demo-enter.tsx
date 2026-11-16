@@ -46,7 +46,16 @@ export function DemoEnter() {
       });
       if (!result || result.error) throw new Error("demo sign-in failed");
 
-      router.replace("/dashboard");
+      // A tour link (?tour=whatsapp&play=1, docs/demo/tours.md) keeps its
+      // tour through the sign-in.
+      const from = new URLSearchParams(window.location.search);
+      const keep = new URLSearchParams();
+      for (const key of ["tour", "play"]) {
+        const value = from.get(key);
+        if (value) keep.set(key, value);
+      }
+      const query = keep.toString();
+      router.replace(query ? `/dashboard?${query}` : "/dashboard");
     } catch {
       setState("failed");
     }
