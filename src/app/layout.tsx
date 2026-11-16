@@ -9,15 +9,17 @@ import { StoreScopeProvider } from "@/lib/providers/store-scope-provider";
 import { Suspense } from "react";
 import Loading from "@/shared/ui/loading";
 
-// Self-hosted (the variable latin file from Google Fonts, in ./fonts)
-// rather than next/font/google, which fetched it from Google at build
-// time: Turbopack couldn't always parse what Google sent back ("next/font/
-// google queries have exactly one entry"), failing CI and Railway builds
-// at random.
-const jakarta = localFont({
-  src: "./fonts/plus-jakarta-sans-latin-variable.woff2",
-  weight: "200 800",
-  variable: "--font-jakarta",
+// Figtree, as CentaHR's dashboard uses (2026-11-16; was Plus Jakarta
+// Sans). Self-hosted (the variable latin file, from @fontsource-variable/
+// figtree, OFL) rather than next/font/google, which fetched it from Google
+// at build time: Turbopack couldn't always parse what Google sent back
+// ("next/font/google queries have exactly one entry"), failing CI and
+// Railway builds at random. It has tabular figures, so amounts still line
+// up; like the old font it has no naira sign, which comes from the system.
+const figtree = localFont({
+  src: "./fonts/figtree-latin-variable.woff2",
+  weight: "300 900",
+  variable: "--font-figtree",
   display: "swap",
 });
 
@@ -37,7 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${jakarta.variable} antialiased`}>
+      <body className={`${figtree.variable} antialiased`}>
         <Suspense fallback={<Loading />}>
           <NextAuthProvider>
             <ReactQueryProvider>

@@ -6,7 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
   /* One step smaller than before (15.2px / 14.4px), 2026-11-04. */
   --text-base: 0.875rem; /* 14px */
