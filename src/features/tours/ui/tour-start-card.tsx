@@ -2,14 +2,14 @@
 
 import { Button } from "@/shared/ui/button";
 import type { TourDefinition } from "../tour-types";
-import { DEMO_TOURS, openToursDialog, type TourMode } from "../tours";
+import { TOURS, openToursDialog, type TourMode } from "../tours";
 
 /**
- * Over Home on a first visit, or when a tour link offers one: the tour,
- * and the three ways to see the demo, as AltarDesk offers them. "Play it
- * for me" leads: most visitors arrive from a message and want to watch.
+ * When a tour link offers one (`?tour=whatsapp`, from a help article or
+ * an email): the tour, and the ways to see it. "Play it for me" leads:
+ * most people arrive from a message and want to watch.
  */
-export function DemoTourStartCard({
+export function TourStartCard({
   tour,
   onStart,
   onDismiss,
@@ -42,9 +42,9 @@ export function DemoTourStartCard({
           onClick={onDismiss}
           className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
-          Explore on my own
+          Not now
         </button>
-        {DEMO_TOURS.length > 1 && (
+        {TOURS.length > 1 && (
           <button
             type="button"
             onClick={() => {
@@ -53,7 +53,7 @@ export function DemoTourStartCard({
             }}
             className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
           >
-            See all {DEMO_TOURS.length} tours
+            See all tours
           </button>
         )}
       </div>

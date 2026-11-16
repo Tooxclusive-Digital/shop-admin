@@ -14,7 +14,7 @@ import {
   Settings,
   User,
 } from "lucide-react";
-import { openToursDialog } from "@/features/demo/tours/tours";
+import { openToursDialog } from "@/features/tours/tours";
 import { ThemeSwitch } from "@/shared/ui/theme-switch";
 import { FaUserCircle } from "react-icons/fa";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -31,6 +31,8 @@ type SidebarUserMenuProps = {
    * already shows the full name/email/actions regardless of trigger
    * width. */
   iconOnly?: boolean;
+  /** Links this person can open: Guided tours lists the tours they allow. */
+  openLinks?: readonly string[];
 };
 
 function initialsFor(name?: string | null) {
@@ -60,6 +62,7 @@ export function SidebarUserMenu({
   email,
   avatar,
   iconOnly,
+  openLinks,
 }: SidebarUserMenuProps) {
   const { permissions } = useAuthPermissions();
   const canReadBilling = permissions.includes("subscription.read");
@@ -262,7 +265,7 @@ export function SidebarUserMenu({
               type="button"
               onClick={() => {
                 setOpen(false);
-                openToursDialog();
+                openToursDialog(openLinks ?? null);
               }}
               role="menuitem"
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm cursor-pointer hover:bg-muted"
