@@ -70,9 +70,7 @@ export function DemoEnter() {
   if (state === "entering") {
     return (
       <div className="text-center">
-        <h1 className="text-xl font-semibold text-foreground">
-          Opening Ìtura
-        </h1>
+        <h1 className="text-xl font-semibold text-foreground">Opening Ìtura</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           A made-up Lagos store, set up and trading. Look around and change
           anything you like.

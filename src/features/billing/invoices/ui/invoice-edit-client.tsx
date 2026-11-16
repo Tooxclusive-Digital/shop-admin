@@ -78,14 +78,14 @@ function BillTo({ snapshot }: { snapshot: Invoice["customerSnapshot"] }) {
           {(snapshot?.email || snapshot?.phone) && (
             <div className="flex flex-wrap gap-x-2 text-muted-foreground">
               {snapshot?.email && <span>{snapshot.email}</span>}
-              {snapshot?.email && snapshot?.phone && (
-                <span aria-hidden>·</span>
-              )}
+              {snapshot?.email && snapshot?.phone && <span aria-hidden>·</span>}
               {snapshot?.phone && <span>{snapshot.phone}</span>}
             </div>
           )}
           {snapshot?.taxId && (
-            <div className="text-muted-foreground">Tax ID: {snapshot.taxId}</div>
+            <div className="text-muted-foreground">
+              Tax ID: {snapshot.taxId}
+            </div>
           )}
         </div>
       ) : (
@@ -238,9 +238,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
   return (
     <div className="space-y-6">
       <BackButton href="/sales/invoices" label="Back to invoices" />
-      <PageHeader
-        title={inv.number ? `Invoice ${inv.number}` : "Invoice"}
-      >
+      <PageHeader title={inv.number ? `Invoice ${inv.number}` : "Invoice"}>
         <div className="flex gap-2">
           {isDraft ? (
             <>
@@ -359,7 +357,7 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
         )}
 
         {inv.paidMinor > 0 && !isDraft && (
-          <div className="pt-6">
+          <div data-tour="invoice-payments" className="pt-6">
             <InvoicePaymentsAccordion
               invoiceId={invoiceId}
               summaryOnlyConfirmed={false}

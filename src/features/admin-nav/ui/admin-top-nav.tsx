@@ -113,6 +113,7 @@ export function AdminTopNav() {
               target="_blank"
               rel="noreferrer"
               aria-label="View store (opens in a new tab)"
+              data-tour="view-store"
             >
               <ExternalLink />
               <span className="hidden sm:inline">View store</span>

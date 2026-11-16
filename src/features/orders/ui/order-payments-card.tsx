@@ -90,6 +90,7 @@ function PendingBankTransferPayment({
       <Button
         size="sm"
         className="w-full"
+        data-tour="order-confirm-transfer"
         isLoading={finalize.isPending}
         onClick={() =>
           finalize.mutate(

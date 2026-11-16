@@ -1,9 +1,19 @@
 import { DEMO_URL } from "../is-demo";
+import { bigOrdersTour } from "./big-orders-tour";
+import { numbersTour } from "./numbers-tour";
+import { tillTour } from "./till-tour";
 import type { TourDefinition } from "./tour-types";
+import { websiteTour } from "./website-tour";
 import { whatsappTour } from "./whatsapp-tour";
 
 /** The demo's tours (docs/demo/tours.md), the featured one first. */
-export const DEMO_TOURS: TourDefinition[] = [whatsappTour];
+export const DEMO_TOURS: TourDefinition[] = [
+  whatsappTour,
+  websiteTour,
+  tillTour,
+  bigOrdersTour,
+  numbersTour,
+];
 
 export type TourMode = "play" | "guided";
 
