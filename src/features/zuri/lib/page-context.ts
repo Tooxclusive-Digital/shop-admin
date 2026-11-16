@@ -86,7 +86,6 @@ const RULES: Rule[] = [
   { test: /^\/settings\/tax-settings/, page: "tax_settings" },
   { test: /^\/settings\/invoice-template/, page: "invoice_template" },
   { test: /^\/settings\/integrations/, page: "integrations" },
-  { test: /^\/settings\/developers/, page: "api_and_webhooks" },
   { test: /^\/settings\/inventory\/locations/, page: "inventory_locations" },
   { test: /^\/settings\/audit-logs/, page: "audit_logs" },
   { test: /^\/settings\/email-configuration/, page: "email_configuration" },

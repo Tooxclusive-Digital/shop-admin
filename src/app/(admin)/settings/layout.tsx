@@ -20,7 +20,6 @@ const LABELS: Record<string, string> = {
   "bank-accounts": "Bank Accounts",
   colours: "Colours",
   integrations: "Integrations",
-  developers: "API & Webhooks",
   "quote-branding": "Quote Branding",
   bookings: "Bookings",
 };
