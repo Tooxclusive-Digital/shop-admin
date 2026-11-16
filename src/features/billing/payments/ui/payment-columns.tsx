@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { paymentMethodTone } from "../config/payment-method-tone";
+import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";
@@ -34,12 +34,6 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
       {PAYMENT_STATUS_LABEL[status] ?? status}
     </Badge>
   );
-}
-
-/** The method's mark, in its colour (payment-method-tone.ts). */
-function MethodIcon({ method }: { method?: string | null }) {
-  const { Icon, className } = paymentMethodTone(method);
-  return <Icon aria-hidden className={`size-4 shrink-0 ${className}`} />;
 }
 
 export const paymentColumns = (
@@ -103,7 +97,7 @@ export const paymentColumns = (
               return (
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <MethodIcon method={method} />
+                    <PaymentMethodIcon method={method} />
                     {paymentMethodLabel(method)}
                   </div>
                   {provider && (
