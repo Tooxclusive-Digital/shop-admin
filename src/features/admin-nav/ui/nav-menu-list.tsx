@@ -99,15 +99,10 @@ export function NavMenuList({
         if (isDivider(item)) {
           const label = item.name ?? item.title;
 
-          // Untitled: a plain rule between parts of the menu.
+          // Untitled: a small gap between parts of the menu (above
+          // Marketing), no rule (2026-11-16).
           if (!item.title) {
-            return (
-              <div
-                key={label}
-                aria-hidden
-                className="mx-3 my-2 h-px bg-sidebar-border"
-              />
-            );
+            return <div key={label} aria-hidden className="h-2" />;
           }
 
           return (
