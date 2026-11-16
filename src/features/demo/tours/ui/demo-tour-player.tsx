@@ -325,6 +325,7 @@ function TourPlayer() {
   }, [target]);
 
   const step = run && shown !== null ? run.tour.steps[shown] : null;
+  const resultIcon = result?.result.icon;
   const loading = !!run && shown !== run.index;
   const isLast = !!run && run.index === run.tour.steps.length - 1;
 
@@ -473,15 +474,32 @@ function TourPlayer() {
         }}
       >
         <DialogContent className="max-w-md">
-          <DialogHeader>
+          <DialogHeader className="items-center text-center sm:text-center">
+            {resultIcon && (
+              <span
+                aria-hidden
+                className="mb-2 flex size-14 items-center justify-center rounded-full"
+                style={{ backgroundColor: resultIcon.color }}
+              >
+                <resultIcon.Icon className="size-8 text-white" />
+              </span>
+            )}
             <DialogTitle>{result?.result.title}</DialogTitle>
             <DialogDescription>{result?.result.body}</DialogDescription>
           </DialogHeader>
-          <div className="mt-2 flex flex-col gap-2">
-            <Button onClick={() => setResult(null)}>Keep exploring</Button>
-            <Button asChild variant="outline">
-              <a href={SIGNUP_URL}>Start your free store</a>
+          <div className="mt-2 flex flex-col items-center gap-3">
+            <Button className="w-full" onClick={() => setResult(null)}>
+              Keep exploring
             </Button>
+            {/* A link under the button, like "Explore on my own" on the
+                start card; text-foreground, since globals.css greys
+                text-primary links in dark mode. */}
+            <a
+              href={SIGNUP_URL}
+              className="text-sm font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+            >
+              Start your free store
+            </a>
           </div>
         </DialogContent>
       </Dialog>
