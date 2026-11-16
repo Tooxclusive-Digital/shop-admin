@@ -284,7 +284,10 @@ export function NewManualOrderPage() {
       <form onSubmit={onSubmit}>
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="min-w-0 space-y-6">
-            <section className={`rounded-lg border bg-card ${EDGE.stock}`}>
+            <section
+              data-tour="new-order-items"
+              className={`rounded-lg border bg-card ${EDGE.stock}`}
+            >
               <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                 <h3 className="text-sm font-semibold sm:text-base">
                   Items{" "}
@@ -442,7 +445,10 @@ export function NewManualOrderPage() {
           </div>
 
           <div className="space-y-6">
-            <section className="space-y-3 rounded-lg border p-4">
+            <section
+              data-tour="new-order-customer"
+              className="space-y-3 rounded-lg border p-4"
+            >
               <H3 className="text-base">Customer</H3>
               <AdminCustomerCombobox
                 allowAddNew
@@ -477,7 +483,10 @@ export function NewManualOrderPage() {
               )}
             </section>
 
-            <section className="space-y-4 rounded-lg border p-4">
+            <section
+              data-tour="new-order-details"
+              className="space-y-4 rounded-lg border p-4"
+            >
               <H3 className="text-base">Order details</H3>
 
               <div className="space-y-1.5">
@@ -565,7 +574,11 @@ export function NewManualOrderPage() {
         </div>
 
         <FormActionBar>
-          <Button type="submit" disabled={isSubmitting || !origin}>
+          <Button
+            type="submit"
+            disabled={isSubmitting || !origin}
+            data-tour="new-order-create"
+          >
             {isSubmitting ? "Creating…" : "Create order"}
           </Button>
           <Button

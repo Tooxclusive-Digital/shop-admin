@@ -517,6 +517,7 @@ export function PipelineClient() {
           <Button
             className="h-[38px] max-md:order-1"
             onClick={() => setQuickAdd({ stageId: null })}
+            data-tour="pipeline-add-deal"
           >
             <Plus />
             Add deal

@@ -459,29 +459,27 @@ export function useAdminNavMenu() {
   // sidebar to the rail around it.
   const enterSalesView = () => setSalesViewOn(true);
 
-  const filteredMenu = useMemo(
+  // Everything this person may open, before sales view narrows it.
+  const companyMenu = useMemo(
     () =>
-      salesView(
-        arrangeBookings(
-          flattenSingleSubMenus(
-            filterMenu(
-              menuForCompany,
-              userPermissions,
-              planName,
-              // filterMenu only reads what isSubscriptionUsable needs.
-              nav
-                ? {
-                    status: nav.plan.status ?? "",
-                    currentPeriodEnd: nav.plan.currentPeriodEnd,
-                    trialEndsAt: nav.plan.trialEndsAt,
-                  }
-                : null,
-            ),
+      arrangeBookings(
+        flattenSingleSubMenus(
+          filterMenu(
+            menuForCompany,
+            userPermissions,
+            planName,
+            // filterMenu only reads what isSubscriptionUsable needs.
+            nav
+              ? {
+                  status: nav.plan.status ?? "",
+                  currentPeriodEnd: nav.plan.currentPeriodEnd,
+                  trialEndsAt: nav.plan.trialEndsAt,
+                }
+              : null,
           ),
-          bookingsEnabled,
-          hidesProductSide,
         ),
-        salesViewOn,
+        bookingsEnabled,
+        hidesProductSide,
       ),
     [
       menuForCompany,
@@ -490,9 +488,29 @@ export function useAdminNavMenu() {
       nav,
       bookingsEnabled,
       hidesProductSide,
-      salesViewOn,
     ],
   );
+
+  const filteredMenu = useMemo(
+    () => salesView(companyMenu, salesViewOn),
+    [companyMenu, salesViewOn],
+  );
+
+  // The links this person can open, in the main nav or Settings, whatever
+  // view they're in: the guided tours list only the tours these allow.
+  const openLinks = useMemo(() => {
+    const links: string[] = [];
+    const walk = (items: readonly MenuItem[]) => {
+      for (const item of items) {
+        if (isDivider(item) || item.locked) continue;
+        if (item.link) links.push(item.link);
+        if (item.subItems) walk(item.subItems);
+      }
+    };
+    walk(companyMenu);
+    walk(settingsMenuItems);
+    return links;
+  }, [companyMenu, settingsMenuItems]);
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
   const badgeCounts: Record<BadgeKey, number> = useMemo(
@@ -640,6 +658,7 @@ export function useAdminNavMenu() {
   return {
     pathname,
     filteredMenu,
+    openLinks,
     getItemBadge,
     openSection,
     toggleSection,
