@@ -301,9 +301,6 @@ export const main: readonly MenuItem[] = [
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
   },
-  // Gap: Selling: the till, orders, quotes and invoices.
-  { type: "divider", title: "", name: "sell" },
-
   // Opening it switches on sales view (the icon rail): the till gets the
   // screen. Same "orders" permission as Orders: a sale here is a
   // POS-channel order.
@@ -354,9 +351,6 @@ export const main: readonly MenuItem[] = [
     permissions: ["billing.invoices.read"],
     planFeature: "invoicing",
   },
-  // Gap: The people you sell to: deals, customers, bookings.
-  { type: "divider", title: "", name: "people" },
-
   // The work before a sale. A paid add-on, so it shows only once the
   // company has Follow-ups on (see useAdminNavMenu), and only to roles
   // that can see deals. The pages keep their /sales addresses, which
@@ -422,9 +416,6 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // Gap: What you sell, and the stock behind it.
-  { type: "divider", title: "", name: "catalogue" },
-
   {
     title: "Products",
     icon: <PiPackage size={22} />,
@@ -488,7 +479,7 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // Gap: growing the business: marketing and the blog.
+  // Selling above, growing the business and its money below.
   { type: "divider", title: "", name: "grow" },
 
   // Checkout incentives and reaching out to customers: both "grow sales".
@@ -526,9 +517,6 @@ export const main: readonly MenuItem[] = [
     permissions: ["blog.posts.read"],
     planFeature: "blogPosts",
   },
-  // Gap: Money and numbers: analytics and finance.
-  { type: "divider", title: "", name: "money" },
-
   // Analytics is for reading on screen, Reports for producing a file to
   // send on or file away, a desk task for a finance team, which is why
   // Reports is Enterprise. Below Enterprise it's dropped and Analytics is
