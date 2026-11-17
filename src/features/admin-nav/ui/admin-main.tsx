@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useNavRail } from "../hooks/use-nav-rail";
+import { useForgetRailExpandedOnLeave } from "../hooks/rail-expanded";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
@@ -20,6 +22,7 @@ import {
  */
 export function AdminMain({ children }: { children: React.ReactNode }) {
   const rail = useNavRail();
+  useForgetRailExpandedOnLeave(usePathname());
   const width = rail ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
 
   return (
