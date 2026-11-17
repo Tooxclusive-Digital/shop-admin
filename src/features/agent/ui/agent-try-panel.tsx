@@ -94,6 +94,8 @@ export function AgentTryPanel({
                 value={customer?.id ?? ""}
                 placeholder="A guest"
                 selectedLabel={customer?.name}
+                // Near the window's right edge: the list opens leftwards.
+                align="end"
                 onChange={() => undefined}
                 onSelectCustomer={(row) =>
                   play(row ? { id: row.id, name: customerName(row) } : null)

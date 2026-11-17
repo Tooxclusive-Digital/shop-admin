@@ -16,10 +16,11 @@ export function AgentNavIcon({ size = 22 }: { size?: number }) {
   return (
     <AgentFace
       persona={settings?.persona ?? "woman"}
-      size={size + 4}
-      // Drawn 4px larger, inside the same box, to look the size of the
-      // icons beside it; held at that size where a row sizes its svgs.
-      className="-m-0.5 size-6!"
+      size={size}
+      // The head sits inside its square with room around it, so it's
+      // drawn larger than its box to read as clearly as the icons beside
+      // it. A transform, so the row keeps its height.
+      className="scale-[1.35]"
     />
   );
 }

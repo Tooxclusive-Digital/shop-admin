@@ -52,7 +52,7 @@ export function AssistantChatsPanel({
       // (Tyler, 2026-11-17). The negative margins undo the page's
       // padding (22px above, 24px below, 8px left of the page's -12px).
       className={cn(
-        "w-56 shrink-0 flex-col border-r border-border bg-muted px-3 pt-[22px] lg:-mb-6 lg:-ml-2 lg:-mt-[22px]",
+        "w-56 shrink-0 flex-col border-r border-border bg-side-panel px-3 pt-[22px] lg:-mb-6 lg:-ml-2 lg:-mt-[22px]",
         className,
       )}
     >

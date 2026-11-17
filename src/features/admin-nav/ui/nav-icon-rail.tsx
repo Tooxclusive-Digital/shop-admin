@@ -48,7 +48,7 @@ export function NavIconRail({
         const badge = item.locked ? null : getItemBadge(item);
 
         const iconClass =
-          "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-5";
+          "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-[22px]";
 
         // Locked rows look as they do in the full sidebar: a missing plan
         // still leads to the plans; a missing permission leads nowhere.
