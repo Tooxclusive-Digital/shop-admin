@@ -68,7 +68,8 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
         className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-muted px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
       >
         <div className="flex items-center gap-2.5 pl-1">
-          {settings && <AgentFace persona={settings.persona} size={36} />}
+          {/* The woman's face until the merchant chooses. */}
+          <AgentFace persona={settings?.persona ?? "woman"} size={36} />
           <div className="min-w-0">
             <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
               {name}
