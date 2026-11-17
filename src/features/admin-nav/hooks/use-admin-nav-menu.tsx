@@ -33,8 +33,8 @@ import {
   ENTERPRISE_PLAN_NAME,
   isEnterprisePlan,
 } from "@/features/subscription/config/plan-tier";
-import { usePersistedState } from "@/shared/hooks/use-persisted-state";
-import { SALES_VIEW_KEY, isRailPath } from "../config/sales-view";
+import { isRailPath } from "../config/nav-rail";
+import { useRailExpanded } from "./rail-expanded";
 
 export const isLinkOrDescendant = (
   pathname: string,
@@ -72,121 +72,6 @@ export function lockTooltipText(item: NavItem) {
 // for everyone else who's entitled to it but doesn't use it, and only
 // gets promoted to sit next to Products once the merchant has actually
 // set up a service (a real usage signal, not just plan entitlement).
-
-/**
- * The sales view: what someone serving a customer needs, and nothing
- * more.
- *
- * Not a POS. Nothing here takes payment, drives a cash drawer or reads
- * a barcode — it is the ordinary admin with the nav narrowed to the
- * screens a sale runs through. Naming it POS would promise a till that
- * does not exist.
- *
- * Someone serving a customer is doing one job: take the order, record
- * the payment, look the customer up, check stock. The rest of the nav
- * is a distraction at a counter — and on a shared PC, an invitation to
- * wander into Settings mid-sale.
- *
- * Names, not permissions: the two answer different questions.
- * Permissions decide what a person MAY do and are enforced by the
- * backend on every request; this decides what is worth showing while a
- * customer is waiting. A manager in sales view keeps every right they
- * had — they are simply not being offered Marketing at the counter.
- * Switching back restores the full nav, so nothing is taken away.
- *
- * Products is deliberately absent: the variant picker inside Orders and
- * Quotes already shows price and stock at the moment an item is added
- * (see use-variant-search's suggestedUnitPrice), which is the only
- * reason to open it mid-sale.
- */
-const SALES_VIEW_ITEMS = [
-  "Home",
-  // The screen sales view opens into (Point of sale switches it on).
-  "Point of Sale",
-  "Orders",
-  "Quotes",
-  "Invoices",
-  // Payments received, lifted out of Finance.
-  "Payments",
-  "Customers",
-];
-
-/**
- * Rows picked by link, and what to call them once they are lifted.
- *
- * Inventory's stock screen is titled "Overview" — exactly like the
- * dashboard row. Nested under "Inventory" that reads fine, because the
- * parent supplies the context; flattened it would sit two rows from the
- * real Overview with nothing to tell them apart, so it is renamed to
- * what the parent used to say. Matched by link because the title alone
- * cannot distinguish the two.
- *
- * Just the stock level, not the rest of the section: Stock Movements,
- * Transfers and Dispatches are warehouse work, not counter work.
- */
-const SALES_VIEW_LINKS: Record<string, string> = {
-  "/inventory": "Inventory",
-};
-
-export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
-  if (!enabled) return menu;
-
-  // Returns the row to show, renamed where a lifted title would be
-  // ambiguous on its own, or null to drop it.
-  const keep = (item: NavItem): NavItem | null => {
-    const renamed = item.link ? SALES_VIEW_LINKS[item.link] : undefined;
-    if (renamed) return { ...item, title: renamed };
-    return SALES_VIEW_ITEMS.includes(item.title) ? item : null;
-  };
-
-  const result: MenuItem[] = [];
-
-  // Flattened, not nested: what is left is short enough to fit on any
-  // screen without scrolling, so collapsing Orders and Quotes under a
-  // "Sales" parent would only add a click between someone and the
-  // screen they are heading for. The grouping exists in the full nav to
-  // control length; at seven rows there is nothing to control.
-  //
-  // Dividers are dropped rather than carried through. The config has
-  // none at the top level today, but a divider that outlived its whole
-  // section would be left labelling someone else's rows, so a divider is
-  // only emitted once something below it has survived.
-  let pending: MenuItem | null = null;
-
-  const push = (item: MenuItem) => {
-    if (pending) {
-      result.push(pending);
-      pending = null;
-    }
-    result.push(item);
-  };
-
-  for (const item of menu) {
-    if (isDivider(item)) {
-      pending = item;
-      continue;
-    }
-
-    // Children are lifted to the top level in the parent's place, so
-    // Finance contributes Payments and disappears itself. A row with
-    // a page of its own (Orders, Inventory) stays, without its children.
-    if (item.subItems?.length) {
-      const self = item.link ? keep({ ...item, subItems: undefined }) : null;
-      if (self) push(self);
-      for (const sub of item.subItems) {
-        if (isDivider(sub)) continue;
-        const kept = keep(sub);
-        if (kept) push(kept);
-      }
-      continue;
-    }
-
-    const kept = keep(item);
-    if (kept) push(kept);
-  }
-
-  return result;
-}
 
 /**
  * Places the booking rows, for a store that takes bookings.
@@ -264,6 +149,7 @@ export function useAdminNavMenu() {
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
   const pathname = usePathname();
+  const railExpanded = useRailExpanded(pathname);
 
   const { permissions: userPermissions } = useAuthPermissions();
   const { items: settingsMenuItems } = useSettingsMenu();
@@ -452,19 +338,7 @@ export function useAdminNavMenu() {
     plugins,
   ]);
 
-  // Remembered per browser so a counter PC stays narrowed across
-  // reloads. It starts false on the server and on first paint and is
-  // restored after hydration, so the markup matches.
-  const [salesViewOn, setSalesViewOn] = usePersistedState(
-    SALES_VIEW_KEY,
-    false,
-  );
-  const toggleSalesView = () => setSalesViewOn(!salesViewOn);
-  // Point of Sale's row: the link goes to the till, this narrows the
-  // sidebar to the rail around it.
-  const enterSalesView = () => setSalesViewOn(true);
-
-  // Everything this person may open, before sales view narrows it.
+  // Everything this person may open.
   const companyMenu = useMemo(
     () =>
       arrangeBookings(
@@ -496,10 +370,7 @@ export function useAdminNavMenu() {
     ],
   );
 
-  const filteredMenu = useMemo(
-    () => salesView(companyMenu, salesViewOn),
-    [companyMenu, salesViewOn],
-  );
+  const filteredMenu = companyMenu;
 
   // The links this person can open, in the main nav or Settings, whatever
   // view they're in: the guided tours list only the tours these allow.
@@ -668,15 +539,10 @@ export function useAdminNavMenu() {
     openSection,
     toggleSection,
     sectionRefs,
-    // Settings always shows the full-width list, even with sales view on:
-    // the rail has no room for it, and the narrowing is about the
-    // everyday nav, which settings replaces.
-    salesView: salesViewOn && !inSettings,
-    // The icon rail: sales view, or a page that asks for the width (the
-    // AI Assistant). Outside sales view the rail keeps every row.
-    rail: (salesViewOn || isRailPath(pathname)) && !inSettings,
-    toggleSalesView,
-    enterSalesView,
+    // The icon rail, on a page that asks for the room (AI Assistant,
+    // Point of Sale) unless its full menu was opened for this visit.
+    // Settings always shows the full list.
+    rail: isRailPath(pathname) && !inSettings && !railExpanded,
     inSettings,
     settingsMenu: settingsMenuItems,
   };

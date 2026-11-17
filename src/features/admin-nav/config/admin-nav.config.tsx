@@ -82,8 +82,6 @@ export type NavItem = {
   requiredPlan?: string;
   lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
-  /** Opening it switches on sales view (the icon rail): Point of Sale. */
-  entersSalesView?: boolean;
   /** A module group synthesized under "More" (Follow-ups, Payments, etc.)
    * rather than a real top-level nav section — rendered as a plain static
    * header + chevron, not a full interactive nav row. */
@@ -311,16 +309,15 @@ export const main: readonly MenuItem[] = [
   },
   { type: "divider", title: "", name: "assistant" },
 
-  // Opening it switches on sales view (the icon rail): the till gets the
-  // screen. Same "orders" permission as Orders: a sale here is a
-  // POS-channel order.
+  // Its page narrows the sidebar to the icon rail, like the AI
+  // Assistant's (config/nav-rail.ts). Same "orders" permission as Orders:
+  // a sale here is a POS-channel order.
   {
     title: "Point of Sale",
     link: "/sales/transaction",
     icon: <PiBarcode size={22} />,
     permissions: ["orders.read"],
     planFeature: "pos",
-    entersSalesView: true,
   },
   {
     title: "Orders",
