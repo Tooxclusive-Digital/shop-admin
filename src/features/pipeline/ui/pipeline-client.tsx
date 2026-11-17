@@ -583,8 +583,7 @@ export function PipelineClient() {
           the sidebar, which narrows in Sales view; the page is sized to
           end above it, so it needs no spacer. A phone shows the figures
           under the title instead. New pipeline and Manage pipelines sit
-          at the left, as Bigin's "+" does: the right end is under the
-          Zuri button. */}
+          at the left, as Bigin's "+" does. */}
       {data && (
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,232px)]"

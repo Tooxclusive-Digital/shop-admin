@@ -8,9 +8,10 @@ import {
   OverviewPresetDropdown,
 } from "@/shared/ui/overview-date-range-picker";
 import PageHeader from "@/shared/ui/page-header";
+import { greeting } from "@/shared/lib/greeting";
 import { OverviewSummaryCards } from "./overview-summary-cards";
 import { OverviewNeedsYou } from "./overview-needs-you";
-import { AskZuriInline } from "./ask-zuri-inline";
+import { AskAssistantInline } from "./ask-assistant-inline";
 import { TipsCarousel } from "./tips-carousel";
 import { useHomeSummary } from "../hooks/use-home-summary";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -40,14 +41,6 @@ function comparisonLabel(preset: Preset) {
   if (preset === "7d") return "vs prev 7 days";
   if (preset === "30d") return "vs prev 30 days";
   return "vs prev period";
-}
-
-// Same wording as the app's Home.
-function greeting(name?: string | null) {
-  const hour = new Date().getHours();
-  const part =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  return name ? `${part}, ${name}` : part;
 }
 
 // Dashboard homepage overview — everyone lands here regardless of role, so
@@ -214,7 +207,7 @@ export function WebsiteOverviewClient() {
         )}
 
         <div className="pt-8">
-          <AskZuriInline />
+          <AskAssistantInline />
         </div>
 
         <div data-tour="overview-needs-you" className="pt-2">
