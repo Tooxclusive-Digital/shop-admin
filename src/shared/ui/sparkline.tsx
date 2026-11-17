@@ -4,8 +4,11 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A small trend line under a figure: its shape over the period, in the
- * figure's own colour, with a faint fill beneath. Plain SVG rather than a
+ * A small trend line under a figure: its shape over the period, in a very
+ * light tint of the figure's own colour, with a fainter fill beneath, so
+ * it sits behind the number rather than competing with it (Tyler,
+ * 2026-11-17). Opacity rather than a fixed light colour, so it stays a
+ * tint in dark mode too. Plain SVG rather than a
  * chart library: it has no axes or tooltip, and Home draws five of them.
  * Nothing shows for fewer than two points or a period of zeros.
  */
@@ -45,7 +48,7 @@ export function Sparkline({
     >
       <defs>
         <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity={0.2} />
+          <stop offset="0%" stopColor={color} stopOpacity={0.07} />
           <stop offset="100%" stopColor={color} stopOpacity={0} />
         </linearGradient>
       </defs>
@@ -57,6 +60,7 @@ export function Sparkline({
         d={line}
         fill="none"
         stroke={color}
+        strokeOpacity={0.35}
         strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
