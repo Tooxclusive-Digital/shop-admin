@@ -1,17 +1,50 @@
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { AssistantMessage, AssistantStreamEvent } from "../types/types";
+import { assistantChatsKey } from "./use-assistant-chats";
 
 const FALLBACK_ERROR = "Something went wrong answering that. Try again.";
 
+type Turn = {
+  role: "user" | "assistant";
+  content: string;
+  logId?: string | null;
+  feedback?: "good" | "bad" | null;
+};
+
+const toMessages = (turns: Turn[]): AssistantMessage[] =>
+  turns.map((turn) => ({
+    id: crypto.randomUUID(),
+    role: turn.role,
+    content: turn.content,
+    logId: turn.logId ?? null,
+    feedback: turn.feedback ?? null,
+  }));
+
 /**
- * The AI Assistant's conversation for the active store: restores what the
- * backend kept (the last 24 hours, per person and store), streams answers
- * token by token, and sends thumbs up or down for a reply.
+ * One AI Assistant chat on the page: loads the chat in the address
+ * (`chatId`), or starts empty for a new one; streams answers token by
+ * token; sends thumbs up or down. A new chat is saved by the backend with
+ * its first answer, and `onChatSaved` then puts it in the address.
  */
-export function useAssistantChat(activeStoreId: string | undefined) {
+export function useAssistantChat({
+  storeId,
+  chatId,
+  onChatSaved,
+  onChatMissing,
+}: {
+  storeId: string | undefined;
+  /** The chat open on the page; none for a new chat. */
+  chatId: string | undefined;
+  /** A new chat was saved with its first answer. */
+  onChatSaved: (chatId: string) => void;
+  /** The chat in the address is gone: expired, or not this person's. */
+  onChatMissing: () => void;
+}) {
   const axios = useAxiosAuth();
+  const queryClient = useQueryClient();
   const { data: session } = useSession();
 
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
@@ -26,9 +59,8 @@ export function useAssistantChat(activeStoreId: string | undefined) {
   // Keep the latest turn in view: when the conversation first shows
   // (it renders only once loading ends, after the messages arrive, so
   // isLoadingHistory is a dependency too), on each new message, and as
-  // an answer streams in.
-  // All the way down, past the padding under the last answer, so it
-  // isn't left under the fade at the bottom.
+  // an answer streams in. All the way down, past the padding under the
+  // last answer, so it isn't left under the fade at the bottom.
   useEffect(() => {
     if (isLoadingHistory) return;
     const box = bottomRef.current?.closest<HTMLElement>(
@@ -37,47 +69,32 @@ export function useAssistantChat(activeStoreId: string | undefined) {
     if (box) box.scrollTop = box.scrollHeight;
   }, [messages, isSending, isLoadingHistory]);
 
-  // Restore the conversation the backend kept, so a refresh or a trip to
-  // another page doesn't lose it. Loaded once per store: the store can
-  // briefly read as none while the app refreshes its session, and that
-  // shouldn't blank the conversation or fetch it again.
+  // Which store and chat is on screen ("store:chat", "store:new"). Loaded
+  // once each: the store can briefly read as none while the app refreshes
+  // its session, and that shouldn't blank the chat or fetch it again.
   const loadedFor = useRef<string | null>(null);
   useEffect(() => {
-    // Until the store is known, the conversation is still loading, not
-    // empty.
-    if (!activeStoreId || activeStoreId === loadedFor.current) return;
-    loadedFor.current = activeStoreId;
+    // Until the store is known, the chat is still loading, not empty.
+    if (!storeId) return;
+    const key = `${storeId}:${chatId ?? "new"}`;
+    if (key === loadedFor.current) return;
+    loadedFor.current = key;
 
     let cancelled = false;
     let done = false;
-    setIsLoadingHistory(true);
+    setIsLoadingHistory(Boolean(chatId));
     setMessages([]);
+    if (!chatId) return;
 
     axios
-      .get("/api/admin/assistant/history", {
-        params: { storeId: activeStoreId },
-      })
+      .get(`/api/admin/assistant/sessions/${chatId}`, { params: { storeId } })
       .then((res) => {
         if (cancelled) return;
-        const history: {
-          role: "user" | "assistant";
-          content: string;
-          logId?: string | null;
-          feedback?: "good" | "bad" | null;
-        }[] = res.data?.data ?? res.data ?? [];
-
-        setMessages(
-          history.map((turn) => ({
-            id: crypto.randomUUID(),
-            role: turn.role,
-            content: turn.content,
-            logId: turn.logId ?? null,
-            feedback: turn.feedback ?? null,
-          })),
-        );
+        const chat: { turns?: Turn[] } = res.data?.data ?? res.data ?? {};
+        setMessages(toMessages(chat.turns ?? []));
       })
       .catch(() => {
-        // No history yet, or it expired: start fresh.
+        if (!cancelled) onChatMissing();
       })
       .finally(() => {
         done = true;
@@ -90,13 +107,20 @@ export function useAssistantChat(activeStoreId: string | undefined) {
       if (!done) loadedFor.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStoreId]);
+  }, [storeId, chatId]);
+
+  /** Clears the page for a new chat (New chat while already on one). */
+  const startNewChat = () => {
+    if (storeId) loadedFor.current = `${storeId}:new`;
+    setMessages([]);
+    setDraft("");
+  };
 
   const sendMessage = async (override?: string) => {
     const text = (override ?? draft).trim();
     if (!text || isSending || isStreaming) return;
 
-    if (!activeStoreId) {
+    if (!storeId) {
       setMessages((prev) => [
         ...prev,
         { id: crypto.randomUUID(), role: "user", content: text },
@@ -110,6 +134,11 @@ export function useAssistantChat(activeStoreId: string | undefined) {
       return;
     }
 
+    // The chat this turn belongs to. If the person opens another chat
+    // while the answer streams, the rest of it stays out of that one.
+    const turnFor = loadedFor.current;
+    const onScreen = () => loadedFor.current === turnFor;
+
     setMessages((prev) => [
       ...prev,
       { id: crypto.randomUUID(), role: "user", content: text },
@@ -119,8 +148,10 @@ export function useAssistantChat(activeStoreId: string | undefined) {
 
     const assistantId = crypto.randomUUID();
     let streamedAny = false;
+    let savedChatId: string | null = null;
 
     const upsertAnswer = (update: (content: string) => string) => {
+      if (!onScreen()) return;
       if (!streamedAny) {
         streamedAny = true;
         setIsSending(false);
@@ -139,6 +170,7 @@ export function useAssistantChat(activeStoreId: string | undefined) {
     };
 
     const fail = (message: string) => {
+      if (!onScreen()) return;
       setMessages((prev) => [
         ...prev.filter((m) => m.id !== assistantId || m.content),
         {
@@ -160,7 +192,11 @@ export function useAssistantChat(activeStoreId: string | undefined) {
             Authorization: `Bearer ${session?.backendTokens?.accessToken}`,
           },
           credentials: "include",
-          body: JSON.stringify({ storeId: activeStoreId, message: text }),
+          body: JSON.stringify({
+            storeId,
+            message: text,
+            ...(chatId ? { sessionId: chatId } : { newSession: true }),
+          }),
         },
       );
 
@@ -214,13 +250,16 @@ export function useAssistantChat(activeStoreId: string | undefined) {
             upsertAnswer(() => corrected);
           }
 
-          if (parsed.logId !== undefined) {
+          if (parsed.logId !== undefined && onScreen()) {
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantId ? { ...m, logId: parsed.logId } : m,
               ),
             );
           }
+
+          // A new chat's id, once its first answer is saved.
+          if (parsed.sessionId && !chatId) savedChatId = parsed.sessionId;
         }
       }
 
@@ -229,12 +268,18 @@ export function useAssistantChat(activeStoreId: string | undefined) {
         fail(failure);
       } else if (!streamedAny) {
         fail("Sorry, I didn't get a response for that.");
+      } else if (savedChatId && onScreen()) {
+        // Already on screen: opening it in the address loads nothing.
+        loadedFor.current = `${storeId}:${savedChatId}`;
+        onChatSaved(savedChatId);
       }
     } catch {
       fail(FALLBACK_ERROR);
     } finally {
       setIsSending(false);
       setIsStreaming(false);
+      // New chats appear, and the list re-sorts by the latest turn.
+      queryClient.invalidateQueries({ queryKey: assistantChatsKey(storeId) });
     }
   };
 
@@ -254,7 +299,7 @@ export function useAssistantChat(activeStoreId: string | undefined) {
 
     try {
       await axios.post("/api/admin/assistant/feedback", {
-        storeId: activeStoreId,
+        storeId,
         logId: target.logId,
         rating: nextRating ?? rating,
       });
@@ -277,5 +322,6 @@ export function useAssistantChat(activeStoreId: string | undefined) {
     bottomRef,
     sendMessage,
     sendFeedback,
+    startNewChat,
   };
 }

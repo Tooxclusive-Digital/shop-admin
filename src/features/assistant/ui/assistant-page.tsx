@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import ReactMarkdown from "react-markdown";
@@ -22,13 +22,11 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
+import { useAssistantChats } from "../hooks/use-assistant-chats";
 import { useAssistantMarkdownComponents } from "../hooks/use-assistant-markdown-components";
 import type { AssistantMessage } from "../types/types";
 import { AssistantMark } from "./assistant-mark";
-import {
-  AssistantChatsPanel,
-  type AssistantChat,
-} from "./assistant-chats-panel";
+import { AssistantChatsPanel } from "./assistant-chats-panel";
 import {
   AssistantComposer,
   type AssistantComposerHandle,
@@ -84,9 +82,12 @@ const DISCLAIMER =
  * document: questions on the right, answers in a calm column, the box
  * docked below.
  *
- * `?q=` (from Overview's "Ask your AI Assistant") is asked as soon as the
- * conversation has loaded, then dropped from the address so a refresh
- * doesn't ask it twice.
+ * The open chat is in the address (`?chat=`), so a refresh or Back keeps
+ * it. Without one it's a new chat, saved with its first answer.
+ *
+ * `?q=` (from Overview's "Ask your AI Assistant") starts a new chat with
+ * that question as soon as the page is ready, then leaves the address so a
+ * refresh doesn't ask it twice.
  */
 export function AssistantPage() {
   const router = useRouter();
@@ -103,6 +104,11 @@ export function AssistantPage() {
   );
 
   const storeName = stores.find((s) => s.id === activeStoreId)?.name;
+  const chatId = searchParams.get("chat") ?? undefined;
+  const openChat = (id?: string) =>
+    router.replace(id ? `/assistant?chat=${id}` : "/assistant", {
+      scroll: false,
+    });
 
   const {
     messages,
@@ -114,7 +120,21 @@ export function AssistantPage() {
     bottomRef,
     sendMessage,
     sendFeedback,
-  } = useAssistantChat(activeStoreId ?? undefined);
+    startNewChat,
+  } = useAssistantChat({
+    storeId: activeStoreId ?? undefined,
+    chatId,
+    onChatSaved: openChat,
+    // Expired, or from another store: start a new chat instead.
+    onChatMissing: () => openChat(),
+  });
+  const { data: chats = [] } = useAssistantChats(activeStoreId ?? undefined);
+
+  const newChat = () => {
+    startNewChat();
+    if (chatId) router.push("/assistant", { scroll: false });
+    requestAnimationFrame(() => composerRef.current?.focus());
+  };
 
   const markdownComponents = useAssistantMarkdownComponents((href) =>
     router.push(href),
@@ -147,15 +167,6 @@ export function AssistantPage() {
   const isEmpty =
     !isLoadingHistory && messages.length === 0 && !pendingQuestion.current;
 
-  // One chat until chats are saved as sessions: the conversation the
-  // backend keeps for 24 hours, named by its first question.
-  const chats = useMemo<AssistantChat[]>(() => {
-    const first = messages.find((m) => m.role === "user");
-    return first
-      ? [{ id: "current", title: first.content, group: "Recent" }]
-      : [];
-  }, [messages]);
-
   // Blank while the conversation loads, rather than flashing the welcome
   // or an empty conversation. Someone with no store at all gets the
   // welcome (asking then says to pick a store).
@@ -178,13 +189,19 @@ export function AssistantPage() {
     // pages (22px above; 80px below on phones for the tab bar, 24px from
     // md), so the box stays docked at the bottom of the screen.
     // From lg it also tucks into the admin's left padding, so the chats
-    // sit close to the sidebar, and the conversation starts beside the
-    // chats rather than centred in what's left.
+    // sit close to the sidebar. The conversation is centred in the space
+    // beside them, and stays centred when they're hidden.
     <div className="flex h-[calc(100dvh-146px)] md:h-[calc(100dvh-90px)] lg:-ml-3">
       {chatsOpen && (
         <AssistantChatsPanel
           chats={chats}
-          activeId={chats[0]?.id}
+          activeId={chatId}
+          onNewChat={newChat}
+          onSelect={(id) => {
+            if (id !== chatId) {
+              router.push(`/assistant?chat=${id}`, { scroll: false });
+            }
+          }}
           onHide={() => setChatsOpen(false)}
           className="hidden lg:flex"
         />
@@ -193,7 +210,7 @@ export function AssistantPage() {
       <div
         className={cn(
           "relative flex min-w-0 flex-1 flex-col",
-          chatsOpen && "lg:pl-10",
+          chatsOpen && "lg:pl-6",
         )}
       >
         {!chatsOpen && (
@@ -208,7 +225,7 @@ export function AssistantPage() {
         )}
 
         {loading ? null : isEmpty ? (
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-1 pb-6 lg:items-start">
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-1 pb-6">
             <div className="flex w-full max-w-[720px] flex-col items-center">
               <AssistantMark
                 variant="hero"
@@ -265,7 +282,7 @@ export function AssistantPage() {
               {/* An answer sits close under its question; turns are
                   further apart, so each question and answer read as a
                   pair. */}
-              <div className="mx-auto flex w-full max-w-[760px] flex-col px-1 pb-10 pt-2 lg:mx-0">
+              <div className="mx-auto flex w-full max-w-[760px] flex-col px-1 pb-10 pt-2">
                 {messages.map((message, index) => (
                   <MessageRow
                     key={message.id}
@@ -301,7 +318,7 @@ export function AssistantPage() {
               />
             </div>
 
-            <div className="mx-auto w-full max-w-[760px] shrink-0 pt-2 lg:mx-0">
+            <div className="mx-auto w-full max-w-[760px] shrink-0 pt-2">
               {composer()}
               <p className="mt-2.5 text-center text-xs text-muted-foreground/80">
                 {DISCLAIMER}

@@ -12,5 +12,7 @@ export type AssistantStreamEvent = {
   token?: string;
   correctedMessage?: string;
   logId?: string | null;
+  /** The chat the turn was saved to (last event, with logId). */
+  sessionId?: string | null;
   error?: string;
 };

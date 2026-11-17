@@ -12,11 +12,9 @@ export type AssistantChat = {
 
 /**
  * The column of chats beside the conversation: New chat at the top, then
- * past chats by when they happened.
- *
- * Until chats are saved as sessions, there is one: the conversation the
- * backend keeps for the last 24 hours. New chat stays off until then,
- * since there's nothing yet to start a second chat in.
+ * this person's chats in the store by when they last had a turn. Titled by
+ * their first question; kept 90 days; no rename or delete (Tyler,
+ * 2026-11-17).
  */
 export function AssistantChatsPanel({
   chats,
@@ -47,7 +45,10 @@ export function AssistantChatsPanel({
   return (
     <aside
       aria-label="Chats"
-      className={cn("w-52 shrink-0 flex-col pr-3", className)}
+      className={cn(
+        "w-52 shrink-0 flex-col border-r border-border pr-3",
+        className,
+      )}
     >
       <div className="flex h-9 items-center justify-between pl-2">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
@@ -67,7 +68,6 @@ export function AssistantChatsPanel({
         type="button"
         onClick={onNewChat}
         disabled={!onNewChat}
-        title={onNewChat ? undefined : "Coming soon: saved chats"}
         className="mt-3 flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border"
       >
         <PiNotePencil className="size-[18px] text-muted-foreground" />
