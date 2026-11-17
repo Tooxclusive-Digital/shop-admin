@@ -23,10 +23,19 @@ export function useAssistantChat(activeStoreId: string | undefined) {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Keep the latest turn in view as the conversation grows.
+  // Keep the latest turn in view: when the conversation first shows
+  // (it renders only once loading ends, after the messages arrive, so
+  // isLoadingHistory is a dependency too), on each new message, and as
+  // an answer streams in.
+  // All the way down, past the padding under the last answer, so it
+  // isn't left under the fade at the bottom.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, isSending]);
+    if (isLoadingHistory) return;
+    const box = bottomRef.current?.closest<HTMLElement>(
+      "[data-assistant-scroll]",
+    );
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [messages, isSending, isLoadingHistory]);
 
   // Restore the conversation the backend kept, so a refresh or a trip to
   // another page doesn't lose it. Loaded once per store: the store can
