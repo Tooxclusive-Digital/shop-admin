@@ -31,11 +31,14 @@ const toMessages = (turns: Turn[]): AssistantMessage[] =>
  */
 export function useAssistantChat({
   storeId,
+  locationId,
   chatId,
   onChatSaved,
   onChatMissing,
 }: {
   storeId: string | undefined;
+  /** The location the top bar is showing, named in the assistant's context. */
+  locationId?: string;
   /** The chat open on the page; none for a new chat. */
   chatId: string | undefined;
   /** A new chat was saved with its first answer. */
@@ -195,6 +198,7 @@ export function useAssistantChat({
           body: JSON.stringify({
             storeId,
             message: text,
+            ...(locationId ? { locationId } : {}),
             ...(chatId ? { sessionId: chatId } : { newSession: true }),
           }),
         },
