@@ -477,7 +477,6 @@ function ManColour({ size, className }: FaceProps) {
 
 /** The woman as a drawing, in the text colour. */
 function WomanLine({ size, className }: FaceProps) {
-  const p = useSvgId("wo");
   return (
     <svg
       viewBox="0 0 120 120"
@@ -579,7 +578,6 @@ function WomanLine({ size, className }: FaceProps) {
 
 /** The man as a drawing, in the text colour. */
 function ManLine({ size, className }: FaceProps) {
-  const p = useSvgId("ma");
   return (
     <svg
       viewBox="0 0 120 120"
