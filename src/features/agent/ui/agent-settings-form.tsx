@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
@@ -45,7 +46,6 @@ const schema = z
     greeting: z.string().max(500),
     owner: z.enum([...OWNER_PRESETS, "name"]),
     ownerName: z.string().max(40),
-    knowledge: z.string().max(8000),
   })
   .superRefine((v, ctx) => {
     if (v.greetingMode === "own" && !v.greeting.trim()) {
@@ -78,7 +78,6 @@ function valuesFrom(settings: AgentSettings | null): Values {
     greeting: settings?.greeting ?? "",
     owner: preset ? (ref as (typeof OWNER_PRESETS)[number]) : "name",
     ownerName: preset ? "" : ref,
-    knowledge: settings?.knowledge ?? "",
   };
 }
 
@@ -89,8 +88,9 @@ const PERSONAS: Array<{ value: AgentPersona; label: string }> = [
 ];
 
 /**
- * Who the agent is and what it knows. The first save sets it up; until
- * then there's no persona, and Try waits for it.
+ * Who the agent is: its Settings page. The first save sets it up; until
+ * then there's no persona, and Try waits for it. What it should know is
+ * on Train.
  */
 export function AgentSettingsForm({
   storeId,
@@ -99,6 +99,7 @@ export function AgentSettingsForm({
   storeId: string;
   settings: AgentSettings | null;
 }) {
+  const router = useRouter();
   const save = useSaveAgentSettings();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -118,8 +119,9 @@ export function AgentSettingsForm({
   });
   const owner = useWatch({ control: form.control, name: "owner" });
 
-  const submit = form.handleSubmit((v) =>
-    save.mutateAsync({
+  const submit = form.handleSubmit(async (v) => {
+    const settingUp = !settings;
+    await save.mutateAsync({
       storeId,
       name: v.name.trim(),
       persona: v.persona,
@@ -128,9 +130,10 @@ export function AgentSettingsForm({
       greeting: v.greetingMode === "own" ? v.greeting.trim() : null,
       ownerReference:
         v.owner === "name" ? v.ownerName.trim() : (v.owner as string),
-      knowledge: v.knowledge.trim(),
-    }),
-  );
+    });
+    // Set up: straight to Train, to try it and tell it what to know.
+    if (settingUp) router.push("/temi/train");
+  });
 
   return (
     <Form {...form}>
@@ -316,32 +319,6 @@ export function AgentSettingsForm({
               />
             )}
           </div>
-        </div>
-
-        <div className="space-y-4 rounded-lg border p-4">
-          <SectionHeading>What {name} should know</SectionHeading>
-          <FormField
-            control={form.control}
-            name="knowledge"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Textarea
-                    rows={9}
-                    placeholder={
-                      "Returns: within 7 days, unused and in the box.\nDelivery: Lagos 1–2 days, other states 3–5 days.\nPayment: card, or transfer before dispatch.\nWe don't do pay on delivery outside Lagos."
-                    }
-                    {...field}
-                  />
-                </FormControl>
-                <p className="text-xs text-muted-foreground">
-                  Your rules, in your own words. {name} already knows your
-                  products, prices, stock, delivery fees and pickup points.
-                </p>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
         </div>
 
         <FormActionBar>
