@@ -22,6 +22,7 @@ import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-co
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -384,7 +385,7 @@ export function useAdminNavMenu() {
   const agentLink = canSetUpAgent
     ? {
         name: agent?.name ?? "Temi",
-        active: isLinkOrDescendant(pathname, "/temi"),
+        active: isLinkOrDescendant(pathname, AGENT_PATH),
       }
     : null;
 
@@ -401,7 +402,7 @@ export function useAdminNavMenu() {
     };
     walk(companyMenu);
     walk(settingsMenuItems);
-    if (canSetUpAgent) links.push("/temi");
+    if (canSetUpAgent) links.push(AGENT_PATH);
     return links;
   }, [companyMenu, settingsMenuItems, canSetUpAgent]);
 

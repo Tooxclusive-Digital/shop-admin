@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { agentPaths } from "../agent-paths";
 import { useSaveAgentSettings } from "../hooks/use-agent-settings";
 import type { AgentPersona, AgentSelling, AgentSettings } from "../types/agent";
 import { AgentFace } from "./agent-faces";
@@ -228,7 +229,7 @@ export function AgentSettingsForm({
       },
     });
     // Set up: straight to Train, to try it and tell it what to know.
-    if (settingUp) router.push("/temi/train");
+    if (settingUp) router.push(agentPaths.train);
   });
 
   return (

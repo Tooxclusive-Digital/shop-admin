@@ -8,15 +8,17 @@ import { Badge } from "@/shared/ui/badge";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useEffect } from "react";
+import { agentPaths } from "../agent-paths";
 import { useAgentSettings } from "../hooks/use-agent-settings";
 import { useAgentOverview } from "../hooks/use-agent-overview";
 import { useAgentQuestions } from "../hooks/use-agent-questions";
 import { AgentFace } from "./agent-faces";
 
 const SECTIONS = [
-  { label: "Overview", href: "/temi" },
-  { label: "Train", href: "/temi/train" },
-  { label: "Settings", href: "/temi/settings" },
+  { label: "Overview", href: agentPaths.overview },
+  { label: "Train", href: agentPaths.train },
+  { label: "Settings", href: agentPaths.settings },
 ] as const;
 
 /**
@@ -35,7 +37,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   const { data: overview } = useAgentOverview(settings ? storeId : undefined);
   const { data: questions } = useAgentQuestions(settings ? storeId : undefined);
   const counts: Record<string, number> = {
-    "/temi/train": questions?.total ?? 0,
+    [agentPaths.train]: questions?.total ?? 0,
   };
 
   const body = !storeId ? (
@@ -55,7 +57,17 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   );
 
   const active = (href: string) =>
-    href === "/temi" ? pathname === "/temi" : !!pathname?.startsWith(href);
+    href === agentPaths.overview
+      ? pathname === agentPaths.overview
+      : !!pathname?.startsWith(href);
+
+  // The tab reads as the agent's own name once it's known; the pages'
+  // metadata can only say "Sales agent".
+  const section = SECTIONS.find((s) => active(s.href))?.label;
+  useEffect(() => {
+    if (!settings?.name) return;
+    document.title = `${section && section !== "Overview" ? `${section} · ` : ""}${settings.name} | SalesCenta`;
+  }, [settings?.name, section]);
 
   return (
     <div className="lg:flex">
