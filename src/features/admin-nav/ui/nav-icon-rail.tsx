@@ -3,59 +3,119 @@
 import Link from "next/link";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Badge } from "@/shared/ui/badge";
-import { isDivider, type MenuItem, type NavItem } from "../config/admin-nav.config";
+import {
+  isDivider,
+  type MenuItem,
+  type NavItem,
+} from "../config/admin-nav.config";
 import { isLinkOrDescendant } from "../hooks/use-admin-nav-menu";
 import { cn } from "@/lib/utils";
 
 /**
- * The icon-only rail sales view swaps NavMenuList for — a counter PC is
- * running one screen at a time, so the sidebar's job shifts from
- * navigating a large admin to staying out of the way of it. Only usable
- * because sales view has already flattened the menu to plain top-level
- * rows (see salesView() in use-admin-nav-menu.tsx): no subItems, no
- * "More" divider, no group headers to represent in a narrow rail, so
- * this can stay a simple icon list rather than needing NavMenuList's
- * full expand/collapse machinery.
+ * The sidebar as icons only, with each row's name on hover.
+ *
+ * - **Sales view** (a counter PC) has already flattened the menu to its
+ *   few counter rows (salesView() in use-admin-nav-menu.tsx).
+ * - **A page that needs the width** (the AI Assistant) keeps the whole
+ *   menu. A row with pages under it (Deals, Marketing, Finance) opens its
+ *   first page, as it does in the full sidebar, and counts as the current
+ *   row on any of them. Gaps stay where the full sidebar has them.
  */
 export function NavIconRail({
   filteredMenu,
   pathname,
   getItemBadge,
+  gaps = false,
 }: {
   filteredMenu: MenuItem[];
   pathname: string;
   getItemBadge: (item: NavItem) => number | null;
+  /** Keep the full sidebar's gaps between groups (off for sales view's
+   * short list). */
+  gaps?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
       {filteredMenu.map((item, index) => {
-        if (isDivider(item)) return null;
+        if (isDivider(item)) {
+          // Only between rows: none at the very top or bottom.
+          const edge = index === 0 || index === filteredMenu.length - 1;
+          return !gaps || edge ? null : (
+            <div key={`gap-${index}`} aria-hidden className="h-3" />
+          );
+        }
 
-        const isActive = isLinkOrDescendant(pathname, item.link, item.exact);
-        const badge = getItemBadge(item);
+        const subs = (item.subItems ?? []).filter(
+          (s): s is NavItem => !isDivider(s),
+        );
+        const href = item.link ?? subs.find((s) => !s.locked && s.link)?.link;
+        const isActive =
+          isLinkOrDescendant(pathname, item.link, item.exact) ||
+          subs.some((s) => isLinkOrDescendant(pathname, s.link, s.exact));
+        const badge = item.locked ? null : getItemBadge(item);
+
+        const iconClass =
+          "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-5";
+
+        // Locked rows look as they do in the full sidebar: a missing plan
+        // still leads to the plans; a missing permission leads nowhere.
+        const lockedHref =
+          item.locked && item.lockReason !== "permission"
+            ? `/billing/plans${item.requiredPlan ? `?required=${item.requiredPlan}` : ""}`
+            : null;
+
+        const trigger = item.locked ? (
+          lockedHref ? (
+            <Link
+              href={lockedHref}
+              aria-label={`${item.title} (upgrade)`}
+              className={cn(
+                iconClass,
+                "text-muted-foreground/45 hover:bg-foreground/[0.05]",
+              )}
+            >
+              {item.icon}
+            </Link>
+          ) : (
+            <span
+              aria-label={item.title}
+              aria-disabled
+              className={cn(
+                iconClass,
+                "cursor-not-allowed text-muted-foreground/35",
+              )}
+            >
+              {item.icon}
+            </span>
+          )
+        ) : (
+          <Link
+            href={href ?? "#"}
+            aria-label={item.title}
+            aria-current={isActive ? "page" : undefined}
+            className={cn(
+              iconClass,
+              isActive
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
+            )}
+          >
+            {item.icon}
+            {badge ? (
+              <Badge className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
+                {badge}
+              </Badge>
+            ) : null}
+          </Link>
+        );
 
         return (
           <Tooltip key={`${item.title}-${index}`}>
-            <TooltipTrigger asChild>
-              <Link
-                href={item.link ?? "#"}
-                aria-label={item.title}
-                className={cn(
-                  "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-5",
-                  isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
-                )}
-              >
-                {item.icon}
-                {badge ? (
-                  <Badge className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
-                    {badge}
-                  </Badge>
-                ) : null}
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="right">{item.title}</TooltipContent>
+            <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+            <TooltipContent side="right">
+              {item.title}
+              {lockedHref && item.requiredPlan ? ` · ${item.requiredPlan}` : ""}
+            </TooltipContent>
           </Tooltip>
         );
       })}

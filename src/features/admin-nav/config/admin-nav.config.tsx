@@ -51,6 +51,7 @@ import {
   PiWallet,
   PiWarehouse,
 } from "react-icons/pi";
+import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
   PlanFeatureKey,
@@ -292,8 +293,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
- * store with both. The rule before Marketing splits selling from growing
- * and money.
+ * store with both. The AI Assistant sits under Home, with a gap under
+ * it; the gap before Marketing splits selling from growing and money.
  */
 export const main: readonly MenuItem[] = [
   {
@@ -301,6 +302,15 @@ export const main: readonly MenuItem[] = [
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
   },
+  // Under Home, with a gap below it: it answers from the whole store, for
+  // every role (each answer only uses what that role may see).
+  {
+    title: "AI Assistant",
+    icon: <AssistantMark size={22} />,
+    link: "/assistant",
+  },
+  { type: "divider", title: "", name: "assistant" },
+
   // Opening it switches on sales view (the icon rail): the till gets the
   // screen. Same "orders" permission as Orders: a sale here is a
   // POS-channel order.

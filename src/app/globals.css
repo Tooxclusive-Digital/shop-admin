@@ -579,3 +579,146 @@
     animation: none;
   }
 }
+
+/* AI Assistant mark (features/assistant/ui/assistant-mark.tsx): the hero
+   floats and catches a glint now and then; while thinking it pulses, the
+   glint runs and the orb circles the star. SVG offsets are in the mark's
+   own 100-unit grid (view-box), so they hold at any rendered size. Off
+   for reduced motion. */
+@keyframes assistant-mark-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.assistant-mark-float {
+  animation: assistant-mark-float 6s ease-in-out infinite;
+}
+@keyframes assistant-mark-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+.assistant-mark-pulse {
+  animation: assistant-mark-pulse 1.6s ease-in-out infinite;
+}
+@keyframes assistant-mark-glint {
+  0% {
+    transform: translate(-70px, -70px);
+  }
+  30%,
+  100% {
+    transform: translate(70px, 70px);
+  }
+}
+.assistant-mark-glint {
+  transform: translate(-70px, -70px);
+  animation: assistant-mark-glint 7s ease-in-out 1.2s infinite;
+}
+.assistant-mark-glint-fast {
+  transform: translate(-70px, -70px);
+  animation: assistant-mark-glint 1.8s ease-in-out infinite;
+}
+@keyframes assistant-mark-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.assistant-mark-orbit {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: assistant-mark-orbit 2.2s linear infinite;
+}
+/* "Thinking": light passing across the word. */
+@keyframes assistant-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.assistant-shimmer {
+  background: linear-gradient(
+      90deg,
+      var(--muted-foreground) 0%,
+      var(--muted-foreground) 40%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 60%,
+      var(--muted-foreground) 100%
+    )
+    0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: assistant-shimmer 1.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-mark-float,
+  .assistant-mark-pulse,
+  .assistant-mark-glint,
+  .assistant-mark-glint-fast,
+  .assistant-mark-orbit,
+  .assistant-shimmer {
+    animation: none;
+  }
+}
+
+/* AI Assistant composer: an edge in a spectrum that starts at the brand
+   blue and runs through violet, pink and amber to teal, with a soft glow
+   of the same behind it. While an answer is on its way, the colours
+   slowly turn. --assistant-edge is registered so it can animate. */
+@property --assistant-edge {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.assistant-edge-wrap {
+  --assistant-spectrum:
+    #2b80d9, #4f6bff, #8b5cf6, #d946ef, #f472b6, #fb923c, #fbbf24, #2dd4bf,
+    #2b80d9;
+}
+.assistant-edge {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(from var(--assistant-edge), var(--assistant-spectrum))
+      border-box;
+}
+.assistant-edge-glow {
+  background: conic-gradient(
+    from var(--assistant-edge),
+    var(--assistant-spectrum)
+  );
+  filter: blur(24px);
+  opacity: 0.3;
+  transition: opacity 0.3s ease;
+}
+.dark .assistant-edge-glow {
+  opacity: 0.38;
+}
+.assistant-edge-wrap:focus-within .assistant-edge-glow {
+  opacity: 0.45;
+}
+.dark .assistant-edge-wrap:focus-within .assistant-edge-glow {
+  opacity: 0.55;
+}
+@keyframes assistant-edge-turn {
+  to {
+    --assistant-edge: 360deg;
+  }
+}
+.assistant-edge-wrap[data-busy="true"] .assistant-edge,
+.assistant-edge-wrap[data-busy="true"] .assistant-edge-glow {
+  animation: assistant-edge-turn 3.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-edge-wrap[data-busy="true"] .assistant-edge,
+  .assistant-edge-wrap[data-busy="true"] .assistant-edge-glow {
+    animation: none;
+  }
+}

@@ -16,3 +16,18 @@ export const SALES_VIEW_KEY = "admin-nav:sales-view";
  * sidebar or leaves a dead gap where it used to be). */
 export const SIDEBAR_WIDTH_PX = 232;
 export const SIDEBAR_WIDTH_ICON_ONLY_PX = 72;
+
+/**
+ * Pages that narrow the sidebar to the icon rail while they're open,
+ * whatever sales view is set to: the AI Assistant needs the width for its
+ * chats column. Unlike sales view, the rail here keeps every row the
+ * person can open, and the full sidebar returns on leaving the page.
+ */
+const RAIL_PATHS = ["/assistant"];
+
+export function isRailPath(pathname: string | null | undefined) {
+  if (!pathname) return false;
+  return RAIL_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+}

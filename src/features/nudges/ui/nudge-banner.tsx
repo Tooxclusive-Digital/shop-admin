@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import { useDismissNudge, useGetNudges } from "../hooks/use-nudges";
 import { NudgeCard } from "./nudge-card";
 
@@ -37,13 +37,8 @@ export function NudgeBanner() {
             : "bg-amber-500/10 text-amber-600 hover:bg-amber-500/15",
         )}
       >
-        <Image
-          src="/zuri/Zuri-see.svg"
-          alt=""
-          width={32}
-          height={32}
-          className="shrink-0 object-contain"
-        />
+        {/* The AI Assistant noticed these. */}
+        <AssistantMark size={26} />
         <span className="truncate">
           {nudges.length} thing{nudges.length === 1 ? "" : "s"} need
           {nudges.length === 1 ? "s" : ""} your attention

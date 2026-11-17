@@ -82,10 +82,10 @@ const ROWS_BY_ROLE: Record<string, NeedsYouRow[]> = {
 };
 
 /**
- * What's waiting on this person, as one compact row of pills under Ask
- * Zuri. Only rows with something in them appear, and they count everything
- * outstanding rather than following the date range: an order on hold still
- * needs chasing after it falls out of the last 30 days.
+ * What's waiting on this person, as one compact row of pills under "Ask
+ * your AI Assistant". Only rows with something in them appear, and they
+ * count everything outstanding rather than following the date range: an
+ * order on hold still needs chasing after it falls out of the last 30 days.
  */
 export function OverviewNeedsYou({
   role,

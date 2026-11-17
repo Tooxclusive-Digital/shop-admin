@@ -30,6 +30,7 @@ export default function AdminSidebar() {
     toggleSection,
     sectionRefs,
     salesView,
+    rail,
     inSettings,
     settingsMenu,
     enterSalesView,
@@ -45,6 +46,7 @@ export default function AdminSidebar() {
       toggleSection={toggleSection}
       sectionRefs={sectionRefs}
       salesView={salesView}
+      rail={rail}
       inSettings={inSettings}
       settingsMenu={settingsMenu}
       enterSalesView={enterSalesView}
@@ -71,6 +73,9 @@ type AdminSidebarViewProps = Pick<
   | "settingsMenu"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
+  /** The icon rail (sales view, or a page like the AI Assistant that
+   * needs the width). Defaults to sales view. */
+  rail?: boolean;
   /** Point of sale's row switches sales view on. */
   enterSalesView?: () => void;
   /** Links this person can open, for the guided tours they're offered. */
@@ -90,12 +95,14 @@ export function AdminSidebarView({
   toggleSection,
   sectionRefs,
   salesView,
+  rail: railProp,
   inSettings,
   settingsMenu,
   user,
   enterSalesView,
   openLinks,
 }: AdminSidebarViewProps) {
+  const rail = railProp ?? salesView;
   // Fade at the top/bottom edge only shows while there's actually more
   // content to scroll toward in that direction — same behavior a
   // scroll-shadow package gives you, done here with a scroll listener
@@ -121,7 +128,7 @@ export function AdminSidebarView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inSettings, openSection]);
 
-  const width = salesView ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
+  const width = rail ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
 
   return (
     <aside
@@ -147,7 +154,7 @@ export function AdminSidebarView({
       <div className="shrink-0">
         <div
           className={`flex h-12 items-center gap-2 ${
-            salesView ? "justify-center px-2" : "justify-between pr-3 pl-6"
+            rail ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
           {/* Sales view collapses the sidebar to icons, so its switch sits
@@ -155,6 +162,30 @@ export function AdminSidebarView({
               mark itself is the way back. */}
           {salesView ? (
             <SalesViewToggle collapsed />
+          ) : rail ? (
+            // A page's rail (the AI Assistant): the square mark, home.
+            <Link
+              href="/dashboard"
+              aria-label="Home"
+              className="flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <Image
+                src="/images/logo.png"
+                alt=""
+                width={32}
+                height={32}
+                priority
+                className="dark:hidden"
+              />
+              <Image
+                src="/images/logo-light.png"
+                alt=""
+                width={20}
+                height={20}
+                priority
+                className="hidden size-5 dark:block"
+              />
+            </Link>
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
@@ -190,7 +221,7 @@ export function AdminSidebarView({
         ref={navRef}
         onScroll={updateScrollShadows}
         className={`no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-2 pb-8 ${
-          salesView ? "px-2" : "px-3"
+          rail ? "px-2" : "px-3"
         }`}
         style={{
           // Fades the edge toward transparent only while there's actually
@@ -224,11 +255,12 @@ export function AdminSidebarView({
               sectionRefs={sectionRefs}
             />
           </>
-        ) : salesView ? (
+        ) : rail ? (
           <NavIconRail
             filteredMenu={filteredMenu}
             pathname={pathname}
             getItemBadge={getItemBadge}
+            gaps={!salesView}
           />
         ) : (
           <NavMenuList
@@ -247,12 +279,12 @@ export function AdminSidebarView({
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
       <div className="shrink-0 p-3">
-        <SidebarSettingsLink active={inSettings} iconOnly={salesView} />
+        <SidebarSettingsLink active={inSettings} iconOnly={rail} />
         <SidebarUserMenu
           name={user.name}
           email={user.email}
           avatar={user.avatar}
-          iconOnly={salesView}
+          iconOnly={rail}
           openLinks={openLinks}
         />
       </div>

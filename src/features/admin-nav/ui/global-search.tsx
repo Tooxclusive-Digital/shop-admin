@@ -137,7 +137,10 @@ export function GlobalSearch() {
       {/* Input */}
       <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-[3px] focus-within:ring-ring/20 transition-all">
         {isLoading ? (
-          <Loader2 size={14} className="text-muted-foreground animate-spin shrink-0" />
+          <Loader2
+            size={14}
+            className="text-muted-foreground animate-spin shrink-0"
+          />
         ) : (
           <Search size={14} className="text-muted-foreground shrink-0" />
         )}
@@ -154,7 +157,10 @@ export function GlobalSearch() {
 
         {query ? (
           <button onClick={clear} type="button" aria-label="Clear search">
-            <X size={13} className="text-muted-foreground hover:text-muted-foreground" />
+            <X
+              size={13}
+              className="text-muted-foreground hover:text-muted-foreground"
+            />
           </button>
         ) : shortcut ? (
           <kbd className="pointer-events-none shrink-0 rounded border bg-popover px-1.5 py-0.5 font-sans text-[12px] font-medium text-muted-foreground">

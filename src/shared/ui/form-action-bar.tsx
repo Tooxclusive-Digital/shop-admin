@@ -15,9 +15,7 @@ import { cn } from "@/lib/utils";
  * top bar use (232px with the full nav, the narrow rail in sales view).
  * A fixed 255px left a gap beside the rail, and was never the sidebar's
  * real width.
- * It sits below the mobile tab bar (z-50) and above the page, and clears
- * the Zuri FAB by leaving the right edge padded on mobile, where the FAB
- * sits at bottom-20.
+ * It sits below the mobile tab bar (z-50) and above the page.
  */
 export function FormActionBar({
   children,
@@ -53,11 +51,9 @@ export function FormActionBar({
           className,
         )}
       >
-        {/* Right padding clears the Zuri FAB, which floats bottom-right
-            at every breakpoint. */}
         <div
           className={cn(
-            "flex items-center gap-3 py-3 pl-3 pr-24 sm:pl-5",
+            "flex items-center gap-3 px-3 py-3 sm:px-5",
             contentClassName,
           )}
         >

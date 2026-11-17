@@ -6,11 +6,11 @@ const chip = (label: string) => ({
   text: label,
 });
 const panel = (title: string) => ({ selector: "section", text: title });
-const ASK_ZURI = '[data-tour="ask-zuri"]';
+const ASK_ASSISTANT = '[data-tour="ask-assistant"]';
 
 /**
  * Tour 5: where the money came from this month, ending with a question
- * for Zuri. It asks nothing: the question is typed and Send ringed, never
+ * for the AI Assistant. It asks nothing: the question is typed and Send ringed, never
  * pressed, since an answer costs a call to the model and AI credits. The
  * typed question is cleared when the tour ends.
  */
@@ -84,24 +84,25 @@ export const numbersTour: TourDefinition = {
     },
     {
       route: () => "/dashboard",
-      target: ASK_ZURI,
+      target: ASK_ASSISTANT,
       title: "Or just ask.",
-      body: "Zuri answers from your own store's numbers. Press the arrow to try it.",
+      body: "Your AI Assistant answers from your store's own numbers. Press the arrow to try it.",
       actions: [
         { kind: "pause", ms: 800 },
         {
           kind: "type",
-          target: `${ASK_ZURI} input`,
+          target: `${ASK_ASSISTANT} input`,
           text: "What sold best this week?",
         },
         { kind: "pause", ms: 500 },
-        { kind: "ring", target: `${ASK_ZURI} button[type="submit"]` },
+        { kind: "ring", target: `${ASK_ASSISTANT} button[type="submit"]` },
       ],
     },
   ],
 
   async tidy(h) {
-    if (h.has(`${ASK_ZURI} input`)) await h.type(`${ASK_ZURI} input`, "");
+    if (h.has(`${ASK_ASSISTANT} input`))
+      await h.type(`${ASK_ASSISTANT} input`, "");
   },
 
   result: {
