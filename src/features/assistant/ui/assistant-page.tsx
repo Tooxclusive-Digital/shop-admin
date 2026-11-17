@@ -178,7 +178,8 @@ export function AssistantPage() {
     // pages (22px above; 80px below on phones for the tab bar, 24px from
     // md), so the box stays docked at the bottom of the screen.
     // From lg it also tucks into the admin's left padding, so the chats
-    // sit close to the sidebar.
+    // sit close to the sidebar, and the conversation starts beside the
+    // chats rather than centred in what's left.
     <div className="flex h-[calc(100dvh-146px)] md:h-[calc(100dvh-90px)] lg:-ml-3">
       {chatsOpen && (
         <AssistantChatsPanel
@@ -192,7 +193,7 @@ export function AssistantPage() {
       <div
         className={cn(
           "relative flex min-w-0 flex-1 flex-col",
-          chatsOpen && "lg:pl-6",
+          chatsOpen && "lg:pl-10",
         )}
       >
         {!chatsOpen && (
@@ -207,7 +208,7 @@ export function AssistantPage() {
         )}
 
         {loading ? null : isEmpty ? (
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-1 pb-6">
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-1 pb-6 lg:items-start">
             <div className="flex w-full max-w-[720px] flex-col items-center">
               <AssistantMark
                 variant="hero"
@@ -258,7 +259,7 @@ export function AssistantPage() {
             </div>
 
             <div className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-1 pb-10 pt-2">
+              <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-1 pb-10 pt-2 lg:mx-0">
                 {messages.map((message, index) => (
                   <MessageRow
                     key={message.id}
@@ -287,7 +288,7 @@ export function AssistantPage() {
               />
             </div>
 
-            <div className="mx-auto w-full max-w-[760px] shrink-0 pt-2">
+            <div className="mx-auto w-full max-w-[760px] shrink-0 pt-2 lg:mx-0">
               {composer()}
               <p className="mt-2.5 text-center text-xs text-muted-foreground/80">
                 {DISCLAIMER}

@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
-import { SALES_VIEW_KEY } from "../config/sales-view";
+import { SALES_VIEW_KEY, isRailPath } from "../config/sales-view";
 import { isSettingsPath } from "../config/admin-nav.config";
 
 /** Where turning sales view ON drops the merchant — the fast-checkout
@@ -42,4 +42,15 @@ export function useSalesView() {
     salesView: salesView && !isSettingsPath(pathname),
     toggleSalesView,
   };
+}
+
+/**
+ * Whether the sidebar is the narrow icon rail right now: in sales view,
+ * or on a page that asks for the room (isRailPath). The content area and
+ * the top bar follow the sidebar's width with this.
+ */
+export function useNavRail() {
+  const pathname = usePathname();
+  const { salesView } = useSalesView();
+  return salesView || (isRailPath(pathname) && !isSettingsPath(pathname));
 }
