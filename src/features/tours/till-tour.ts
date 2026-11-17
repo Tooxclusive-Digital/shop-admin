@@ -3,13 +3,12 @@ import type { TourDefinition, TourHelpers } from "./tour-types";
 
 const TILE = '[data-tour="till-product"]';
 const CART = '[data-tour="till-cart"]';
-const EXIT_SALES_VIEW = 'button[aria-label="Exit sales view"]';
 
 /**
  * What this run changed, so the tidy-up undoes only that: a cashier's own
- * sale in progress, or their choice of sales view, is left as it was.
+ * sale in progress is left as it was.
  */
-const run = { addedToCart: false, wasInSalesView: false };
+const run = { addedToCart: false };
 
 /**
  * Whether this browser holds a sale someone is ringing up, at any of the
@@ -64,14 +63,13 @@ export const tillTour: TourDefinition = {
 
   async find() {
     run.addedToCart = false;
-    run.wasInSalesView = !!document.querySelector(EXIT_SALES_VIEW);
     return { free: tillInUse() ? null : "yes" };
   },
 
   steps: [
     {
-      // The till opens from Point of Sale, which narrows the sidebar to
-      // the rail around it (sales view); the tidy-up puts it back.
+      // The till opens from Point of Sale; its page narrows the sidebar
+      // to the rail, and leaving it brings the full sidebar back.
       route: () => "/dashboard",
       target: 'a[href="/sales/transaction"]',
       title: "The till for your shop floor.",
@@ -148,9 +146,6 @@ export const tillTour: TourDefinition = {
         }
       }
       run.addedToCart = false;
-    }
-    if (!run.wasInSalesView && h.has(EXIT_SALES_VIEW)) {
-      await h.click(EXIT_SALES_VIEW);
     }
   },
 

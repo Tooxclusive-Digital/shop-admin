@@ -580,7 +580,7 @@ export function PipelineClient() {
 
       {/* The pipeline's figures, pinned to the foot of the window like a
           form's save bar, so the top stays quiet. The left edge follows
-          the sidebar, which narrows in Sales view; the page is sized to
+          the sidebar, which narrows to the icon rail on some pages; the page is sized to
           end above it, so it needs no spacer. A phone shows the figures
           under the title instead. New pipeline and Manage pipelines sit
           at the left, as Bigin's "+" does. */}

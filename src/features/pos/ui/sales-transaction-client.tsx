@@ -117,8 +117,7 @@ export function SalesTransactionClient() {
     useGetStoreLocations(activeStoreId, session, axios);
 
   // The till's tax choice and order type belong to the machine it stands
-  // on, like sales view (see SALES_VIEW_KEY): this browser keeps them per
-  // store. Its location doesn't any more: the till sells from where the
+  // on: this browser keeps them per store. Its location doesn't any more: the till sells from where the
   // person is working (their account), docs/location-access/plan.md.
   const tillKey = `pos-till:${activeStoreId ?? "none"}`;
   const [taxChoice, setTaxChoice] = usePersistedState<"" | "apply" | "none">(
