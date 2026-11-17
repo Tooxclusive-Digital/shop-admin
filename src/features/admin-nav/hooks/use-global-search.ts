@@ -6,11 +6,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 
 export type SearchScope =
-  | "all"
-  | "orders"
-  | "invoices"
-  | "quotes"
-  | "customers";
+  "all" | "orders" | "invoices" | "quotes" | "customers";
 
 export interface SearchResult {
   id: string;

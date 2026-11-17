@@ -29,13 +29,18 @@ export function useAssistantChat(activeStoreId: string | undefined) {
   }, [messages, isSending]);
 
   // Restore the conversation the backend kept, so a refresh or a trip to
-  // another page doesn't lose it.
+  // another page doesn't lose it. Loaded once per store: the store can
+  // briefly read as none while the app refreshes its session, and that
+  // shouldn't blank the conversation or fetch it again.
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
     // Until the store is known, the conversation is still loading, not
     // empty.
-    if (!activeStoreId) return;
+    if (!activeStoreId || activeStoreId === loadedFor.current) return;
+    loadedFor.current = activeStoreId;
 
     let cancelled = false;
+    let done = false;
     setIsLoadingHistory(true);
     setMessages([]);
 
@@ -66,11 +71,14 @@ export function useAssistantChat(activeStoreId: string | undefined) {
         // No history yet, or it expired: start fresh.
       })
       .finally(() => {
+        done = true;
         if (!cancelled) setIsLoadingHistory(false);
       });
 
     return () => {
       cancelled = true;
+      // Interrupted before it answered: load again next time.
+      if (!done) loadedFor.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStoreId]);

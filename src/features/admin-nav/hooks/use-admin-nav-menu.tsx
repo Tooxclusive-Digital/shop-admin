@@ -34,7 +34,7 @@ import {
   isEnterprisePlan,
 } from "@/features/subscription/config/plan-tier";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
-import { SALES_VIEW_KEY } from "../config/sales-view";
+import { SALES_VIEW_KEY, isRailPath } from "../config/sales-view";
 
 export const isLinkOrDescendant = (
   pathname: string,
@@ -672,6 +672,9 @@ export function useAdminNavMenu() {
     // the rail has no room for it, and the narrowing is about the
     // everyday nav, which settings replaces.
     salesView: salesViewOn && !inSettings,
+    // The icon rail: sales view, or a page that asks for the width (the
+    // AI Assistant). Outside sales view the rail keeps every row.
+    rail: (salesViewOn || isRailPath(pathname)) && !inSettings,
     toggleSalesView,
     enterSalesView,
     inSettings,

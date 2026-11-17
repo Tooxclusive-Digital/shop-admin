@@ -44,7 +44,10 @@ export function MobileMoreNav() {
         </button>
       </SheetTrigger>
 
-      <SheetContent side="left" className="p-0 w-[86vw] sm:w-[420px] flex flex-col gap-0">
+      <SheetContent
+        side="left"
+        className="p-0 w-[86vw] sm:w-[420px] flex flex-col gap-0"
+      >
         <div className="p-4 border-b shrink-0">
           <div className="font-semibold">More</div>
           <div className="text-xs text-muted-foreground">All sections</div>

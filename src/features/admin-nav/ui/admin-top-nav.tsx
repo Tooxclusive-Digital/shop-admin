@@ -14,7 +14,7 @@ import { usePrimaryStoreDomain } from "@/features/settings/stores/core/hooks/use
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import { NotificationBell } from "@/features/notifications/ui/notification-bell";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useSalesView } from "../hooks/use-sales-view";
+import { useNavRail } from "../hooks/use-sales-view";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
@@ -40,7 +40,7 @@ export function AdminTopNav() {
   } = useStoreScope();
   const { data: stores = [], isLoading } = useAccessibleStores();
 
-  const { salesView } = useSalesView();
+  const rail = useNavRail();
 
   const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
@@ -57,9 +57,7 @@ export function AdminTopNav() {
 
   const { domain: storefrontDomain } = usePrimaryStoreDomain(activeStoreId);
 
-  const sidebarWidth = salesView
-    ? SIDEBAR_WIDTH_ICON_ONLY_PX
-    : SIDEBAR_WIDTH_PX;
+  const sidebarWidth = rail ? SIDEBAR_WIDTH_ICON_ONLY_PX : SIDEBAR_WIDTH_PX;
 
   return (
     <div
