@@ -324,21 +324,26 @@ function Linked({ text }: { text: string }) {
   const parts = text.split(/(https?:\/\/[^\s]+)/g);
   return (
     <>
-      {parts.map((part, i) =>
-        /^https?:\/\//.test(part) ? (
-          <a
-            key={i}
-            href={part.replace(/[.,!?;:]+$/, "")}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary underline underline-offset-2"
-          >
-            {part}
-          </a>
-        ) : (
-          <Fragment key={i}>{part}</Fragment>
-        ),
-      )}
+      {parts.map((part, i) => {
+        if (!/^https?:\/\//.test(part)) {
+          return <Fragment key={i}>{part}</Fragment>;
+        }
+        // A full stop or comma after a link ends the sentence, not the link.
+        const url = part.replace(/[.,!?;:)]+$/, "");
+        return (
+          <Fragment key={i}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary underline underline-offset-2"
+            >
+              {url}
+            </a>
+            {part.slice(url.length)}
+          </Fragment>
+        );
+      })}
     </>
   );
 }
