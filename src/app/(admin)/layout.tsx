@@ -10,9 +10,6 @@ import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
 import { SupportAccessBanner } from "@/features/support-access/ui/support-access-banner";
 import { TourPlayer } from "@/features/tours/ui/tour-player";
 import { ToursDialog } from "@/features/tours/ui/tours-dialog";
-import { ZuriPanelProvider } from "@/features/zuri/context/zuri-panel-provider";
-import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
-import { ZuriPanel } from "@/features/zuri/ui/zuri-panel";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
   const session = await getServerAuthSession();
@@ -22,44 +19,38 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
-    <ZuriPanelProvider>
-      <div className="min-h-screen bg-card">
-        <AdminTopNav />
-        <AdminSidebar />
+    <div className="min-h-screen bg-card">
+      <AdminTopNav />
+      <AdminSidebar />
 
-        <AdminMain>
-          <main className="min-h-[calc(100vh-44px)]">
-            <ScrollToTop />
+      <AdminMain>
+        <main className="min-h-[calc(100vh-44px)]">
+          <ScrollToTop />
 
-            {/* Above the page content and outside SubscriptionGate: a
-                merchant whose subscription has lapsed still needs to see
-                that someone is in their account, and still needs the
-                button that ends it. */}
-            <SupportAccessBanner />
+          {/* Above the page content and outside SubscriptionGate: a
+              merchant whose subscription has lapsed still needs to see
+              that someone is in their account, and still needs the
+              button that ends it. */}
+          <SupportAccessBanner />
 
-            {/* 22px above every page's content, under the top bar, and a
-                normal margin at its foot. Below md the foot also clears
-                the fixed tab bar (about 62px), which only shows there.
-                The Zuri button appears on Overview alone, so that page
-                reserves its own room for it rather than every page
-                carrying it. Pages sized to the window (Pipeline, Sales)
-                subtract this padding, so change them with it. */}
-            <div className="px-3 pt-[22px] pb-20 sm:px-5 md:pb-6">
-              <div>
-                <SubscriptionGate>{children}</SubscriptionGate>
-              </div>
+          {/* 22px above every page's content, under the top bar, and a
+              normal margin at its foot. Below md the foot also clears
+              the fixed tab bar (about 62px), which only shows there.
+              Pages sized to the window (Pipeline, Sales, AI Assistant)
+              subtract this padding, so change them with it. */}
+          <div className="px-3 pt-[22px] pb-20 sm:px-5 md:pb-6">
+            <div>
+              <SubscriptionGate>{children}</SubscriptionGate>
             </div>
+          </div>
 
-            <MobileAppNav />
-          </main>
-        </AdminMain>
+          <MobileAppNav />
+        </main>
+      </AdminMain>
 
-        <ZuriFab />
-        <ZuriPanel />
-        <TourPlayer />
-        <ToursDialog />
-      </div>
-    </ZuriPanelProvider>
+      <TourPlayer />
+      <ToursDialog />
+    </div>
   );
 };
 
