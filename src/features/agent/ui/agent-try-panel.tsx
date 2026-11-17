@@ -59,7 +59,20 @@ export function AgentTryPanel({
   className?: string;
 }) {
   const name = settings?.name ?? "Temi";
-  const chat = useAgentTry(storeId);
+  // Destructured: the hook also returns a ref, which may not be read
+  // during render.
+  const {
+    messages,
+    draft,
+    setDraft,
+    sending,
+    send,
+    rate,
+    newChat,
+    customer,
+    play,
+    bottomRef,
+  } = useAgentTry(storeId);
   const composerRef = useRef<AssistantComposerHandle>(null);
 
   return (
@@ -78,22 +91,20 @@ export function AgentTryPanel({
             <div className="w-40">
               <AdminCustomerCombobox
                 storeId={storeId}
-                value={chat.customer?.id ?? ""}
+                value={customer?.id ?? ""}
                 placeholder="A guest"
-                selectedLabel={chat.customer?.name}
+                selectedLabel={customer?.name}
                 onChange={() => undefined}
                 onSelectCustomer={(row) =>
-                  chat.play(
-                    row ? { id: row.id, name: customerName(row) } : null,
-                  )
+                  play(row ? { id: row.id, name: customerName(row) } : null)
                 }
               />
             </div>
-            {chat.customer && (
+            {customer && (
               <button
                 type="button"
                 aria-label="Play a guest instead"
-                onClick={() => chat.play(null)}
+                onClick={() => play(null)}
                 className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="size-4" />
@@ -103,7 +114,7 @@ export function AgentTryPanel({
               type="button"
               aria-label="New chat"
               title="New chat"
-              onClick={chat.newChat}
+              onClick={newChat}
               className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <RotateCcw className="size-4" />
@@ -123,19 +134,19 @@ export function AgentTryPanel({
       ) : (
         <>
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4">
-            {chat.messages.length === 0 ? (
+            {messages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 py-10 text-center">
                 <AgentFace persona={settings.persona} size={72} />
                 <p className="max-w-xs text-sm text-muted-foreground">
-                  Write as {chat.customer ? chat.customer.name : "a customer"}{" "}
-                  would. Only you see this, and it&apos;s free.
+                  Write as {customer ? customer.name : "a customer"} would. Only
+                  you see this, and it&apos;s free.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {STARTERS.map((s) => (
                     <button
                       key={s}
                       type="button"
-                      onClick={() => chat.send(s)}
+                      onClick={() => send(s)}
                       className="rounded-full border px-3 py-1.5 text-[13px] text-foreground/80 transition-colors hover:border-primary/40 hover:text-foreground"
                     >
                       {s}
@@ -145,17 +156,17 @@ export function AgentTryPanel({
               </div>
             ) : (
               <div className="flex flex-col gap-4">
-                {chat.messages.map((m) => (
+                {messages.map((m) => (
                   <Fragment key={m.id}>
                     <Message
                       message={m}
                       name={name}
                       persona={settings.persona}
-                      onRate={chat.rate}
+                      onRate={rate}
                     />
                   </Fragment>
                 ))}
-                {chat.sending && (
+                {sending && (
                   <div className="flex items-center gap-2.5">
                     <AgentFace persona={settings.persona} size={26} />
                     <span className="assistant-shimmer text-sm">
@@ -163,7 +174,7 @@ export function AgentTryPanel({
                     </span>
                   </div>
                 )}
-                <div ref={chat.bottomRef} />
+                <div ref={bottomRef} />
               </div>
             )}
           </div>
@@ -171,10 +182,10 @@ export function AgentTryPanel({
           <div className="border-t p-3">
             <AssistantComposer
               ref={composerRef}
-              value={chat.draft}
-              onChange={chat.setDraft}
-              onSubmit={() => chat.send()}
-              busy={chat.sending}
+              value={draft}
+              onChange={setDraft}
+              onSubmit={() => send()}
+              busy={sending}
               placeholder="Write as a customer..."
               leading={false}
             />
