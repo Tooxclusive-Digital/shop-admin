@@ -99,7 +99,9 @@ function valuesFrom(settings: AgentSettings | null): Values {
     greeting: settings?.greeting ?? "",
     owner: preset ? (ref as (typeof OWNER_PRESETS)[number]) : "name",
     ownerName: preset ? "" : ref,
-    web: settings ? settings.channels.includes("web") : true,
+    // Off until the owner chooses (Tyler, 2026-11-17): setting the agent
+    // up never puts it on the website by itself.
+    web: settings ? settings.channels.includes("web") : false,
     ...(settings?.selling ?? SELLING_DEFAULTS),
   };
 }
@@ -430,10 +432,9 @@ export function AgentSettingsForm({
                   <div className="flex-1 space-y-0.5">
                     <FormLabel className="mb-0">Website</FormLabel>
                     <p className="text-xs text-muted-foreground">
-                      A chat on your website, with {name} answering.
-                      <span className="block">
-                        Starts with the website chat.
-                      </span>
+                      A chat on your website, with {name} answering customers.
+                      Try {name} first; switch this on when you&apos;re happy
+                      with the answers.
                     </p>
                   </div>
                   <FormControl>
@@ -470,19 +471,17 @@ export function AgentSettingsForm({
               "payInChat",
               "Pay in the chat",
               "A card payment link in the chat. The order is made when they pay.",
-              "Starts with the website chat.",
+              "Coming soon.",
             )}
             {switchRow(
               "helpMeChoose",
               "“Help me choose” button",
               `On your website's product pages, to ask ${name} about that product.`,
-              "Starts with the website chat.",
             )}
             {switchRow(
               "askContact",
               "Ask guests for contact details",
-              "A phone number or email before a checkout link or a handover, so you can follow up.",
-              "Starts with the website chat.",
+              "When a chat is passed to you, a guest is asked for a phone number or email, so you can follow up.",
             )}
             {switchRow(
               "negotiate",

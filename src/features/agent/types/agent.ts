@@ -26,6 +26,8 @@ export type AgentSettings = {
   /** "the team", "my boss", "the owner" or a name. */
   ownerReference: string;
   channels: AgentChannel[];
+  /** The "[name] is answering" switch, off. */
+  paused: boolean;
   selling: AgentSelling;
   knowledge: string;
   dailyCreditLimit: number | null;
@@ -41,6 +43,7 @@ export type SaveAgentSettings = {
   greeting: string | null;
   ownerReference: string;
   channels?: AgentChannel[];
+  paused?: boolean;
   selling?: AgentSelling;
   /** Left out to keep what's saved (the settings page doesn't edit it). */
   knowledge?: string;
