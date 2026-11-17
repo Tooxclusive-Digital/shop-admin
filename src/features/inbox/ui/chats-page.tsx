@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useInboxCounts, useInboxList } from "../hooks/use-inbox";
+import type { InboxTab } from "../types/inbox";
+import { ChatsList } from "./chats-list";
+import { ChatThread } from "./chat-thread";
+
+/**
+ * Chats: every conversation with customers in the store, the agent's and
+ * the team's (the website chat now; Instagram and WhatsApp later). The
+ * list on the left, the open chat beside it, the customer on the right.
+ * On phones, one at a time.
+ */
+export function ChatsPage() {
+  const { activeStoreId } = useStoreScope();
+  const storeId = activeStoreId ?? undefined;
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const selected = params.get("c");
+  const [tab, setTab] = useState<InboxTab>("all");
+  const { data: counts } = useInboxCounts(storeId);
+  const { data: chats = [], isPending } = useInboxList(storeId, tab);
+  const agent = counts?.agentProfile ?? null;
+
+  const select = (id: string | null) => {
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set("c", id);
+    else next.delete("c");
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, {
+      scroll: false,
+    });
+  };
+
+  // Switching store leaves the other store's chat. A link straight to a
+  // chat (?c=) still opens it on first load, whichever store is chosen.
+  const lastStore = useRef(activeStoreId);
+  useEffect(() => {
+    const was = lastStore.current;
+    lastStore.current = activeStoreId;
+    if (was && activeStoreId && was !== activeStoreId && selected) {
+      select(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a store change
+  }, [activeStoreId]);
+
+  if (!storeId) {
+    return (
+      <EmptyState
+        title="Choose a store"
+        description="Chats are kept for each store. Pick one in the store switcher."
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-[calc(100dvh-146px)] md:h-[calc(100dvh-90px)] lg:-ml-3">
+      <ChatsList
+        agent={agent}
+        counts={counts}
+        tab={tab}
+        onTab={setTab}
+        chats={chats}
+        loading={isPending}
+        activeId={selected}
+        onSelect={select}
+        className={cn(selected ? "hidden lg:flex" : "flex")}
+      />
+      <div
+        className={cn("min-w-0 flex-1", selected ? "flex" : "hidden lg:flex")}
+      >
+        {selected ? (
+          <ChatThread
+            key={selected}
+            conversationId={selected}
+            agent={agent}
+            onBack={() => select(null)}
+          />
+        ) : (
+          <div className="flex flex-1 items-center justify-center px-6 text-center">
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {agent?.live
+                ? `Pick a chat. ${agent.name} answers on your website, and passes chats to you when it needs someone.`
+                : "Pick a chat. When you switch your assistant on for your website, customers' chats show here."}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

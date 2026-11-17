@@ -48,3 +48,46 @@ export function useSaveAgentSettings() {
     },
   });
 }
+
+/**
+ * The "[name] is answering" switch. Off, every chat waits for the team; the
+ * rest of the settings stay as they are.
+ */
+export function useSetAgentPaused(storeId: string | undefined) {
+  const axios = useAxiosAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      settings,
+      paused,
+    }: {
+      settings: AgentSettings;
+      paused: boolean;
+    }) => {
+      const payload: SaveAgentSettings = {
+        storeId: storeId as string,
+        name: settings.name,
+        persona: settings.persona,
+        tone: settings.tone,
+        voice: settings.voice,
+        greeting: settings.greeting,
+        ownerReference: settings.ownerReference,
+        paused,
+      };
+      const res = await axios.put("/api/admin/agent/settings", payload);
+      return res.data?.data as AgentSettings;
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(agentSettingsKey(storeId), saved);
+      void queryClient.invalidateQueries({ queryKey: ["inbox-counts"] });
+      toast.success(
+        saved.paused
+          ? `${saved.name} is paused. Your team answers every chat.`
+          : `${saved.name} is answering again`,
+      );
+    },
+    onError: (err) => {
+      toast.error(extractErrorMessage(err));
+    },
+  });
+}
