@@ -65,7 +65,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
           under the top bar (fixed, 48px) as the page scrolls. */}
       <aside
         aria-label={name}
-        className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-muted px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
+        className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-side-panel px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
       >
         <div className="flex items-center gap-2.5 pl-1">
           {/* The woman's face until the merchant chooses. */}

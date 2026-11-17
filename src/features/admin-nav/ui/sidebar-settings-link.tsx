@@ -46,7 +46,9 @@ function SidebarPinnedLink({
     >
       <span
         className={cn(
-          "flex shrink-0 [&_svg]:size-5",
+          "flex shrink-0",
+          // The rail's icons stand alone, so they're drawn a little larger.
+          iconOnly ? "[&_svg]:size-[22px]" : "[&_svg]:size-5",
           active ? "text-primary" : "text-muted-foreground",
         )}
       >
