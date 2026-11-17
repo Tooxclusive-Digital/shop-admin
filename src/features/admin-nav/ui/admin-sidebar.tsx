@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, PanelLeftClose } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { isAssistantPath, isRailPath } from "../config/nav-rail";
+import { isRailPath } from "../config/nav-rail";
 import { setRailExpanded } from "../hooks/rail-expanded";
 import {
   LAST_PAGE_OUTSIDE_SETTINGS_KEY,
@@ -15,9 +15,8 @@ import {
 } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
-import { AssistantChatsToggle } from "@/features/assistant/ui/assistant-chats-toggle";
 import { SidebarUserMenu } from "./sidebar-user-menu";
-import { SidebarSettingsLink } from "./sidebar-settings-link";
+import { SidebarAgentLink, SidebarSettingsLink } from "./sidebar-settings-link";
 import { RailToggle } from "./rail-toggle";
 import {
   SIDEBAR_WIDTH_PX,
@@ -37,6 +36,7 @@ export default function AdminSidebar() {
     inSettings,
     settingsMenu,
     openLinks,
+    agentLink,
   } = useAdminNavMenu();
 
   return (
@@ -51,6 +51,7 @@ export default function AdminSidebar() {
       inSettings={inSettings}
       settingsMenu={settingsMenu}
       openLinks={openLinks}
+      agentLink={agentLink}
       user={{
         name: session?.user?.firstName,
         email: session?.user?.email,
@@ -71,6 +72,7 @@ type AdminSidebarViewProps = Pick<
   | "rail"
   | "inSettings"
   | "settingsMenu"
+  | "agentLink"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
   /** Links this person can open, for the guided tours they're offered. */
@@ -94,6 +96,7 @@ export function AdminSidebarView({
   settingsMenu,
   user,
   openLinks,
+  agentLink,
 }: AdminSidebarViewProps) {
   // The full menu opened over a rail page (Point of Sale), which can be
   // put back to the rail from the same corner.
@@ -152,19 +155,16 @@ export function AdminSidebarView({
             rail ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
-          {/* On a rail page, the logo is the one toggle (RailToggle):
-              the AI Assistant's chats, or Point of Sale's full menu. */}
+          {/* On a rail page the logo opens the full menu, and only that:
+              a page's own panels (the AI Assistant's chats) have their
+              own buttons (Tyler, 2026-11-17). */}
           {rail ? (
-            isAssistantPath(pathname) ? (
-              <AssistantChatsToggle />
-            ) : (
-              <RailToggle
-                label="Show full menu"
-                hint="Opens the menu with names, until you leave the page."
-                opens
-                onClick={() => setRailExpanded(pathname)}
-              />
-            )
+            <RailToggle
+              label="Show full menu"
+              hint="Opens the menu with names, until you leave the page."
+              opens
+              onClick={() => setRailExpanded(pathname)}
+            />
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
@@ -268,6 +268,13 @@ export function AdminSidebarView({
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
       <div className="shrink-0 p-3">
+        {agentLink && (
+          <SidebarAgentLink
+            name={agentLink.name}
+            active={agentLink.active}
+            iconOnly={rail}
+          />
+        )}
         <SidebarSettingsLink active={inSettings} iconOnly={rail} />
         <SidebarUserMenu
           name={user.name}

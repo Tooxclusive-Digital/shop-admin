@@ -21,6 +21,8 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -372,6 +374,21 @@ export function useAdminNavMenu() {
 
   const filteredMenu = companyMenu;
 
+  // The customer-facing agent, pinned above Settings at the foot of the
+  // nav (SidebarAgentLink) for the owners and managers who set it up, by
+  // whatever name the merchant gave it.
+  const canSetUpAgent = userPermissions.includes("stores.update");
+  const { data: agent } = useAgentSettings(
+    activeStoreId ?? undefined,
+    canSetUpAgent,
+  );
+  const agentLink = canSetUpAgent
+    ? {
+        name: agent?.name ?? "Temi",
+        active: isLinkOrDescendant(pathname, AGENT_PATH),
+      }
+    : null;
+
   // The links this person can open, in the main nav or Settings, whatever
   // view they're in: the guided tours list only the tours these allow.
   const openLinks = useMemo(() => {
@@ -385,8 +402,9 @@ export function useAdminNavMenu() {
     };
     walk(companyMenu);
     walk(settingsMenuItems);
+    if (canSetUpAgent) links.push(AGENT_PATH);
     return links;
-  }, [companyMenu, settingsMenuItems]);
+  }, [companyMenu, settingsMenuItems, canSetUpAgent]);
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
   const badgeCounts: Record<BadgeKey, number> = useMemo(
@@ -545,5 +563,6 @@ export function useAdminNavMenu() {
     rail: isRailPath(pathname) && !inSettings && !railExpanded,
     inSettings,
     settingsMenu: settingsMenuItems,
+    agentLink,
   };
 }

@@ -25,9 +25,22 @@ export const AssistantComposer = forwardRef<
     busy?: boolean;
     autoFocus?: boolean;
     className?: string;
+    /** Defaults to asking the AI Assistant. */
+    placeholder?: string;
+    /** What sits at the start of the row. Defaults to the AI mark. */
+    leading?: React.ReactNode;
   }
 >(function AssistantComposer(
-  { value, onChange, onSubmit, busy = false, autoFocus, className },
+  {
+    value,
+    onChange,
+    onSubmit,
+    busy = false,
+    autoFocus,
+    className,
+    placeholder = "Ask your AI Assistant...",
+    leading,
+  },
   ref,
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -71,7 +84,7 @@ export const AssistantComposer = forwardRef<
         className="assistant-edge relative flex items-end gap-3 rounded-[24px] py-2 pl-5 pr-2 shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
       >
         {/* Level with the first line however tall the text grows. */}
-        <AssistantMark size={20} className="mt-2 self-start" />
+        {leading ?? <AssistantMark size={20} className="mt-2 self-start" />}
         <textarea
           ref={textareaRef}
           value={value}
@@ -89,8 +102,8 @@ export const AssistantComposer = forwardRef<
           }}
           rows={1}
           autoFocus={autoFocus}
-          placeholder="Ask your AI Assistant..."
-          aria-label="Ask your AI Assistant"
+          placeholder={placeholder}
+          aria-label={placeholder.replace(/\.+$/, "")}
           className="min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"
           style={{ maxHeight: MAX_HEIGHT }}
         />
