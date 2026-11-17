@@ -23,6 +23,7 @@ import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-di
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
 import { AGENT_PATH } from "@/features/agent/agent-paths";
+import { useInboxCounts } from "@/features/inbox/hooks/use-inbox";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -174,6 +175,7 @@ export function useAdminNavMenu() {
   const canReadQuotes = userPermissions.includes("quotes.read");
   const canReadInventory = userPermissions.includes("inventory.read");
   const canReadDeals = userPermissions.includes("deals.read");
+  const canReadInbox = userPermissions.includes("inbox.read");
 
   // Counted at the location the lists open on (where the person is
   // working), so Quotes shows no number in Abuja when Abuja has none.
@@ -286,8 +288,18 @@ export function useAdminNavMenu() {
     "Abandoned Carts": "abandoned_carts",
   };
 
+  // Chats, once there's something to chat about: the store has an agent or
+  // any chat. Hidden while that's unknown, so it never flashes up for a
+  // store that doesn't use it.
+  const { data: inbox } = useInboxCounts(
+    activeStoreId ?? undefined,
+    canReadInbox,
+  );
+  const hidesChats = !inbox || (!inbox.agentProfile && inbox.all === 0);
+
   const menuForCompany = useMemo(() => {
     const keep = (title: string) => {
+      if (hidesChats && title === "Chats") return false;
       if (!bookingsEnabled && title === "Bookings") return false;
       if (hidesProductSide && PRODUCT_SIDE.includes(title)) return false;
       if (hidesTransfers && title === "Transfers") return false;
@@ -338,6 +350,7 @@ export function useAdminNavMenu() {
     hidesTransfers,
     hidesPayouts,
     plugins,
+    hidesChats,
   ]);
 
   // Everything this person may open.
@@ -413,6 +426,7 @@ export function useAdminNavMenu() {
       quotesCount: canReadQuotes ? quotesCount : 0,
       dispatchesCount: canReadInventory ? dispatchesCount : 0,
       followUpsDue: followUpsOn ? followUpsDue : 0,
+      chatsNeedingYou: canReadInbox ? (inbox?.needs ?? 0) : 0,
     }),
     [
       canReadOrders,
@@ -423,6 +437,8 @@ export function useAdminNavMenu() {
       dispatchesCount,
       followUpsOn,
       followUpsDue,
+      canReadInbox,
+      inbox?.needs,
     ],
   );
 
