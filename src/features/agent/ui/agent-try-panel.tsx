@@ -82,7 +82,7 @@ export function AgentTryPanel({
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          {settings && <AgentFace persona={settings.persona} size={30} />}
+          <AgentFace persona={settings?.persona ?? "woman"} size={30} />
           <h2 className="truncate text-sm font-semibold">Try {name}</h2>
         </div>
         {settings && (
