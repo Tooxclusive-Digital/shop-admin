@@ -195,8 +195,8 @@ export function salesView(menu: MenuItem[], enabled: boolean): MenuItem[] {
  * own: the schedule is the screen a bookings business opens every
  * morning, so it is never a click inside a group.
  *
- * - Bookings only (no products yet): straight after Home, ahead of
- *   everything else.
+ * - Bookings only (no products yet): straight after Home and the AI
+ *   Assistant's group, ahead of everything else.
  * - Bookings and products: a labelled Bookings block, then a labelled
  *   Products block (Products and Inventory), so the two halves of the
  *   business read apart.
@@ -227,8 +227,13 @@ export function arrangeBookings(
     next.findIndex((item) => !isDivider(item) && item.title === title);
 
   if (bookingsOnly) {
-    const home = indexOf("Home");
-    next.splice(home + 1, 0, ...rows);
+    // Below the gap under the AI Assistant, so Home and the assistant
+    // stay together at the top.
+    const gap = next.findIndex(
+      (item) => isDivider(item) && item.name === "assistant",
+    );
+    const at = gap === -1 ? indexOf("Home") + 1 : gap + 1;
+    next.splice(at, 0, ...rows);
     return next;
   }
 
