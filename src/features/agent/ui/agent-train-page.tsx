@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PageHeader from "@/shared/ui/page-header";
@@ -33,7 +33,13 @@ export function AgentTrainPage() {
       <PageHeader title="Train" />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
-          <KnowledgeForm storeId={storeId} settings={settings ?? null} />
+          {/* Keyed to what's saved, so the box starts again from it after
+              a save or a store switch. */}
+          <KnowledgeForm
+            key={`${storeId}:${settings?.updatedAt ?? "new"}`}
+            storeId={storeId}
+            settings={settings ?? null}
+          />
           {knows && <WhatItSees name={name} knows={knows} />}
         </div>
         {/* Level with the page as it scrolls, so a change can be tried
@@ -58,9 +64,6 @@ function KnowledgeForm({
   const name = settings?.name ?? "Temi";
   const save = useSaveAgentSettings();
   const [text, setText] = useState(settings?.knowledge ?? "");
-  useEffect(() => {
-    setText(settings?.knowledge ?? "");
-  }, [settings?.knowledge]);
   const changed = text.trim() !== (settings?.knowledge ?? "").trim();
 
   return (
