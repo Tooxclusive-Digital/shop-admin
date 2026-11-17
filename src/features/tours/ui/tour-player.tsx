@@ -8,6 +8,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { ON_PRIMARY } from "@/shared/ui/on-primary";
 import {
   Dialog,
   DialogContent,
@@ -189,19 +190,6 @@ type Run = {
 
 /** The corner the caption card takes, with its margin. */
 const CARD_ROOM = { width: 480, height: 300 };
-
-/**
- * The caption card is the primary colour, so it stands out on the admin's
- * white pages. Its buttons are outlined in white, and Next inverted
- * (coloured through the variables, as globals.css greys text-primary
- * links in dark mode).
- */
-const ON_PRIMARY = {
-  outline:
-    "border-primary-foreground/50 bg-transparent text-sm text-primary-foreground shadow-none hover:bg-primary-foreground/15 hover:text-primary-foreground",
-  solid:
-    "bg-primary-foreground px-4 text-sm font-semibold text-[var(--primary)] hover:bg-primary-foreground/90 dark:text-[var(--background)]",
-};
 
 /**
  * The guided tours: "Play it for me" moves through the merchant's own
