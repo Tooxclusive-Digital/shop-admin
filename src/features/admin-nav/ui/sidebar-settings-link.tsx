@@ -3,31 +3,39 @@
 import Link from "next/link";
 import { PiGear } from "react-icons/pi";
 import { cn } from "@/lib/utils";
+import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
 
-/**
- * Settings, pinned at the foot of the nav (above the account row on
- * desktop, at the bottom of the mobile sheet): always in the same place,
- * whatever the list above holds or however far it is scrolled. It
- * replaced the cog in the top nav, so the way into settings sits with
- * the rest of the navigation, as in Shopify.
- */
-export function SidebarSettingsLink({
-  active,
-  iconOnly = false,
-  onNavigate,
-}: {
+type PinnedLinkProps = {
   active: boolean;
   iconOnly?: boolean;
   /** The mobile sheet closes itself on navigating. */
   onNavigate?: () => void;
+};
+
+/**
+ * A row pinned at the foot of the nav (above the account row on desktop,
+ * at the bottom of the mobile sheet): always in the same place, whatever
+ * the list above holds or however far it is scrolled.
+ */
+function SidebarPinnedLink({
+  href,
+  label,
+  icon,
+  active,
+  iconOnly = false,
+  onNavigate,
+}: PinnedLinkProps & {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
 }) {
   return (
     <Link
-      href="/settings"
+      href={href}
       onClick={onNavigate}
-      aria-label={iconOnly ? "Settings" : undefined}
+      aria-label={iconOnly ? label : undefined}
       aria-current={active ? "page" : undefined}
-      title={iconOnly ? "Settings" : undefined}
+      title={iconOnly ? label : undefined}
       className={cn(
         "mb-1 flex items-center gap-3 rounded-lg py-2 text-[13.5px] transition-colors",
         iconOnly ? "justify-center px-2" : "px-3",
@@ -42,9 +50,45 @@ export function SidebarSettingsLink({
           active ? "text-primary" : "text-muted-foreground",
         )}
       >
-        <PiGear size={22} />
+        {icon}
       </span>
-      {!iconOnly && "Settings"}
+      {!iconOnly && <span className="truncate">{label}</span>}
     </Link>
+  );
+}
+
+/**
+ * Settings, pinned at the foot of the nav. It replaced the cog in the top
+ * nav, so the way into settings sits with the rest of the navigation, as
+ * in Shopify.
+ */
+export function SidebarSettingsLink(props: PinnedLinkProps) {
+  return (
+    <SidebarPinnedLink
+      href="/settings"
+      label="Settings"
+      icon={<PiGear size={22} />}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The customer-facing agent, pinned just above Settings (Tyler,
+ * 2026-11-17): like Settings it's set up and checked on rather than
+ * worked in all day, so it sits with it rather than in the day's list.
+ * Shown by the name the merchant gave it.
+ */
+export function SidebarAgentLink({
+  name,
+  ...props
+}: PinnedLinkProps & { name: string }) {
+  return (
+    <SidebarPinnedLink
+      href="/temi"
+      label={name}
+      icon={<AgentNavIcon />}
+      {...props}
+    />
   );
 }

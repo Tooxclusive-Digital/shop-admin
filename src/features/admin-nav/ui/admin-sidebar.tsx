@@ -16,7 +16,7 @@ import {
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
-import { SidebarSettingsLink } from "./sidebar-settings-link";
+import { SidebarAgentLink, SidebarSettingsLink } from "./sidebar-settings-link";
 import { RailToggle } from "./rail-toggle";
 import {
   SIDEBAR_WIDTH_PX,
@@ -36,6 +36,7 @@ export default function AdminSidebar() {
     inSettings,
     settingsMenu,
     openLinks,
+    agentLink,
   } = useAdminNavMenu();
 
   return (
@@ -50,6 +51,7 @@ export default function AdminSidebar() {
       inSettings={inSettings}
       settingsMenu={settingsMenu}
       openLinks={openLinks}
+      agentLink={agentLink}
       user={{
         name: session?.user?.firstName,
         email: session?.user?.email,
@@ -70,6 +72,7 @@ type AdminSidebarViewProps = Pick<
   | "rail"
   | "inSettings"
   | "settingsMenu"
+  | "agentLink"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
   /** Links this person can open, for the guided tours they're offered. */
@@ -93,6 +96,7 @@ export function AdminSidebarView({
   settingsMenu,
   user,
   openLinks,
+  agentLink,
 }: AdminSidebarViewProps) {
   // The full menu opened over a rail page (Point of Sale), which can be
   // put back to the rail from the same corner.
@@ -264,6 +268,13 @@ export function AdminSidebarView({
       {/* Fixed footer — outside the scrollable nav so it always stays put
           at the bottom, regardless of menu length/scroll position. */}
       <div className="shrink-0 p-3">
+        {agentLink && (
+          <SidebarAgentLink
+            name={agentLink.name}
+            active={agentLink.active}
+            iconOnly={rail}
+          />
+        )}
         <SidebarSettingsLink active={inSettings} iconOnly={rail} />
         <SidebarUserMenu
           name={user.name}
