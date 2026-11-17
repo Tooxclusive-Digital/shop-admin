@@ -54,6 +54,9 @@ export function AgentPage() {
           className="h-[560px] lg:sticky lg:top-4 lg:col-span-5 lg:h-[calc(100dvh-180px)]"
         />
       </div>
+      {/* On phones Try comes after the form, so its message box needs
+          room above the pinned Save bar. */}
+      <div aria-hidden className="h-16 lg:hidden" />
     </div>
   );
 }
