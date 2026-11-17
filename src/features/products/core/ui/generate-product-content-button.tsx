@@ -1,8 +1,8 @@
 "use client";
 
-import { Sparkles, Loader2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
+import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
@@ -42,11 +42,9 @@ export function GenerateProductContentButton({
       onClick={onGenerate}
       disabled={disabled || isGenerating || !eligible}
     >
-      {isGenerating ? (
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      ) : (
-        <Sparkles className="mr-2 h-4 w-4" />
-      )}
+      {/* The AI Assistant's mark, as everywhere the AI writes: still,
+          then thinking (the orb circles) while it writes. */}
+      <AssistantMark size={16} thinking={isGenerating} className="mr-2" />
       {isGenerating ? "Generating…" : "Generate with AI"}
     </Button>
   );
