@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
  *
  * Positioned against the admin shell rather than the window: it starts
  * where the sidebar ends, from the same --admin-main-ml the main area and
- * top bar use (232px with the full nav, the narrow rail in sales view).
+ * top bar use (232px with the full nav, the narrow icon rail on pages
+ * like Point of Sale and the AI Assistant).
  * A fixed 255px left a gap beside the rail, and was never the sidebar's
  * real width.
  * It sits below the mobile tab bar (z-50) and above the page.

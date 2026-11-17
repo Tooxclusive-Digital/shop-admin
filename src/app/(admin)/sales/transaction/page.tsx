@@ -1,14 +1,13 @@
 import { SalesTransactionClient } from "@/features/pos/ui/sales-transaction-client";
-import { SalesTransactionGuard } from "@/features/pos/ui/sales-transaction-guard";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 
+// The till. Opening it narrows the sidebar to the icon rail
+// (config/nav-rail.ts), like the AI Assistant's page.
 const page = () => {
   return (
-    <SalesTransactionGuard>
-      <PlanGate feature="pos" featureName="POS">
-        <SalesTransactionClient />
-      </PlanGate>
-    </SalesTransactionGuard>
+    <PlanGate feature="pos" featureName="POS">
+      <SalesTransactionClient />
+    </PlanGate>
   );
 };
 

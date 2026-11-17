@@ -1,15 +1,15 @@
 "use client";
 
-import { useNavRail } from "../hooks/use-sales-view";
+import { useNavRail } from "../hooks/use-nav-rail";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
-} from "../config/sales-view";
+} from "../config/nav-rail";
 
 /**
  * The content area's own left margin has to track AdminSidebar's actual
- * width, which now varies (full nav vs. the icon-only rail of sales view
- * and the AI Assistant): previously a static md:ml-[255px] in the
+ * width, which now varies (full nav vs. the icon-only rail of the AI
+ * Assistant and Point of Sale): previously a static md:ml-[255px] in the
  * (admin) layout, which was
  * fine while the sidebar was always 255px, but would either overlap the
  * narrower rail or leave the freed-up space unused otherwise. Mobile

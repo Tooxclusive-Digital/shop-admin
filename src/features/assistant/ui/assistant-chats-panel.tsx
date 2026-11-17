@@ -1,6 +1,6 @@
 "use client";
 
-import { PiNotePencil, PiSidebarSimple } from "react-icons/pi";
+import { PiNotePencil } from "react-icons/pi";
 import { cn } from "@/lib/utils";
 
 export type AssistantChat = {
@@ -21,7 +21,6 @@ export function AssistantChatsPanel({
   activeId,
   onNewChat,
   onSelect,
-  onHide,
   className,
 }: {
   chats: AssistantChat[];
@@ -29,7 +28,6 @@ export function AssistantChatsPanel({
   /** Leave out to show New chat switched off. */
   onNewChat?: () => void;
   onSelect?: (id: string) => void;
-  onHide: () => void;
   className?: string;
 }) {
   const groups = chats.reduce<{ label: string; chats: AssistantChat[] }[]>(
@@ -50,18 +48,12 @@ export function AssistantChatsPanel({
         className,
       )}
     >
-      <div className="flex h-9 items-center justify-between pl-2">
+      {/* Opened and closed from the rail's toggle (AssistantChatsToggle),
+          the same control Point of Sale uses. */}
+      <div className="flex h-9 items-center pl-2">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           AI Assistant
         </h2>
-        <button
-          type="button"
-          aria-label="Hide chats"
-          onClick={onHide}
-          className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <PiSidebarSimple className="size-[18px]" />
-        </button>
       </div>
 
       <button

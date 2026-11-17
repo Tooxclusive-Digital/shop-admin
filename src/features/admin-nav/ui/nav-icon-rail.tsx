@@ -12,27 +12,20 @@ import { isLinkOrDescendant } from "../hooks/use-admin-nav-menu";
 import { cn } from "@/lib/utils";
 
 /**
- * The sidebar as icons only, with each row's name on hover.
- *
- * - **Sales view** (a counter PC) has already flattened the menu to its
- *   few counter rows (salesView() in use-admin-nav-menu.tsx).
- * - **A page that needs the width** (the AI Assistant) keeps the whole
- *   menu. A row with pages under it (Deals, Marketing, Finance) opens its
- *   first page, as it does in the full sidebar, and counts as the current
- *   row on any of them. Gaps stay where the full sidebar has them.
+ * The sidebar as icons only, with each row's name on hover: what the AI
+ * Assistant and Point of Sale show while they're open. It keeps the whole
+ * menu. A row with pages under it (Deals, Marketing, Finance) opens its
+ * first page, as it does in the full sidebar, and counts as the current
+ * row on any of them. Gaps stay where the full sidebar has them.
  */
 export function NavIconRail({
   filteredMenu,
   pathname,
   getItemBadge,
-  gaps = false,
 }: {
   filteredMenu: MenuItem[];
   pathname: string;
   getItemBadge: (item: NavItem) => number | null;
-  /** Keep the full sidebar's gaps between groups (off for sales view's
-   * short list). */
-  gaps?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
@@ -40,7 +33,7 @@ export function NavIconRail({
         if (isDivider(item)) {
           // Only between rows: none at the very top or bottom.
           const edge = index === 0 || index === filteredMenu.length - 1;
-          return !gaps || edge ? null : (
+          return edge ? null : (
             <div key={`gap-${index}`} aria-hidden className="h-3" />
           );
         }

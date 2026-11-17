@@ -84,8 +84,8 @@ export type TourDefinition = {
   find: (api: AxiosInstance, storeId: string) => Promise<TourRecords>;
   steps: TourStep[];
   /**
-   * Puts back what the tour changed in this browser (the till's cart,
-   * sales view) when it ends, however it ends.
+   * Puts back what the tour changed in this browser (the till's cart)
+   * when it ends, however it ends.
    */
   tidy?: (h: TourHelpers) => Promise<void>;
   result: {
