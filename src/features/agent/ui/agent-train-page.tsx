@@ -47,7 +47,7 @@ export function AgentTrainPage() {
         <AgentTryPanel
           storeId={storeId}
           settings={settings ?? null}
-          className="h-[560px] lg:sticky lg:top-4 lg:col-span-5 lg:h-[calc(100dvh-180px)]"
+          className="h-[560px] lg:sticky lg:top-16 lg:col-span-5 lg:h-[calc(100dvh-180px)]"
         />
       </div>
     </div>

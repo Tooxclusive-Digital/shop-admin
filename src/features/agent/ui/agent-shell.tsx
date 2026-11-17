@@ -49,9 +49,10 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="lg:-ml-3 lg:flex">
+      {/* Sticks just under the top bar, which is fixed at 48px. */}
       <aside
         aria-label={name}
-        className="sticky top-0 hidden h-[calc(100dvh-90px)] w-52 shrink-0 flex-col border-r border-border pr-3 lg:flex"
+        className="sticky top-16 hidden h-[calc(100dvh-88px)] w-52 shrink-0 flex-col border-r border-border pr-3 lg:flex"
       >
         <div className="flex h-9 items-center gap-2.5 pl-2">
           {settings && <AgentFace persona={settings.persona} size={24} />}
