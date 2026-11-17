@@ -371,24 +371,22 @@ export function useAdminNavMenu() {
     ],
   );
 
-  // The sales agent's row reads as whatever the merchant named it.
+  const filteredMenu = companyMenu;
+
+  // The customer-facing agent, pinned above Settings at the foot of the
+  // nav (SidebarAgentLink) for the owners and managers who set it up, by
+  // whatever name the merchant gave it.
   const canSetUpAgent = userPermissions.includes("stores.update");
   const { data: agent } = useAgentSettings(
     activeStoreId ?? undefined,
     canSetUpAgent,
   );
-  const agentName = agent?.name;
-  const filteredMenu = useMemo(
-    () =>
-      agentName
-        ? companyMenu.map((item) =>
-            !isDivider(item) && item.link === "/temi"
-              ? { ...item, title: agentName }
-              : item,
-          )
-        : companyMenu,
-    [companyMenu, agentName],
-  );
+  const agentLink = canSetUpAgent
+    ? {
+        name: agent?.name ?? "Temi",
+        active: isLinkOrDescendant(pathname, "/temi"),
+      }
+    : null;
 
   // The links this person can open, in the main nav or Settings, whatever
   // view they're in: the guided tours list only the tours these allow.
@@ -403,8 +401,9 @@ export function useAdminNavMenu() {
     };
     walk(companyMenu);
     walk(settingsMenuItems);
+    if (canSetUpAgent) links.push("/temi");
     return links;
-  }, [companyMenu, settingsMenuItems]);
+  }, [companyMenu, settingsMenuItems, canSetUpAgent]);
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
   const badgeCounts: Record<BadgeKey, number> = useMemo(
@@ -563,5 +562,6 @@ export function useAdminNavMenu() {
     rail: isRailPath(pathname) && !inSettings && !railExpanded,
     inSettings,
     settingsMenu: settingsMenuItems,
+    agentLink,
   };
 }
