@@ -12,6 +12,7 @@ import {
 } from "../hooks/use-admin-nav-menu";
 import { NavMenuList } from "./nav-menu-list";
 import { NavIconRail } from "./nav-icon-rail";
+import { AssistantChatsToggle } from "@/features/assistant/ui/assistant-chats-toggle";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 import { SidebarSettingsLink } from "./sidebar-settings-link";
 import { SalesViewToggle } from "./sales-view-toggle";
@@ -163,29 +164,9 @@ export function AdminSidebarView({
           {salesView ? (
             <SalesViewToggle collapsed />
           ) : rail ? (
-            // A page's rail (the AI Assistant): the square mark, home.
-            <Link
-              href="/dashboard"
-              aria-label="Home"
-              className="flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <Image
-                src="/images/logo.png"
-                alt=""
-                width={32}
-                height={32}
-                priority
-                className="dark:hidden"
-              />
-              <Image
-                src="/images/logo-light.png"
-                alt=""
-                width={20}
-                height={20}
-                priority
-                className="hidden size-5 dark:block"
-              />
-            </Link>
+            // A page's rail (the AI Assistant): the same toggle as sales
+            // view's, opening and closing that page's own panel.
+            <AssistantChatsToggle />
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
