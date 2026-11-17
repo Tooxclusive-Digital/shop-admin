@@ -82,13 +82,10 @@ export type AgentOverview = {
   live: boolean;
   tried: { messages: number; conversations: number };
   rated: { good: number; bad: number };
+  /** Handovers only a person can deal with (complaints, refunds…). */
   handovers: number;
-  badReplies: Array<{
-    id: string;
-    customerMessage: string;
-    agentReply: string;
-    createdAt: string;
-  }>;
+  /** The typical wait for a written reply, in ms. Null before any. */
+  replyMs: number | null;
   recentHandovers: Array<{
     id: string;
     reason: string;
@@ -107,4 +104,21 @@ export type AgentKnows = {
   paymentMethods: string[];
   bankDetails: boolean;
   rules: boolean;
+};
+
+/** A question the agent couldn't answer, or answered badly, on Train. */
+export type AgentQuestion = {
+  question: string;
+  asked: number;
+  why: "cant_answer" | "bad_reply";
+  /** The reply rated bad, for a bad_reply. */
+  reply: string | null;
+  lastAskedAt: string;
+  logIds: string[];
+};
+
+export type AgentQuestions = {
+  /** All waiting, though at most 20 come back. */
+  total: number;
+  questions: AgentQuestion[];
 };

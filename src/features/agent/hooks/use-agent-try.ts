@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { extractErrorMessage } from "@/shared/utils/error-handler";
 import type { TryMessage, TryTurn } from "../types/agent";
@@ -17,6 +18,7 @@ const newId = () => crypto.randomUUID();
  */
 export function useAgentTry(storeId: string | undefined) {
   const axios = useAxiosAuth();
+  const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState(newId);
   const [customer, setCustomer] = useState<PlayedCustomer>(null);
   const [messages, setMessages] = useState<TryMessage[]>([]);
@@ -41,6 +43,16 @@ export function useAgentTry(storeId: string | undefined) {
     },
     [newChat],
   );
+
+  // A turn or a rating can add to Train's questions and the Overview.
+  const refreshLists = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: ["agent-questions", storeId],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["agent-overview", storeId],
+    });
+  }, [queryClient, storeId]);
 
   // Another store is another agent: start again.
   useEffect(() => {
@@ -76,6 +88,7 @@ export function useAgentTry(storeId: string | undefined) {
             handover: turn.handover,
           },
         ]);
+        if (turn.handover) refreshLists();
       } catch (err) {
         setMessages((m) => [
           ...m,
@@ -92,7 +105,7 @@ export function useAgentTry(storeId: string | undefined) {
         setSending(false);
       }
     },
-    [axios, conversationId, customer, draft, sending, storeId],
+    [axios, conversationId, customer, draft, sending, storeId, refreshLists],
   );
 
   const rate = useCallback(
@@ -112,11 +125,12 @@ export function useAgentTry(storeId: string | undefined) {
           logId: target.logId,
           rating,
         });
+        refreshLists();
       } catch {
         // A lost rating isn't worth interrupting the test for.
       }
     },
-    [axios, messages, storeId],
+    [axios, messages, storeId, refreshLists],
   );
 
   return {

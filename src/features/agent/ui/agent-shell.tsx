@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isAxiosError } from "axios";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAgentSettings } from "../hooks/use-agent-settings";
+import { useAgentOverview } from "../hooks/use-agent-overview";
+import { useAgentQuestions } from "../hooks/use-agent-questions";
 import { AgentFace } from "./agent-faces";
 
 const SECTIONS = [
@@ -27,6 +30,13 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   const storeId = activeStoreId ?? undefined;
   const { data: settings, isPending, error } = useAgentSettings(storeId);
   const name = settings?.name ?? "Temi";
+  // Asked once it's set up: whether customers can reach it, and how many
+  // questions wait on Train.
+  const { data: overview } = useAgentOverview(settings ? storeId : undefined);
+  const { data: questions } = useAgentQuestions(settings ? storeId : undefined);
+  const counts: Record<string, number> = {
+    "/temi/train": questions?.total ?? 0,
+  };
 
   const body = !storeId ? (
     <EmptyState
@@ -57,26 +67,45 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
         aria-label={name}
         className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-muted px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
       >
-        <div className="flex h-9 items-center gap-2.5 pl-2">
-          {settings && <AgentFace persona={settings.persona} size={24} />}
-          <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
-            {name}
-          </h2>
+        <div className="flex items-center gap-2.5 pl-1">
+          {settings && <AgentFace persona={settings.persona} size={36} />}
+          <div className="min-w-0">
+            <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+              {name}
+            </h2>
+            {settings && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    overview?.live ? "bg-emerald-500" : "bg-amber-500",
+                  )}
+                />
+                {overview?.live ? "Live on your website" : "In testing"}
+              </p>
+            )}
+          </div>
         </div>
-        <nav className="mt-4 space-y-0.5">
+        <nav className="mt-5 space-y-0.5">
           {SECTIONS.map((s) => (
             <Link
               key={s.href}
               href={s.href}
               aria-current={active(s.href) ? "page" : undefined}
               className={cn(
-                "block rounded-lg px-2 py-1.5 text-sm transition-colors",
+                "flex items-center justify-between rounded-lg px-2 py-1.5 text-sm transition-colors",
                 active(s.href)
                   ? "bg-background font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.06)]"
                   : "text-foreground/80 hover:bg-background/70 hover:text-foreground",
               )}
             >
               {s.label}
+              {counts[s.href] ? (
+                <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
+                  {counts[s.href]}
+                </Badge>
+              ) : null}
             </Link>
           ))}
         </nav>
