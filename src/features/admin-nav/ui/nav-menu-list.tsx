@@ -69,7 +69,6 @@ export function NavMenuList({
   sectionRefs,
   onNavigate,
   mode = "accordion",
-  onEnterSalesView,
 }: {
   filteredMenu: MenuItem[];
   pathname: string;
@@ -87,8 +86,6 @@ export function NavMenuList({
    * nav and the phone's More sheet).
    */
   mode?: "accordion" | "sections";
-  /** Point of sale's row also narrows the sidebar to the icon rail. */
-  onEnterSalesView?: () => void;
 }) {
   const sections = mode === "sections";
   // `contents`: no box of its own, so the rows stay direct items of the
@@ -300,10 +297,7 @@ export function NavMenuList({
               <Link
                 href={href}
                 className="block"
-                onClick={() => {
-                  if (item.entersSalesView) onEnterSalesView?.();
-                  onNavigate?.();
-                }}
+                onClick={() => onNavigate?.()}
               >
                 {TopLevelContent}
               </Link>

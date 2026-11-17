@@ -25,7 +25,7 @@ type SidebarUserMenuProps = {
   name?: string | null;
   email?: string | null;
   avatar?: string | null;
-  /** Sales view's narrow rail has no room for the name/email column —
+  /** The icon rail has no room for the name/email column —
    * the trigger shrinks to just the avatar circle, centered. The popup
    * panel itself is unaffected: it's portaled to document.body and
    * already shows the full name/email/actions regardless of trigger

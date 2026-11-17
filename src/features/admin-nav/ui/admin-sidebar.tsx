@@ -5,7 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, PanelLeftClose } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { isAssistantPath, isRailPath } from "../config/nav-rail";
+import { setRailExpanded } from "../hooks/rail-expanded";
 import {
   LAST_PAGE_OUTSIDE_SETTINGS_KEY,
   useAdminNavMenu,
@@ -15,11 +18,11 @@ import { NavIconRail } from "./nav-icon-rail";
 import { AssistantChatsToggle } from "@/features/assistant/ui/assistant-chats-toggle";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 import { SidebarSettingsLink } from "./sidebar-settings-link";
-import { SalesViewToggle } from "./sales-view-toggle";
+import { RailToggle } from "./rail-toggle";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
-} from "../config/sales-view";
+} from "../config/nav-rail";
 
 export default function AdminSidebar() {
   const { data: session } = useSession();
@@ -30,11 +33,9 @@ export default function AdminSidebar() {
     openSection,
     toggleSection,
     sectionRefs,
-    salesView,
     rail,
     inSettings,
     settingsMenu,
-    enterSalesView,
     openLinks,
   } = useAdminNavMenu();
 
@@ -46,11 +47,9 @@ export default function AdminSidebar() {
       openSection={openSection}
       toggleSection={toggleSection}
       sectionRefs={sectionRefs}
-      salesView={salesView}
       rail={rail}
       inSettings={inSettings}
       settingsMenu={settingsMenu}
-      enterSalesView={enterSalesView}
       openLinks={openLinks}
       user={{
         name: session?.user?.firstName,
@@ -69,16 +68,11 @@ type AdminSidebarViewProps = Pick<
   | "openSection"
   | "toggleSection"
   | "sectionRefs"
-  | "salesView"
+  | "rail"
   | "inSettings"
   | "settingsMenu"
 > & {
   user: { name?: string | null; email?: string | null; avatar: string };
-  /** The icon rail (sales view, or a page like the AI Assistant that
-   * needs the width). Defaults to sales view. */
-  rail?: boolean;
-  /** Point of sale's row switches sales view on. */
-  enterSalesView?: () => void;
   /** Links this person can open, for the guided tours they're offered. */
   openLinks?: readonly string[];
 };
@@ -95,15 +89,15 @@ export function AdminSidebarView({
   openSection,
   toggleSection,
   sectionRefs,
-  salesView,
-  rail: railProp,
+  rail,
   inSettings,
   settingsMenu,
   user,
-  enterSalesView,
   openLinks,
 }: AdminSidebarViewProps) {
-  const rail = railProp ?? salesView;
+  // The full menu opened over a rail page (Point of Sale), which can be
+  // put back to the rail from the same corner.
+  const expandedOverRail = !rail && !inSettings && isRailPath(pathname);
   // Fade at the top/bottom edge only shows while there's actually more
   // content to scroll toward in that direction — same behavior a
   // scroll-shadow package gives you, done here with a scroll listener
@@ -146,9 +140,9 @@ export function AdminSidebarView({
     >
       {/* Logo — sits at the very top of the sidebar now, rather than in a
           separate full-width top bar. The store switcher itself lives in
-          the top nav (single switcher, not duplicated here). Sales view
-          swaps in the square icon mark (logo.png) instead of squeezing
-          the full wordmark into the narrow rail. */}
+          the top nav (single switcher, not duplicated here). The rail
+          shows the square icon mark (RailToggle) instead of squeezing
+          the full wordmark in. */}
       {/* Exactly the top nav's height (48px), so the logo centres with
           the top nav's contents. Change one, change the other. No rule
           under it: the top nav has none either. */}
@@ -158,15 +152,19 @@ export function AdminSidebarView({
             rail ? "justify-center px-2" : "justify-between pr-3 pl-6"
           }`}
         >
-          {/* Sales view collapses the sidebar to icons, so its switch sits
-              here like a sidebar's collapse button; on the rail the logo
-              mark itself is the way back. */}
-          {salesView ? (
-            <SalesViewToggle collapsed />
-          ) : rail ? (
-            // A page's rail (the AI Assistant): the same toggle as sales
-            // view's, opening and closing that page's own panel.
-            <AssistantChatsToggle />
+          {/* On a rail page, the logo is the one toggle (RailToggle):
+              the AI Assistant's chats, or Point of Sale's full menu. */}
+          {rail ? (
+            isAssistantPath(pathname) ? (
+              <AssistantChatsToggle />
+            ) : (
+              <RailToggle
+                label="Show full menu"
+                hint="Opens the menu with names, until you leave the page."
+                opens
+                onClick={() => setRailExpanded(pathname)}
+              />
+            )
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
@@ -190,9 +188,21 @@ export function AdminSidebarView({
                   className="hidden h-[26px] w-auto dark:block"
                 />
               </Link>
-              {/* Settings has no sales view of its own (it is always full
-                  width), so the switch would do nothing visible here. */}
-              {!inSettings && <SalesViewToggle />}
+              {expandedOverRail && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => setRailExpanded(null)}
+                      aria-label="Collapse menu"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                      <PanelLeftClose className="size-[18px]" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Collapse menu</TooltipContent>
+                </Tooltip>
+              )}
             </>
           )}
         </div>
@@ -241,7 +251,6 @@ export function AdminSidebarView({
             filteredMenu={filteredMenu}
             pathname={pathname}
             getItemBadge={getItemBadge}
-            gaps={!salesView}
           />
         ) : (
           <NavMenuList
@@ -252,7 +261,6 @@ export function AdminSidebarView({
             openSection={openSection}
             toggleSection={toggleSection}
             sectionRefs={sectionRefs}
-            onEnterSalesView={enterSalesView}
           />
         )}
       </nav>

@@ -14,19 +14,18 @@ import { usePrimaryStoreDomain } from "@/features/settings/stores/core/hooks/use
 import { useNewContactEmailCount } from "@/features/contact-emails/hooks/use-contact-emails";
 import { NotificationBell } from "@/features/notifications/ui/notification-bell";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useNavRail } from "../hooks/use-sales-view";
+import { useNavRail } from "../hooks/use-nav-rail";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
-} from "../config/sales-view";
+} from "../config/nav-rail";
 import { Button } from "@/shared/ui/button";
 
 /**
  * The bar across the top of the admin: which store, search, "View store"
  * and the bell. "View store" is a primary button with its label (it was a
  * bare icon for a while), icon-only on a phone where the bar is tight.
- * Sales view is the collapse button in the sidebar's logo row, contact
- * emails show in the bell, and the tour is in the account menu.
+ * Contact emails show in the bell, and the tour is in the account menu.
  */
 export function AdminTopNav() {
   const axios = useAxiosAuth();

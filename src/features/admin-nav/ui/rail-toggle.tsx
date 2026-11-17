@@ -6,10 +6,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 /**
  * The one toggle at the top of the icon rail, shared by every page that
- * narrows the sidebar (Point of Sale's sales view, the AI Assistant): the
- * logo mark, which shows the panel icon on hover or focus and opens or
- * closes the panel beside it. Same look and behaviour on both, so there's
- * one "close" to learn (Tyler, 2026-11-17).
+ * narrows the sidebar (the AI Assistant, Point of Sale): the logo mark,
+ * which shows the panel icon on hover or focus and opens or closes the
+ * panel beside it (the AI Assistant's chats, Point of Sale's full menu).
+ * Same look and behaviour on both, so there's one "close" to learn
+ * (Tyler, 2026-11-17).
  */
 export function RailToggle({
   label,
@@ -17,7 +18,7 @@ export function RailToggle({
   opens,
   onClick,
 }: {
-  /** What a click does, e.g. "Exit sales view", "Hide chats". */
+  /** What a click does, e.g. "Show full menu", "Hide chats". */
   label: string;
   /** One line under the label in the tooltip. */
   hint?: string;
