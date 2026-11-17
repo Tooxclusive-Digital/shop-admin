@@ -258,8 +258,14 @@ export function AssistantPage() {
               <PageHeader title="AI Assistant" />
             </div>
 
-            <div className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto flex w-full max-w-[760px] flex-col gap-8 px-1 pb-10 pt-2 lg:mx-0">
+            <div
+              data-assistant-scroll
+              className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto"
+            >
+              {/* An answer sits close under its question; turns are
+                  further apart, so each question and answer read as a
+                  pair. */}
+              <div className="mx-auto flex w-full max-w-[760px] flex-col px-1 pb-10 pt-2 lg:mx-0">
                 {messages.map((message, index) => (
                   <MessageRow
                     key={message.id}
@@ -267,11 +273,18 @@ export function AssistantPage() {
                     live={isStreaming && index === messages.length - 1}
                     markdownComponents={markdownComponents}
                     onFeedback={sendFeedback}
+                    className={
+                      index === 0
+                        ? undefined
+                        : message.role === "assistant"
+                          ? "mt-3"
+                          : "mt-8"
+                    }
                   />
                 ))}
 
                 {isSending && (
-                  <div className="flex items-center gap-3.5">
+                  <div className="mt-3 flex items-center gap-3.5">
                     <AssistantMark size={26} thinking />
                     <span className="assistant-shimmer text-[15px]">
                       Thinking
@@ -306,16 +319,18 @@ function MessageRow({
   live,
   markdownComponents,
   onFeedback,
+  className,
 }: {
   message: AssistantMessage;
   /** This answer is still arriving. */
   live: boolean;
   markdownComponents: ReturnType<typeof useAssistantMarkdownComponents>;
   onFeedback: (messageId: string, rating: "good" | "bad") => void;
+  className?: string;
 }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
+      <div className={cn("flex justify-end", className)}>
         <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-muted px-4 py-2.5 text-[15px] leading-relaxed text-foreground">
           {message.content}
         </div>
@@ -324,7 +339,7 @@ function MessageRow({
   }
 
   return (
-    <div className="flex gap-3.5">
+    <div className={cn("flex gap-3.5", className)}>
       <AssistantMark size={26} thinking={live} className="mt-px" />
       <div className="min-w-0 flex-1">
         {message.isError ? (
