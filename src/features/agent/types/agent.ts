@@ -1,5 +1,17 @@
 export type AgentPersona = "woman" | "man" | "assistant";
 export type AgentTone = "warm" | "formal";
+export type AgentChannel = "web" | "instagram" | "facebook" | "whatsapp";
+
+/** How the agent sells: switches, each with a default on the backend. */
+export type AgentSelling = {
+  checkoutLinks: boolean;
+  payInChat: boolean;
+  helpMeChoose: boolean;
+  askContact: boolean;
+  negotiate: boolean;
+  /** The most off the price when negotiating, in percent. */
+  negotiateFloorPercent: number;
+};
 
 /** The store's sales agent, as the backend keeps it. */
 export type AgentSettings = {
@@ -13,6 +25,8 @@ export type AgentSettings = {
   greeting: string | null;
   /** "the team", "my boss", "the owner" or a name. */
   ownerReference: string;
+  channels: AgentChannel[];
+  selling: AgentSelling;
   knowledge: string;
   dailyCreditLimit: number | null;
   updatedAt: string;
@@ -26,6 +40,8 @@ export type SaveAgentSettings = {
   voice: string;
   greeting: string | null;
   ownerReference: string;
+  channels?: AgentChannel[];
+  selling?: AgentSelling;
   /** Left out to keep what's saved (the settings page doesn't edit it). */
   knowledge?: string;
 };

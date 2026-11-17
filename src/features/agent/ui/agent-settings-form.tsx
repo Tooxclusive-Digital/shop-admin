@@ -12,6 +12,7 @@ import { SectionHeading } from "@/shared/ui/section-heading";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Switch } from "@/shared/ui/switch";
 import {
   Form,
   FormControl,
@@ -28,7 +29,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { useSaveAgentSettings } from "../hooks/use-agent-settings";
-import type { AgentPersona, AgentSettings } from "../types/agent";
+import type { AgentPersona, AgentSelling, AgentSettings } from "../types/agent";
 import { AgentFace } from "./agent-faces";
 
 const OWNER_PRESETS = ["the team", "my boss", "the owner"] as const;
@@ -46,6 +47,19 @@ const schema = z
     greeting: z.string().max(500),
     owner: z.enum([...OWNER_PRESETS, "name"]),
     ownerName: z.string().max(40),
+    // Where it sells: only the website can be chosen until the others
+    // are connected.
+    web: z.boolean(),
+    checkoutLinks: z.boolean(),
+    payInChat: z.boolean(),
+    helpMeChoose: z.boolean(),
+    askContact: z.boolean(),
+    negotiate: z.boolean(),
+    negotiateFloorPercent: z
+      .number({ message: "Enter a percentage" })
+      .int()
+      .min(1, "At least 1%")
+      .max(50, "At most 50%"),
   })
   .superRefine((v, ctx) => {
     if (v.greetingMode === "own" && !v.greeting.trim()) {
@@ -78,8 +92,20 @@ function valuesFrom(settings: AgentSettings | null): Values {
     greeting: settings?.greeting ?? "",
     owner: preset ? (ref as (typeof OWNER_PRESETS)[number]) : "name",
     ownerName: preset ? "" : ref,
+    web: settings ? settings.channels.includes("web") : true,
+    ...(settings?.selling ?? SELLING_DEFAULTS),
   };
 }
+
+// The backend's defaults, for before the first save.
+const SELLING_DEFAULTS: AgentSelling = {
+  checkoutLinks: true,
+  payInChat: true,
+  helpMeChoose: true,
+  askContact: true,
+  negotiate: false,
+  negotiateFloorPercent: 5,
+};
 
 const PERSONAS: Array<{ value: AgentPersona; label: string }> = [
   { value: "woman", label: "A woman" },
@@ -118,6 +144,40 @@ export function AgentSettingsForm({
     name: "greetingMode",
   });
   const owner = useWatch({ control: form.control, name: "owner" });
+  const negotiate = useWatch({ control: form.control, name: "negotiate" });
+
+  // One switch row: what it does, when it starts, and the switch.
+  const switchRow = (
+    key:
+      | "web"
+      | "checkoutLinks"
+      | "payInChat"
+      | "helpMeChoose"
+      | "askContact"
+      | "negotiate",
+    label: string,
+    description: string,
+    starts?: string,
+  ) => (
+    <FormField
+      control={form.control}
+      name={key}
+      render={({ field }) => (
+        <FormItem className="flex items-start justify-between gap-4 border-t pt-4 first:border-t-0 first:pt-0">
+          <div className="space-y-0.5">
+            <FormLabel className="mb-0">{label}</FormLabel>
+            <p className="text-xs text-muted-foreground">
+              {description}
+              {starts && <span className="block">{starts}</span>}
+            </p>
+          </div>
+          <FormControl>
+            <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  );
 
   const submit = form.handleSubmit(async (v) => {
     const settingUp = !settings;
@@ -130,6 +190,18 @@ export function AgentSettingsForm({
       greeting: v.greetingMode === "own" ? v.greeting.trim() : null,
       ownerReference:
         v.owner === "name" ? v.ownerName.trim() : (v.owner as string),
+      channels: [
+        ...(v.web ? (["web"] as const) : []),
+        ...(settings?.channels ?? []).filter((c) => c !== "web"),
+      ],
+      selling: {
+        checkoutLinks: v.checkoutLinks,
+        payInChat: v.payInChat,
+        helpMeChoose: v.helpMeChoose,
+        askContact: v.askContact,
+        negotiate: v.negotiate,
+        negotiateFloorPercent: v.negotiateFloorPercent,
+      },
     });
     // Set up: straight to Train, to try it and tell it what to know.
     if (settingUp) router.push("/temi/train");
@@ -319,6 +391,83 @@ export function AgentSettingsForm({
               />
             )}
           </div>
+        </div>
+
+        <div className="space-y-4 rounded-lg border p-4">
+          <SectionHeading>Where {name} sells</SectionHeading>
+          {switchRow(
+            "web",
+            "Website",
+            `A chat on your website, with ${name} answering.`,
+            "Starts with the website chat.",
+          )}
+          {(["Instagram", "Facebook", "WhatsApp"] as const).map((channel) => (
+            <div
+              key={channel}
+              className="flex items-center justify-between gap-4 border-t pt-4"
+            >
+              <span className="text-sm font-medium">{channel}</span>
+              <span className="text-xs text-muted-foreground">Later</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4 rounded-lg border p-4">
+          <SectionHeading>How {name} sells</SectionHeading>
+          {switchRow(
+            "checkoutLinks",
+            "Checkout links",
+            `${name} fills the cart and sends a link to pay on your website. Off, ${name} sends the product's link instead.`,
+          )}
+          {switchRow(
+            "payInChat",
+            "Pay in the chat",
+            "A card payment link in the chat. The order is made when they pay.",
+            "Starts with the website chat.",
+          )}
+          {switchRow(
+            "helpMeChoose",
+            "“Help me choose” button",
+            `On your website's product pages, to ask ${name} about that product.`,
+            "Starts with the website chat.",
+          )}
+          {switchRow(
+            "askContact",
+            "Ask guests for contact details",
+            "A phone number or email before a checkout link or a handover, so you can follow up.",
+            "Starts with the website chat.",
+          )}
+          {switchRow(
+            "negotiate",
+            "Customers can negotiate",
+            `${name} may come down once per chat, never below your floor, with a one-time code that shows on the order.`,
+            "Starts with follow-ups.",
+          )}
+          {negotiate && (
+            <FormField
+              control={form.control}
+              name="negotiateFloorPercent"
+              render={({ field }) => (
+                <FormItem className="sm:max-w-[200px]">
+                  <FormLabel>Most off the price (%)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={50}
+                      inputMode="numeric"
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      value={Number.isNaN(field.value) ? "" : field.value}
+                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </div>
 
         <FormActionBar>
