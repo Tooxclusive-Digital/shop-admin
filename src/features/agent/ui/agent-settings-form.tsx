@@ -163,7 +163,7 @@ export function AgentSettingsForm({
       control={form.control}
       name={key}
       render={({ field }) => (
-        <FormItem className="flex items-start justify-between gap-4 border-t pt-4 first:border-t-0 first:pt-0">
+        <FormItem className="flex items-start justify-between gap-4 py-3.5">
           <div className="space-y-0.5">
             <FormLabel className="mb-0">{label}</FormLabel>
             <p className="text-xs text-muted-foreground">
@@ -393,81 +393,85 @@ export function AgentSettingsForm({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-lg border p-4">
+        <div className="rounded-lg border p-4">
           <SectionHeading>Where {name} sells</SectionHeading>
-          {switchRow(
-            "web",
-            "Website",
-            `A chat on your website, with ${name} answering.`,
-            "Starts with the website chat.",
-          )}
-          {(["Instagram", "Facebook", "WhatsApp"] as const).map((channel) => (
-            <div
-              key={channel}
-              className="flex items-center justify-between gap-4 border-t pt-4"
-            >
-              <span className="text-sm font-medium">{channel}</span>
-              <span className="text-xs text-muted-foreground">Later</span>
-            </div>
-          ))}
+          <div className="divide-y">
+            {switchRow(
+              "web",
+              "Website",
+              `A chat on your website, with ${name} answering.`,
+              "Starts with the website chat.",
+            )}
+            {(["Instagram", "Facebook", "WhatsApp"] as const).map((channel) => (
+              <div
+                key={channel}
+                className="flex items-center justify-between gap-4 py-3.5"
+              >
+                <span className="text-sm font-medium">{channel}</span>
+                <span className="text-xs text-muted-foreground">Later</span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="space-y-4 rounded-lg border p-4">
+        <div className="rounded-lg border p-4">
           <SectionHeading>How {name} sells</SectionHeading>
-          {switchRow(
-            "checkoutLinks",
-            "Checkout links",
-            `${name} fills the cart and sends a link to pay on your website. Off, ${name} sends the product's link instead.`,
-          )}
-          {switchRow(
-            "payInChat",
-            "Pay in the chat",
-            "A card payment link in the chat. The order is made when they pay.",
-            "Starts with the website chat.",
-          )}
-          {switchRow(
-            "helpMeChoose",
-            "“Help me choose” button",
-            `On your website's product pages, to ask ${name} about that product.`,
-            "Starts with the website chat.",
-          )}
-          {switchRow(
-            "askContact",
-            "Ask guests for contact details",
-            "A phone number or email before a checkout link or a handover, so you can follow up.",
-            "Starts with the website chat.",
-          )}
-          {switchRow(
-            "negotiate",
-            "Customers can negotiate",
-            `${name} may come down once per chat, never below your floor, with a one-time code that shows on the order.`,
-            "Starts with follow-ups.",
-          )}
-          {negotiate && (
-            <FormField
-              control={form.control}
-              name="negotiateFloorPercent"
-              render={({ field }) => (
-                <FormItem className="sm:max-w-[200px]">
-                  <FormLabel>Most off the price (%)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={50}
-                      inputMode="numeric"
-                      name={field.name}
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      value={Number.isNaN(field.value) ? "" : field.value}
-                      onChange={(e) => field.onChange(e.target.valueAsNumber)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
+          <div className="divide-y">
+            {switchRow(
+              "checkoutLinks",
+              "Checkout links",
+              `${name} fills the cart and sends a link to pay on your website. Off, ${name} sends the product's link instead.`,
+            )}
+            {switchRow(
+              "payInChat",
+              "Pay in the chat",
+              "A card payment link in the chat. The order is made when they pay.",
+              "Starts with the website chat.",
+            )}
+            {switchRow(
+              "helpMeChoose",
+              "“Help me choose” button",
+              `On your website's product pages, to ask ${name} about that product.`,
+              "Starts with the website chat.",
+            )}
+            {switchRow(
+              "askContact",
+              "Ask guests for contact details",
+              "A phone number or email before a checkout link or a handover, so you can follow up.",
+              "Starts with the website chat.",
+            )}
+            {switchRow(
+              "negotiate",
+              "Customers can negotiate",
+              `${name} may come down once per chat, never below your floor, with a one-time code that shows on the order.`,
+              "Starts with follow-ups.",
+            )}
+            {negotiate && (
+              <FormField
+                control={form.control}
+                name="negotiateFloorPercent"
+                render={({ field }) => (
+                  <FormItem className="py-3.5 sm:max-w-[200px]">
+                    <FormLabel>Most off the price (%)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={50}
+                        inputMode="numeric"
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        value={Number.isNaN(field.value) ? "" : field.value}
+                        onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+          </div>
         </div>
 
         <FormActionBar>
