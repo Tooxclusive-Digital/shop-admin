@@ -5,12 +5,10 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 /**
- * The one toggle at the top of the icon rail, shared by every page that
- * narrows the sidebar (the AI Assistant, Point of Sale): the logo mark,
- * which shows the panel icon on hover or focus and opens or closes the
- * panel beside it (the AI Assistant's chats, Point of Sale's full menu).
- * Same look and behaviour on both, so there's one "close" to learn
- * (Tyler, 2026-11-17).
+ * The toggle at the top of the icon rail, on every page that narrows the
+ * sidebar (the AI Assistant, Point of Sale, Temi): the logo mark, which
+ * shows the panel icon on hover or focus and opens the full menu. It
+ * only ever changes the sidebar (Tyler, 2026-11-17).
  */
 export function RailToggle({
   label,

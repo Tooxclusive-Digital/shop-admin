@@ -25,7 +25,10 @@ import { useAssistantMarkdownComponents } from "../hooks/use-assistant-markdown-
 import type { AssistantMessage } from "../types/types";
 import { AssistantMark } from "./assistant-mark";
 import { AssistantChatsPanel } from "./assistant-chats-panel";
-import { useAssistantChatsOpen } from "./assistant-chats-toggle";
+import {
+  AssistantChatsToggle,
+  useAssistantChatsOpen,
+} from "./assistant-chats-toggle";
 import {
   AssistantComposer,
   type AssistantComposerHandle,
@@ -96,9 +99,10 @@ export function AssistantPage() {
   const { data: stores = [], isSuccess: storesLoaded } = useAccessibleStores();
   const { permissions } = useAuthPermissions();
   const composerRef = useRef<AssistantComposerHandle>(null);
-  // Whether the chats column is showing: the rail's toggle opens and
-  // closes it (AssistantChatsToggle), remembered on this device.
-  const [chatsOpen] = useAssistantChatsOpen();
+  // Whether the chats column is showing, remembered on this device. Its
+  // own button beside the title hides it; one at the top of the
+  // conversation brings it back.
+  const [chatsOpen, setChatsOpen] = useAssistantChatsOpen();
 
   const storeName = stores.find((s) => s.id === activeStoreId)?.name;
   const chatId = searchParams.get("chat") ?? undefined;
@@ -200,6 +204,7 @@ export function AssistantPage() {
               router.push(`/assistant?chat=${id}`, { scroll: false });
             }
           }}
+          onHide={() => setChatsOpen(false)}
           className="hidden lg:flex"
         />
       )}
@@ -210,6 +215,14 @@ export function AssistantPage() {
           chatsOpen && "lg:pl-6",
         )}
       >
+        {!chatsOpen && (
+          <div className="absolute left-0 top-0 z-10 hidden lg:block">
+            <AssistantChatsToggle
+              open={false}
+              onToggle={() => setChatsOpen(true)}
+            />
+          </div>
+        )}
         {loading ? null : isEmpty ? (
           <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-1 pb-6">
             <div className="flex w-full max-w-[720px] flex-col items-center">

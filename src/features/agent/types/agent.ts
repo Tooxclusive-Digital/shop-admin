@@ -26,7 +26,8 @@ export type SaveAgentSettings = {
   voice: string;
   greeting: string | null;
   ownerReference: string;
-  knowledge: string;
+  /** Left out to keep what's saved (the settings page doesn't edit it). */
+  knowledge?: string;
 };
 
 /** A tool the agent called in a Try turn, and what came back. */
@@ -57,3 +58,37 @@ export type TryMessage =
       rating?: "good" | "bad";
       isError?: boolean;
     };
+
+/** What the agent has done, for its Overview. */
+export type AgentOverview = {
+  days: number;
+  /** Customers can reach it (the storefront chat). False while testing. */
+  live: boolean;
+  tried: { messages: number; conversations: number };
+  rated: { good: number; bad: number };
+  handovers: number;
+  badReplies: Array<{
+    id: string;
+    customerMessage: string;
+    agentReply: string;
+    createdAt: string;
+  }>;
+  recentHandovers: Array<{
+    id: string;
+    reason: string;
+    customerMessage: string;
+    channel: string;
+    createdAt: string;
+  }>;
+};
+
+/** What the agent can answer from, so the gaps show. */
+export type AgentKnows = {
+  website: string | null;
+  products: number;
+  deliveryOptions: number;
+  pickupPoints: number;
+  paymentMethods: string[];
+  bankDetails: boolean;
+  rules: boolean;
+};

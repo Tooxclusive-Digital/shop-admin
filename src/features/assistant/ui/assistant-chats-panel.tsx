@@ -2,6 +2,7 @@
 
 import { PiNotePencil } from "react-icons/pi";
 import { cn } from "@/lib/utils";
+import { AssistantChatsToggle } from "./assistant-chats-toggle";
 
 export type AssistantChat = {
   id: string;
@@ -21,6 +22,7 @@ export function AssistantChatsPanel({
   activeId,
   onNewChat,
   onSelect,
+  onHide,
   className,
 }: {
   chats: AssistantChat[];
@@ -28,6 +30,8 @@ export function AssistantChatsPanel({
   /** Leave out to show New chat switched off. */
   onNewChat?: () => void;
   onSelect?: (id: string) => void;
+  /** Hides the column (the button beside the title). */
+  onHide?: () => void;
   className?: string;
 }) {
   const groups = chats.reduce<{ label: string; chats: AssistantChat[] }[]>(
@@ -48,12 +52,11 @@ export function AssistantChatsPanel({
         className,
       )}
     >
-      {/* Opened and closed from the rail's toggle (AssistantChatsToggle),
-          the same control Point of Sale uses. */}
-      <div className="flex h-9 items-center pl-2">
+      <div className="flex h-9 items-center justify-between gap-2 pl-2">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           AI Assistant
         </h2>
+        {onHide && <AssistantChatsToggle open onToggle={onHide} />}
       </div>
 
       <button
