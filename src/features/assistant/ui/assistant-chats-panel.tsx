@@ -2,6 +2,7 @@
 
 import { PiNotePencil } from "react-icons/pi";
 import { cn } from "@/lib/utils";
+import { AssistantChatsToggle } from "./assistant-chats-toggle";
 
 export type AssistantChat = {
   id: string;
@@ -21,6 +22,7 @@ export function AssistantChatsPanel({
   activeId,
   onNewChat,
   onSelect,
+  onHide,
   className,
 }: {
   chats: AssistantChat[];
@@ -28,6 +30,8 @@ export function AssistantChatsPanel({
   /** Leave out to show New chat switched off. */
   onNewChat?: () => void;
   onSelect?: (id: string) => void;
+  /** Hides the column (the button beside the title). */
+  onHide?: () => void;
   className?: string;
 }) {
   const groups = chats.reduce<{ label: string; chats: AssistantChat[] }[]>(
@@ -43,17 +47,20 @@ export function AssistantChatsPanel({
   return (
     <aside
       aria-label="Chats"
+      // A tinted column from the top bar to the foot of the window, so
+      // it reads apart from the main sidebar and the conversation
+      // (Tyler, 2026-11-17). The negative margins undo the page's
+      // padding (22px above, 24px below, 8px left of the page's -12px).
       className={cn(
-        "w-52 shrink-0 flex-col border-r border-border pr-3",
+        "w-56 shrink-0 flex-col border-r border-border bg-side-panel px-3 pt-[22px] lg:-mb-6 lg:-ml-2 lg:-mt-[22px]",
         className,
       )}
     >
-      {/* Opened and closed from the rail's toggle (AssistantChatsToggle),
-          the same control Point of Sale uses. */}
-      <div className="flex h-9 items-center pl-2">
+      <div className="flex h-9 items-center justify-between gap-2 pl-2">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           AI Assistant
         </h2>
+        {onHide && <AssistantChatsToggle open onToggle={onHide} />}
       </div>
 
       <button
@@ -89,8 +96,8 @@ export function AssistantChatsPanel({
                         className={cn(
                           "w-full truncate rounded-lg px-2 py-1.5 text-left text-sm transition-colors",
                           active
-                            ? "bg-muted font-medium text-foreground"
-                            : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+                            ? "bg-background font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.06)]"
+                            : "text-foreground/80 hover:bg-background/70 hover:text-foreground",
                         )}
                       >
                         {chat.title}

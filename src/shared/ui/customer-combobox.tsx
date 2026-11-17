@@ -44,6 +44,10 @@ type Props = {
   /** Replaces the full-width select button (e.g. with an icon button); the
    * search list opens from it the same way. */
   trigger?: React.ReactElement;
+  /** Which edge of the trigger the list lines up with. "end" for a
+   * trigger near the window's right edge: the list is wider than a
+   * narrow trigger and never shifts to fit, so it opens leftwards. */
+  align?: "start" | "end";
 };
 
 export function AdminCustomerCombobox({
@@ -56,6 +60,7 @@ export function AdminCustomerCombobox({
   disabled,
   allowAddNew = false,
   trigger,
+  align = "start",
 }: Props) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -139,7 +144,7 @@ export function AdminCustomerCombobox({
       <PopoverContent
         className="w-(--radix-popover-trigger-width) min-w-80 p-0"
         side="bottom"
-        align="start"
+        align={align}
         avoidCollisions={false}
       >
         {/* The list is already searched on the server (name, email, phone,

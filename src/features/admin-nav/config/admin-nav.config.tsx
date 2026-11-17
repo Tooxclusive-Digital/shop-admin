@@ -293,6 +293,10 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. The AI Assistant sits under Home, with a gap under
  * it; the gap before Marketing splits selling from growing and money.
+ *
+ * Temi, the customer-facing agent, isn't here: it's set up rather than
+ * worked in daily, so it's pinned at the foot above Settings
+ * (SidebarAgentLink).
  */
 export const main: readonly MenuItem[] = [
   {
