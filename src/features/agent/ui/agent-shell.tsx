@@ -48,11 +48,14 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
     href === "/temi" ? pathname === "/temi" : !!pathname?.startsWith(href);
 
   return (
-    <div className="lg:-ml-3 lg:flex">
-      {/* Sticks just under the top bar, which is fixed at 48px. */}
+    <div className="lg:flex">
+      {/* A tinted column from the top bar to the foot of the window, like
+          the AI Assistant's chats, so it reads apart from the main
+          sidebar. The negative margins undo the page's padding; it sticks
+          under the top bar (fixed, 48px) as the page scrolls. */}
       <aside
         aria-label={name}
-        className="sticky top-16 hidden h-[calc(100dvh-88px)] w-52 shrink-0 flex-col border-r border-border pr-3 lg:flex"
+        className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-muted px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
       >
         <div className="flex h-9 items-center gap-2.5 pl-2">
           {settings && <AgentFace persona={settings.persona} size={24} />}
@@ -69,8 +72,8 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 "block rounded-lg px-2 py-1.5 text-sm transition-colors",
                 active(s.href)
-                  ? "bg-muted font-medium text-foreground"
-                  : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
+                  ? "bg-background font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.06)]"
+                  : "text-foreground/80 hover:bg-background/70 hover:text-foreground",
               )}
             >
               {s.label}
