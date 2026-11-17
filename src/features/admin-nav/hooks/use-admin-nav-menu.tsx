@@ -21,6 +21,7 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -370,7 +371,24 @@ export function useAdminNavMenu() {
     ],
   );
 
-  const filteredMenu = companyMenu;
+  // The sales agent's row reads as whatever the merchant named it.
+  const canSetUpAgent = userPermissions.includes("stores.update");
+  const { data: agent } = useAgentSettings(
+    activeStoreId ?? undefined,
+    canSetUpAgent,
+  );
+  const agentName = agent?.name;
+  const filteredMenu = useMemo(
+    () =>
+      agentName
+        ? companyMenu.map((item) =>
+            !isDivider(item) && item.link === "/temi"
+              ? { ...item, title: agentName }
+              : item,
+          )
+        : companyMenu,
+    [companyMenu, agentName],
+  );
 
   // The links this person can open, in the main nav or Settings, whatever
   // view they're in: the guided tours list only the tours these allow.

@@ -52,6 +52,7 @@ import {
   PiWarehouse,
 } from "react-icons/pi";
 import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
+import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
   PlanFeatureKey,
@@ -306,6 +307,15 @@ export const main: readonly MenuItem[] = [
     title: "AI Assistant",
     icon: <AssistantMark size={22} />,
     link: "/assistant",
+  },
+  // The customer-facing sales agent, under the staff one. Shown by the
+  // name the merchant gave it (useAdminNavMenu renames this row). Owners
+  // and managers set it up.
+  {
+    title: "Temi",
+    icon: <AgentNavIcon />,
+    link: "/temi",
+    permissions: ["stores.update"],
   },
   { type: "divider", title: "", name: "assistant" },
 
