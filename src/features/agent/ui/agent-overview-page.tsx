@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { agentPaths } from "../agent-paths";
+import { agentStatus } from "../agent-status";
 import { useAgentSettings } from "../hooks/use-agent-settings";
 import { useAgentOverview } from "../hooks/use-agent-overview";
 import { useAgentQuestions } from "../hooks/use-agent-questions";
@@ -24,9 +25,9 @@ const ago = (iso: string) =>
   formatDistanceToNow(new Date(iso), { addSuffix: true });
 
 /**
- * What the agent has done. Until customers can chat with it (the
- * storefront chat), that's the merchant's own Try chats: how much it has
- * been tried, what it would pass to them, and what it couldn't answer.
+ * What the agent has done: whether customers can chat with it, how much
+ * it has been tried, what it passed (or would pass) to the team, and what
+ * it couldn't answer.
  */
 export function AgentOverviewPage() {
   const { activeStoreId } = useStoreScope();
@@ -73,6 +74,17 @@ export function AgentOverviewPage() {
       ]
     : [];
   const unanswered = questions?.questions.slice(0, 5) ?? [];
+  const status = agentStatus(settings);
+  const headline = {
+    live: `${name} is talking to customers`,
+    paused: `${name} is paused`,
+    testing: `${name} is in testing`,
+  };
+  const detail = {
+    live: `${name} answers on your website and passes chats to you in Chats when it needs someone.`,
+    paused: `Your team answers every chat. Switch "${name} is answering" back on beside the menu to hand chats back.`,
+    testing: `Customers can't chat with ${name} yet. Try ${name} and rate the replies, then switch on Website in Settings.`,
+  };
 
   return (
     <div className="space-y-6">
@@ -80,19 +92,22 @@ export function AgentOverviewPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-lg border p-4">
         <div className="min-w-0 max-w-md space-y-1">
-          <p className="text-base font-semibold">
-            {overview?.live
-              ? `${name} is talking to customers`
-              : `${name} is in testing`}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {overview?.live
-              ? "Chats and sales from them show here."
-              : `Customers can't chat with ${name} yet. Try ${name} and rate the replies; the chat on your website comes next.`}
-          </p>
-          <Button asChild variant="outline" size="sm" className="mt-2">
-            <Link href={agentPaths.train}>Try {name}</Link>
-          </Button>
+          <p className="text-base font-semibold">{headline[status]}</p>
+          <p className="text-sm text-muted-foreground">{detail[status]}</p>
+          <div className="mt-2 flex gap-2">
+            {status === "testing" ? (
+              <Button asChild size="sm">
+                <Link href={agentPaths.settings}>Switch on Website</Link>
+              </Button>
+            ) : (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/chats">Open chats</Link>
+              </Button>
+            )}
+            <Button asChild variant="outline" size="sm">
+              <Link href={agentPaths.train}>Try {name}</Link>
+            </Button>
+          </div>
         </div>
         {overview && (
           <dl className="grid grid-cols-2 gap-y-4 sm:flex">

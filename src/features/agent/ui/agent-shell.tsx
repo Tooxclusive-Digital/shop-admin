@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 import { isAxiosError } from "axios";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
+import { Switch } from "@/shared/ui/switch";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useEffect } from "react";
 import { agentPaths } from "../agent-paths";
-import { useAgentSettings } from "../hooks/use-agent-settings";
-import { useAgentOverview } from "../hooks/use-agent-overview";
+import { agentStatus, AGENT_STATUS_LABELS } from "../agent-status";
+import {
+  useAgentSettings,
+  useSetAgentPaused,
+} from "../hooks/use-agent-settings";
 import { useAgentQuestions } from "../hooks/use-agent-questions";
 import { AgentFace } from "./agent-faces";
 
@@ -32,10 +36,12 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   const storeId = activeStoreId ?? undefined;
   const { data: settings, isPending, error } = useAgentSettings(storeId);
   const name = settings?.name ?? "Temi";
-  // Asked once it's set up: whether customers can reach it, and how many
-  // questions wait on Train.
-  const { data: overview } = useAgentOverview(settings ? storeId : undefined);
+  // Asked once it's set up: how many questions wait on Train.
   const { data: questions } = useAgentQuestions(settings ? storeId : undefined);
+  const setPaused = useSetAgentPaused(storeId);
+  // Where customers can reach it, and whether it's answering there.
+  const onChannel = (settings?.channels.length ?? 0) > 0;
+  const status = settings ? agentStatus(settings) : null;
   const counts: Record<string, number> = {
     [agentPaths.train]: questions?.total ?? 0,
   };
@@ -81,21 +87,25 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex items-center gap-2.5 pl-1">
           {/* The woman's face until the merchant chooses. */}
-          <AgentFace persona={settings?.persona ?? "woman"} size={36} />
+          <AgentFace
+            persona={settings?.persona ?? "woman"}
+            size={36}
+            className="shrink-0"
+          />
           <div className="min-w-0">
             <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
               {name}
             </h2>
-            {settings && (
+            {status && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span
                   aria-hidden
                   className={cn(
                     "size-1.5 rounded-full",
-                    overview?.live ? "bg-emerald-500" : "bg-amber-500",
+                    status === "live" ? "bg-emerald-500" : "bg-amber-500",
                   )}
                 />
-                {overview?.live ? "Live on your website" : "In testing"}
+                {AGENT_STATUS_LABELS[status]}
               </p>
             )}
           </div>
@@ -122,6 +132,29 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
+        {/* Store-wide: off, every chat waits for the team. Only once it's
+            somewhere customers can reach it. */}
+        {settings && onChannel && (
+          <div className="mt-auto border-t border-border py-4 pl-1">
+            <label className="flex cursor-pointer items-center justify-between gap-3">
+              <span className="text-sm text-foreground">
+                {name} is answering
+              </span>
+              <Switch
+                checked={!settings.paused}
+                disabled={setPaused.isPending}
+                onCheckedChange={(on) =>
+                  setPaused.mutate({ settings, paused: !on })
+                }
+              />
+            </label>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {settings.paused
+                ? "Your team answers every chat."
+                : "Turn off and your team answers every chat."}
+            </p>
+          </div>
+        )}
       </aside>
 
       <div className="min-w-0 flex-1 lg:pl-6">

@@ -50,6 +50,7 @@ import {
   PiUsers,
   PiWallet,
   PiWarehouse,
+  PiChatsCircle,
 } from "react-icons/pi";
 import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import { hasPermission } from "@/lib/auth/has-permission";
@@ -66,7 +67,11 @@ import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
  * ------------------------------*/
 export type Permission = string;
 export type BadgeKey =
-  "ordersCount" | "quotesCount" | "dispatchesCount" | "followUpsDue";
+  | "ordersCount"
+  | "quotesCount"
+  | "dispatchesCount"
+  | "followUpsDue"
+  | "chatsNeedingYou";
 
 export type NavItem = {
   title: string;
@@ -303,6 +308,17 @@ export const main: readonly MenuItem[] = [
     title: "Home",
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
+  },
+  // Conversations with customers (the website chat, later Instagram and
+  // WhatsApp), the agent's and the team's, above the AI Assistant (Tyler,
+  // 2026-11-17). Counted by the chats waiting on the team. Shown once the
+  // store has an agent or any chat (useAdminNavMenu).
+  {
+    title: "Chats",
+    icon: <PiChatsCircle size={22} />,
+    link: "/chats",
+    permissions: ["inbox.read"],
+    badgeKey: "chatsNeedingYou",
   },
   // Under Home, with a gap below it: it answers from the whole store, for
   // every role (each answer only uses what that role may see).
