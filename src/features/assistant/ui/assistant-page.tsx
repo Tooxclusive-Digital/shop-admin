@@ -60,7 +60,7 @@ const SUGGESTIONS: Suggestion[] = [
   {
     label: "Top customers",
     icon: PiUsers,
-    question: "Who are my top customers this month?",
+    question: "Who are my best customers?",
     permission: "analytics.read",
   },
   {
@@ -93,7 +93,7 @@ export function AssistantPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session } = useSession();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, currentLocation } = useStoreScope();
   const { data: stores = [], isSuccess: storesLoaded } = useAccessibleStores();
   const { permissions } = useAuthPermissions();
   const composerRef = useRef<AssistantComposerHandle>(null);
@@ -123,6 +123,7 @@ export function AssistantPage() {
     startNewChat,
   } = useAssistantChat({
     storeId: activeStoreId ?? undefined,
+    locationId: currentLocation?.id,
     chatId,
     onChatSaved: openChat,
     // Expired, or from another store: start a new chat instead.
