@@ -1,3 +1,5 @@
+import { AGENT_PATH } from "@/features/agent/agent-paths";
+
 /** Sidebar width in each mode — shared between AdminSidebar (which
  * renders at this width) and the layout's own content margin (which
  * must match it exactly, or the content area either overlaps the
@@ -13,7 +15,7 @@ export const SIDEBAR_WIDTH_ICON_ONLY_PX = 72;
  * work the same way (Tyler, 2026-11-17); this replaced sales view, a
  * remembered mode that cut the menu to seven counter rows on every page.
  */
-const RAIL_PATHS = ["/assistant", "/sales/transaction", "/temi"];
+const RAIL_PATHS = ["/assistant", "/sales/transaction", AGENT_PATH];
 
 export function isRailPath(pathname: string | null | undefined) {
   if (!pathname) return false;

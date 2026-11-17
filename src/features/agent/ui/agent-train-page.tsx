@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { agentPaths } from "../agent-paths";
 import {
   useAgentSettings,
   useSaveAgentSettings,
@@ -121,7 +122,7 @@ function KnowledgeForm({
         </Button>
       ) : (
         <p className="text-sm">
-          <Link href="/temi/settings" className="text-primary underline">
+          <Link href={agentPaths.settings} className="text-primary underline">
             Set up {name}
           </Link>{" "}
           first.

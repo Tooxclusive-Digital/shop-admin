@@ -7,6 +7,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { agentPaths } from "../agent-paths";
 import { useAgentSettings } from "../hooks/use-agent-settings";
 import { useAgentOverview } from "../hooks/use-agent-overview";
 import { useAgentQuestions } from "../hooks/use-agent-questions";
@@ -55,7 +56,7 @@ export function AgentOverviewPage() {
             </p>
           </div>
           <Button asChild>
-            <Link href="/temi/settings">Set up {name}</Link>
+            <Link href={agentPaths.settings}>Set up {name}</Link>
           </Button>
         </div>
       </div>
@@ -90,7 +91,7 @@ export function AgentOverviewPage() {
               : `Customers can't chat with ${name} yet. Try ${name} and rate the replies; the chat on your website comes next.`}
           </p>
           <Button asChild variant="outline" size="sm" className="mt-2">
-            <Link href="/temi/train">Try {name}</Link>
+            <Link href={agentPaths.train}>Try {name}</Link>
           </Button>
         </div>
         {overview && (
@@ -139,7 +140,7 @@ export function AgentOverviewPage() {
             <span className="flex items-baseline justify-between gap-4">
               What {name} couldn&apos;t answer
               <Link
-                href="/temi/train"
+                href={agentPaths.train}
                 className="shrink-0 text-sm font-medium text-primary hover:underline"
               >
                 Teach {name}

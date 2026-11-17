@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PiGear } from "react-icons/pi";
 import { cn } from "@/lib/utils";
 import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
 
 type PinnedLinkProps = {
   active: boolean;
@@ -87,7 +88,7 @@ export function SidebarAgentLink({
 }: PinnedLinkProps & { name: string }) {
   return (
     <SidebarPinnedLink
-      href="/temi"
+      href={AGENT_PATH}
       label={name}
       icon={<AgentNavIcon />}
       {...props}
