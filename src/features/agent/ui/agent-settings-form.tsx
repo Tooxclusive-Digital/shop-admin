@@ -3,6 +3,12 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
+import {
+  PiFacebookLogo,
+  PiGlobe,
+  PiInstagramLogo,
+  PiWhatsappLogo,
+} from "react-icons/pi";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { cn } from "@/lib/utils";
@@ -107,6 +113,25 @@ const SELLING_DEFAULTS: AgentSelling = {
   negotiateFloorPercent: 5,
 };
 
+// The channels that join after the website chat, in the same inbox.
+const LATER_CHANNELS = [
+  {
+    label: "Instagram",
+    description: "Direct messages to your shop's account",
+    Icon: PiInstagramLogo,
+  },
+  {
+    label: "Facebook",
+    description: "Messenger, with the same Meta login",
+    Icon: PiFacebookLogo,
+  },
+  {
+    label: "WhatsApp",
+    description: "Your business number",
+    Icon: PiWhatsappLogo,
+  },
+] as const;
+
 const PERSONAS: Array<{ value: AgentPersona; label: string }> = [
   { value: "woman", label: "A woman" },
   { value: "man", label: "A man" },
@@ -149,7 +174,6 @@ export function AgentSettingsForm({
   // One switch row: what it does, when it starts, and the switch.
   const switchRow = (
     key:
-      | "web"
       | "checkoutLinks"
       | "payInChat"
       | "helpMeChoose"
@@ -396,18 +420,37 @@ export function AgentSettingsForm({
         <div className="rounded-lg border p-4">
           <SectionHeading>Where {name} sells</SectionHeading>
           <div className="divide-y">
-            {switchRow(
-              "web",
-              "Website",
-              `A chat on your website, with ${name} answering.`,
-              "Starts with the website chat.",
-            )}
-            {(["Instagram", "Facebook", "WhatsApp"] as const).map((channel) => (
-              <div
-                key={channel}
-                className="flex items-center justify-between gap-4 py-3.5"
-              >
-                <span className="text-sm font-medium">{channel}</span>
+            <FormField
+              control={form.control}
+              name="web"
+              render={({ field }) => (
+                <FormItem className="flex items-start gap-3 py-3.5">
+                  <PiGlobe className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                  <div className="flex-1 space-y-0.5">
+                    <FormLabel className="mb-0">Website</FormLabel>
+                    <p className="text-xs text-muted-foreground">
+                      A chat on your website, with {name} answering.
+                      <span className="block">
+                        Starts with the website chat.
+                      </span>
+                    </p>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={!!field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+            {LATER_CHANNELS.map(({ label, description, Icon }) => (
+              <div key={label} className="flex items-start gap-3 py-3.5">
+                <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+                <div className="flex-1 space-y-0.5">
+                  <p className="text-sm leading-none font-medium">{label}</p>
+                  <p className="text-xs text-muted-foreground">{description}</p>
+                </div>
                 <span className="text-xs text-muted-foreground">Later</span>
               </div>
             ))}

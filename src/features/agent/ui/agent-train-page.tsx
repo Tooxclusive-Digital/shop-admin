@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { formatDistanceToNow } from "date-fns";
 import { ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
@@ -14,18 +16,25 @@ import {
   useSaveAgentSettings,
 } from "../hooks/use-agent-settings";
 import { useAgentKnows } from "../hooks/use-agent-overview";
-import type { AgentKnows, AgentSettings } from "../types/agent";
+import {
+  useAgentQuestions,
+  useSkipAgentQuestion,
+  useTeachAgent,
+} from "../hooks/use-agent-questions";
+import type { AgentKnows, AgentQuestion, AgentSettings } from "../types/agent";
 import { AgentTryPanel } from "./agent-try-panel";
 
 /**
- * Train: what the agent should know in the merchant's words, what it
- * already sees in the store (with the gaps), and a chat to try it.
+ * Train: the questions the agent couldn't answer (answer once and it
+ * knows), what it should know in the merchant's words, what it already
+ * sees in the store (with the gaps), and a chat to try it.
  */
 export function AgentTrainPage() {
   const { activeStoreId } = useStoreScope();
   const storeId = activeStoreId as string;
   const { data: settings } = useAgentSettings(storeId);
   const { data: knows } = useAgentKnows(storeId);
+  const { data: questions } = useAgentQuestions(settings ? storeId : undefined);
   const name = settings?.name ?? "Temi";
 
   return (
@@ -33,6 +42,14 @@ export function AgentTrainPage() {
       <PageHeader title="Train" />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
+          {settings && questions && questions.questions.length > 0 && (
+            <Unanswered
+              storeId={storeId}
+              name={name}
+              questions={questions.questions}
+              total={questions.total}
+            />
+          )}
           {/* Keyed to what's saved, so the box starts again from it after
               a save or a store switch. */}
           <KnowledgeForm
@@ -111,6 +128,128 @@ function KnowledgeForm({
         </p>
       )}
     </div>
+  );
+}
+
+const SHOWN = 3;
+
+/**
+ * The questions the agent passed on for want of an answer, and the replies
+ * rated bad, most asked first. An answer goes into what it should know,
+ * under the question, so it answers next time.
+ */
+function Unanswered({
+  storeId,
+  name,
+  questions,
+  total,
+}: {
+  storeId: string;
+  name: string;
+  questions: AgentQuestion[];
+  total: number;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? questions : questions.slice(0, SHOWN);
+
+  return (
+    <div className="rounded-lg border p-4">
+      <SectionHeading>
+        Questions {name} couldn&apos;t answer ({total})
+      </SectionHeading>
+      <p className="text-sm text-muted-foreground">
+        Answer once and {name} uses it from then on. Answers are added to What{" "}
+        {name} should know.
+      </p>
+      <ul className="mt-2 divide-y">
+        {shown.map((q) => (
+          <QuestionRow
+            key={q.logIds[0]}
+            storeId={storeId}
+            name={name}
+            question={q}
+          />
+        ))}
+      </ul>
+      {!all && questions.length > SHOWN && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ml-2 mt-1"
+          onClick={() => setAll(true)}
+        >
+          Show {questions.length - SHOWN} more
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function QuestionRow({
+  storeId,
+  name,
+  question: q,
+}: {
+  storeId: string;
+  name: string;
+  question: AgentQuestion;
+}) {
+  const [answer, setAnswer] = useState("");
+  const teach = useTeachAgent(storeId);
+  const skip = useSkipAgentQuestion(storeId);
+  const busy = teach.isPending || skip.isPending;
+
+  return (
+    <li className="space-y-2 py-4">
+      <div className="space-y-0.5">
+        <p className="text-sm font-medium">{q.question}</p>
+        <p className="text-xs text-muted-foreground">
+          Asked {q.asked === 1 ? "once" : `${q.asked} times`} ·{" "}
+          {q.why === "bad_reply"
+            ? "you rated the reply bad"
+            : `${name} passed it to you`}{" "}
+          · {formatDistanceToNow(new Date(q.lastAskedAt), { addSuffix: true })}
+        </p>
+        {q.reply && (
+          <p className="line-clamp-2 text-sm text-muted-foreground">
+            {name} said: {q.reply}
+          </p>
+        )}
+      </div>
+      <Textarea
+        rows={2}
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        maxLength={2000}
+        placeholder="The answer, as you'd tell a customer"
+        aria-label={`Answer: ${q.question}`}
+      />
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => skip.mutate(q.logIds)}
+        >
+          Skip
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          disabled={!answer.trim() || busy}
+          onClick={() =>
+            teach.mutate(
+              { logIds: q.logIds, question: q.question, answer },
+              { onSuccess: () => toast.success(`${name} knows it now`) },
+            )
+          }
+        >
+          Teach {name}
+        </Button>
+      </div>
+    </li>
   );
 }
 
