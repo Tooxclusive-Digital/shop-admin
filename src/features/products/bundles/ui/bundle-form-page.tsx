@@ -372,7 +372,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                             type="number"
                             min="0"
                             max="100"
-                            step="1"
+                            step="0.01"
                             {...field}
                           />
                         </FormControl>

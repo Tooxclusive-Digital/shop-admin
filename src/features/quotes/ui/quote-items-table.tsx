@@ -34,11 +34,14 @@ function EditableMoneyCell({
   onCommit,
   disabled,
   placeholder = "0",
+  decimals = 0,
 }: {
   value: number | null;
   onCommit: (next: number) => void;
   disabled?: boolean;
   placeholder?: string;
+  /** Decimal places kept: none for naira, 2 for a percentage (2.5%). */
+  decimals?: number;
 }) {
   const [draft, setDraft] = React.useState(value === null ? "" : String(value));
 
@@ -57,7 +60,11 @@ function EditableMoneyCell({
       setDraft(value === null ? "" : String(value));
       return;
     }
-    if (effective !== value) onCommit(Math.trunc(effective));
+    const scale = 10 ** decimals;
+    const next = decimals
+      ? Math.round(effective * scale) / scale
+      : Math.trunc(effective);
+    if (next !== value) onCommit(next);
   };
 
   return (
@@ -520,6 +527,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                         ? Number(quote.discountPercent ?? 0) || null
                         : Number(quote.discountMinor ?? 0) || null
                     }
+                    decimals={discountMode === "percent" ? 2 : 0}
                     disabled={updatePricing.isPending}
                     onCommit={(next) =>
                       updatePricing.mutate(
