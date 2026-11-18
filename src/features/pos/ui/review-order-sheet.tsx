@@ -159,12 +159,6 @@ export function ReviewOrderSheet({
               <span className="text-muted-foreground">Subtotal</span>
               <span className="font-medium">{money(subtotal, currency)}</span>
             </div>
-            {applyVat && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{taxLabel}</span>
-                <span className="font-medium">{money(tax, currency)}</span>
-              </div>
-            )}
             {discounts.map((d, index) => (
               <div key={index} className="flex items-center justify-between">
                 <span className="text-muted-foreground">{d.label}</span>
@@ -173,6 +167,12 @@ export function ReviewOrderSheet({
                 </span>
               </div>
             ))}
+            {applyVat && (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{taxLabel}</span>
+                <span className="font-medium">{money(tax, currency)}</span>
+              </div>
+            )}
             {shippingFee > 0 && (
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Shipping</span>

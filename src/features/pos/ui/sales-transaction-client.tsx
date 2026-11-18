@@ -505,8 +505,12 @@ export function SalesTransactionClient() {
     [discounts],
   );
   const subtotal = itemsSubtotal + customItemsSubtotal;
-  const tax = applyVat ? subtotal * taxRate : 0;
-  const total = Math.max(subtotal + tax + shippingFee - discountTotal, 0);
+  // As the backend charges it (calcDiscountedTotals): discounts come off
+  // first, tax on what's left, then shipping, untaxed. Tax used to be on
+  // the whole subtotal, so a discounted sale showed more than it charged.
+  const netPreTax = Math.max(subtotal - discountTotal, 0);
+  const tax = applyVat ? netPreTax * taxRate : 0;
+  const total = netPreTax + tax + shippingFee;
   const totalLineCount = cart.length + customItems.length;
   const totalItemCount =
     cart.reduce((n, l) => n + l.quantity, 0) +
@@ -1044,15 +1048,6 @@ export function SalesTransactionClient() {
             <span className="font-semibold">{money(subtotal, currency)}</span>
           </div>
 
-          {applyVat && posTax && (
-            <div className="flex w-full items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                {posTax.name} ({(posTax.rateBps / 100).toFixed(2)}%)
-              </span>
-              <span className="font-semibold">{money(tax, currency)}</span>
-            </div>
-          )}
-
           {discounts.map((d, index) => (
             <div
               key={index}
@@ -1073,6 +1068,16 @@ export function SalesTransactionClient() {
               </span>
             </div>
           ))}
+
+          {/* After the discounts: tax is on what's left of them. */}
+          {applyVat && posTax && (
+            <div className="flex w-full items-center justify-between text-xs">
+              <span className="text-muted-foreground">
+                {posTax.name} ({(posTax.rateBps / 100).toFixed(2)}%)
+              </span>
+              <span className="font-semibold">{money(tax, currency)}</span>
+            </div>
+          )}
 
           {shippingFee > 0 && (
             <div className="flex items-center justify-between text-xs">
