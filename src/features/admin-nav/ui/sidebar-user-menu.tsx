@@ -258,9 +258,9 @@ export function SidebarUserMenu({
               </Link>
             )}
 
-            {/* The guided tours (docs/demo/tours.md), the same list as
-                "Tours" in the demo bar. In a real store they play on the
-                demo, in a new tab. */}
+            {/* The guided tours (features/tours): they play here, on the
+                store's own records, and list only what this person can
+                open. */}
             <button
               type="button"
               onClick={() => {
