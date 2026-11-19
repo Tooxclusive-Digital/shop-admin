@@ -6,6 +6,7 @@ import { getToken } from "next-auth/jwt";
 import { isSubscriptionUsable } from "@/features/subscription/config/plan-features.map";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
 import { serverBackendUrl } from "@/shared/lib/server-backend-url";
+import { jwtExpiresAt } from "@/shared/lib/jwt-expiry";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -91,7 +92,25 @@ export default async function proxy(request: NextRequest) {
       : NextResponse.redirect(new URL("/", request.url));
   }
 
-  const accessToken = (token as any)?.backendTokens?.accessToken;
+  const backendTokens = (token as any)?.backendTokens;
+  const accessToken = backendTokens?.accessToken;
+
+  // ── Access token expired: let the browser renew it ────────
+  // It lasts 4 hours. The browser trades it for a new one with the
+  // refresh token (7 days) the first time a call is refused, and saves
+  // that into this cookie. Checking with it here could only be refused,
+  // and signing out over that ended sessions with days left. Worse, a
+  // prefetch in the background cleared the cookie under a page that
+  // stayed open, which then sat on its loading bar for good. So let the
+  // page load, and sign out only once the refresh token has run out too.
+  // A support session has no refresh token, so it still ends here.
+  const accessExpiresAt = jwtExpiresAt(accessToken);
+  if (accessExpiresAt !== null && accessExpiresAt <= Date.now() + 30_000) {
+    const refreshExpiresAt = jwtExpiresAt(backendTokens?.refreshToken);
+    return refreshExpiresAt !== null && refreshExpiresAt > Date.now()
+      ? NextResponse.next()
+      : signedOut(request, "/?reason=session_expired");
+  }
 
   // ── Subscription check — every dashboard route ────────────
   // Runs for anything not already exempted via PUBLIC_ROUTES above
