@@ -24,6 +24,8 @@ type Props = {
   editing?: CustomItemValue | null;
   onSubmit: (item: CustomItemValue) => Promise<void> | void;
   isSubmitting?: boolean;
+  /** The add button's label; "Add to order" unless given. */
+  submitLabel?: string;
 };
 
 /**
@@ -42,6 +44,7 @@ export function CustomItemModal({
   editing,
   onSubmit,
   isSubmitting,
+  submitLabel = "Add to order",
 }: Props) {
   const [name, setName] = useState(editing?.name ?? "");
   const [price, setPrice] = useState(
@@ -161,7 +164,7 @@ export function CustomItemModal({
             isLoading={isSubmitting}
             disabled={isSubmitting}
           >
-            {isEditing ? "Save" : "Add to order"}
+            {isEditing ? "Save" : submitLabel}
           </Button>
         </div>
       </DialogContent>
