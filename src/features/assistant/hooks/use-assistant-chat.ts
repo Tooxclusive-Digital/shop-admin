@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { fetchWithSession } from "@/shared/api/auth-session";
 import type { AssistantMessage, AssistantStreamEvent } from "../types/types";
 import { assistantChatsKey } from "./use-assistant-chats";
 
@@ -48,7 +48,6 @@ export function useAssistantChat({
 }) {
   const axios = useAxiosAuth();
   const queryClient = useQueryClient();
-  const { data: session } = useSession();
 
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -186,14 +185,12 @@ export function useAssistantChat({
     };
 
     try {
-      const res = await fetch(
+      // Not axios (the reply streams), so it renews an expired token itself.
+      const res = await fetchWithSession(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/assistant/chat/stream`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session?.backendTokens?.accessToken}`,
-          },
+          headers: { "Content-Type": "application/json" },
           credentials: "include",
           body: JSON.stringify({
             storeId,

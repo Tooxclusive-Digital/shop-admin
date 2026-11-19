@@ -6,6 +6,7 @@ import { AdminTopNav } from "@/features/admin-nav/ui/admin-top-nav";
 import ScrollToTop from "@/shared/ui/scroll-to-top";
 import { MobileAppNav } from "@/features/admin-nav/ui/mobile-app-nav";
 import { getServerAuthSession } from "@/lib/auth/auth-options";
+import { SessionWatch } from "@/lib/auth/session-watch";
 import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
 import { SupportAccessBanner } from "@/features/support-access/ui/support-access-banner";
 import { TourPlayer } from "@/features/tours/ui/tour-player";
@@ -20,6 +21,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen bg-card">
+      <SessionWatch />
       <AdminTopNav />
       <AdminSidebar />
 
