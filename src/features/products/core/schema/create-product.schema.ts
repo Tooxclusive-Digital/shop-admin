@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DIMENSION_UNIT_VALUES } from "../config/dimension-units";
 import { MAX_VARIABLE_IMAGES } from "../config/photo-limits";
 
 const arrayOfStrings = z.preprocess(
@@ -94,6 +95,8 @@ export const CreateProductSchema = z.object({
   length: z.string().nullable().optional(),
   width: z.string().nullable().optional(),
   height: z.string().nullable().optional(),
+  // What length, width and height are in; weight is always kg.
+  dimensionUnit: z.enum(DIMENSION_UNIT_VALUES).optional(),
 
   moq: z.transform(Number).pipe(z.number()),
 });
