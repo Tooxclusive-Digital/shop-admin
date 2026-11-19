@@ -25,6 +25,8 @@ type CreateQuoteItemInput = {
   attributes?: Record<string, unknown> | null;
   imageUrl?: string | null;
   quantity?: number;
+  /** A custom line's price (no product), in whole currency units. */
+  unitPrice?: number;
 };
 
 type CreateQuoteInput = {
