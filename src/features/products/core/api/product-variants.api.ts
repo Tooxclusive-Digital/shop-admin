@@ -29,6 +29,8 @@ export type ProductVariant = {
   length: string | null;
   width: string | null;
   height: string | null;
+  /** What length, width and height are in: cm, m, in or ft. */
+  dimensionUnit?: string;
 
   /** Nested, matching mapVariantToResponseWithImage — these are summed
    *  across the variant's locations rather than stored on the variant,
