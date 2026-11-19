@@ -92,6 +92,9 @@ import type {
   POSVariant,
 } from "../types/pos.type";
 
+/** At or under this, a tile's stock count turns amber, as on the POS app. */
+const LOW_STOCK = 3;
+
 const PAYMENT_METHOD_LABELS: Record<POSPaymentMethod, string> = {
   cash: "Cash",
   pos_machine: "Card (POS Machine)",
@@ -808,6 +811,7 @@ export function SalesTransactionClient() {
 
               {filteredVariants.map((v) => {
                 const outOfStock = v.available <= 0;
+                const lowStock = !outOfStock && v.available <= LOW_STOCK;
                 const blocked = isBlocked(v);
 
                 return (
@@ -840,11 +844,29 @@ export function SalesTransactionClient() {
                           No image
                         </span>
                       )}
-                      {outOfStock && (
-                        <span className="absolute right-1.5 top-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-[11px] font-semibold text-destructive-foreground">
-                          Out of stock
+                      {/* Stock on the photo, as on the POS app: the count,
+                          amber when it's running low, "Out" when there's
+                          none. */}
+                      <span
+                        className={cn(
+                          "absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                          outOfStock
+                            ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400"
+                            : lowStock
+                              ? "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+                              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400",
+                        )}
+                        title={
+                          outOfStock
+                            ? "Out of stock"
+                            : `${v.available} in stock`
+                        }
+                      >
+                        {outOfStock ? "Out" : v.available}
+                        <span className="sr-only">
+                          {outOfStock ? " of stock" : " in stock"}
                         </span>
-                      )}
+                      </span>
                     </div>
                     <div className="p-2">
                       <p className="truncate text-sm font-semibold">
@@ -855,18 +877,6 @@ export function SalesTransactionClient() {
                           {posVariantSubtitle(v)}
                         </p>
                       )}
-                      <p
-                        className={cn(
-                          "text-xs",
-                          outOfStock
-                            ? "font-semibold text-destructive"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {outOfStock
-                          ? "Out of stock"
-                          : `${v.available} in stock`}
-                      </p>
                       <p className="mt-0.5 text-xs font-bold text-primary">
                         {money(v.suggestedUnitPrice ?? 0, currency)}
                       </p>
