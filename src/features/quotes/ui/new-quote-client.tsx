@@ -29,6 +29,10 @@ import {
   VariantPickerSheet,
   type PickedItem,
 } from "@/shared/ui/variant-picker-sheet";
+import {
+  CustomItemModal,
+  type CustomItemValue,
+} from "@/shared/ui/custom-item-modal";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useCreateQuote } from "../hooks/use-quotes";
@@ -53,6 +57,18 @@ type Line = {
   price: number | null;
 };
 
+type CustomLine = CustomItemValue & { key: string };
+
+/** A line as the table shows it, a product's or a custom item's. */
+type Row = {
+  key: string;
+  name: string;
+  detail: string | null;
+  isCustom: boolean;
+  quantity: number;
+  price: number | null;
+};
+
 const variantLabel = (title?: string | null) =>
   title && title !== "Default Title" ? title : null;
 
@@ -73,11 +89,21 @@ function MetaRow({
   );
 }
 
+/** The quote page's tag for a line with no product behind it. */
+function CustomTag() {
+  return (
+    <span className="ml-2 rounded border px-1 py-0.5 align-middle text-[11px] font-medium text-muted-foreground">
+      Custom
+    </span>
+  );
+}
+
 /**
  * Its own page rather than a sheet, laid out like the quote page it
  * creates: who it's for and the quote's details in a band, the items
  * table, then the note and terms beside the total. Items start at their
- * product's price; prices, tax and discounts are set on the quote page.
+ * product's price, and custom items at the price typed in; prices, tax
+ * and discounts are changed on the quote page.
  */
 export function NewQuotePage() {
   const router = useRouter();
@@ -90,7 +116,11 @@ export function NewQuotePage() {
     stores.find((s) => s.id === activeStoreId)?.defaultCurrency ?? "NGN";
 
   const [lines, setLines] = useState<Line[]>([]);
+  const [customLines, setCustomLines] = useState<CustomLine[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [customOpen, setCustomOpen] = useState(false);
+  // Remounts the dialog so each custom item starts empty.
+  const [customKey, setCustomKey] = useState(0);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<CreateQuoteFormValues>({
@@ -110,11 +140,34 @@ export function NewQuotePage() {
     name: ["customerId", "customerName"],
   });
 
-  const subtotal = lines.reduce((s, l) => s + (l.price ?? 0) * l.quantity, 0);
+  // Products, then custom items, as the quote lists them once saved.
+  const rows: Row[] = [
+    ...lines.map((l) => ({
+      key: l.variantId,
+      name: l.productName ?? l.title ?? "Product",
+      detail: variantLabel(l.title),
+      isCustom: false,
+      quantity: l.quantity,
+      price: l.price,
+    })),
+    ...customLines.map((c) => ({
+      key: c.key,
+      name: c.name,
+      detail: null,
+      isCustom: true,
+      quantity: c.quantity,
+      price: c.unitPrice,
+    })),
+  ];
+  const subtotal = rows.reduce((s, r) => s + (r.price ?? 0) * r.quantity, 0);
 
   const updateLines: typeof setLines = (next) => {
     setSubmitError(null);
     setLines(next);
+  };
+  const updateCustomLines: typeof setCustomLines = (next) => {
+    setSubmitError(null);
+    setCustomLines(next);
   };
 
   const handlePick = (picked: PickedItem[]) => {
@@ -140,12 +193,34 @@ export function NewQuotePage() {
     setPickerOpen(false);
   };
 
-  const setQuantity = (variantId: string, quantity: number) =>
+  const setQuantity = (key: string, quantity: number) => {
     updateLines((prev) =>
-      prev.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)),
+      prev.map((l) => (l.variantId === key ? { ...l, quantity } : l)),
     );
-  const remove = (variantId: string) =>
-    updateLines((prev) => prev.filter((l) => l.variantId !== variantId));
+    updateCustomLines((prev) =>
+      prev.map((c) => (c.key === key ? { ...c, quantity } : c)),
+    );
+  };
+  const remove = (key: string) => {
+    updateLines((prev) => prev.filter((l) => l.variantId !== key));
+    updateCustomLines((prev) => prev.filter((c) => c.key !== key));
+  };
+
+  const addCustom = (value: CustomItemValue) => {
+    // A quote's prices are whole amounts; the dialog shows this message.
+    if (!Number.isInteger(value.unitPrice)) {
+      throw new Error("Enter a whole amount");
+    }
+    updateCustomLines((prev) => [
+      ...prev,
+      { ...value, key: crypto.randomUUID() },
+    ]);
+    setCustomOpen(false);
+  };
+  const openCustom = () => {
+    setCustomKey((k) => k + 1);
+    setCustomOpen(true);
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     setSubmitError(null);
@@ -154,13 +229,20 @@ export function NewQuotePage() {
         ...values,
         storeId: activeStoreId ?? values.storeId,
         meta: { isAdmin: true },
-        items: lines.map((l) => ({
-          variantId: l.variantId,
-          name: l.productName ?? l.title ?? "Item",
-          variantLabel: variantLabel(l.title),
-          imageUrl: l.imageUrl,
-          quantity: l.quantity,
-        })),
+        items: [
+          ...lines.map((l) => ({
+            variantId: l.variantId,
+            name: l.productName ?? l.title ?? "Item",
+            variantLabel: variantLabel(l.title),
+            imageUrl: l.imageUrl,
+            quantity: l.quantity,
+          })),
+          ...customLines.map(({ name, quantity, unitPrice }) => ({
+            name,
+            quantity,
+            unitPrice,
+          })),
+        ],
       });
       router.push(`/sales/rfqs/${created.id}`);
     } catch (error) {
@@ -169,8 +251,6 @@ export function NewQuotePage() {
       );
     }
   });
-
-  const name = (l: Line) => l.productName ?? l.title ?? "Product";
 
   return (
     <section className="space-y-6">
@@ -294,12 +374,12 @@ export function NewQuotePage() {
                 <h3 className="text-base font-semibold">
                   Items
                   <span className="ml-2 font-normal text-muted-foreground">
-                    {lines.length}
+                    {rows.length}
                   </span>
                 </h3>
               </div>
 
-              {lines.length === 0 ? (
+              {rows.length === 0 ? (
                 <div className="px-4 py-6 text-center text-sm text-muted-foreground">
                   No items yet. Add a row to start pricing this quote.
                 </div>
@@ -322,18 +402,21 @@ export function NewQuotePage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {lines.map((l) => (
+                        {rows.map((r) => (
                           <tr
-                            key={l.variantId}
+                            key={r.key}
                             className="group align-middle [&>td:not(:last-child)]:border-r"
                           >
                             <td className="px-4 py-2">
                               <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <div className="font-medium">{name(l)}</div>
-                                  {variantLabel(l.title) && (
+                                  <div className="font-medium">
+                                    {r.name}
+                                    {r.isCustom && <CustomTag />}
+                                  </div>
+                                  {r.detail && (
                                     <div className="text-xs text-muted-foreground">
-                                      {variantLabel(l.title)}
+                                      {r.detail}
                                     </div>
                                   )}
                                 </div>
@@ -342,8 +425,8 @@ export function NewQuotePage() {
                                   size="icon"
                                   variant="ghost"
                                   className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
-                                  onClick={() => remove(l.variantId)}
-                                  aria-label={`Remove ${name(l)}`}
+                                  onClick={() => remove(r.key)}
+                                  aria-label={`Remove ${r.name}`}
                                 >
                                   <X className="h-3.5 w-3.5" />
                                 </Button>
@@ -354,21 +437,21 @@ export function NewQuotePage() {
                                 type="number"
                                 inputMode="numeric"
                                 min={1}
-                                value={l.quantity}
+                                value={r.quantity}
                                 onChange={(e) => {
                                   const q = Math.trunc(Number(e.target.value));
-                                  if (q >= 1) setQuantity(l.variantId, q);
+                                  if (q >= 1) setQuantity(r.key, q);
                                 }}
-                                aria-label={`Quantity of ${name(l)}`}
+                                aria-label={`Quantity of ${r.name}`}
                                 className={cn(FIELD, "h-8 w-16 text-center")}
                               />
                             </td>
                             <td className="px-2 py-2 text-right tabular-nums">
-                              {l.price != null ? money(l.price, currency) : "—"}
+                              {r.price != null ? money(r.price, currency) : "—"}
                             </td>
                             <td className="px-4 py-2 text-right font-medium tabular-nums">
-                              {l.price != null
-                                ? money(l.price * l.quantity, currency)
+                              {r.price != null
+                                ? money(r.price * r.quantity, currency)
                                 : "—"}
                             </td>
                           </tr>
@@ -379,16 +462,17 @@ export function NewQuotePage() {
 
                   {/* Phone: one card per line, as on the quote page. */}
                   <div className="divide-y md:hidden">
-                    {lines.map((l) => (
-                      <div key={l.variantId} className="space-y-3 p-3">
+                    {rows.map((r) => (
+                      <div key={r.key} className="space-y-3 p-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="truncate font-medium">
-                              {name(l)}
+                              {r.name}
+                              {r.isCustom && <CustomTag />}
                             </div>
-                            {variantLabel(l.title) && (
+                            {r.detail && (
                               <div className="truncate text-xs text-muted-foreground">
-                                {variantLabel(l.title)}
+                                {r.detail}
                               </div>
                             )}
                           </div>
@@ -397,8 +481,8 @@ export function NewQuotePage() {
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                            onClick={() => remove(l.variantId)}
-                            aria-label={`Remove ${name(l)}`}
+                            onClick={() => remove(r.key)}
+                            aria-label={`Remove ${r.name}`}
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -408,20 +492,20 @@ export function NewQuotePage() {
                             type="number"
                             inputMode="numeric"
                             min={1}
-                            value={l.quantity}
+                            value={r.quantity}
                             onChange={(e) => {
                               const q = Math.trunc(Number(e.target.value));
-                              if (q >= 1) setQuantity(l.variantId, q);
+                              if (q >= 1) setQuantity(r.key, q);
                             }}
-                            aria-label={`Quantity of ${name(l)}`}
+                            aria-label={`Quantity of ${r.name}`}
                             className={cn(FIELD, "h-9 w-20 text-center")}
                           />
                           <span className="text-muted-foreground">
-                            × {l.price != null ? money(l.price, currency) : "—"}
+                            × {r.price != null ? money(r.price, currency) : "—"}
                           </span>
                           <span className="font-medium tabular-nums">
-                            {l.price != null
-                              ? money(l.price * l.quantity, currency)
+                            {r.price != null
+                              ? money(r.price * r.quantity, currency)
                               : "—"}
                           </span>
                         </div>
@@ -442,6 +526,15 @@ export function NewQuotePage() {
               >
                 <Plus className="text-primary" />
                 Add New Row
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={openCustom}
+              >
+                <Plus className="text-primary" />
+                Add Custom Item
               </Button>
             </div>
 
@@ -528,8 +621,8 @@ export function NewQuotePage() {
               Cancel
             </Button>
             <span className="text-sm text-muted-foreground">
-              {lines.length} item{lines.length !== 1 ? "s" : ""}
-              {lines.length > 0 ? ` · ${money(subtotal, currency)}` : ""}
+              {rows.length} item{rows.length !== 1 ? "s" : ""}
+              {rows.length > 0 ? ` · ${money(subtotal, currency)}` : ""}
             </span>
           </FormActionBar>
         </form>
@@ -544,6 +637,15 @@ export function NewQuotePage() {
         requireStock={false}
         submitLabel="Add"
         onSubmit={handlePick}
+      />
+
+      <CustomItemModal
+        key={customKey}
+        open={customOpen}
+        onClose={() => setCustomOpen(false)}
+        currency={currency}
+        onSubmit={addCustom}
+        submitLabel="Add to quote"
       />
     </section>
   );
