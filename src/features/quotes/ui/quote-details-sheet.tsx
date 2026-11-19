@@ -266,6 +266,11 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
                         <div className="font-medium leading-tight">
                           {it.nameSnapshot?.trim()}
                         </div>
+                        {it.dimensions ? (
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {it.dimensions}
+                          </div>
+                        ) : null}
 
                         <div className="mt-1 flex items-center justify-between">
                           <div className="text-sm">
