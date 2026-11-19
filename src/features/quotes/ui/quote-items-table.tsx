@@ -253,7 +253,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                               </div>
                             )}
                             {item.dimensions && (
-                              <div className="text-xs text-muted-foreground">
+                              <div className="text-[11px] text-muted-foreground">
                                 {item.dimensions}
                               </div>
                             )}
@@ -380,7 +380,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                         </div>
                       )}
                       {item.dimensions && (
-                        <div className="truncate text-xs text-muted-foreground">
+                        <div className="truncate text-[11px] text-muted-foreground">
                           {item.dimensions}
                         </div>
                       )}
