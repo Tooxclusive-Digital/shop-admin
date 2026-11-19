@@ -26,6 +26,18 @@ import {
 import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
 import { AddQuoteCustomItemModal } from "./add-quote-custom-item-modal";
 
+/**
+ * The variant under a line's name, unless the name already ends with it.
+ * Lines are named "All season duvet - King", so a "King" under that says it
+ * twice; older lines, named for the product alone, still show it.
+ */
+function variantLine(item: QuoteItem): string | null {
+  const variant = item.variantSnapshot?.trim();
+  if (!variant) return null;
+  const name = (item.nameSnapshot ?? "").trim().toLowerCase();
+  return name.endsWith(` - ${variant.toLowerCase()}`) ? null : variant;
+}
+
 // Local editable-cell debounce: commit on blur/Enter rather than on every
 // keystroke, same convention as PaymentTermsEditor in quote-details.tsx —
 // avoids firing a PATCH per character typed.
@@ -247,9 +259,14 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                                 </span>
                               )}
                             </div>
-                            {item.variantSnapshot && (
+                            {variantLine(item) && (
                               <div className="text-xs text-muted-foreground">
-                                {item.variantSnapshot}
+                                {variantLine(item)}
+                              </div>
+                            )}
+                            {item.dimensions && (
+                              <div className="text-[11px] text-muted-foreground">
+                                {item.dimensions}
                               </div>
                             )}
                           </div>
@@ -369,9 +386,14 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                           </span>
                         )}
                       </div>
-                      {item.variantSnapshot && (
+                      {variantLine(item) && (
                         <div className="truncate text-xs text-muted-foreground">
-                          {item.variantSnapshot}
+                          {variantLine(item)}
+                        </div>
+                      )}
+                      {item.dimensions && (
+                        <div className="truncate text-[11px] text-muted-foreground">
+                          {item.dimensions}
                         </div>
                       )}
                     </div>
