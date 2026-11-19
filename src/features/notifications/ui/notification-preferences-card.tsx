@@ -73,13 +73,15 @@ export function NotificationPreferencesCard() {
                       />
                     </div>
                     <div className="flex justify-center">
-                      <Switch
-                        checked={pref.push}
-                        aria-label={`${pref.label} by push`}
-                        onCheckedChange={(push) =>
-                          update.mutate({ category: pref.category, push })
-                        }
-                      />
+                      {pref.push !== null && (
+                        <Switch
+                          checked={pref.push}
+                          aria-label={`${pref.label} by push`}
+                          onCheckedChange={(push) =>
+                            update.mutate({ category: pref.category, push })
+                          }
+                        />
+                      )}
                     </div>
                   </div>
                 ))}
