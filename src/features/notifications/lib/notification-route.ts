@@ -76,6 +76,14 @@ export function notificationRoute(
       return dealId ? `/sales/pipeline/${dealId}` : "/sales/pipeline";
     }
 
+    // A customer waiting in Chats: the chat itself (?c= opens it, whichever
+    // store is chosen).
+    case "chat_needs_you":
+    case "chat_customer_replied": {
+      const conversationId = data.conversationId as string | undefined;
+      return conversationId ? `/chats?c=${conversationId}` : "/chats";
+    }
+
     default:
       return null;
   }

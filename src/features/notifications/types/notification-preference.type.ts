@@ -1,5 +1,12 @@
+// Mirrors backend's notification-categories.ts; the rows come from the API.
 export type NotificationCategory =
-  "orders" | "dispatch" | "bookings" | "billing" | "news";
+  | "orders"
+  | "dispatch"
+  | "bookings"
+  | "chats"
+  | "follow_ups"
+  | "billing"
+  | "news";
 
 /** One row of "Your notifications": label and wording come from the API. */
 export type NotificationPreference = {
@@ -7,7 +14,8 @@ export type NotificationPreference = {
   label: string;
   description: string;
   email: boolean;
-  push: boolean;
+  /** Null where it never pushes (Chats): no Push switch. */
+  push: boolean | null;
 };
 
 /** Someone besides the store's own address who gets its emails. */
