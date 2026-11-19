@@ -16,7 +16,9 @@ import {
 
 /**
  * Which unit a variant's length, width and height are in. The quote
- * prints it after the sizes, so it has to match what was typed.
+ * prints it after the sizes, so it has to match what was typed. Closed,
+ * it shows the short unit ("cm"), as the size fields do; the list names
+ * them in full.
  */
 export function DimensionUnitSelect({
   value,
@@ -30,7 +32,6 @@ export function DimensionUnitSelect({
   className?: string;
 }) {
   const unit = asDimensionUnit(value);
-  const label = DIMENSION_UNITS.find((u) => u.value === unit)?.label;
 
   return (
     <Select
@@ -40,9 +41,9 @@ export function DimensionUnitSelect({
     >
       <SelectTrigger
         aria-label="Size unit"
-        className={cn("w-36 max-w-full px-2.5", className)}
+        className={cn("w-24 max-w-full px-2.5", className)}
       >
-        <SelectValue>{label}</SelectValue>
+        <SelectValue>{unit}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {DIMENSION_UNITS.map((u) => (
