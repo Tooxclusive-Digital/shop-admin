@@ -252,6 +252,11 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                                 {item.variantSnapshot}
                               </div>
                             )}
+                            {item.dimensions && (
+                              <div className="text-xs text-muted-foreground">
+                                {item.dimensions}
+                              </div>
+                            )}
                           </div>
                           {canEdit && (
                             <Button
@@ -372,6 +377,11 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                       {item.variantSnapshot && (
                         <div className="truncate text-xs text-muted-foreground">
                           {item.variantSnapshot}
+                        </div>
+                      )}
+                      {item.dimensions && (
+                        <div className="truncate text-xs text-muted-foreground">
+                          {item.dimensions}
                         </div>
                       )}
                     </div>

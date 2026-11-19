@@ -10,6 +10,9 @@ export type QuoteItem = {
 
   nameSnapshot: string;
   variantSnapshot: string | null;
+  /** The variant's size, "L 200 × W 180 × H 30 cm"; null for a custom
+   *  line or a variant without one. Missing from older backends. */
+  dimensions?: string | null;
   attributes: Record<string, string> | null;
 
   imageUrl: string | null;
