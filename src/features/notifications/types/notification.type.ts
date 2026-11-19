@@ -20,7 +20,11 @@ export type NotificationType =
   | "transfer_requested"
   | "transfer_declined"
   | "transfer_dispatched"
-  | "transfer_received_short";
+  | "transfer_received_short"
+  // Chats: a chat the sales agent passed to the team, and a customer's
+  // reply in a chat someone has taken.
+  | "chat_needs_you"
+  | "chat_customer_replied";
 
 export type Notification = {
   id: string;
