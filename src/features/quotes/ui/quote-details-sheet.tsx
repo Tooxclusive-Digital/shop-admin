@@ -267,7 +267,7 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
                           {it.nameSnapshot?.trim()}
                         </div>
                         {it.dimensions ? (
-                          <div className="mt-0.5 text-xs text-muted-foreground">
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">
                             {it.dimensions}
                           </div>
                         ) : null}
