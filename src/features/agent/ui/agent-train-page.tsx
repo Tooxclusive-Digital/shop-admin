@@ -94,12 +94,13 @@ function KnowledgeForm({
         maxLength={8000}
         disabled={!settings}
         placeholder={
-          "Returns: within 7 days, unused and in the box.\nDelivery: Lagos 1–2 days, other states 3–5 days.\nPayment: card, or transfer before dispatch.\nWe don't do pay on delivery outside Lagos."
+          "Returns: within 7 days, unused and in the box.\nDelivery: Lagos 1–2 days, other states 3–5 days.\nPayment: card, or transfer before dispatch.\nWe don't do pay on delivery outside Lagos.\nSizes: our Twin duvet is for a 3x6 bed, our King for a 6x6 bed."
         }
       />
       <p className="text-xs text-muted-foreground">
-        Your rules, in your own words. {name} answers questions about them from
-        this, and never makes them up.
+        Your rules and product details, in your own words: returns, delivery,
+        which size fits which bed. {name} answers from this, and never makes
+        them up.
       </p>
       {settings ? (
         <Button
