@@ -30,6 +30,11 @@ import {
   VariantDetailsValues,
 } from "../schema/variant.schema";
 import { toStrOrEmpty } from "@/shared/utils/number-to-string";
+import { DimensionUnitSelect } from "./dimension-unit-select";
+import {
+  DEFAULT_DIMENSION_UNIT,
+  asDimensionUnit,
+} from "../config/dimension-units";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGenerateBarcodeForVariant } from "../../barcodes/hooks/use-barcodes";
@@ -96,6 +101,7 @@ export function VariantEditDialog({
       length: "",
       width: "",
       height: "",
+      dimensionUnit: DEFAULT_DIMENSION_UNIT,
     },
     mode: "onChange",
   });
@@ -113,10 +119,14 @@ export function VariantEditDialog({
       length: toStrOrEmpty(anyVar?.length),
       width: toStrOrEmpty(anyVar?.width),
       height: toStrOrEmpty(anyVar?.height),
+      dimensionUnit: asDimensionUnit(anyVar?.dimensionUnit),
     });
 
     setSubmitError(null);
   }, [variant, open]);
+
+  // Weight is always kg; the sizes are in the unit picked under them.
+  const unit = asDimensionUnit(form.watch("dimensionUnit"));
 
   const submit = async (values: VariantDetailsValues) => {
     if (!variant) return;
@@ -133,6 +143,7 @@ export function VariantEditDialog({
         length: values.length?.trim() ? values.length.trim() : null,
         width: values.width?.trim() ? values.width.trim() : null,
         height: values.height?.trim() ? values.height.trim() : null,
+        dimensionUnit: asDimensionUnit(values.dimensionUnit),
       };
 
       await updateVariant.mutateAsync({
@@ -273,7 +284,7 @@ export function VariantEditDialog({
 
               <Section
                 title="Dimensions"
-                description="Used by shipping rates that price on size or weight."
+                description="Weight is in kg. Sizes are in the unit you pick, which quotes print after them."
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <FormField
@@ -285,6 +296,7 @@ export function VariantEditDialog({
                         <FormControl>
                           <Input
                             inputMode="decimal"
+                            rightIcon={<span className="text-sm">kg</span>}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                           />
@@ -303,6 +315,7 @@ export function VariantEditDialog({
                         <FormControl>
                           <Input
                             inputMode="decimal"
+                            rightIcon={<span className="text-sm">{unit}</span>}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                           />
@@ -321,6 +334,7 @@ export function VariantEditDialog({
                         <FormControl>
                           <Input
                             inputMode="decimal"
+                            rightIcon={<span className="text-sm">{unit}</span>}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                           />
@@ -339,6 +353,7 @@ export function VariantEditDialog({
                         <FormControl>
                           <Input
                             inputMode="decimal"
+                            rightIcon={<span className="text-sm">{unit}</span>}
                             value={field.value ?? ""}
                             onChange={field.onChange}
                           />
@@ -348,6 +363,20 @@ export function VariantEditDialog({
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="dimensionUnit"
+                  render={({ field }) => (
+                    <FormItem className="flex items-center gap-3 space-y-0">
+                      <FormLabel className="shrink-0">Size unit</FormLabel>
+                      <DimensionUnitSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormItem>
+                  )}
+                />
               </Section>
 
               {submitError ? (

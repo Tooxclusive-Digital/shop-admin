@@ -15,6 +15,8 @@ import {
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { cn } from "@/lib/utils";
 import { InlineEditField } from "./inline-edit-field";
+import { DimensionUnitSelect } from "./dimension-unit-select";
+import { asDimensionUnit } from "../config/dimension-units";
 
 /** Same parse the variants table uses: blank is unset, not zero. */
 function toNumber(v: unknown): number | null {
@@ -72,6 +74,11 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
     onChange: set(name),
     error: errors?.[name]?.message,
   });
+
+  // Weight is always kg; the sizes are in the unit picked beside them,
+  // which quotes print after them.
+  const unit = asDimensionUnit(form.watch("dimensionUnit"));
+  const inUnit = (v: string) => `${v} ${unit}`;
 
   const stock = toNumber(form.watch("stockQuantity"));
   const lst = toNumber(form.watch("lowStockThreshold"));
@@ -190,27 +197,46 @@ export function SimpleProductFields({ form }: { form: UseFormReturn<any> }) {
       ) : null}
 
       {/* Shipping */}
-      <div className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-5">
         <InlineEditField
           label="Weight"
           {...field("weight")}
+          format={(v) => `${v} kg`}
+          placeholder="0 kg"
           inputMode="decimal"
         />
         <InlineEditField
           label="Length"
           {...field("length")}
+          format={inUnit}
+          placeholder={`0 ${unit}`}
           inputMode="decimal"
         />
         <InlineEditField
           label="Width"
           {...field("width")}
+          format={inUnit}
+          placeholder={`0 ${unit}`}
           inputMode="decimal"
         />
         <InlineEditField
           label="Height"
           {...field("height")}
+          format={inUnit}
+          placeholder={`0 ${unit}`}
           inputMode="decimal"
         />
+        <div className="space-y-1">
+          <span className="text-xs font-medium text-muted-foreground">
+            Size unit
+          </span>
+          <DimensionUnitSelect
+            value={unit}
+            onChange={(next) =>
+              form.setValue("dimensionUnit", next, { shouldDirty: true })
+            }
+          />
+        </div>
       </div>
 
       {/* Generated identifiers, last: read far more often than they are
