@@ -33,6 +33,10 @@ import type {
   SpecDraft,
 } from "../types/product-spec.type";
 import { SimpleProductFields } from "./simple-product-fields";
+import {
+  DEFAULT_DIMENSION_UNIT,
+  asDimensionUnit,
+} from "../config/dimension-units";
 import { ProductTypeCard } from "./product-type-card";
 import Image from "next/image";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
@@ -148,6 +152,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       length: "",
       width: "",
       height: "",
+      dimensionUnit: DEFAULT_DIMENSION_UNIT,
       categoryIds: [],
       // Both on, matching what an unset value saved as. Left out, the
       // switches showed both channels off while the save sent both on,
@@ -367,6 +372,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             length: values.length?.trim() || null,
             width: values.width?.trim() || null,
             height: values.height?.trim() || null,
+            dimensionUnit: asDimensionUnit(values.dimensionUnit),
           }
         : {}),
     };

@@ -24,6 +24,7 @@ import type { CreateProductPayload } from "../types/product.type";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { ProductSpecsSection } from "./product-specs-section";
 import { SimpleProductFields } from "./simple-product-fields";
+import { asDimensionUnit } from "../config/dimension-units";
 import { ProductTypeCard } from "./product-type-card";
 import { useSession } from "next-auth/react";
 import { CategoryCheckboxPicker } from "@/features/products/categories/ui/category-checkbox-picker";
@@ -251,6 +252,7 @@ export function EditProduct({ productId }: Props) {
         length: toStr((product as any).length),
         width: toStr((product as any).width),
         height: toStr((product as any).height),
+        dimensionUnit: asDimensionUnit((product as any).dimensionUnit),
       },
       { keepValues: false }, // 👈 forces useWatch to pick up productType change
     );
@@ -490,6 +492,7 @@ export function EditProduct({ productId }: Props) {
             length: values.length?.trim() || null,
             width: values.width?.trim() || null,
             height: values.height?.trim() || null,
+            dimensionUnit: asDimensionUnit(values.dimensionUnit),
           }
         : {}),
     };

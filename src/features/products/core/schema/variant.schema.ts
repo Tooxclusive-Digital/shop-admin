@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DIMENSION_UNIT_VALUES } from "../config/dimension-units";
 
 export const VariantSchema = z.object({
   // ---------- Identity ----------
@@ -70,6 +71,9 @@ export const VariantSchema = z.object({
       "Must be a valid number",
     ),
 
+  // What length, width and height are in; weight is always kg.
+  dimensionUnit: z.enum(DIMENSION_UNIT_VALUES).optional(),
+
   // ---------- Inventory (form strings) ----------
   stockQuantity: z
     .string()
@@ -112,6 +116,7 @@ export const VariantDetailsSchema = VariantSchema.pick({
   length: true,
   width: true,
   height: true,
+  dimensionUnit: true,
 });
 
 export type VariantDetailsValues = z.infer<typeof VariantDetailsSchema>;
