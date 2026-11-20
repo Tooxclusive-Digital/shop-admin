@@ -6,7 +6,6 @@ import type { AxiosInstance, AxiosError } from "axios";
 import type { Session } from "next-auth";
 import { toast } from "sonner";
 
-
 export type UpdateOrderCustomerShippingInput = {
   orderId: string;
 
