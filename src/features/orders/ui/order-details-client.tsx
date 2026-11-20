@@ -45,6 +45,7 @@ import { ApplyDiscountSheet } from "./apply-discount-modal";
 import { BackButton } from "@/shared/ui/back-button";
 import { EditShippingFeeModal } from "./edit-shipping-fee-modal";
 import { EditOrderDeliveryModal } from "./edit-order-delivery-modal";
+import { EditOrderChannelModal } from "./edit-order-channel-modal";
 import { OrderDeliveryText } from "./order-delivery-text";
 import { EditOriginLocationModal } from "./edit-origin-location-modal";
 import { OrderPaymentsCard } from "./order-payments-card";
@@ -113,6 +114,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
     useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
   const [startReturnOpen, setStartReturnOpen] = useState(false);
   const { money } = useFormatMoney();
@@ -216,6 +218,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // Delivery, Pickup or In store can still be put right after the sale;
   // only the fee follows totalsLocked.
   const canEditDelivery = canUpdate && order.status !== "cancelled";
+  // Only an order entered by hand can change channel: a website order or a
+  // till sale says where it really happened (the backend refuses those).
+  const canEditChannel =
+    canUpdate &&
+    order.status !== "cancelled" &&
+    !order.checkoutId &&
+    order.channel !== "online" &&
+    order.channel !== "pos";
 
   const handleCreateManualPayment = () => {
     try {
@@ -308,7 +318,15 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
           >
             <FactList stacked className="px-4 py-3">
               <Fact icon={ShoppingBag} label="Channel">
-                <ChannelBadge channel={order.channel} />
+                <span className="inline-flex items-center gap-2">
+                  <ChannelBadge channel={order.channel} />
+                  {canEditChannel && (
+                    <EditIconButton
+                      label="Edit channel"
+                      onClick={() => setChannelOpen(true)}
+                    />
+                  )}
+                </span>
               </Fact>
               <Fact icon={Truck} label="Delivery">
                 <span className="inline-flex items-center gap-2">
@@ -511,6 +529,13 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         currentShipping={order.shippingTotal}
         currency={order.currency}
       />
+
+      {channelOpen && (
+        <EditOrderChannelModal
+          onClose={() => setChannelOpen(false)}
+          order={order}
+        />
+      )}
 
       {deliveryOpen && (
         <EditOrderDeliveryModal

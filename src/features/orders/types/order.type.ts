@@ -39,6 +39,8 @@ export type Order = {
   channel: OrderChannel;
   currency: string;
   sourceType: string;
+  /** Set on orders a checkout made (the website, WhatsApp checkout). */
+  checkoutId?: string | null;
   /** Delivery, Pickup or In store; null until someone decides. */
   deliveryMethodType?: "shipping" | "pickup" | "in_store" | null;
   shippingMethodLabel?: string | null;

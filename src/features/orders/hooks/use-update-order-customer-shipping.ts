@@ -132,6 +132,45 @@ export function useSetOrderDelivery(
   });
 }
 
+/**
+ * The sales channel of a hand-entered order. Website orders and till sales
+ * keep theirs (the backend refuses them).
+ */
+export function useSetOrderChannel(
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      channel,
+    }: {
+      orderId: string;
+      channel: string;
+    }) => {
+      try {
+        const res = await axios.patch(`/api/orders/${orderId}/channel`, {
+          channel,
+        });
+        return res.data.data;
+      } catch (err) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const e = err as AxiosError<any>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
 export function useUpdateOrderOriginLocation(
   session: Session | null,
   axios: AxiosInstance,
