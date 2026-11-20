@@ -102,6 +102,8 @@ export type AgentOverview = {
 export type AgentKnows = {
   website: string | null;
   products: number;
+  /** Services it can book; null when the store doesn't take bookings. */
+  services: number | null;
   deliveryOptions: number;
   pickupPoints: number;
   paymentMethods: string[];
