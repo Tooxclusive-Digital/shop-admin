@@ -258,17 +258,33 @@ function QuestionRow({
 /**
  * What the agent can answer from, row by row, each linking to where it's
  * set. A gap is said plainly: with no delivery options, it can't quote a
- * delivery fee.
+ * delivery fee. A store that takes bookings sees its services; one that
+ * only takes bookings sees nothing about products, delivery or pickup.
  */
 function WhatItSees({ name, knows }: { name: string; knows: AgentKnows }) {
   const plural = (n: number, one: string, many: string) =>
     `${n} ${n === 1 ? one : many}`;
-  const rows: Array<{
-    label: string;
-    value: string;
-    gap?: string;
-    href: string;
-  }> = [
+  const bookings = knows.services != null;
+  const bookingsOnly = bookings && knows.products === 0;
+  type Row = { label: string; value: string; gap?: string; href: string };
+  const services: Row[] = bookings
+    ? [
+        {
+          label: "Services, prices and free times",
+          value: plural(
+            knows.services ?? 0,
+            "service to book",
+            "services to book",
+          ),
+          gap:
+            knows.services === 0
+              ? `No services, so ${name} can't answer about bookings`
+              : undefined,
+          href: "/bookings/services",
+        },
+      ]
+    : [];
+  const productRows: Row[] = [
     {
       label: "Products, prices and stock",
       value: plural(
@@ -303,6 +319,10 @@ function WhatItSees({ name, knows }: { name: string; knows: AgentKnows }) {
           : "No pickup points",
       href: "/settings/shipping",
     },
+  ];
+  const rows: Row[] = [
+    ...services,
+    ...(bookingsOnly ? [] : productRows),
     {
       label: "Payment",
       value: knows.paymentMethods.join(", ") || "None",
@@ -319,7 +339,7 @@ function WhatItSees({ name, knows }: { name: string; knows: AgentKnows }) {
       value: knows.website ?? "No website address",
       gap: knows.website
         ? undefined
-        : `No website address, so ${name} can't send product or checkout links`,
+        : `No website address, so ${name} can't send ${bookingsOnly ? "booking" : "product or checkout"} links`,
       href: "/settings/domains",
     },
   ];
