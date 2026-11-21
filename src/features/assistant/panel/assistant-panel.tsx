@@ -48,10 +48,6 @@ export function AssistantPanel() {
   const composerRef = useRef<AssistantComposerHandle>(null);
 
   const page = pageContextFor(pathname);
-  // Read at send: the page and the rows attached right then.
-  const contextRef = useRef({ page, selection: panel?.selection });
-  contextRef.current = { page, selection: panel?.selection };
-
   const {
     messages,
     draft,
@@ -69,10 +65,10 @@ export function AssistantPanel() {
     chatId: panel?.chatId,
     onChatSaved: (id) => panel?.setChatId(id),
     onChatMissing: () => panel?.setChatId(undefined),
+    // Read at send: the page and the rows attached right then.
     getPageContext: () => {
-      const { page: p, selection } = contextRef.current;
-      if (!p) return undefined;
-      return selection ? { ...p, selection } : p;
+      if (!page) return undefined;
+      return panel?.selection ? { ...page, selection: panel.selection } : page;
     },
   });
   const { data: chats = [] } = useAssistantChats(
