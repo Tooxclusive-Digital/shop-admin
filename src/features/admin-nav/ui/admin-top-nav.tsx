@@ -7,7 +7,6 @@ import { ExternalLink } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
-import { GlobalSearch } from "./global-search";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { usePrimaryStoreDomain } from "@/features/settings/stores/core/hooks/use-primary-store-domain";
@@ -44,9 +43,6 @@ export function AdminTopNav() {
 
   const { permissions } = useAuthPermissions();
   const canReadContactEmails = permissions.includes("mail.messages.read");
-
-  const role = session?.user?.role ?? null;
-  const canUseGlobalSearch = role === "owner" || role === "manager";
 
   const { data: unreadCount = 0 } = useNewContactEmailCount(
     session,
@@ -94,14 +90,6 @@ export function AdminTopNav() {
           />
         )}
       </div>
-
-      {/* Centre: search across customers, orders, invoices and quotes.
-          From lg up, where there's room beside the store name. */}
-      {canUseGlobalSearch ? (
-        <div className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
-          <GlobalSearch />
-        </div>
-      ) : null}
 
       <div className="ml-auto flex items-center gap-1">
         <AssistantAskButton />

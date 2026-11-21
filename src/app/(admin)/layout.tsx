@@ -13,6 +13,7 @@ import { TourPlayer } from "@/features/tours/ui/tour-player";
 import { ToursDialog } from "@/features/tours/ui/tours-dialog";
 import { AssistantPanelProvider } from "@/features/assistant/panel/assistant-panel-provider";
 import { AssistantPanel } from "@/features/assistant/panel/assistant-panel";
+import { RecentPagesRecorder } from "@/features/admin-nav/hooks/use-recent-pages";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
   const session = await getServerAuthSession();
@@ -25,6 +26,8 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     <AssistantPanelProvider>
       <div className="min-h-screen bg-card">
         <SessionWatch />
+        {/* For Recent in search (⌘K). */}
+        <RecentPagesRecorder />
         <AdminTopNav />
         <AdminSidebar />
 
