@@ -6,7 +6,6 @@ import { ChevronDown, Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
-import { useAssistantPanel } from "@/features/assistant/panel/assistant-panel-provider";
 import {
   isDivider,
   type MenuItem,
@@ -89,7 +88,6 @@ export function NavMenuList({
   mode?: "accordion" | "sections";
 }) {
   const sections = mode === "sections";
-  const assistantPanel = useAssistantPanel();
   // `contents`: no box of its own, so the rows stay direct items of the
   // list around them; it only carries the sidebar's text sizes.
   return (
@@ -299,22 +297,7 @@ export function NavMenuList({
               <Link
                 href={href}
                 className="block"
-                onClick={(e) => {
-                  // The AI Assistant opens beside the page rather than
-                  // leaving it; a new tab still opens the full page.
-                  if (
-                    href === "/assistant" &&
-                    assistantPanel?.available &&
-                    !e.metaKey &&
-                    !e.ctrlKey &&
-                    !e.shiftKey &&
-                    e.button === 0
-                  ) {
-                    e.preventDefault();
-                    assistantPanel.openPanel();
-                  }
-                  onNavigate?.();
-                }}
+                onClick={() => onNavigate?.()}
               >
                 {TopLevelContent}
               </Link>

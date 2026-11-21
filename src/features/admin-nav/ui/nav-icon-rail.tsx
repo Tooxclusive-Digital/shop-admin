@@ -10,7 +10,6 @@ import {
 } from "../config/admin-nav.config";
 import { isLinkOrDescendant } from "../hooks/use-admin-nav-menu";
 import { cn } from "@/lib/utils";
-import { useAssistantPanel } from "@/features/assistant/panel/assistant-panel-provider";
 
 /**
  * The sidebar as icons only, with each row's name on hover: what the AI
@@ -28,7 +27,6 @@ export function NavIconRail({
   pathname: string;
   getItemBadge: (item: NavItem) => number | null;
 }) {
-  const assistantPanel = useAssistantPanel();
   return (
     <div className="flex flex-col items-center gap-1">
       {filteredMenu.map((item, index) => {
@@ -88,21 +86,6 @@ export function NavIconRail({
             href={href ?? "#"}
             aria-label={item.title}
             aria-current={isActive ? "page" : undefined}
-            onClick={(e) => {
-              // As in the full menu: the AI Assistant opens beside the
-              // page; a new tab still opens the full page.
-              if (
-                href === "/assistant" &&
-                assistantPanel?.available &&
-                !e.metaKey &&
-                !e.ctrlKey &&
-                !e.shiftKey &&
-                e.button === 0
-              ) {
-                e.preventDefault();
-                assistantPanel.openPanel();
-              }
-            }}
             className={cn(
               iconClass,
               isActive
