@@ -350,9 +350,6 @@ export function AssistantAskButton() {
     >
       <AssistantMark size={16} />
       <span className="hidden sm:inline">Ask</span>
-      <kbd className="pointer-events-none hidden rounded border bg-popover px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground lg:inline">
-        ⌘J
-      </kbd>
     </button>
   );
 }
