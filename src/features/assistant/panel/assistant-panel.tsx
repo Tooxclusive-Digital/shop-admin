@@ -118,7 +118,9 @@ export function AssistantPanel() {
     <aside
       aria-label="AI Assistant"
       className={cn(
-        "fixed bottom-0 right-0 top-12 z-[45] flex w-full flex-col border-l border-border bg-side-panel",
+        // On a phone it covers the tab bar too (z-[60]), so the box isn't
+        // hidden under it; from md it sits beside the page.
+        "fixed bottom-0 right-0 top-12 z-[60] flex w-full flex-col border-l border-border bg-side-panel md:z-[45]",
         "md:w-[400px]",
         "animate-in slide-in-from-right-4 fade-in duration-200",
       )}
@@ -338,7 +340,8 @@ export function AssistantAskButton() {
       aria-pressed={panel.open}
       aria-label="Ask your AI Assistant"
       className={cn(
-        "mr-1 flex h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted",
+        // Not on a phone, where the bar is full: there it opens from More.
+        "mr-1 hidden h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:flex",
         panel.open && "bg-muted",
       )}
     >
