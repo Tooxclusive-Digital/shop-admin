@@ -25,6 +25,12 @@ const TOUCHED_QUERIES = [
   "categories",
   "category",
   "inventory",
+  "orders",
+  "order",
+  "quotes",
+  "customers",
+  "admin",
+  "billing",
 ];
 
 // A row whose values don't fit on one line beside its label (copy,
