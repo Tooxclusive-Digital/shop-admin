@@ -145,7 +145,7 @@ export function GlobalSearch() {
   return (
     // Full width whether or not it's in use (Tyler, 2026-11-21: the small
     // box that widened was tried and dropped).
-    <div ref={containerRef} className="relative w-[clamp(18rem,36vw,35rem)]">
+    <div ref={containerRef} className="relative w-[clamp(16rem,28vw,25rem)]">
       {/* Input */}
       <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-[3px] focus-within:ring-ring/20 transition-all">
         {isLoading ? (

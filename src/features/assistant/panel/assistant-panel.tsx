@@ -344,7 +344,7 @@ export function AssistantAskButton() {
       aria-label="Ask your AI Assistant"
       className={cn(
         // Not on a phone, where the bar is full: there it opens from More.
-        "mr-1 hidden h-8 items-center gap-2 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:flex",
+        "mr-1 hidden h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted sm:flex",
         panel.open && "bg-muted",
       )}
     >
