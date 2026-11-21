@@ -189,7 +189,11 @@ export function AssistantActionCardView({
         ) : (
           <>
             <span className="text-xs text-muted-foreground">
-              {OUTCOME[status]}
+              {status === "confirmed"
+                ? canUndo
+                  ? "Changed. You can undo it for 5 minutes."
+                  : "Changed."
+                : OUTCOME[status]}
             </span>
             {(canUndo || status === "undoing") && (
               <Button
@@ -224,7 +228,6 @@ export function AssistantActionCardView({
 }
 
 const OUTCOME: Record<string, string> = {
-  confirmed: "Done.",
   undoing: "Undoing…",
   cancelled: "Cancelled. Nothing changed.",
   expired: "Expired. Nothing changed; ask again for a fresh card.",
