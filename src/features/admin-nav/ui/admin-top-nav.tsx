@@ -62,7 +62,7 @@ export function AdminTopNav() {
 
   return (
     <div
-      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-card h-12 sm:pr-6 transition-[left] duration-150"
+      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-card h-12 border-b border-border sm:pr-6 transition-[left] duration-150"
       style={
         {
           "--admin-top-nav-left": `${sidebarWidth}px`,
