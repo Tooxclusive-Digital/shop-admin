@@ -72,6 +72,7 @@ export function GlobalSearch({ onDone }: { onDone: () => void }) {
     isLoading,
     clear,
     totalResults,
+    isAnswered,
   } = useGlobalSearch();
 
   const go = (href: string) => {
@@ -82,7 +83,7 @@ export function GlobalSearch({ onDone }: { onDone: () => void }) {
 
   const typed = !!query.trim();
   const showResults = typed && totalResults > 0;
-  const showNoResults = typed && !isLoading && totalResults === 0;
+  const showNoResults = typed && isAnswered && !isLoading && totalResults === 0;
   // The page you're on isn't somewhere to go back to.
   const recent = recentPages
     .filter((p) => p.href !== pathname)
@@ -134,6 +135,8 @@ export function GlobalSearch({ onDone }: { onDone: () => void }) {
           aria-label="Search"
           className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
         />
+        {/* Clear empties the box; ✕ closes the window (one ✕ only, so
+            the two can't be confused). */}
         {query && (
           <button
             onClick={() => {
@@ -141,12 +144,19 @@ export function GlobalSearch({ onDone }: { onDone: () => void }) {
               inputRef.current?.focus();
             }}
             type="button"
-            aria-label="Clear search"
-            className="text-muted-foreground hover:text-foreground"
+            className="shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
-            <X size={14} />
+            Clear
           </button>
         )}
+        <button
+          onClick={onDone}
+          type="button"
+          aria-label="Close search"
+          className="-mr-1.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X size={16} />
+        </button>
       </div>
 
       {/* Scope filters */}
