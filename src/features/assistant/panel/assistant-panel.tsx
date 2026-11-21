@@ -34,8 +34,8 @@ import { pageContextFor, selectionLabel, suggestionsFor } from "./page-context";
  * The AI Assistant beside the page (phase 1 of workspace/docs/
  * assistant-actions/plan.md): one chat that stays open as the merchant
  * moves around, told which page they're on and which rows they ticked.
- * From 1280px the page makes room for it; narrower, it slides over the
- * page; on a phone it fills the screen under the top bar.
+ * The page makes room for it and the sidebar narrows to its icons; on a
+ * phone it fills the screen under the top bar.
  */
 export function AssistantPanel() {
   const panel = useAssistantPanel();
@@ -119,7 +119,7 @@ export function AssistantPanel() {
       aria-label="AI Assistant"
       className={cn(
         "fixed bottom-0 right-0 top-12 z-[45] flex w-full flex-col border-l border-border bg-side-panel",
-        "sm:w-[400px] sm:shadow-[-12px_0_40px_rgba(48,49,61,0.14)] xl:shadow-none",
+        "md:w-[400px]",
         "animate-in slide-in-from-right-4 fade-in duration-200",
       )}
     >
