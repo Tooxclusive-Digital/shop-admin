@@ -53,13 +53,16 @@ function sectionFor(pathname: string) {
   return SECTIONS.find(([pattern]) => pattern.test(pathname))?.[1] ?? null;
 }
 
-const keyFor = (storeId: string | null | undefined) =>
-  `recent-pages:${storeId ?? "none"}`;
+const keyFor = (storeId: string) => `recent-pages:${storeId}`;
 
 /** The store's recently opened pages on this device, newest first. */
 export function useRecentPages() {
   const { activeStoreId } = useStoreScope();
-  return usePersistedState<RecentPage[]>(keyFor(activeStoreId), NONE);
+  // Before the store is known, an empty list nothing is saved to.
+  return usePersistedState<RecentPage[]>(
+    activeStoreId ? keyFor(activeStoreId) : "recent-pages:pending",
+    NONE,
+  );
 }
 
 /**
@@ -68,9 +71,13 @@ export function useRecentPages() {
  */
 export function useRecordRecentPages() {
   const pathname = usePathname();
+  const { activeStoreId } = useStoreScope();
   const [recent, setRecent] = useRecentPages();
 
   useEffect(() => {
+    // On a fresh load the store arrives a moment after the page: wait for
+    // it, or the first page is filed under no store.
+    if (!activeStoreId) return;
     if (!pathname || SKIP.some((p) => p.test(pathname))) return;
     const section = sectionFor(pathname);
     if (!section) return;
@@ -100,9 +107,10 @@ export function useRecordRecentPages() {
     };
     timer = setTimeout(record, LOOK_EVERY_MS);
     return () => clearTimeout(timer);
-    // Once per page: the list itself changing doesn't record again.
+    // Once per page and store: the list itself changing doesn't record
+    // again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, activeStoreId]);
 }
 
 /** Renders nothing: records the pages opened, for Recent in search. */
