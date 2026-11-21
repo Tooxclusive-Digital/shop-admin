@@ -25,6 +25,17 @@ const TOUCHED_QUERIES = [
 
 type Verb = "confirm" | "cancel" | "undo";
 
+// Product copy is saved as HTML (the product page's editor); the card
+// shows its words.
+const plain = (html: string) =>
+  html
+    .replace(/<\/(p|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+
 /**
  * A change the AI Assistant prepared (phase 2 of workspace/docs/
  * assistant-actions/plan.md): each row before → after, any warnings, then
@@ -118,11 +129,11 @@ export function AssistantActionCardView({
             {longText ? (
               <>
                 <p className="line-clamp-4 whitespace-pre-wrap text-foreground">
-                  {row.after}
+                  {plain(row.after)}
                 </p>
                 {row.before && row.before !== "—" && (
                   <p className="line-clamp-2 text-xs text-muted-foreground">
-                    Now: {row.before}
+                    Now: {plain(row.before)}
                   </p>
                 )}
               </>
