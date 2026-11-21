@@ -9,10 +9,11 @@ import {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
+import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 import { panelAllowedOn, type AssistantSelection } from "./page-context";
 
 /** Remembered on this device: whether the panel was open. */
-const OPEN_KEY = "assistant-panel-open";
+const OPEN_KEY = "assistant:panel-open";
 /** The panel's width; the page gives up this much from 1280px. */
 export const PANEL_WIDTH_PX = 400;
 
@@ -55,46 +56,25 @@ export function AssistantPanelProvider({
 }) {
   const pathname = usePathname();
   const available = panelAllowedOn(pathname);
-  const [open, setOpen] = useState(false);
+  // Remembered on this device (usePersistedState reads it without a
+  // second render on load).
+  const [open, setOpen] = usePersistedState(OPEN_KEY, false);
   const [chatId, setChatId] = useState<string | undefined>();
   const [selection, setSelection] = useState<AssistantSelection>();
   const [pendingQuestion, setPendingQuestion] = useState<string>();
 
-  // Back as it was on this device.
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(OPEN_KEY) === "1") setOpen(true);
-    } catch {
-      // Storage unavailable: starts closed.
-    }
-  }, []);
+  const openPanel = useCallback(
+    (options?: OpenOptions) => {
+      setOpen(true);
+      if (options?.selection) setSelection(options.selection);
+      if (options?.question) setPendingQuestion(options.question);
+    },
+    [setOpen],
+  );
 
-  const remember = (value: boolean) => {
-    try {
-      localStorage.setItem(OPEN_KEY, value ? "1" : "0");
-    } catch {
-      // Storage unavailable: forgotten on reload.
-    }
-  };
+  const closePanel = useCallback(() => setOpen(false), [setOpen]);
 
-  const openPanel = useCallback((options?: OpenOptions) => {
-    setOpen(true);
-    remember(true);
-    if (options?.selection) setSelection(options.selection);
-    if (options?.question) setPendingQuestion(options.question);
-  }, []);
-
-  const closePanel = useCallback(() => {
-    setOpen(false);
-    remember(false);
-  }, []);
-
-  const togglePanel = useCallback(() => {
-    setOpen((was) => {
-      remember(!was);
-      return !was;
-    });
-  }, []);
+  const togglePanel = useCallback(() => setOpen(!open), [open, setOpen]);
 
   const takePendingQuestion = useCallback(() => {
     const question = pendingQuestion;
