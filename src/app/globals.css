@@ -472,6 +472,17 @@
   }
 }
 
+/* The AI Assistant's panel (assistant-panel-provider): from 1280px the
+   page gives up the panel's width, so the panel never covers it.
+   Narrower, the panel slides over the page instead. */
+@media (min-width: 1280px) {
+  .admin-main {
+    width: calc(
+      100% - var(--admin-main-ml, 232px) - var(--assistant-panel-push, 0px)
+    );
+  }
+}
+
 /* AdminTopNav's left offset — same source width as .admin-main above,
    same reasoning: the bar starts where the sidebar ends, so it must
    track the rail narrowing in sales view or leave a dead gap between
