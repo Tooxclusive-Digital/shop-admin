@@ -20,10 +20,11 @@ import {
   SIDEBAR_WIDTH_ICON_ONLY_PX,
 } from "../config/nav-rail";
 import { Button } from "@/shared/ui/button";
+import { AssistantAskButton } from "@/features/assistant/panel/assistant-panel";
 
 /**
- * The bar across the top of the admin: which store, search, "View store"
- * and the bell. "View store" is a primary button with its label (it was a
+ * The bar across the top of the admin: which store, search, Ask (the AI
+ * Assistant's panel, ⌘J), "View store" and the bell. "View store" is a primary button with its label (it was a
  * bare icon for a while), icon-only on a phone where the bar is tight.
  * Contact emails show in the bell, and the tour is in the account menu.
  */
@@ -103,6 +104,7 @@ export function AdminTopNav() {
       ) : null}
 
       <div className="ml-auto flex items-center gap-1">
+        <AssistantAskButton />
         {storefrontDomain && (
           <Button asChild size="sm" className="mr-1">
             <a

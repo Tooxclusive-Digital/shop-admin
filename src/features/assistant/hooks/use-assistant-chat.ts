@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { fetchWithSession } from "@/shared/api/auth-session";
+import type { AssistantPageContext } from "../panel/page-context";
 import type { AssistantMessage, AssistantStreamEvent } from "../types/types";
 import { assistantChatsKey } from "./use-assistant-chats";
 
@@ -35,6 +36,7 @@ export function useAssistantChat({
   chatId,
   onChatSaved,
   onChatMissing,
+  getPageContext,
 }: {
   storeId: string | undefined;
   /** The location the top bar is showing, named in the assistant's context. */
@@ -45,6 +47,11 @@ export function useAssistantChat({
   onChatSaved: (chatId: string) => void;
   /** The chat in the address is gone: expired, or not this person's. */
   onChatMissing: () => void;
+  /**
+   * Where the merchant is as they send (the panel beside a page): the
+   * page, the record on screen and any rows they ticked. Read at send.
+   */
+  getPageContext?: () => AssistantPageContext | undefined;
 }) {
   const axios = useAxiosAuth();
   const queryClient = useQueryClient();
@@ -185,6 +192,7 @@ export function useAssistantChat({
     };
 
     try {
+      const pageContext = getPageContext?.();
       // Not axios (the reply streams), so it renews an expired token itself.
       const res = await fetchWithSession(
         `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/assistant/chat/stream`,
@@ -197,6 +205,7 @@ export function useAssistantChat({
             message: text,
             ...(locationId ? { locationId } : {}),
             ...(chatId ? { sessionId: chatId } : { newSession: true }),
+            ...(pageContext ? { pageContext } : {}),
           }),
         },
       );

@@ -11,6 +11,8 @@ import { SubscriptionGate } from "@/features/subscription/ui/subscription-gate";
 import { SupportAccessBanner } from "@/features/support-access/ui/support-access-banner";
 import { TourPlayer } from "@/features/tours/ui/tour-player";
 import { ToursDialog } from "@/features/tours/ui/tours-dialog";
+import { AssistantPanelProvider } from "@/features/assistant/panel/assistant-panel-provider";
+import { AssistantPanel } from "@/features/assistant/panel/assistant-panel";
 
 const Layout = async ({ children }: { children: React.ReactNode }) => {
   const session = await getServerAuthSession();
@@ -20,6 +22,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
+    <AssistantPanelProvider>
     <div className="min-h-screen bg-card">
       <SessionWatch />
       <AdminTopNav />
@@ -50,9 +53,13 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
         </main>
       </AdminMain>
 
+      {/* The AI Assistant beside every page (⌘J). */}
+      <AssistantPanel />
+
       <TourPlayer />
       <ToursDialog />
     </div>
+    </AssistantPanelProvider>
   );
 };
 
