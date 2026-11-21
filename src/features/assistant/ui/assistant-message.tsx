@@ -34,7 +34,9 @@ export function MessageRow({
   if (message.role === "user") {
     return (
       <div className={cn("flex justify-end", className)}>
-        <div className={`max-w-[80%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-muted px-4 py-2.5 ${text} leading-relaxed text-foreground`}>
+        <div
+          className={`max-w-[80%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-muted px-4 py-2.5 ${text} leading-relaxed text-foreground`}
+        >
           {message.content}
         </div>
       </div>
@@ -43,14 +45,20 @@ export function MessageRow({
 
   return (
     <div className={cn("flex gap-3.5", className)}>
-      <AssistantMark size={compact ? 22 : 26} thinking={live} className="mt-px" />
+      <AssistantMark
+        size={compact ? 22 : 26}
+        thinking={live}
+        className="mt-px"
+      />
       <div className="min-w-0 flex-1">
         {message.isError ? (
           <p className={cn(text, "leading-[1.7] text-muted-foreground")}>
             {message.content}
           </p>
         ) : (
-          <div className={cn("break-words leading-[1.7] text-foreground", text)}>
+          <div
+            className={cn("break-words leading-[1.7] text-foreground", text)}
+          >
             <ReactMarkdown components={markdownComponents}>
               {message.content}
             </ReactMarkdown>

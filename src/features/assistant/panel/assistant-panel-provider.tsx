@@ -9,10 +9,7 @@ import {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
-import {
-  panelAllowedOn,
-  type AssistantSelection,
-} from "./page-context";
+import { panelAllowedOn, type AssistantSelection } from "./page-context";
 
 /** Remembered on this device: whether the panel was open. */
 const OPEN_KEY = "assistant-panel-open";

@@ -164,6 +164,17 @@ export default function AdminCustomersClient() {
             if (customer.entityType === "subscriber") return;
             router.push(`/customers/${customer.id}`);
           }}
+          askAssistant={{
+            kind: "customers",
+            id: (customer) => customer.id,
+            label: (customer) =>
+              customer.displayName ||
+              [customer.firstName, customer.lastName]
+                .filter(Boolean)
+                .join(" ") ||
+              customer.companyName ||
+              customer.email,
+          }}
           serverPagination={{
             rowCount: totalCount,
             pagination,

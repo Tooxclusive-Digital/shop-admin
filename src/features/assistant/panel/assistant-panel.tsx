@@ -17,11 +17,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useAssistantChats } from "../hooks/use-assistant-chats";
 import { useAssistantMarkdownComponents } from "../hooks/use-assistant-markdown-components";
@@ -32,11 +28,7 @@ import {
 } from "../ui/assistant-composer";
 import { MessageRow } from "../ui/assistant-message";
 import { useAssistantPanel } from "./assistant-panel-provider";
-import {
-  pageContextFor,
-  selectionLabel,
-  suggestionsFor,
-} from "./page-context";
+import { pageContextFor, selectionLabel, suggestionsFor } from "./page-context";
 
 /**
  * The AI Assistant beside the page (phase 1 of workspace/docs/
@@ -170,7 +162,10 @@ export function AssistantPanel() {
               </TooltipTrigger>
               <TooltipContent>Your chats</TooltipContent>
             </Tooltip>
-            <DropdownMenuContent align="end" className="max-h-80 w-64 overflow-y-auto">
+            <DropdownMenuContent
+              align="end"
+              className="max-h-80 w-64 overflow-y-auto"
+            >
               {chats.length === 0 ? (
                 <p className="px-2 py-3 text-sm text-muted-foreground">
                   No chats yet.
