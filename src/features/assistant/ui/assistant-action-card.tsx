@@ -20,8 +20,19 @@ const TOUCHED_QUERIES = [
   "product",
   "product-full",
   "product-variants",
+  "product-options",
+  "product-images",
+  "categories",
+  "category",
   "inventory",
 ];
+
+// A row whose values don't fit on one line beside its label (copy,
+// category lists) reads as text instead.
+const isLong = (row: { before: string; after: string }) =>
+  row.before.length + row.after.length > 44;
+// "—": the field had nothing before (a new product or variant).
+const isNew = (before: string) => before === "—" || before === "New";
 
 type Verb = "confirm" | "cancel" | "undo";
 
@@ -114,39 +125,48 @@ export function AssistantActionCardView({
       </div>
 
       <ul className="border-t border-border">
-        {rows.map((row, i) => (
-          <li
-            key={`${row.label}-${i}`}
-            className={cn(
-              "px-3.5 py-2",
-              i > 0 && "border-t border-border/60",
-              longText
-                ? "space-y-1"
-                : "flex items-baseline justify-between gap-3",
-            )}
-          >
-            <RowLabel row={row} longText={longText} />
-            {longText ? (
-              <>
-                <p className="line-clamp-4 whitespace-pre-wrap text-foreground">
-                  {plain(row.after)}
-                </p>
-                {row.before && row.before !== "—" && (
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    Now: {plain(row.before)}
+        {rows.map((row, i) => {
+          const long = longText || isLong(row);
+          return (
+            <li
+              key={`${row.label}-${i}`}
+              className={cn(
+                "px-3.5 py-2",
+                i > 0 && "border-t border-border/60",
+                long
+                  ? "space-y-1"
+                  : "flex items-baseline justify-between gap-3",
+              )}
+            >
+              <RowLabel row={row} longText={long} />
+              {long ? (
+                <>
+                  <p className="line-clamp-4 whitespace-pre-wrap text-foreground">
+                    {plain(row.after)}
                   </p>
-                )}
-              </>
-            ) : (
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {row.before}
-                <span aria-hidden> → </span>
-                <span className="sr-only"> to </span>
-                <span className="font-medium text-foreground">{row.after}</span>
-              </span>
-            )}
-          </li>
-        ))}
+                  {row.before && !isNew(row.before) && (
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
+                      Now: {plain(row.before)}
+                    </p>
+                  )}
+                </>
+              ) : isNew(row.before) ? (
+                <span className="shrink-0 font-medium tabular-nums text-foreground">
+                  {row.after}
+                </span>
+              ) : (
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {row.before}
+                  <span aria-hidden> → </span>
+                  <span className="sr-only"> to </span>
+                  <span className="font-medium text-foreground">
+                    {row.after}
+                  </span>
+                </span>
+              )}
+            </li>
+          );
+        })}
         {hidden > 0 && (
           <li className="border-t border-border/60 px-3.5 py-2">
             <button
