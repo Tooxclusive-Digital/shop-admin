@@ -26,7 +26,7 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     <AssistantPanelProvider>
       <div className="min-h-screen bg-card">
         <SessionWatch />
-        {/* For Recent in search (⌘K). */}
+        {/* For Recent in the top bar search. */}
         <RecentPagesRecorder />
         <AdminTopNav />
         <AdminSidebar />

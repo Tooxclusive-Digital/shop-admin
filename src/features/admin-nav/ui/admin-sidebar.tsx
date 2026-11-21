@@ -18,7 +18,6 @@ import { NavIconRail } from "./nav-icon-rail";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 import { SidebarAgentLink, SidebarSettingsLink } from "./sidebar-settings-link";
 import { RailToggle } from "./rail-toggle";
-import { SidebarSearch } from "./sidebar-search";
 import {
   SIDEBAR_WIDTH_PX,
   SIDEBAR_WIDTH_ICON_ONLY_PX,
@@ -53,10 +52,6 @@ export default function AdminSidebar() {
       settingsMenu={settingsMenu}
       openLinks={openLinks}
       agentLink={agentLink}
-      // Search covers customers and money: owners and managers, as before.
-      canSearch={
-        session?.user?.role === "owner" || session?.user?.role === "manager"
-      }
       user={{
         name: session?.user?.firstName,
         email: session?.user?.email,
@@ -82,8 +77,6 @@ type AdminSidebarViewProps = Pick<
   user: { name?: string | null; email?: string | null; avatar: string };
   /** Links this person can open, for the guided tours they're offered. */
   openLinks?: readonly string[];
-  /** Search (⌘K) at the top of the menu. */
-  canSearch?: boolean;
 };
 
 /**
@@ -104,7 +97,6 @@ export function AdminSidebarView({
   user,
   openLinks,
   agentLink,
-  canSearch = false,
 }: AdminSidebarViewProps) {
   // The full menu opened over a rail page (Point of Sale), which can be
   // put back to the rail from the same corner.
@@ -215,8 +207,6 @@ export function AdminSidebarView({
           )}
         </div>
       </div>
-
-      {canSearch && <SidebarSearch iconOnly={rail} />}
 
       <nav
         ref={navRef}
