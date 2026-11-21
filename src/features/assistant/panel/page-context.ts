@@ -76,7 +76,9 @@ export function pageContextFor(
     if (match) return match[1] ? { page, entityId: match[1] } : { page };
   }
   const first = pathname.split("/").filter(Boolean)[0];
-  return first ? { page: first.replace(/[^a-z0-9]+/gi, "_").slice(0, 64) } : undefined;
+  return first
+    ? { page: first.replace(/[^a-z0-9]+/gi, "_").slice(0, 64) }
+    : undefined;
 }
 
 /**
@@ -84,7 +86,13 @@ export function pageContextFor(
  * Assistant itself, the till (its own rail), Temi and Chats. No panel,
  * no Ask button and no ⌘J there.
  */
-const NO_PANEL = ["/assistant", "/sales/transaction", AGENT_PATH, "/chats", "/onboarding"];
+const NO_PANEL = [
+  "/assistant",
+  "/sales/transaction",
+  AGENT_PATH,
+  "/chats",
+  "/onboarding",
+];
 
 export function panelAllowedOn(pathname: string | null) {
   if (!pathname) return false;
@@ -97,22 +105,46 @@ export type PanelSuggestion = {
 };
 
 const ORDERS: PanelSuggestion[] = [
-  { question: "Which unpaid orders should I chase today?", permission: "orders.read" },
+  {
+    question: "Which unpaid orders should I chase today?",
+    permission: "orders.read",
+  },
   { question: "What needs fulfilling today?", permission: "orders.read" },
-  { question: "How are sales this week compared with last week?", permission: "analytics.read" },
+  {
+    question: "How are sales this week compared with last week?",
+    permission: "analytics.read",
+  },
 ];
 const PRODUCTS: PanelSuggestion[] = [
-  { question: "Which products are running low on stock?", permission: "inventory.read" },
-  { question: "Which products have no description?", permission: "products.read" },
-  { question: "What are my best sellers this month?", permission: "analytics.read" },
+  {
+    question: "Which products are running low on stock?",
+    permission: "inventory.read",
+  },
+  {
+    question: "Which products have no description?",
+    permission: "products.read",
+  },
+  {
+    question: "What are my best sellers this month?",
+    permission: "analytics.read",
+  },
 ];
 const CUSTOMERS: PanelSuggestion[] = [
   { question: "Who are my best customers?", permission: "analytics.read" },
-  { question: "Which customers haven't ordered in the last 90 days?", permission: "customers.read" },
+  {
+    question: "Which customers haven't ordered in the last 90 days?",
+    permission: "customers.read",
+  },
 ];
 const BOOKINGS: PanelSuggestion[] = [
-  { question: "What bookings do I have today?", permission: "bookings.appointments.read" },
-  { question: "How are bookings doing this month?", permission: "bookings.appointments.read" },
+  {
+    question: "What bookings do I have today?",
+    permission: "bookings.appointments.read",
+  },
+  {
+    question: "How are bookings doing this month?",
+    permission: "bookings.appointments.read",
+  },
 ];
 const ANYWHERE: PanelSuggestion[] = [
   { question: "How are sales today?", permission: "analytics.read" },

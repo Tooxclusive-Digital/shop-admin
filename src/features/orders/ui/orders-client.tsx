@@ -322,6 +322,11 @@ export default function OrdersClient() {
             onPaginationChange: setPagination,
           }}
           onRowClick={(order) => router.push(`/sales/orders/${order.id}`)}
+          askAssistant={{
+            kind: "orders",
+            id: (order) => order.id,
+            label: (order) => order.orderNumber,
+          }}
           mobileRow={OrdersMobileRow}
           emptyState={{
             title: empty.title,
