@@ -11,6 +11,8 @@ import {
   PiQuestion,
   PiShoppingCart,
   PiUsers,
+  PiCalendarCheck,
+  PiCalendarDots,
 } from "react-icons/pi";
 import type { IconType } from "react-icons";
 import { cn } from "@/lib/utils";
@@ -19,6 +21,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
+import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useAssistantChats } from "../hooks/use-assistant-chats";
 import { useAssistantMarkdownComponents } from "../hooks/use-assistant-markdown-components";
@@ -74,6 +77,22 @@ const SUGGESTIONS: Suggestion[] = [
   { label: "How do I...", icon: PiQuestion, prefill: "How do I " },
 ];
 
+// A store that takes bookings is asked about them first.
+const BOOKING_SUGGESTIONS: Suggestion[] = [
+  {
+    label: "Today's bookings",
+    icon: PiCalendarCheck,
+    question: "What bookings do I have today?",
+    permission: "bookings.appointments.read",
+  },
+  {
+    label: "Bookings this month",
+    icon: PiCalendarDots,
+    question: "How are bookings doing this month?",
+    permission: "bookings.appointments.read",
+  },
+];
+
 const DISCLAIMER =
   "The AI Assistant reads your store's data and can still be wrong. Check figures that matter.";
 
@@ -98,6 +117,7 @@ export function AssistantPage() {
   const { activeStoreId, currentLocation } = useStoreScope();
   const { data: stores = [], isSuccess: storesLoaded } = useAccessibleStores();
   const { permissions } = useAuthPermissions();
+  const { bookingsEnabled } = useBookingsEnabled();
   const composerRef = useRef<AssistantComposerHandle>(null);
   // Whether the chats column is showing, remembered on this device. Its
   // own button beside the title hides it; one at the top of the
@@ -152,9 +172,12 @@ export function AssistantPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoadingHistory, activeStoreId]);
 
-  const suggestions = SUGGESTIONS.filter(
-    (s) => !s.permission || permissions.includes(s.permission),
-  ).slice(0, 4);
+  const suggestions = [
+    ...(bookingsEnabled ? BOOKING_SUGGESTIONS : []),
+    ...SUGGESTIONS,
+  ]
+    .filter((s) => !s.permission || permissions.includes(s.permission))
+    .slice(0, 4);
 
   const pick = (s: Suggestion) => {
     if (s.question) {
