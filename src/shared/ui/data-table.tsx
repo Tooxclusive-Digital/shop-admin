@@ -550,27 +550,33 @@ export function DataTable<TData, TValue>({
         </div>
       </div>
 
-      {/* Rows ticked: ask the AI Assistant about them. */}
+      {/* Rows ticked: ask the AI Assistant about them. On the primary
+          colour, so it stands out from the white table (Tyler,
+          2026-11-21: "getting lost because its white"). */}
       {ticking &&
         askAssistant &&
         table.getSelectedRowModel().rows.length > 0 && (
           <div className="pointer-events-none sticky bottom-4 z-30 mt-3 flex justify-center">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-card py-1.5 pl-3.5 pr-1.5 shadow-[0_6px_24px_rgba(48,49,61,0.12)]">
-              <span className="mr-1 text-sm font-semibold text-foreground">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-xl bg-primary py-1.5 pl-3.5 pr-1.5 text-primary-foreground shadow-[0_6px_24px_rgba(48,49,61,0.22)]">
+              <span className="mr-1 text-sm font-semibold">
                 {table.getSelectedRowModel().rows.length} selected
               </span>
               <Button
                 variant="ghost"
                 size="sm"
+                className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
                 onClick={() => table.resetRowSelection()}
               >
                 Clear
               </Button>
-              <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+              <span
+                aria-hidden
+                className="mx-1 h-5 w-px bg-primary-foreground/30"
+              />
               <Button
                 variant="ghost"
                 size="sm"
-                className="font-semibold text-primary hover:text-primary"
+                className="bg-primary-foreground font-semibold text-primary hover:bg-primary-foreground/90 hover:text-primary"
                 onClick={() =>
                   assistantPanel?.openPanel({
                     selection: {
