@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, X, Loader2, ChevronRight } from "lucide-react";
 import { useGlobalSearch, type SearchScope } from "../hooks/use-global-search";
 import { useOnClickOutside } from "@/shared/hooks/use-on-click-outside";
+import { cn } from "@/lib/utils";
 import { QUICK_FILTERS } from "../config/quick-filters";
 import { Badge } from "@/shared/ui/badge";
 import { getSearchStatusVariant } from "@/shared/lib/status-variants";
@@ -97,8 +98,10 @@ export function GlobalSearch() {
 
   const activeSections = scope === "all" ? SECTIONS : ([scope] as Section[]);
 
-  const placeholder =
-    scope === "all"
+  // Short until it's open: the closed box only says what it is.
+  const placeholder = !isOpen
+    ? "Search"
+    : scope === "all"
       ? "Search customers, orders, invoices, quotes..."
       : `Search ${SEARCH_SCOPES.find((s) => s.value === scope)?.label.toLowerCase()}...`;
 
@@ -133,7 +136,15 @@ export function GlobalSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative w-[clamp(18rem,36vw,35rem)]">
+    // A small box in the top bar until it's used (Tyler, 2026-11-21: the
+    // bar was crowded); clicking it or ⌘K widens it for the results.
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative transition-[width] duration-200",
+        isOpen ? "w-[clamp(18rem,36vw,35rem)]" : "w-56",
+      )}
+    >
       {/* Input */}
       <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-[3px] focus-within:ring-ring/20 transition-all">
         {isLoading ? (
