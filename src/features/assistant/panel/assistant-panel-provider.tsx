@@ -14,7 +14,7 @@ import { panelAllowedOn, type AssistantSelection } from "./page-context";
 
 /** Remembered on this device: whether the panel was open. */
 const OPEN_KEY = "assistant:panel-open";
-/** The panel's width; the page gives up this much from 1280px. */
+/** The panel's width; the page gives up this much beside it. */
 export const PANEL_WIDTH_PX = 400;
 
 type OpenOptions = {
@@ -95,8 +95,8 @@ export function AssistantPanelProvider({
     return () => window.removeEventListener("keydown", onKey);
   }, [available, togglePanel]);
 
-  // From 1280px the page gives the panel its room (globals.css,
-  // .admin-main); narrower, the panel slides over it.
+  // The page gives the panel its room (globals.css, .admin-main), and the
+  // sidebar narrows to its icons (useNavRail).
   const showing = available && open;
   useEffect(() => {
     document.documentElement.style.setProperty(
