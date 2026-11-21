@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { usePersistedState } from "@/shared/hooks/use-persisted-state";
 
-/** A page this person opened lately, for Recent in the search window. */
+/** A page this person opened lately, for Recent in search. */
 export type RecentPage = {
   href: string;
   /** The page's own heading (an order number, a customer's name). */

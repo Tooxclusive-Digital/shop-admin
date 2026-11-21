@@ -1,11 +1,13 @@
 // features/admin-nav/ui/global-search.tsx
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, X, Loader2, ChevronRight, History } from "lucide-react";
 import { useGlobalSearch, type SearchScope } from "../hooks/use-global-search";
 import { useRecentPages } from "../hooks/use-recent-pages";
+import { useOnClickOutside } from "@/shared/hooks/use-on-click-outside";
+import { cn } from "@/lib/utils";
 import { QUICK_FILTERS } from "../config/quick-filters";
 import { Badge } from "@/shared/ui/badge";
 import { getSearchStatusVariant } from "@/shared/lib/status-variants";
@@ -47,21 +49,17 @@ const SECTIONS: Section[] = ["orders", "invoices", "quotes", "customers"];
 
 const RECENT_SHOWN = 5;
 
-const sectionLabel =
-  "px-4 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground";
-const row =
-  "group flex w-full items-center justify-between gap-3 px-4 py-2 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none";
+// The platform never changes while the page is open.
+const noopSubscribe = () => () => {};
 
-/**
- * The search window (⌘K, or Search in the sidebar): customers, orders,
- * invoices and quotes. With nothing typed it offers the pages opened
- * lately and the quick filters. `onDone` closes the window after a jump.
- */
-export function GlobalSearch({ onDone }: { onDone: () => void }) {
+export function GlobalSearch() {
   const router = useRouter();
   const pathname = usePathname();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [recentPages] = useRecentPages();
+  const containerRef = useRef<HTMLDivElement>(
+    null,
+  ) as React.RefObject<HTMLDivElement>;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const {
     query,
@@ -70,247 +68,329 @@ export function GlobalSearch({ onDone }: { onDone: () => void }) {
     setScope,
     results,
     isLoading,
+    isOpen,
+    setIsOpen,
     clear,
     totalResults,
   } = useGlobalSearch();
 
-  const go = (href: string) => {
-    router.push(href);
-    clear();
-    onDone();
-  };
+  useOnClickOutside(containerRef, () => setIsOpen(false));
 
-  const typed = !!query.trim();
-  const showResults = typed && totalResults > 0;
-  const showNoResults = typed && !isLoading && totalResults === 0;
-  // The page you're on isn't somewhere to go back to.
+  // ⌘K / Ctrl+K from anywhere in the admin focuses the search. The hint
+  // in the field shows the key for this platform; the server can't know
+  // it, so it renders nothing there and fills in on the client.
+  const shortcut = useSyncExternalStore(
+    noopSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"),
+    () => null,
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setIsOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setIsOpen]);
+
+  const showQuickFilters = isOpen && !query.trim();
+  // Pages opened lately in this store; the one you're on isn't somewhere
+  // to go back to.
   const recent = recentPages
     .filter((p) => p.href !== pathname)
     .slice(0, RECENT_SHOWN);
+  const showResults = isOpen && !!query.trim() && totalResults > 0;
+  const showNoResults =
+    isOpen && !!query.trim() && !isLoading && totalResults === 0;
 
   const activeSections = scope === "all" ? SECTIONS : ([scope] as Section[]);
 
-  const placeholder =
-    scope === "all"
+  // Short until it's open: the closed box only says what it is.
+  const placeholder = !isOpen
+    ? "Search"
+    : scope === "all"
       ? "Search customers, orders, invoices, quotes..."
       : `Search ${SEARCH_SCOPES.find((s) => s.value === scope)?.label.toLowerCase()}...`;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter" || !typed) return;
-    if (scope !== "all") {
-      const meta = SECTION_META[scope as Section];
-      go(`${meta.listHref}?search=${encodeURIComponent(query.trim())}`);
+    if (e.key === "Escape") {
+      setIsOpen(false);
+      inputRef.current?.blur();
       return;
     }
-    const topSection = SECTIONS.reduce(
-      (best, section) =>
-        results[section].length >= results[best].length ? section : best,
-      "orders" as Section,
-    );
-    go(
-      `${SECTION_META[topSection].listHref}?search=${encodeURIComponent(query.trim())}`,
-    );
+
+    if (e.key === "Enter" && query.trim()) {
+      if (scope !== "all") {
+        const meta = SECTION_META[scope as Section];
+        router.push(
+          `${meta.listHref}?search=${encodeURIComponent(query.trim())}`,
+        );
+        clear();
+        return;
+      }
+
+      const topSection = SECTIONS.reduce(
+        (best, section) =>
+          results[section].length >= results[best].length ? section : best,
+        "orders" as Section,
+      );
+
+      router.push(
+        `${SECTION_META[topSection].listHref}?search=${encodeURIComponent(query.trim())}`,
+      );
+      clear();
+    }
   };
 
   return (
-    <div className="flex max-h-[70vh] flex-col bg-popover">
+    // A small box in the top bar until it's used (Tyler, 2026-11-21: the
+    // bar was crowded); clicking it or ⌘K widens it for the results.
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative transition-[width] duration-200",
+        isOpen ? "w-[clamp(18rem,36vw,35rem)]" : "w-56",
+      )}
+    >
       {/* Input */}
-      <div className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3">
+      <div className="flex items-center gap-2 bg-muted rounded-lg px-3 py-2 focus-within:ring-[3px] focus-within:ring-ring/20 transition-all">
         {isLoading ? (
           <Loader2
-            size={16}
-            className="shrink-0 animate-spin text-muted-foreground"
+            size={14}
+            className="text-muted-foreground animate-spin shrink-0"
           />
         ) : (
-          <Search size={16} className="shrink-0 text-muted-foreground" />
+          <Search size={14} className="text-muted-foreground shrink-0" />
         )}
+
         <input
           ref={inputRef}
-          autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          aria-label="Search"
-          className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
-        {query && (
-          <button
-            onClick={() => {
-              clear();
-              inputRef.current?.focus();
-            }}
-            type="button"
-            aria-label="Clear search"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X size={14} />
+
+        {query ? (
+          <button onClick={clear} type="button" aria-label="Clear search">
+            <X
+              size={13}
+              className="text-muted-foreground hover:text-muted-foreground"
+            />
           </button>
-        )}
+        ) : shortcut ? (
+          <kbd className="pointer-events-none shrink-0 rounded border bg-popover px-1.5 py-0.5 font-sans text-[12px] font-medium text-muted-foreground">
+            {shortcut}
+          </kbd>
+        ) : null}
       </div>
 
-      {/* Scope filters */}
-      <div className="flex shrink-0 flex-wrap gap-1.5 border-b px-4 py-2">
-        {SEARCH_SCOPES.map((item) => {
-          const active = scope === item.value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => {
-                setScope(item.value);
-                inputRef.current?.focus();
-              }}
-              className={[
-                "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
-                active
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted text-muted-foreground hover:text-foreground",
-              ].join(" ")}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Dropdown */}
+      {isOpen && (
+        <div className="absolute top-full mt-1.5 left-0 right-0 bg-popover rounded-lg border shadow-lg z-50 overflow-hidden">
+          {/* Scope filters */}
+          <div className="px-3 py-2 border-b bg-popover">
+            <div className="flex flex-wrap gap-1.5">
+              {SEARCH_SCOPES.map((item) => {
+                const active = scope === item.value;
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
-        {!typed && (
-          <>
-            {recent.length > 0 && (
-              <>
-                <p className={sectionLabel}>Recent</p>
-                {recent.map((page) => (
+                return (
                   <button
-                    key={page.href}
+                    key={item.value}
                     type="button"
-                    onClick={() => go(page.href)}
-                    className={row}
+                    onClick={() => {
+                      setScope(item.value);
+                      setIsOpen(true);
+                      inputRef.current?.focus();
+                    }}
+                    className={[
+                      "px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors",
+                      active
+                        ? "bg-primary/10 text-primary"
+                        : "bg-muted text-muted-foreground hover:bg-muted",
+                    ].join(" ")}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <History className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-sm font-medium text-foreground">
-                        {page.title}
-                      </span>
-                    </span>
-                    {page.title !== page.section && (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {page.section}
-                      </span>
-                    )}
+                    {item.label}
                   </button>
-                ))}
-              </>
-            )}
-
-            <p className={sectionLabel}>Quick filters</p>
-            {QUICK_FILTERS.map((filter) => (
-              <button
-                key={filter.href}
-                type="button"
-                onClick={() => go(filter.href)}
-                className={row}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
-                    <filter.icon className="size-3.5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-foreground">
-                      {filter.label}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {filter.description}
-                    </span>
-                  </span>
-                </span>
-                <ChevronRight
-                  size={14}
-                  className="shrink-0 text-muted-foreground"
-                />
-              </button>
-            ))}
-          </>
-        )}
-
-        {/* Results */}
-        {showResults &&
-          activeSections.map((section) => {
-            const rows = results[section];
-            if (!rows.length) return null;
-            const meta = SECTION_META[section];
-            return (
-              <div key={section}>
-                <div className="flex items-center justify-between pr-4">
-                  <p className={sectionLabel}>{meta.label}</p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      go(
-                        `${meta.listHref}?search=${encodeURIComponent(query.trim())}`,
-                      )
-                    }
-                    className="flex items-center gap-0.5 pt-2 text-[12px] text-primary hover:underline"
-                  >
-                    See all
-                    <ChevronRight size={11} />
-                  </button>
-                </div>
-                {rows.map((result) => {
-                  const title =
-                    section === "customers"
-                      ? result.customer || result.email || "Unnamed customer"
-                      : result.number || "Untitled";
-                  const subtitle =
-                    section === "customers"
-                      ? result.email || null
-                      : result.customer || null;
-                  return (
-                    <button
-                      key={result.id}
-                      type="button"
-                      onClick={() => go(meta.href(result.id))}
-                      className={row}
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-foreground">
-                          {title}
-                        </span>
-                        {subtitle && (
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {subtitle}
-                          </span>
-                        )}
-                      </span>
-                      {result.status ? (
-                        <Badge
-                          variant={getSearchStatusVariant(result.status)}
-                          className="shrink-0 capitalize"
-                        >
-                          {result.status.replace(/_/g, " ")}
-                        </Badge>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })}
-
-        {/* No results */}
-        {showNoResults && (
-          <div className="px-4 py-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              No results for{" "}
-              <span className="font-medium">&quot;{query}&quot;</span>
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Try a customer name, email, order number, invoice number or quote
-              number
-            </p>
+                );
+              })}
+            </div>
           </div>
-        )}
-      </div>
+
+          {/* Recent pages */}
+          {showQuickFilters && recent.length > 0 && (
+            <>
+              <div className="px-3 py-2 border-b">
+                <span className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">
+                  Recent
+                </span>
+              </div>
+
+              {recent.map((page) => (
+                <button
+                  key={page.href}
+                  onClick={() => {
+                    router.push(page.href);
+                    clear();
+                  }}
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2 hover:bg-muted transition-colors text-left"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <History className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="text-sm font-medium text-foreground truncate">
+                      {page.title}
+                    </span>
+                  </span>
+                  {page.title !== page.section && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {page.section}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </>
+          )}
+
+          {/* Quick filters */}
+          {showQuickFilters && (
+            <>
+              <div className="px-3 py-2 border-b">
+                <span className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">
+                  Quick Filters
+                </span>
+              </div>
+
+              {QUICK_FILTERS.map((filter) => (
+                <button
+                  key={filter.href}
+                  onClick={() => {
+                    router.push(filter.href);
+                    clear();
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-muted transition-colors text-left group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
+                      <filter.icon className="size-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {filter.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {filter.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ChevronRight
+                    size={14}
+                    className="text-muted-foreground group-hover:text-muted-foreground shrink-0 ml-2 transition-colors"
+                  />
+                </button>
+              ))}
+            </>
+          )}
+
+          {/* Results */}
+          {showResults && (
+            <>
+              {activeSections.map((section) => {
+                const rows = results[section];
+                if (!rows.length) return null;
+
+                const meta = SECTION_META[section];
+
+                return (
+                  <div key={section}>
+                    <div className="flex items-center justify-between px-3 py-1.5 bg-muted border-b">
+                      <span className="text-[12px] font-semibold text-muted-foreground uppercase tracking-wide">
+                        {meta.label}
+                      </span>
+
+                      <button
+                        onClick={() => {
+                          router.push(
+                            `${meta.listHref}?search=${encodeURIComponent(query.trim())}`,
+                          );
+                          clear();
+                        }}
+                        className="flex items-center gap-0.5 text-[12px] text-primary hover:underline"
+                      >
+                        See all
+                        <ChevronRight size={11} />
+                      </button>
+                    </div>
+
+                    {rows.map((row) => {
+                      const title =
+                        section === "customers"
+                          ? row.customer || row.email || "Unnamed customer"
+                          : row.number || "Untitled";
+
+                      const subtitle =
+                        section === "customers"
+                          ? row.email || null
+                          : row.customer || null;
+
+                      return (
+                        <button
+                          key={row.id}
+                          onClick={() => {
+                            router.push(meta.href(row.id));
+                            clear();
+                          }}
+                          className="w-full flex items-center justify-between px-3 py-2 hover:bg-muted transition-colors text-left"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">
+                              {title}
+                            </p>
+
+                            {subtitle && (
+                              <p className="text-xs text-muted-foreground truncate">
+                                {subtitle}
+                              </p>
+                            )}
+                          </div>
+
+                          {row.status ? (
+                            <Badge
+                              variant={getSearchStatusVariant(row.status)}
+                              className="ml-2 shrink-0 capitalize"
+                            >
+                              {row.status.replace(/_/g, " ")}
+                            </Badge>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {/* No results */}
+          {showNoResults && (
+            <div className="px-3 py-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                No results for{" "}
+                <span className="font-medium">&quot;{query}&quot;</span>
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Try a customer name, email, order number, invoice number or
+                quote number
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
