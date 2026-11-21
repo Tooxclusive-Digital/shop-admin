@@ -114,13 +114,16 @@ export function AssistantPanel() {
   const iconButton =
     "flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+  // Nearly the page's white, a touch of the side-panel colour, with the
+  // border as the line between them (Tyler, 2026-11-21: the full
+  // side-panel colour was too dark and too separate).
   return (
     <aside
       aria-label="AI Assistant"
       className={cn(
         // On a phone it covers the tab bar too (z-[60]), so the box isn't
         // hidden under it; from md it sits beside the page.
-        "fixed bottom-0 right-0 top-12 z-[60] flex w-full flex-col border-l border-border bg-side-panel md:z-[45]",
+        "fixed bottom-0 right-0 top-12 z-[60] flex w-full flex-col border-l border-border bg-[color-mix(in_srgb,var(--side-panel)_40%,var(--card))] md:z-[45]",
         "md:w-[400px]",
         "animate-in slide-in-from-right-4 fade-in duration-200",
       )}

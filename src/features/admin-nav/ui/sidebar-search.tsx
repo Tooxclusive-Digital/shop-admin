@@ -42,15 +42,14 @@ export function SidebarSearch({ iconOnly }: { iconOnly: boolean }) {
       onClick={() => setOpen(true)}
       aria-label="Search"
       className={cn(
-        "flex w-full items-center gap-3 rounded-lg py-2 text-left text-[13.5px] font-medium text-sidebar-foreground/75 transition-colors hover:bg-foreground/[0.05] hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        iconOnly ? "justify-center px-2" : "px-3",
+        // A filled box, like the search it replaced in the top bar, so it
+        // reads as search rather than one more menu row.
+        "flex w-full items-center gap-2.5 rounded-lg bg-muted text-left text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        iconOnly ? "h-10 justify-center" : "h-9 px-3",
       )}
     >
       <PiMagnifyingGlass
-        className={cn(
-          "shrink-0 text-muted-foreground",
-          iconOnly ? "size-[22px]" : "size-5",
-        )}
+        className={cn("shrink-0", iconOnly ? "size-5" : "size-4")}
       />
       {!iconOnly && (
         <>
@@ -67,7 +66,9 @@ export function SidebarSearch({ iconOnly }: { iconOnly: boolean }) {
 
   return (
     <>
-      <div className={cn("shrink-0", iconOnly ? "px-2" : "px-3")}>
+      {/* Its own gap above the menu (the menu's top padding was all
+          there was between them). */}
+      <div className={cn("shrink-0 pt-1 pb-3", iconOnly ? "px-2" : "px-3")}>
         {iconOnly ? (
           <Tooltip>
             <TooltipTrigger asChild>{trigger}</TooltipTrigger>
