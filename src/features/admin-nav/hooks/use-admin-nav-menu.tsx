@@ -23,7 +23,10 @@ import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-di
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
 import { AGENT_PATH } from "@/features/agent/agent-paths";
-import { useInboxCounts } from "@/features/inbox/hooks/use-inbox";
+import {
+  INBOX_BADGE_MS,
+  useInboxCounts,
+} from "@/features/inbox/hooks/use-inbox";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -295,6 +298,7 @@ export function useAdminNavMenu() {
   const { data: inbox } = useInboxCounts(
     activeStoreId ?? undefined,
     canReadInbox,
+    INBOX_BADGE_MS,
   );
   const hidesChats = !inbox || (!inbox.agentProfile && inbox.all === 0);
 

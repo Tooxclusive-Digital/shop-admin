@@ -14,15 +14,24 @@ import type {
 // chat faster, so a customer's message shows up without a reload.
 const LIST_MS = 5000;
 const THREAD_MS = 3000;
+// The sidebar's Chats row and badge, on every page: far less often. It
+// polled at the Chats page's 5 seconds, from every open tab (Tyler,
+// 2026-11-21: "something is making this call constantly").
+export const INBOX_BADGE_MS = 30_000;
 
-/** Tab counts, unread, and who the agent is. */
-export function useInboxCounts(storeId: string | undefined, enabled = true) {
+/** Tab counts, unread, and who the agent is. Every 5 seconds on the
+ * Chats page; callers elsewhere pass a slower `intervalMs`. */
+export function useInboxCounts(
+  storeId: string | undefined,
+  enabled = true,
+  intervalMs = LIST_MS,
+) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   return useQuery({
     queryKey: ["inbox-counts", storeId],
     enabled: Boolean(enabled && storeId && session?.backendTokens?.accessToken),
-    refetchInterval: LIST_MS,
+    refetchInterval: intervalMs,
     queryFn: async (): Promise<InboxCounts> => {
       const res = await axios.get("/api/admin/inbox/counts", {
         params: { storeId },
