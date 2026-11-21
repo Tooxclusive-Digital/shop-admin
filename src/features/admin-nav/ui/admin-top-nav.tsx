@@ -24,8 +24,9 @@ import { AssistantAskButton } from "@/features/assistant/panel/assistant-panel";
 
 /**
  * The bar across the top of the admin: which store, search, Ask (the AI
- * Assistant's panel, ⌘J), "View store" and the bell. "View store" is a primary button with its label (it was a
- * bare icon for a while), icon-only on a phone where the bar is tight.
+ * Assistant's panel, ⌘J), "View store" and the bell. "View store" is a
+ * primary button with its label and no icon (it was a bare icon for a
+ * while), icon-only on a phone where the bar is tight.
  * Contact emails show in the bell, and the tour is in the account menu.
  */
 export function AdminTopNav() {
@@ -114,7 +115,9 @@ export function AdminTopNav() {
               aria-label="View store (opens in a new tab)"
               data-tour="view-store"
             >
-              <ExternalLink />
+              {/* Words only (Tyler, 2026-11-21); the icon stands in for
+                  them on a phone, where there's no room for the label. */}
+              <ExternalLink className="sm:hidden" />
               <span className="hidden sm:inline">View store</span>
             </a>
           </Button>
