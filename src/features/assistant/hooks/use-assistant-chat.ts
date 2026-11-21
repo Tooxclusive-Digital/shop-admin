@@ -3,7 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { fetchWithSession } from "@/shared/api/auth-session";
 import type { AssistantPageContext } from "../panel/page-context";
-import type { AssistantMessage, AssistantStreamEvent } from "../types/types";
+import type {
+  AssistantActionCard,
+  AssistantMessage,
+  AssistantStreamEvent,
+} from "../types/types";
 import { assistantChatsKey } from "./use-assistant-chats";
 
 const FALLBACK_ERROR = "Something went wrong answering that. Try again.";
@@ -13,6 +17,7 @@ type Turn = {
   content: string;
   logId?: string | null;
   feedback?: "good" | "bad" | null;
+  actions?: AssistantActionCard[];
 };
 
 const toMessages = (turns: Turn[]): AssistantMessage[] =>
@@ -22,6 +27,7 @@ const toMessages = (turns: Turn[]): AssistantMessage[] =>
     content: turn.content,
     logId: turn.logId ?? null,
     feedback: turn.feedback ?? null,
+    ...(turn.actions?.length ? { actions: turn.actions } : {}),
   }));
 
 /**
@@ -261,9 +267,16 @@ export function useAssistantChat({
           }
 
           if (parsed.logId !== undefined && onScreen()) {
+            const cards = parsed.actions?.length ? parsed.actions : undefined;
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === assistantId ? { ...m, logId: parsed.logId } : m,
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      logId: parsed.logId,
+                      ...(cards ? { actions: cards } : {}),
+                    }
+                  : m,
               ),
             );
           }

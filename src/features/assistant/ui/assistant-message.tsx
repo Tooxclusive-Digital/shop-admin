@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useAssistantMarkdownComponents } from "../hooks/use-assistant-markdown-components";
 import type { AssistantMessage } from "../types/types";
 import { AssistantMark } from "./assistant-mark";
+import { AssistantActionCardView } from "./assistant-action-card";
 
 /**
  * One turn of a conversation, the same on the AI Assistant's page and in
@@ -64,6 +65,16 @@ export function MessageRow({
             </ReactMarkdown>
           </div>
         )}
+
+        {/* Changes the answer prepared, each waiting for Confirm. */}
+        {!live &&
+          message.actions?.map((card) => (
+            <AssistantActionCardView
+              key={card.id}
+              card={card}
+              compact={compact}
+            />
+          ))}
 
         {!message.isError && !live && (
           <MessageActions message={message} onFeedback={onFeedback} />
