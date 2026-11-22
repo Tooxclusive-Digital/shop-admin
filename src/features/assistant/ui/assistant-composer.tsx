@@ -3,7 +3,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useVoiceInput } from "../hooks/use-voice-input";
 import { AssistantMark } from "./assistant-mark";
+import { VoiceButton, voicePlaceholder } from "./voice-button";
 
 // Tall enough for a paragraph; past that the box scrolls.
 const MAX_HEIGHT = 200;
@@ -29,6 +31,8 @@ export const AssistantComposer = forwardRef<
     placeholder?: string;
     /** What sits at the start of the row. Defaults to the AI mark. */
     leading?: React.ReactNode;
+    /** The store a spoken question is for: shows the mic when set. */
+    voiceStoreId?: string;
   }
 >(function AssistantComposer(
   {
@@ -40,10 +44,31 @@ export const AssistantComposer = forwardRef<
     className,
     placeholder = "Ask your AI Assistant...",
     leading,
+    voiceStoreId,
   },
   ref,
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // The latest text, for what's said to land after it.
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  // What was said lands after anything already typed, to check and send.
+  const voice = useVoiceInput({
+    storeId: voiceStoreId,
+    onText: (text) => {
+      const typed = valueRef.current.trimEnd();
+      onChange(typed ? `${typed} ${text}` : text);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    },
+  });
 
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -102,11 +127,12 @@ export const AssistantComposer = forwardRef<
           }}
           rows={1}
           autoFocus={autoFocus}
-          placeholder={placeholder}
+          placeholder={voicePlaceholder(voice, placeholder)}
           aria-label={placeholder.replace(/\.+$/, "")}
           className="min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"
           style={{ maxHeight: MAX_HEIGHT }}
         />
+        <VoiceButton voice={voice} />
         <button
           type="submit"
           aria-label="Send"
