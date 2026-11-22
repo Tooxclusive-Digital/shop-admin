@@ -7,7 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { StoreSwitcher } from "./store-select";
-import { GlobalSearch } from "./global-search";
+import { TopBarSearch } from "./top-bar-search";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { usePrimaryStoreDomain } from "@/features/settings/stores/core/hooks/use-primary-store-domain";
@@ -20,11 +20,13 @@ import {
   SIDEBAR_WIDTH_ICON_ONLY_PX,
 } from "../config/nav-rail";
 import { Button } from "@/shared/ui/button";
+import { AssistantAskButton } from "@/features/assistant/panel/assistant-panel";
 
 /**
- * The bar across the top of the admin: which store, search, "View store"
- * and the bell. "View store" is a primary button with its label (it was a
- * bare icon for a while), icon-only on a phone where the bar is tight.
+ * The bar across the top of the admin: which store, search, Ask (the AI
+ * Assistant's panel, ⌘J), "View store" and the bell. "View store" is a
+ * primary button with its label and no icon (it was a bare icon for a
+ * while), icon-only on a phone where the bar is tight.
  * Contact emails show in the bell, and the tour is in the account menu.
  */
 export function AdminTopNav() {
@@ -60,7 +62,7 @@ export function AdminTopNav() {
 
   return (
     <div
-      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-card h-12 sm:pr-6 transition-[left] duration-150"
+      className="admin-top-nav fixed top-0 left-0 right-0 z-50 flex items-center gap-3 pl-3 pr-4 bg-card h-12 border-b border-border sm:pr-6 transition-[left] duration-150"
       style={
         {
           "--admin-top-nav-left": `${sidebarWidth}px`,
@@ -98,11 +100,12 @@ export function AdminTopNav() {
           From lg up, where there's room beside the store name. */}
       {canUseGlobalSearch ? (
         <div className="absolute left-1/2 hidden -translate-x-1/2 lg:block">
-          <GlobalSearch />
+          <TopBarSearch />
         </div>
       ) : null}
 
       <div className="ml-auto flex items-center gap-1">
+        <AssistantAskButton />
         {storefrontDomain && (
           <Button asChild size="sm" className="mr-1">
             <a
@@ -112,7 +115,9 @@ export function AdminTopNav() {
               aria-label="View store (opens in a new tab)"
               data-tour="view-store"
             >
-              <ExternalLink />
+              {/* Words only (Tyler, 2026-11-21); the icon stands in for
+                  them on a phone, where there's no room for the label. */}
+              <ExternalLink className="sm:hidden" />
               <span className="hidden sm:inline">View store</span>
             </a>
           </Button>

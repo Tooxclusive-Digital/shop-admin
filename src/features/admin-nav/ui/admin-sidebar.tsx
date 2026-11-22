@@ -147,8 +147,9 @@ export function AdminSidebarView({
           shows the square icon mark (RailToggle) instead of squeezing
           the full wordmark in. */}
       {/* Exactly the top nav's height (48px), so the logo centres with
-          the top nav's contents. Change one, change the other. No rule
-          under it: the top nav has none either. */}
+          the top nav's contents. Change one, change the other. The top
+          nav has a rule under it (Tyler, 2026-11-21); the logo doesn't,
+          so the line meets the sidebar's edge. */}
       <div className="shrink-0">
         <div
           className={`flex h-12 items-center gap-2 ${

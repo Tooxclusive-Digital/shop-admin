@@ -34,6 +34,13 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FaSearch } from "react-icons/fa";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { useAssistantPanel } from "@/features/assistant/panel/assistant-panel-provider";
+import {
+  SELECTION_MAX,
+  type AssistantSelection,
+} from "@/features/assistant/panel/page-context";
+import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 
 export type DataTableMobileRowProps<TData> = {
   row: Row<TData>;
@@ -140,6 +147,16 @@ interface DataTableProps<TData, TValue> {
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   getRowId?: (row: TData) => string;
+  /**
+   * Tick rows and ask the AI Assistant about them: adds a tick column and,
+   * with rows ticked, a bar with Ask AI that opens the assistant's panel
+   * with those rows attached (at most 50). Rows are keyed by `id`.
+   */
+  askAssistant?: {
+    kind: AssistantSelection["kind"];
+    id: (row: TData) => string;
+    label: (row: TData) => string;
+  };
 }
 
 function EmptyIconTile({
@@ -191,7 +208,46 @@ export function DataTable<TData, TValue>({
   rowSelection: controlledSelection,
   onRowSelectionChange,
   getRowId,
+  askAssistant,
 }: DataTableProps<TData, TValue>) {
+  const assistantPanel = useAssistantPanel();
+  const ticking = Boolean(askAssistant && assistantPanel?.available);
+  // The tick column, first, when rows can be asked about.
+  const allColumns = React.useMemo<ColumnDef<TData, TValue>[]>(
+    () =>
+      ticking
+        ? [
+            {
+              id: "select",
+              enableSorting: false,
+              enableHiding: false,
+              header: ({ table }) => (
+                <Checkbox
+                  aria-label="Select all rows on this page"
+                  checked={
+                    table.getIsAllPageRowsSelected()
+                      ? true
+                      : table.getIsSomePageRowsSelected()
+                        ? "indeterminate"
+                        : false
+                  }
+                  onCheckedChange={(v) => table.toggleAllPageRowsSelected(!!v)}
+                />
+              ),
+              cell: ({ row }) => (
+                <Checkbox
+                  aria-label="Select row"
+                  checked={row.getIsSelected()}
+                  onCheckedChange={(v) => row.toggleSelected(!!v)}
+                />
+              ),
+              size: 36,
+            },
+            ...columns,
+          ]
+        : columns,
+    [ticking, columns],
+  );
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
@@ -215,9 +271,10 @@ export function DataTable<TData, TValue>({
 
   const table = useReactTable({
     data: data ?? [],
-    columns,
+    columns: allColumns,
     meta: tableMeta,
-    getRowId,
+    getRowId: getRowId ?? (askAssistant ? askAssistant.id : undefined),
+    enableRowSelection: ticking || undefined,
     onSortingChange: serverSorting?.onSortingChange ?? setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
@@ -384,7 +441,7 @@ export function DataTable<TData, TValue>({
               {isLoading && !rows.length ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i}>
-                    {columns.map((_, colIdx) => (
+                    {allColumns.map((_, colIdx) => (
                       <TableCell key={colIdx} className="py-3">
                         <Skeleton className="h-4 w-full max-w-40" />
                       </TableCell>
@@ -408,7 +465,8 @@ export function DataTable<TData, TValue>({
                         key={cell.id}
                         className="py-3.5 font-medium text-[14.5px]"
                       >
-                        {cell.column.id === "actions" ? (
+                        {cell.column.id === "actions" ||
+                        cell.column.id === "select" ? (
                           <div
                             onClick={(e) => e.stopPropagation()}
                             onMouseDown={(e) => e.stopPropagation()}
@@ -433,7 +491,7 @@ export function DataTable<TData, TValue>({
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.length}
+                    colSpan={allColumns.length}
                     // whitespace-normal: TableCell sets nowrap for data
                     // cells, which stopped this message wrapping — it ran
                     // the full width of the table, so max-w-lg never
@@ -478,7 +536,11 @@ export function DataTable<TData, TValue>({
                       className="whitespace-nowrap font-semibold"
                     >
                       {footerRow[col.id] ??
-                        (i === 0 ? (footerLabel ?? "Total") : null)}
+                        // The label under the first real column, not the
+                        // tick column.
+                        (i === (ticking ? 1 : 0)
+                          ? (footerLabel ?? "Total")
+                          : null)}
                     </TableCell>
                   ))}
                 </TableRow>
@@ -487,6 +549,49 @@ export function DataTable<TData, TValue>({
           </Table>
         </div>
       </div>
+
+      {/* Rows ticked: ask the AI Assistant about them. */}
+      {ticking &&
+        askAssistant &&
+        table.getSelectedRowModel().rows.length > 0 && (
+          <div className="pointer-events-none sticky bottom-4 z-30 mt-3 flex justify-center">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-card py-1.5 pl-3.5 pr-1.5 shadow-[0_6px_24px_rgba(48,49,61,0.12)]">
+              <span className="mr-1 text-sm font-semibold text-foreground">
+                {table.getSelectedRowModel().rows.length} selected
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => table.resetRowSelection()}
+              >
+                Clear
+              </Button>
+              <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="font-semibold text-primary hover:text-primary"
+                onClick={() =>
+                  assistantPanel?.openPanel({
+                    selection: {
+                      kind: askAssistant.kind,
+                      items: table
+                        .getSelectedRowModel()
+                        .rows.slice(0, SELECTION_MAX)
+                        .map((r) => ({
+                          id: askAssistant.id(r.original),
+                          label: askAssistant.label(r.original),
+                        })),
+                    },
+                  })
+                }
+              >
+                <AssistantMark size={16} />
+                Ask AI
+              </Button>
+            </div>
+          </div>
+        )}
 
       {/* Footer */}
       {!disableRowSelection && (
