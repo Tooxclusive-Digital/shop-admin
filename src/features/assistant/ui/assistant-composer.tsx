@@ -1,8 +1,9 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useVoiceInput } from "../hooks/use-voice-input";
 import { AssistantMark } from "./assistant-mark";
 
 // Tall enough for a paragraph; past that the box scrolls.
@@ -29,6 +30,8 @@ export const AssistantComposer = forwardRef<
     placeholder?: string;
     /** What sits at the start of the row. Defaults to the AI mark. */
     leading?: React.ReactNode;
+    /** The store a spoken question is for: shows the mic when set. */
+    voiceStoreId?: string;
   }
 >(function AssistantComposer(
   {
@@ -40,10 +43,43 @@ export const AssistantComposer = forwardRef<
     className,
     placeholder = "Ask your AI Assistant...",
     leading,
+    voiceStoreId,
   },
   ref,
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // The latest text, for what's said to land after it.
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  // What was said lands after anything already typed, to check and send.
+  const voice = useVoiceInput({
+    storeId: voiceStoreId,
+    onText: (text) => {
+      const typed = valueRef.current.trimEnd();
+      onChange(typed ? `${typed} ${text}` : text);
+      requestAnimationFrame(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      });
+    },
+  });
+  const listening = voice.state === "recording";
+  const writing = voice.state === "transcribing";
+
+  // Escape stops recording without keeping it.
+  useEffect(() => {
+    if (!listening) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") voice.cancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [listening, voice]);
 
   useImperativeHandle(ref, () => ({
     focus: () => {
@@ -102,11 +138,50 @@ export const AssistantComposer = forwardRef<
           }}
           rows={1}
           autoFocus={autoFocus}
-          placeholder={placeholder}
+          placeholder={
+            listening
+              ? "Listening… press stop when you’re done"
+              : writing
+                ? "Writing down what you said…"
+                : placeholder
+          }
           aria-label={placeholder.replace(/\.+$/, "")}
           className="min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"
           style={{ maxHeight: MAX_HEIGHT }}
         />
+        {voice.supported && (
+          <div className="flex shrink-0 items-center gap-2">
+            {listening && (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {Math.floor(voice.seconds / 60)}:
+                {String(voice.seconds % 60).padStart(2, "0")}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label={
+                listening ? "Stop and write it down" : "Speak your question"
+              }
+              title={listening ? "Stop (Esc to discard)" : "Speak"}
+              disabled={writing}
+              onClick={() => (listening ? voice.stop() : void voice.start())}
+              className={cn(
+                "flex size-9 items-center justify-center rounded-full transition-colors duration-150",
+                listening
+                  ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60",
+              )}
+            >
+              {writing ? (
+                <Loader2 className="size-[18px] animate-spin" />
+              ) : listening ? (
+                <Square className="size-3.5 fill-current" />
+              ) : (
+                <Mic className="size-[18px]" strokeWidth={2} />
+              )}
+            </button>
+          </div>
+        )}
         <button
           type="submit"
           aria-label="Send"

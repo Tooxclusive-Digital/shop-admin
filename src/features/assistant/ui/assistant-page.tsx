@@ -202,6 +202,7 @@ export function AssistantPage() {
       onChange={setDraft}
       onSubmit={() => sendMessage()}
       busy={busy}
+      voiceStoreId={activeStoreId ?? undefined}
       autoFocus
       className={className}
     />
