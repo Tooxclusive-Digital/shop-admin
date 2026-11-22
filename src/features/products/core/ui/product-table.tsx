@@ -163,6 +163,11 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
         data={rows}
         filterKey="name"
         filterPlaceholder="Search by product name..."
+        askAssistant={{
+          kind: "products",
+          id: (product) => product.id,
+          label: (product) => product.name,
+        }}
         serverPagination={
           data.length
             ? undefined

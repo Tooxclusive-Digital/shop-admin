@@ -23,7 +23,10 @@ import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-di
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
 import { AGENT_PATH } from "@/features/agent/agent-paths";
-import { useInboxCounts } from "@/features/inbox/hooks/use-inbox";
+import {
+  INBOX_BADGE_MS,
+  useInboxCounts,
+} from "@/features/inbox/hooks/use-inbox";
 import { useListLocation } from "@/features/location-access/list-location-filter";
 import { useNavContext } from "./use-nav-context";
 import { useSettingsMenu } from "./use-settings-menu";
@@ -36,8 +39,7 @@ import {
   ENTERPRISE_PLAN_NAME,
   isEnterprisePlan,
 } from "@/features/subscription/config/plan-tier";
-import { isRailPath } from "../config/nav-rail";
-import { useRailExpanded } from "./rail-expanded";
+import { useNavRail } from "./use-nav-rail";
 
 export const isLinkOrDescendant = (
   pathname: string,
@@ -152,7 +154,9 @@ export function useAdminNavMenu() {
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
   const pathname = usePathname();
-  const railExpanded = useRailExpanded(pathname);
+  // One answer for the sidebar, the page and the top bar (useNavRail):
+  // a rail page, or the AI Assistant's panel open beside the page.
+  const navRail = useNavRail();
 
   const { permissions: userPermissions } = useAuthPermissions();
   const { items: settingsMenuItems } = useSettingsMenu();
@@ -294,6 +298,7 @@ export function useAdminNavMenu() {
   const { data: inbox } = useInboxCounts(
     activeStoreId ?? undefined,
     canReadInbox,
+    INBOX_BADGE_MS,
   );
   const hidesChats = !inbox || (!inbox.agentProfile && inbox.all === 0);
 
@@ -573,10 +578,11 @@ export function useAdminNavMenu() {
     openSection,
     toggleSection,
     sectionRefs,
-    // The icon rail, on a page that asks for the room (AI Assistant,
-    // Point of Sale) unless its full menu was opened for this visit.
-    // Settings always shows the full list.
-    rail: isRailPath(pathname) && !inSettings && !railExpanded,
+    // The icon rail (useNavRail): a page that asks for the room (AI
+    // Assistant, Point of Sale) or the AI Assistant's panel open, unless
+    // the full menu was opened for this visit. Settings always shows the
+    // full list.
+    rail: navRail,
     inSettings,
     settingsMenu: settingsMenuItems,
     agentLink,
