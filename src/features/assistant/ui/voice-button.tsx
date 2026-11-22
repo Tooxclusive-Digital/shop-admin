@@ -59,8 +59,16 @@ export function VoiceButton({
         title={listening ? "Stop (Esc to discard)" : "Speak"}
         disabled={writing}
         onClick={() => (listening ? voice.stop() : void voice.start())}
+        // A ring that grows with your voice: proof the mic hears you.
+        style={
+          listening
+            ? {
+                boxShadow: `0 0 0 ${Math.round(2 + voice.level * 8)}px color-mix(in srgb, var(--destructive) 22%, transparent)`,
+              }
+            : undefined
+        }
         className={cn(
-          "flex items-center justify-center rounded-full transition-colors duration-150",
+          "flex items-center justify-center rounded-full transition-[color,background-color,box-shadow] duration-150",
           size === "md" ? "size-9" : "size-8",
           listening
             ? "bg-destructive text-white hover:bg-destructive/90"
