@@ -314,6 +314,7 @@ export function AssistantPanel() {
           onChange={setDraft}
           onSubmit={send}
           busy={busy}
+          voiceStoreId={activeStoreId ?? undefined}
           placeholder={
             panel.selection
               ? `Ask about these ${panel.selection.kind}…`

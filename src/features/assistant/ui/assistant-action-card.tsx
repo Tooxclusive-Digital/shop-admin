@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -58,6 +58,11 @@ const plain = (html: string) =>
  * assistant-actions/plan.md): each row before → after, any warnings, then
  * Confirm and Cancel. Nothing changes until Confirm; once done, Undo stays
  * for five minutes.
+ *
+ * Its state is the server's: the reply only says how it started. A card
+ * drawn again (the panel reopened, another page, a reloaded chat) asks for
+ * its status, and Confirm, Cancel and Undo update every copy, so a confirmed
+ * card never offers Confirm again.
  */
 export function AssistantActionCardView({
   card: initial,
@@ -68,7 +73,18 @@ export function AssistantActionCardView({
 }) {
   const axios = useAxiosAuth();
   const queryClient = useQueryClient();
-  const [card, setCard] = useState(initial);
+  const cardKey = ["assistant-action", initial.id] as const;
+  const { data: card = initial } = useQuery({
+    queryKey: cardKey,
+    queryFn: async () => {
+      const res = await axios.get(`/api/admin/assistant/actions/${initial.id}`);
+      return (res.data?.data ?? res.data) as AssistantActionCard;
+    },
+    // What the reply carried until the server answers; always asked again.
+    initialData: initial,
+    initialDataUpdatedAt: 0,
+    refetchOnWindowFocus: false,
+  });
   const [showAll, setShowAll] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const now = useNow(card);
@@ -82,7 +98,7 @@ export function AssistantActionCardView({
     },
     onMutate: () => setProblem(null),
     onSuccess: (next, verb) => {
-      setCard(next);
+      queryClient.setQueryData(cardKey, next);
       if (verb !== "cancel") {
         for (const key of TOUCHED_QUERIES) {
           void queryClient.invalidateQueries({ queryKey: [key] });

@@ -5,16 +5,32 @@ import { useRouter } from "next/navigation";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
+import { useVoiceInput } from "@/features/assistant/hooks/use-voice-input";
+import {
+  VoiceButton,
+  voicePlaceholder,
+} from "@/features/assistant/ui/voice-button";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 /**
  * A way into the AI Assistant from Overview: the question typed here opens
  * the assistant's page and is asked there straight away, in the same
  * conversation as everything else, not a separate chat. No suggested
- * questions here: the pills just below already do that job.
+ * questions here: the pills just below already do that job. The mic
+ * fills the box with what was said, to check and ask, as the assistant's
+ * own input does.
  */
 export function AskAssistantInline() {
   const [question, setQuestion] = useState("");
   const router = useRouter();
+  const { activeStoreId } = useStoreScope();
+  const voice = useVoiceInput({
+    storeId: activeStoreId ?? undefined,
+    onText: (text) =>
+      setQuestion((typed) =>
+        typed.trim() ? `${typed.trimEnd()} ${text}` : text,
+      ),
+  });
 
   const submit = (text: string) => {
     const trimmed = text.trim();
@@ -41,9 +57,13 @@ export function AskAssistantInline() {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask anything about your store..."
+          placeholder={voicePlaceholder(
+            voice,
+            "Ask anything about your store...",
+          )}
           className="h-9 flex-1 min-w-0 border-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
         />
+        <VoiceButton voice={voice} size="sm" />
         <button
           type="submit"
           aria-label="Ask the AI Assistant"
