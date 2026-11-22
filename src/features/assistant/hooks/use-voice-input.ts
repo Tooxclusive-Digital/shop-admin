@@ -10,6 +10,12 @@ const MAX_MS = 60_000;
 const BITS_PER_SECOND = 32_000;
 // What each browser records: Chrome and Edge webm, Safari mp4, Firefox ogg.
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+// Below this, nothing was heard: a muted or blocked microphone records
+// silence (on a Mac, a browser without the microphone in Privacy & Security
+// gets a silent stream, not an error). Speech is many times louder.
+const SILENCE = 0.012;
+const SILENT_MESSAGE =
+  "We didn’t hear anything. Check your microphone is on and your browser may use it (on a Mac: System Settings › Privacy & Security › Microphone).";
 
 export type VoiceState = "idle" | "recording" | "transcribing";
 
@@ -34,6 +40,10 @@ export function useVoiceInput({
   const axios = useAxiosAuth();
   const [state, setState] = useState<VoiceState>("idle");
   const [seconds, setSeconds] = useState(0);
+  /** How loud it is right now, 0 to 1, so the button shows it hears you. */
+  const [level, setLevel] = useState(0);
+  const loudest = useRef(0);
+  const meter = useRef<AudioContext | null>(null);
   // Known only in the browser, so it's read after the first render.
   const [supported, setSupported] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -50,6 +60,9 @@ export function useVoiceInput({
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
+    void meter.current?.close().catch(() => undefined);
+    meter.current = null;
+    setLevel(0);
   };
 
   const transcribe = useCallback(
@@ -131,9 +144,41 @@ export function useVoiceInput({
         setState("idle");
         return;
       }
+      // A silent recording isn't sent: the model can answer silence with
+      // its prompt (the store's product list) instead of nothing.
+      if (loudest.current < SILENCE) {
+        setState("idle");
+        toast.error(SILENT_MESSAGE);
+        return;
+      }
       void transcribe(clip);
     };
     recorder.current = rec;
+    // The level, sampled as it records. Where the browser can't measure it,
+    // the recording is sent as before.
+    loudest.current = SILENCE;
+    try {
+      const ac = new AudioContext();
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = 1024;
+      ac.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Uint8Array(analyser.fftSize);
+      meter.current = ac;
+      loudest.current = 0;
+      const sample = () => {
+        if (meter.current !== ac) return;
+        analyser.getByteTimeDomainData(samples);
+        let sum = 0;
+        for (const v of samples) sum += ((v - 128) / 128) ** 2;
+        const rms = Math.sqrt(sum / samples.length);
+        loudest.current = Math.max(loudest.current, rms);
+        setLevel(Math.min(1, rms * 4));
+        timers.current.push(window.setTimeout(sample, 100));
+      };
+      sample();
+    } catch {
+      loudest.current = SILENCE;
+    }
     rec.start();
     setSeconds(0);
     setState("recording");
@@ -160,6 +205,7 @@ export function useVoiceInput({
     supported: supported && !!storeId,
     state,
     seconds,
+    level,
     start,
     stop,
     cancel,
