@@ -70,6 +70,19 @@ export function PreviewShell({
     : (buildMenu(draft.headerMenu) ?? headerItems);
   const focusedField: string | null | undefined = draft?.focusedField;
 
+  // Announcements bring their own first screen (AnnouncementPreview): a
+  // popup has to sit over what's in view, not halfway down a long page.
+  if (section === "announcements") {
+    return (
+      <div
+        className="light-scope col-span-7 bg-muted/30 overflow-auto"
+        style={previewThemeVars}
+      >
+        {children}
+      </div>
+    );
+  }
+
   // SEO edits don't affect the storefront's visual layout — show just the
   // search-result card at the top instead of making merchants scroll past
   // the whole page to find it at the bottom.

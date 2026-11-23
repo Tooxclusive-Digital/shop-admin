@@ -45,6 +45,7 @@ export function HeaderEditor({
       >
         <LabeledSwitch
           label="Show announcement bar"
+          description="While a top bar message in Announcements runs, it takes this bar’s place."
           checked={draft.announcementEnabled}
           onCheckedChange={(v) => {
             const nav = resolved.header.nav;

@@ -1,3 +1,5 @@
+import type { Announcement } from "../announcements/announcements";
+
 export type ThemeMode = {
   default: "light" | "dark";
   strategy: "class" | "media";
@@ -248,6 +250,7 @@ export type UiConfig = {
   product: UiProduct;
   quickView: UiQuickView;
   headerMenu: UiHeaderMenu;
+  announcements?: Announcement[];
 };
 
 /* ---------- Pages ---------- */

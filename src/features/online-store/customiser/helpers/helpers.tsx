@@ -11,6 +11,8 @@ export function friendlyTitle(section: StorefrontSectionId) {
       return "Branding";
     case "header":
       return "Header";
+    case "announcements":
+      return "Announcements";
     case "homepage":
       return "Homepage";
     case "footer":
