@@ -5,6 +5,7 @@ import type {
   HeroTextSize,
 } from "./storefront-config.types";
 import type { AboutFeature } from "../editor/about-feature-icons";
+import type { Announcement } from "../announcements/announcements";
 
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
@@ -37,6 +38,12 @@ export type DraftState = {
   currencySelectorEnabled: boolean;
   announcementEnabled: boolean;
   announcementText: string;
+
+  // Announcements (popups and dated top bar messages): the whole list,
+  // saved as ui.announcements, and the one open in the editor, which the
+  // preview shows.
+  announcements?: Announcement[];
+  announcementOpenId?: string | null;
 
   heroEnabled: boolean;
   heroHeading: string;

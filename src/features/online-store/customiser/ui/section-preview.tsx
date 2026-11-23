@@ -15,6 +15,7 @@ import { ServicesPreview } from "../previews/services-preview";
 import { ProductPagePreview } from "../previews/product-page-preview";
 import { PreviewShell } from "../previews/preview-shell";
 import { GoogleSerpPreview } from "../previews/google-serp-preview";
+import { AnnouncementPreview } from "../previews/announcement-preview";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
 import { Button } from "@/shared/ui/button";
 import {
@@ -84,7 +85,13 @@ export function SectionPreview({
     : undefined;
 
   const body =
-    section === "about" ? (
+    section === "announcements" ? (
+      <AnnouncementPreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "about" ? (
       <AboutPreview resolved={resolved} draft={draft} breakpoint={breakpoint} />
     ) : section === "contact" ? (
       <ContactPreview

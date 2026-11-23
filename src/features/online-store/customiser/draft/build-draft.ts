@@ -204,5 +204,10 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     servicesHero0Description: ss0?.content?.description ?? "",
     servicesHero0BgSrc: ss0?.background?.image?.src ?? "",
     servicesHero0BgAlt: ss0?.background?.image?.alt ?? "",
+
+    announcements: Array.isArray(resolved?.ui?.announcements)
+      ? resolved.ui.announcements
+      : [],
+    announcementOpenId: null,
   } as DraftState;
 }

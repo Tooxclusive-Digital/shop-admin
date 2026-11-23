@@ -17,6 +17,7 @@ import {
   Rows3,
   Tag,
   ShoppingBag,
+  Megaphone,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -44,6 +45,13 @@ const SECTIONS = [
     icon: PanelTop,
     hint: "Top bar, nav, icons",
     accent: "sky",
+  },
+  {
+    id: "announcements",
+    label: "Announcements",
+    icon: Megaphone,
+    hint: "Popups and top bar offers, with dates",
+    accent: "rose",
   },
   {
     id: "homepage",
