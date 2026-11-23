@@ -8,6 +8,11 @@ import type { ResolvedStorefrontConfig } from "../types/storefront-config.types"
 import type { DraftState, PreviewBreakpoint } from "../types/customiser.type";
 import { statusOf, type Announcement } from "../announcements/announcements";
 
+// The store's button colour when the theme gives it as a hex; otherwise
+// near-black, so a button never renders as bare text.
+const PRIMARY = "hsl(var(--preview-primary, 0 0% 9%))";
+const PRIMARY_FG = "hsl(var(--preview-primary-foreground, 0 0% 98%))";
+
 const FRAME: Record<PreviewBreakpoint, { width: string; height: number }> = {
   desktop: { width: "100%", height: 600 },
   tablet: { width: "768px", height: 680 },
@@ -66,8 +71,8 @@ export function AnnouncementPreview({
           <div
             className="px-4 py-2.5 text-center text-xs font-semibold"
             style={{
-              backgroundColor: "hsl(var(--preview-primary))",
-              color: "hsl(var(--preview-primary-foreground))",
+              backgroundColor: PRIMARY,
+              color: PRIMARY_FG,
             }}
           >
             {barText}
@@ -154,8 +159,8 @@ function ActionButton({ label, small }: { label: string; small?: boolean }) {
         small ? "h-8 px-3 text-xs" : "h-11 w-full text-sm",
       )}
       style={{
-        backgroundColor: "hsl(var(--preview-primary))",
-        color: "hsl(var(--preview-primary-foreground))",
+        backgroundColor: PRIMARY,
+        color: PRIMARY_FG,
       }}
     >
       {label}
