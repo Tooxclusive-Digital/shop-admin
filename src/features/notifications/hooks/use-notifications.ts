@@ -8,10 +8,13 @@ import type {
   NotificationUnreadCount,
 } from "../types/notification.type";
 
+// The bell follows the selected store: its notifications and those that
+// belong to no store. In Greysteed it showed what was going on in Serene
+// (Tyler, 2026-11-23).
 export function useGetNotifications(
   session: Session | null,
   axios: AxiosInstance,
-  params: { limit?: number; offset?: number } = {},
+  params: { limit?: number; offset?: number; storeId?: string | null } = {},
 ) {
   const enabled = !!session?.backendTokens?.accessToken;
 
@@ -24,6 +27,7 @@ export function useGetNotifications(
         params: {
           limit: params.limit ?? 20,
           offset: params.offset ?? 0,
+          ...(params.storeId ? { storeId: params.storeId } : {}),
         },
       });
       return (res.data.data ?? res.data) as Notification[];
@@ -34,11 +38,12 @@ export function useGetNotifications(
 export function useGetUnreadCount(
   session: Session | null,
   axios: AxiosInstance,
+  storeId?: string | null,
 ) {
   const enabled = !!session?.backendTokens?.accessToken;
 
   return useQuery({
-    queryKey: ["notifications", "unread-count"],
+    queryKey: ["notifications", "unread-count", storeId ?? "all"],
     enabled,
     staleTime: 30_000,
     // Pusher is the primary freshness signal — this interval is just a
@@ -46,7 +51,9 @@ export function useGetUnreadCount(
     // vars not yet configured, ad blocker, network policy).
     refetchInterval: 60_000,
     queryFn: async () => {
-      const res = await axios.get("/api/notifications/unread-count");
+      const res = await axios.get("/api/notifications/unread-count", {
+        params: storeId ? { storeId } : {},
+      });
       return (res.data.data ?? res.data) as NotificationUnreadCount;
     },
   });
@@ -65,12 +72,18 @@ export function useMarkNotificationAsRead(axios: AxiosInstance) {
   });
 }
 
-export function useMarkAllNotificationsAsRead(axios: AxiosInstance) {
+/** Marks the selected store's (and the storeless) as read, not the others. */
+export function useMarkAllNotificationsAsRead(
+  axios: AxiosInstance,
+  storeId?: string | null,
+) {
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
-      await axios.patch("/api/notifications/read-all");
+      await axios.patch("/api/notifications/read-all", null, {
+        params: storeId ? { storeId } : {},
+      });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["notifications"] });
