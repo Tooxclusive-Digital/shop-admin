@@ -45,11 +45,11 @@ export function NotificationBell({
 
   useRealtimeNotifications(session, axios, activeStoreId);
 
-  const { data: unread } = useGetUnreadCount(session, axios);
+  const { data: unread } = useGetUnreadCount(session, axios, activeStoreId);
   const { data: notifications = [], refetch: refetchNotifications } =
-    useGetNotifications(session, axios, { limit: 6 });
+    useGetNotifications(session, axios, { limit: 6, storeId: activeStoreId });
   const markAsRead = useMarkNotificationAsRead(axios);
-  const markAllAsRead = useMarkAllNotificationsAsRead(axios);
+  const markAllAsRead = useMarkAllNotificationsAsRead(axios, activeStoreId);
 
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; right: number } | null>(
