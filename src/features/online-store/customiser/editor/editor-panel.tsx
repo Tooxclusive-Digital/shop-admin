@@ -14,6 +14,7 @@ import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { AboutEditor } from "./about-editor";
 import { ContactEditor } from "./contact-editor";
 import { ServicesEditor } from "./services-editor";
+import { AnnouncementsEditor } from "./announcements-editor";
 
 export function EditorPanel({
   section,
@@ -38,6 +39,9 @@ export function EditorPanel({
         )}
         {section === "header" && (
           <HeaderEditor resolved={resolved} draft={draft} setDraft={setDraft} />
+        )}
+        {section === "announcements" && (
+          <AnnouncementsEditor draft={draft} setDraft={setDraft} />
         )}
         {section === "homepage" && (
           <HomepageEditor
