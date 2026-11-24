@@ -81,7 +81,9 @@ export function useMarkAllNotificationsAsRead(
 
   return useMutation({
     mutationFn: async () => {
-      await axios.patch("/api/notifications/read-all", null, {
+      // No body: with null, axios labels the request as a form
+      // (x-www-form-urlencoded) and the backend answers 415.
+      await axios.patch("/api/notifications/read-all", undefined, {
         params: storeId ? { storeId } : {},
       });
     },
