@@ -216,12 +216,16 @@ function CustomerField({
 
   const details = (
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-      <span className="text-muted-foreground">{quote.customerEmail}</span>
+      {quote.customerEmail && (
+        <span className="text-muted-foreground">{quote.customerEmail}</span>
+      )}
       {quote.customerId ? (
         <>
-          <span aria-hidden className="text-muted-foreground">
-            ·
-          </span>
+          {quote.customerEmail && (
+            <span aria-hidden className="text-muted-foreground">
+              ·
+            </span>
+          )}
           <Link
             href={`/customers/${quote.customerId}`}
             className="inline-flex items-center gap-1 text-primary hover:underline"

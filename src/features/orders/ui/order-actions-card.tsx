@@ -394,12 +394,8 @@ export function OrderActions({
     !["draft", "cancelled", "refunded", "partially_refunded"].includes(
       order.status,
     );
-  const { data: orderInvoice } = useOrderInvoice(
-    order.id,
-    session,
-    axios,
-    invoiceStepsHere,
-  );
+  const { data: orderInvoice, isFetched: orderInvoiceFetched } =
+    useOrderInvoice(order.id, session, axios, invoiceStepsHere);
   const issueInvoice = useIssueInvoice(session, axios);
   const [openIssueInvoice, setOpenIssueInvoice] = useState(false);
   const showIssueInvoice =
@@ -497,12 +493,21 @@ export function OrderActions({
     ? "Yes, cancel & mark as refunded"
     : "Yes, cancel order";
 
+  // A WhatsApp checkout order has no invoice until it's paid. On
+  // Enterprise, Record Payment here makes and issues it, then pays it.
+  const whatsappAwaitingInvoice =
+    isPendingWhatsapp &&
+    invoiceStepsHere &&
+    canRecordInvoicePayment &&
+    orderInvoiceFetched &&
+    !orderInvoice;
   // Only what applies now: a fulfilled order shows Return and Refund
   // and nothing else. The order's next step gets a solid button; a
   // single cancel or delete is a plain button, and only when two of
   // them apply do they fold under More actions.
   const showRecordPayment =
-    (isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan;
+    ((isPendingPayment || isPendingWhatsapp || isDraft) && !isCustomPlan) ||
+    whatsappAwaitingInvoice;
   const showLayBuy = canConvertToLayBuy && isCustomPlan;
   const holdStock = () =>
     holdMut.mutate(order.id, {
