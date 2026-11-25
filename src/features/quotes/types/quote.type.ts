@@ -46,7 +46,7 @@ export type Quote = {
   quoteNumber: string | null;
   status: QuoteStatus;
   customerId: string | null;
-  customerEmail: string;
+  customerEmail: string | null;
   customerName: string;
   customerNote: string | null;
   paymentTerms: string | null;

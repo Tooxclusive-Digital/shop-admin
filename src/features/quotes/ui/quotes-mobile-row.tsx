@@ -43,7 +43,7 @@ export function QuotesMobileRow({
           </div>
           <div className="font-medium truncate">
             <CustomerLink customerId={q.customerId}>
-              {q.customerEmail}
+              {q.customerEmail || q.customerName}
             </CustomerLink>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
