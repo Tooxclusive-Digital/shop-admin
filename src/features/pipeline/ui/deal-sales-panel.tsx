@@ -6,16 +6,6 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, FileText, Package, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -58,21 +48,19 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
     !deal.archivedAt &&
     hasPermission(permissions, ["quotes.read"]);
   const create = useCreateDealQuote(deal.id);
-  const [askEmail, setAskEmail] = useState(false);
   const [attaching, setAttaching] = useState(false);
-  const [email, setEmail] = useState("");
 
-  const start = (customerEmail?: string) =>
-    create.mutate(customerEmail ? { customerEmail } : {}, {
-      onSuccess: ({ quoteId }) => {
-        setAskEmail(false);
-        toast.success("Quote started from the deal.");
-        router.push(`/sales/rfqs/${quoteId}`);
+  // No email needed: one is asked for only when the quote is sent.
+  const newQuote = () =>
+    create.mutate(
+      {},
+      {
+        onSuccess: ({ quoteId }) => {
+          toast.success("Quote started from the deal.");
+          router.push(`/sales/rfqs/${quoteId}`);
+        },
       },
-    });
-
-  // Quotes go by email: ask for one when the customer has none on file.
-  const newQuote = () => (customer?.email ? start() : setAskEmail(true));
+    );
 
   const rows = [
     ...sales.quotes.map((q) => ({
@@ -200,48 +188,6 @@ export function DealSalesPanel({ detail }: { detail: DealDetail }) {
         />
       )}
 
-      <Dialog open={askEmail} onOpenChange={setAskEmail}>
-        <DialogContent className="max-w-[420px] bg-background">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (email.trim()) start(email.trim());
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>Customer&apos;s email</DialogTitle>
-              <DialogDescription>
-                Quotes go by email, and{" "}
-                {customer?.displayName ?? "this customer"} has none on file yet.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="mt-4 flex flex-col gap-1.5">
-              <Label htmlFor="quote-email">Email</Label>
-              <Input
-                id="quote-email"
-                type="email"
-                autoFocus
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-              />
-            </div>
-            <DialogFooter className="mt-5">
-              <Button
-                type="button"
-                variant="clean"
-                onClick={() => setAskEmail(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" isLoading={create.isPending}>
-                Start quote
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </section>
   );
 }

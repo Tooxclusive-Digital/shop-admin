@@ -173,7 +173,9 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
               {/* Summary */}
               <div className="space-y-2">
                 <div className="text-sm text-muted-foreground">Customer</div>
-                <div className="font-medium">{quote.customerEmail}</div>
+                <div className="font-medium">
+                  {quote.customerEmail || quote.customerName}
+                </div>
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
                   <div>

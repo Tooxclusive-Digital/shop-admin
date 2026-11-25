@@ -227,6 +227,7 @@ export function NewQuotePage() {
     try {
       const created = await createQuote.mutateAsync({
         ...values,
+        customerEmail: values.customerEmail?.trim() || undefined,
         storeId: activeStoreId ?? values.storeId,
         meta: { isAdmin: true },
         items: [
@@ -340,7 +341,7 @@ export function NewQuotePage() {
                   name="customerEmail"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-xs">Email</FormLabel>
+                      <FormLabel className="text-xs">Email (optional)</FormLabel>
                       <FormControl>
                         <Input
                           type="email"

@@ -67,7 +67,7 @@ export const quoteColumns: ColumnDef<Quote>[] = [
       const q = row.original;
       return (
         <div className="flex flex-col">
-          <span className="font-medium">{q.customerEmail}</span>
+          <span className="font-medium">{q.customerEmail || "—"}</span>
           <span className="text-xs text-muted-foreground">
             {q.customerNote ? "Has note" : "No note"}
           </span>

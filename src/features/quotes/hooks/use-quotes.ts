@@ -33,7 +33,7 @@ type CreateQuoteInput = {
   storeId: string;
   customerId?: string | null;
   customerName?: string;
-  customerEmail: string;
+  customerEmail?: string;
   customerNote?: string | null;
   paymentTerms?: string | null;
   meta?: Record<string, unknown> | null;
