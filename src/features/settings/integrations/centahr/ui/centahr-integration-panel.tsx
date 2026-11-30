@@ -90,7 +90,7 @@ export function CentahrIntegrationPanel() {
         <FeatureCard>
           <FeatureCardHeader
             icon={<PiUsersThree />}
-            iconStyle={{ color: "#0050a3" }}
+            iconClassName="text-primary"
           />
           <FeatureCardTitle>CentaHR</FeatureCardTitle>
           <FeatureCardDescription>
@@ -131,8 +131,7 @@ export function CentahrIntegrationPanel() {
             <AlertDialogDescription>
               CentaHR stops changing access here straight away, so people who
               leave won&apos;t be switched off for you. Nobody loses access
-              because of this, and the owner can connect it again from
-              CentaHR.
+              because of this, and the owner can connect it again from CentaHR.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
