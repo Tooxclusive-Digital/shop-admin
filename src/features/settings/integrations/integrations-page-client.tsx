@@ -15,6 +15,7 @@ import { GoogleCalendarRow } from "./google-calendar/types/types";
 import { AnalyticsIntegrationsPanel } from "./analytics/ui/analytics-integrations-panel";
 import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
 import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
+import { CentahrIntegrationPanel } from "./centahr/ui/centahr-integration-panel";
 import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
 import Loading from "@/shared/ui/loading";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
@@ -301,6 +302,9 @@ export function IntegrationsPageClient() {
         accessToken={accessToken}
         queryKey={googleCalendarQueryKey as unknown as any[]}
       />
+
+      {/* Company-wide, not per store: staff access across every store. */}
+      <CentahrIntegrationPanel />
 
       {/* zohoIntegration is Enterprise-only — the backend now 403s every
           Zoho route for a self-serve plan. Hidden outright rather than
