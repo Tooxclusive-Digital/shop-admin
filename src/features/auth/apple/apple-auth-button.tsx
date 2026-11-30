@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { takeReturnPath } from "@/features/auth/return-path";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 
@@ -147,7 +148,7 @@ export function AppleAuthButton({
       router.push(
         !data.onboardingCompleted && data.user.role === "owner"
           ? "/setup"
-          : "/dashboard",
+          : (takeReturnPath() ?? "/dashboard"),
       );
     } catch {
       toast.error("Apple sign-in failed — please try again");

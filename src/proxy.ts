@@ -30,6 +30,10 @@ const PUBLIC_ROUTES = [
   // sign in. Safe to expose — the code it carries is single-use, dies in
   // 60 seconds, and is worthless without a live grant behind it.
   "/support-access/enter",
+  // Approving another product's connection (CentaHR). The page checks
+  // the sign-in itself, so it can bring someone back to it afterwards
+  // with CentaHR's query intact; the redirect to "/" here would drop it.
+  "/connect",
 ];
 
 // The sign-in cookie under every name next-auth has used: plain on http,

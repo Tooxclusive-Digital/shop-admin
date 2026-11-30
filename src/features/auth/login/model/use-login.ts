@@ -7,6 +7,7 @@ import { loginApi } from "./login.api";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
 import { isAxiosError } from "@/shared/api/axios";
 import { connectPendingApple } from "@/features/auth/apple/pending-apple-link";
+import { takeReturnPath } from "@/features/auth/return-path";
 
 export const useLogin = () => {
   const router = useRouter();
@@ -53,7 +54,8 @@ export const useLogin = () => {
       if (!data.onboardingCompleted && data.user.role === "owner") {
         router.push("/setup");
       } else {
-        router.push("/dashboard");
+        // Back to a page that sent them here to sign in, if one did.
+        router.push(takeReturnPath() ?? "/dashboard");
       }
     } catch (err) {
       if (isAxiosError(err) && err.response) {
