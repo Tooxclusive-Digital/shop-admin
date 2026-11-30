@@ -8,6 +8,7 @@ import { isAxiosError } from "@/shared/api/axios";
 import { getErrorMessage } from "@/shared/utils/get-error-message";
 import { apiResendCode, apiVerifyCode } from "./two-fa.api";
 import { connectPendingApple } from "@/features/auth/apple/pending-apple-link";
+import { takeReturnPath } from "@/features/auth/return-path";
 
 export function useTwoFa(tempToken: string | null) {
   const axiosInstance = useAxiosAuth();
@@ -50,7 +51,7 @@ export function useTwoFa(tempToken: string | null) {
       if (!data.onboardingCompleted && data.user.role === "owner") {
         router.push("/setup");
       } else {
-        router.push("/dashboard");
+        router.push(takeReturnPath() ?? "/dashboard");
       }
     } catch (error) {
       if (isAxiosError(error) && error.response) {

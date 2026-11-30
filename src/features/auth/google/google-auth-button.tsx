@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { takeReturnPath } from "@/features/auth/return-path";
 import { toast } from "sonner";
 
 declare global {
@@ -73,7 +74,7 @@ export function GoogleAuthButton({
         if (!data.onboardingCompleted && data.user.role === "owner") {
           router.push("/setup");
         } else {
-          router.push("/dashboard");
+          router.push(takeReturnPath() ?? "/dashboard");
         }
       } catch {
         setError("Google sign-in failed — please try again");
