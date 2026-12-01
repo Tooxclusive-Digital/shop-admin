@@ -138,6 +138,12 @@ export function arrangeBookings(
       ? []
       : [{ type: "divider" as const, title: "Products" }]),
   );
+  // Sales CRM follows Inventory: a gap keeps it from reading as part of
+  // the Products section just labelled.
+  const crm = indexOf("Sales CRM");
+  if (products !== -1 && crm !== -1) {
+    next.splice(crm, 0, { type: "divider", title: "", name: "sales-crm" });
+  }
   return next;
 }
 
