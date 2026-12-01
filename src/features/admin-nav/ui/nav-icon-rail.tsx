@@ -45,7 +45,14 @@ export function NavIconRail({
         const isActive =
           isLinkOrDescendant(pathname, item.link, item.exact) ||
           subs.some((s) => isLinkOrDescendant(pathname, s.link, s.exact));
-        const badge = item.locked ? null : getItemBadge(item);
+        // A panel (Sales CRM) carries its pages' counts: they're not
+        // listed in the rail, so nothing waiting is hidden.
+        const panel = !!item.panel && !item.locked;
+        const badge = item.locked
+          ? null
+          : panel
+            ? subs.reduce((n, s) => n + (getItemBadge(s) ?? 0), 0) || null
+            : getItemBadge(item);
 
         const iconClass =
           "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-[22px]";
@@ -90,10 +97,13 @@ export function NavIconRail({
               iconClass,
               isActive
                 ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
+                : panel
+                  ? // The full sidebar's panel, as a tinted tile.
+                    "bg-primary/[0.06] text-primary ring-1 ring-primary/15 ring-inset hover:bg-primary/10"
+                  : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
             )}
           >
-            {item.icon}
+            {panel ? (item.panelIcon ?? item.icon) : item.icon}
             {badge ? (
               <Badge className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
                 {badge}
