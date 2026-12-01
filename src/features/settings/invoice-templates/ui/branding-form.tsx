@@ -217,9 +217,10 @@ export function BrandingForm({
                       className="size-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1"
                       aria-label="Pick a brand colour"
                     />
-                    <FormControl>
+                    <div className="w-44 shrink-0">
+                      <FormControl>
                       <Input
-                        className="h-12 font-mono uppercase md:max-w-44"
+                        className="h-12 font-mono uppercase"
                         value={hex}
                         onChange={(e) => {
                           const next = e.target.value.trim();
@@ -234,7 +235,8 @@ export function BrandingForm({
                         placeholder={DEFAULT_BRAND_COLOUR}
                         spellCheck={false}
                       />
-                    </FormControl>
+                      </FormControl>
+                    </div>
                     {hex && (
                       <Button
                         type="button"
