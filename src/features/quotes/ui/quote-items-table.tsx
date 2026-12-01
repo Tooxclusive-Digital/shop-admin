@@ -5,6 +5,9 @@ import { useSession } from "next-auth/react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { toast } from "sonner";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import {
   Select,
   SelectContent,
@@ -134,6 +137,109 @@ function EditableQtyCell({
   );
 }
 
+/** Matches the backend's cap on a line's description. */
+const LINE_NOTE_MAX = 2000;
+
+/**
+ * A line's description, printed under it on the quote PDF. Plain text; a
+ * line starting with "-" prints as a bullet. Saves on blur like the other
+ * cells, and Escape puts it back. Keyed by the saved text from the parent,
+ * so it starts fresh once a save comes back.
+ */
+function LineDescription({
+  saved,
+  canEdit,
+  onSave,
+}: {
+  saved: string;
+  canEdit: boolean;
+  onSave: (note: string | null) => Promise<unknown>;
+}) {
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(saved);
+  // What was just saved, shown until the refetched quote brings it back.
+  const [pending, setPending] = React.useState<string | null>(null);
+  const shown = pending ?? saved;
+
+  if (!canEdit) {
+    return saved ? (
+      <p className="mt-1 whitespace-pre-line text-xs text-muted-foreground">
+        {saved}
+      </p>
+    ) : null;
+  }
+
+  const commit = () => {
+    setEditing(false);
+    const next = draft.trim();
+    if (next === shown.trim()) return;
+    setPending(next);
+    onSave(next || null).catch((err) => {
+      setPending(null);
+      setDraft(saved);
+      toast.error(getApiErrorMessage(err));
+    });
+  };
+
+  if (editing) {
+    return (
+      <div className="mt-2 space-y-1">
+        <Textarea
+          autoFocus
+          value={draft}
+          maxLength={LINE_NOTE_MAX}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setDraft(shown);
+              setEditing(false);
+            }
+          }}
+          rows={Math.min(8, Math.max(3, draft.split("\n").length + 1))}
+          placeholder={"e.g. What's included\n- Bath towel\n- Bathrobe"}
+          className="text-xs"
+          aria-label="Description"
+        />
+        <p className="text-[11px] text-muted-foreground">
+          Printed under the item on the quote PDF. Start a line with - for a
+          bullet.
+        </p>
+      </div>
+    );
+  }
+
+  if (shown) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setDraft(shown);
+          setEditing(true);
+        }}
+        className="mt-1 block w-full whitespace-pre-line rounded-sm text-left text-xs text-muted-foreground hover:text-foreground"
+        title="Edit description"
+      >
+        {shown}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setDraft("");
+        setEditing(true);
+      }}
+      className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+    >
+      <Plus className="h-3 w-3" aria-hidden />
+      Add description
+    </button>
+  );
+}
+
 type Props = {
   quote: Quote;
   items: QuoteItem[];
@@ -169,6 +275,12 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
   const updateItems = useUpdateQuoteItems(session, axios);
   const removeItems = useRemoveQuoteItems(session, axios);
   const updatePricing = useUpdateQuotePricing(session, axios);
+
+  const saveNote = (itemId: string) => (note: string | null) =>
+    updateItems.mutateAsync({
+      quoteId: quote.id,
+      items: [{ itemId, note }],
+    });
 
   // The active store's currency is the source of truth for display — a
   // quote's own `currency` column can be stale (e.g. GBP default schema
@@ -250,7 +362,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                     <tr key={item.id} className="group align-middle [&>td:not(:last-child)]:border-r">
                       <td className="px-4 py-2">
                         <div className="flex items-start justify-between gap-2">
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <div className="font-medium">
                               {item.nameSnapshot}
                               {isCustom && (
@@ -269,6 +381,12 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                                 {item.dimensions}
                               </div>
                             )}
+                            <LineDescription
+                              key={`${item.id}:${item.lineNote ?? ""}`}
+                              saved={item.lineNote ?? ""}
+                              canEdit={canEdit}
+                              onSave={saveNote(item.id)}
+                            />
                           </div>
                           {canEdit && (
                             <Button
@@ -377,7 +495,7 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
               return (
                 <div key={item.id} className="rounded-lg border p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">
                         {item.nameSnapshot}
                         {isCustom && (
@@ -396,6 +514,12 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                           {item.dimensions}
                         </div>
                       )}
+                      <LineDescription
+                        key={`${item.id}:${item.lineNote ?? ""}`}
+                        saved={item.lineNote ?? ""}
+                        canEdit={canEdit}
+                        onSave={saveNote(item.id)}
+                      />
                     </div>
                     {canEdit && (
                       <Button
