@@ -28,7 +28,7 @@ const SECTIONS: [RegExp, string][] = [
   [/^\/sales\/orders/, "Orders"],
   [/^\/sales\/rfqs/, "Quotes"],
   [/^\/sales\/invoices/, "Invoices"],
-  [/^\/sales\/pipeline|^\/sales\/follow-ups|^\/sales\/activities/, "Deals"],
+  [/^\/sales\/pipeline|^\/sales\/follow-ups|^\/sales\/activities/, "Sales CRM"],
   [/^\/sales\/payment-links/, "Payment links"],
   [/^\/sales\/abandoned-carts/, "Abandoned carts"],
   [/^\/sales\/(payments-received|payouts|expenses)|^\/wallet/, "Finance"],

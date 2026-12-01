@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PiFunnel } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
 import {
@@ -30,6 +30,7 @@ export function ReportFilterBar({
   resolvedRange,
   onRun,
   isRunning,
+  children,
 }: {
   preset: Preset;
   onPresetChange: (p: Preset) => void;
@@ -38,6 +39,8 @@ export function ReportFilterBar({
   resolvedRange: DateRange;
   onRun: () => void;
   isRunning?: boolean;
+  /** A report's own filters (its location), beside the dates. */
+  children?: ReactNode;
 }) {
   const [calendarOpen, setCalendarOpen] = useState(false);
 
@@ -72,6 +75,8 @@ export function ReportFilterBar({
           onOpenChange={setCalendarOpen}
         />
       </div>
+
+      {children}
 
       {/* Sits directly beside the date controls rather than pushed to
           the far edge: Run acts on the dates next to it, so the two read

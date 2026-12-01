@@ -23,6 +23,7 @@ import {
 import type { ReportFilterState } from "../types/report-data.type";
 import { ReportFilterBar } from "./report-filter-bar";
 import { ReportTable } from "./report-table";
+import { ListLocationFilter } from "@/features/location-access/list-location-filter";
 
 /**
  * One report, on its own page.
@@ -36,7 +37,7 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
   // Reports are scoped to the store being viewed, not the whole company.
   // A merchant running two storefronts reads them separately, and the
   // services already accept storeId — nothing was sending it.
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, storeLocations } = useStoreScope();
 
   // Same preset/custom-range state the Analytics dashboard uses, so the
   // picker behaves identically in both places.
@@ -69,10 +70,27 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
   // re-query immediately rather than leaving the previous store's
   // figures on screen until Run is pressed. Merged in here so it always
   // reflects the current scope.
+  // A report that can be run for one location (Stock Valuation) starts on
+  // All locations. Like the dates it applies on Run; a location from
+  // another store, after switching, falls back to all.
+  const [location, setLocation] = useState<string>("all");
+  const inStore = (id?: string) =>
+    !!id && storeLocations.some((l) => l.id === id);
+  const locationValue = inStore(location) ? location : "all";
+
   const appliedWithStore = useMemo(
     () =>
-      applied ? { ...applied, storeId: activeStoreId ?? undefined } : null,
-    [applied, activeStoreId],
+      applied
+        ? {
+            ...applied,
+            storeId: activeStoreId ?? undefined,
+            locationId: inStore(applied.locationId)
+              ? applied.locationId
+              : undefined,
+          }
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [applied, activeStoreId, storeLocations],
   );
 
   // The URL carries the hyphenated slug; registry keys are snake_case.
@@ -127,9 +145,13 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
     );
   }
 
+  const byLocation = report.filters?.includes("locationId") ?? false;
+
   const onRun = () =>
     setApplied({
       preset,
+      locationId:
+        byLocation && locationValue !== "all" ? locationValue : undefined,
       // Resolved here rather than server-side: the picker already knows
       // what "last month" means, and sending explicit dates keeps the
       // backend from having to agree about it separately.
@@ -171,6 +193,9 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
             ...(applied?.to ? { to: applied.to } : {}),
             ...(applied?.preset ? { preset: applied.preset } : {}),
             ...(activeStoreId ? { storeId: activeStoreId } : {}),
+            ...(appliedWithStore?.locationId
+              ? { locationId: appliedWithStore.locationId }
+              : {}),
           }}
           allowedFormats={["csv", "excel"]}
         />
@@ -185,7 +210,15 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
           resolvedRange={resolvedRange}
           onRun={onRun}
           isRunning={reportData.isFetching}
-        />
+        >
+          {byLocation ? (
+            <ListLocationFilter
+              value={locationValue}
+              onChange={setLocation}
+              locations={storeLocations}
+            />
+          ) : null}
+        </ReportFilterBar>
 
         {/* The report's own title block, as a printed statement carries:
             what it is, the window it covers, and what it is measured
