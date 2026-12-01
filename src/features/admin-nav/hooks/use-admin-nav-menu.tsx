@@ -314,7 +314,7 @@ export function useAdminNavMenu() {
       // A paid add-on most companies don't have, so it waits for the
       // answer rather than flashing up for everyone while it loads.
       if (
-        title === "Deals" ||
+        title === "Sales CRM" ||
         title === "Pipeline" ||
         title === "Follow-ups" ||
         title === "Activities"
