@@ -89,9 +89,9 @@ export type NavItem = {
   lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
   /**
-   * Drawn as a filled panel with its pages always showing, rather than a
-   * plain row whose pages show only while you're in it: Sales CRM, which
-   * we want people to find (Tyler, 2026-12-01).
+   * Drawn as a filled panel rather than a plain row: Sales CRM, which we
+   * want people to find (Tyler, 2026-12-01). Its pages still show only
+   * while you're in it, like any other row's.
    */
   panel?: boolean;
   /** The panel header's icon, when it differs from the rail's. */
@@ -500,7 +500,8 @@ export const main: readonly MenuItem[] = [
   // Sales CRM (was Deals): the work before a sale. Last in the selling
   // block, under the screens staff open all day (Tyler, 2026-12-01: "too
   // high, POS, orders, invoices are day to day"), and drawn as a filled
-  // panel with its pages always showing, so it's still found down here. A paid add-on, so it shows only once the
+  // panel so it's still found down here; its pages are tucked under it
+  // until you're in Sales CRM. A paid add-on, so it shows only once the
   // company has Follow-ups on (see useAdminNavMenu), and only to roles
   // that can see deals. The pages keep their /sales addresses, which
   // emails and notifications link to.
