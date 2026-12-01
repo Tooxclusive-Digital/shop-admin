@@ -13,6 +13,7 @@ import { Card } from "@/shared/ui/card";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -25,6 +26,9 @@ import {
 } from "../schema/invoice-branding.schema";
 import type { InvoiceBranding } from "../types/invoice-template.type";
 import { TiptapSimple } from "@/shared/ui/tiptap-simple";
+
+// The quote PDF's header colour when none is picked (its dark slate).
+const DEFAULT_BRAND_COLOUR = "#1E293B";
 
 export function BrandingForm({
   initial,
@@ -191,6 +195,66 @@ export function BrandingForm({
               )}
             />
           </div>
+
+          <FormField
+            name="primaryColor"
+            control={form.control}
+            render={({ field }) => {
+              const hex = field.value ?? "";
+              const complete = /^#[0-9a-fA-F]{6}$/.test(hex);
+              return (
+                <FormItem>
+                  <FormLabel>Brand colour</FormLabel>
+                  <div className="flex items-center gap-3">
+                    {/* Native on purpose, like the product colour picker: the
+                        OS picker is better than anything hand-rolled. */}
+                    <input
+                      type="color"
+                      value={complete ? hex : DEFAULT_BRAND_COLOUR}
+                      onChange={(e) =>
+                        field.onChange(e.target.value.toUpperCase())
+                      }
+                      className="size-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1"
+                      aria-label="Pick a brand colour"
+                    />
+                    <FormControl>
+                      <Input
+                        className="h-12 font-mono uppercase md:max-w-44"
+                        value={hex}
+                        onChange={(e) => {
+                          const next = e.target.value.trim();
+                          field.onChange(
+                            !next || next === "#"
+                              ? null
+                              : next.startsWith("#")
+                                ? next
+                                : `#${next}`,
+                          );
+                        }}
+                        placeholder={DEFAULT_BRAND_COLOUR}
+                        spellCheck={false}
+                      />
+                    </FormControl>
+                    {hex && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => field.onChange(null)}
+                      >
+                        Use default
+                      </Button>
+                    )}
+                  </div>
+                  <FormDescription>
+                    Colours the item table header and the total on your quote
+                    PDF. Leave it empty to keep the dark grey.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <FormField

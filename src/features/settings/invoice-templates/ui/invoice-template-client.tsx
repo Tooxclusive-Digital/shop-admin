@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import Link from "next/link";
 import { FiArrowRight } from "react-icons/fi";
 import { Separator } from "@/shared/ui/separator";
+import { toast } from "sonner";
 import { TemplatePicker } from "./template-picker";
 import { BrandingForm } from "./branding-form";
 import { InvoicePreviewPane } from "./invoice-preview-pane";
@@ -80,6 +81,22 @@ export function InvoiceTemplateClient() {
 
   const upsert = useUpsertInvoiceBranding(activeStoreId, session, axios);
 
+  // Picking a template only previews it; this keeps it. Before, the pick
+  // only stuck if the Branding tab was saved afterwards.
+  const templateUnsaved =
+    selectedTemplateId !== null &&
+    selectedTemplateId !== (branding?.templateId ?? null);
+  const saveTemplate = async () => {
+    try {
+      await upsert.mutateAsync({ templateId: selectedTemplateId });
+      toast.success("Template saved");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't save the template",
+      );
+    }
+  };
+
   const previewPdf = useInvoiceTemplatePreviewPdf(
     { storeId: activeStoreId, templateId: selectedTemplateId },
     session,
@@ -146,17 +163,29 @@ export function InvoiceTemplateClient() {
 
                 <Separator />
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="text-sm text-muted-foreground">
-                    Preview updates automatically.
+                    {templateUnsaved
+                      ? "Save to use this template on your invoices."
+                      : "Preview updates automatically."}
                   </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => previewQuery.refetch()}
-                    disabled={previewQuery.isFetching}
-                  >
-                    Refresh preview
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => previewQuery.refetch()}
+                      disabled={previewQuery.isFetching}
+                    >
+                      Refresh preview
+                    </Button>
+                    {templateUnsaved && (
+                      <Button
+                        onClick={saveTemplate}
+                        disabled={upsert.isPending}
+                      >
+                        {upsert.isPending ? "Saving..." : "Save template"}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </TabsContent>
 

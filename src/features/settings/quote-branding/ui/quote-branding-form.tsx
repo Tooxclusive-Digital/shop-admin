@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -95,6 +96,17 @@ function QuoteBrandingFormInner({
       />
 
       <Card className="p-4 space-y-4 md:max-w-2xl">
+        <p className="text-sm text-muted-foreground">
+          Your logo, business details and brand colour come from{" "}
+          <Link
+            href="/settings/invoice-template"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Invoice template → Branding
+          </Link>
+          , and print on your quotes too.
+        </p>
+
         <div className="space-y-2">
           <Label>Banner image</Label>
           <p className="text-xs text-muted-foreground">

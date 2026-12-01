@@ -11,7 +11,11 @@ export const InvoiceBrandingSchema = z.object({
   templateId: z.string().optional().nullable(),
 
   logoUrl: z.string().url().optional().nullable(),
-  primaryColor: z.string().optional().nullable(),
+  primaryColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour, like #2F5D50")
+    .optional()
+    .nullable(),
 
   supplierName: z.string().optional().nullable(),
   supplierAddress: z.string().optional().nullable(),

@@ -48,6 +48,8 @@ type UpdateQuoteInput = {
   customerEmail?: string;
   customerNote?: string | null;
   paymentTerms?: string | null;
+  /** YYYY-MM-DD, printed as "Valid until" on the PDF; null clears it. */
+  expiresAt?: string | null;
   meta?: Record<string, unknown> | null;
   status?: QuoteStatus;
 };
@@ -80,6 +82,8 @@ type UpdateQuoteItemsInput = {
     /** Omit to leave the tax selection unchanged; null clears it. */
     taxId?: string | null;
     taxExempt?: boolean;
+    /** The line's description on the quote PDF; null clears it. */
+    note?: string | null;
   }[];
 };
 
