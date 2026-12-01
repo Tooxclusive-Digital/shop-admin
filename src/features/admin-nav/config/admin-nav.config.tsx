@@ -353,50 +353,6 @@ export const main: readonly MenuItem[] = [
   },
   { type: "divider", title: "", name: "assistant" },
 
-  // Sales CRM (was Deals): the work before a sale, first in the selling
-  // block as a filled panel with its pages always showing, so it's found
-  // (Tyler, 2026-12-01). A paid add-on, so it shows only once the
-  // company has Follow-ups on (see useAdminNavMenu), and only to roles
-  // that can see deals. The pages keep their /sales addresses, which
-  // emails and notifications link to.
-  {
-    title: "Sales CRM",
-    icon: <PiHandshake size={22} />,
-    panelIcon: <PiHandshakeFill size={22} />,
-    panel: true,
-    quickAdd: {
-      label: "New deal",
-      // The pipeline opens its quick-add on ?add=1.
-      href: "/sales/pipeline?add=1",
-      permissions: ["deals.create"],
-    },
-    permissions: ["deals.read"],
-    subItems: [
-      {
-        title: "Pipeline",
-        link: "/sales/pipeline",
-        icon: <PiKanban size={22} />,
-        permissions: ["deals.read"],
-      },
-      // Yours due today, overdue included, on the badge.
-      {
-        title: "Follow-ups",
-        link: "/sales/follow-ups",
-        icon: <PiListChecks size={22} />,
-        permissions: ["deals.read"],
-        badgeKey: "followUpsDue",
-      },
-      // What the team logged across the store's deals: owners and
-      // managers only, the people who see every deal.
-      {
-        title: "Activities",
-        link: "/sales/activities",
-        icon: <PiPulse size={22} />,
-        permissions: ["deals.read_all"],
-      },
-    ],
-  },
-
   // Its page narrows the sidebar to the icon rail, like the AI
   // Assistant's (config/nav-rail.ts). Same "orders" permission as Orders:
   // a sale here is a POS-channel order.
@@ -537,6 +493,51 @@ export const main: readonly MenuItem[] = [
         permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
+      },
+    ],
+  },
+
+  // Sales CRM (was Deals): the work before a sale. Last in the selling
+  // block, under the screens staff open all day (Tyler, 2026-12-01: "too
+  // high, POS, orders, invoices are day to day"), and drawn as a filled
+  // panel with its pages always showing, so it's still found down here. A paid add-on, so it shows only once the
+  // company has Follow-ups on (see useAdminNavMenu), and only to roles
+  // that can see deals. The pages keep their /sales addresses, which
+  // emails and notifications link to.
+  {
+    title: "Sales CRM",
+    icon: <PiHandshake size={22} />,
+    panelIcon: <PiHandshakeFill size={22} />,
+    panel: true,
+    quickAdd: {
+      label: "New deal",
+      // The pipeline opens its quick-add on ?add=1.
+      href: "/sales/pipeline?add=1",
+      permissions: ["deals.create"],
+    },
+    permissions: ["deals.read"],
+    subItems: [
+      {
+        title: "Pipeline",
+        link: "/sales/pipeline",
+        icon: <PiKanban size={22} />,
+        permissions: ["deals.read"],
+      },
+      // Yours due today, overdue included, on the badge.
+      {
+        title: "Follow-ups",
+        link: "/sales/follow-ups",
+        icon: <PiListChecks size={22} />,
+        permissions: ["deals.read"],
+        badgeKey: "followUpsDue",
+      },
+      // What the team logged across the store's deals: owners and
+      // managers only, the people who see every deal.
+      {
+        title: "Activities",
+        link: "/sales/activities",
+        icon: <PiPulse size={22} />,
+        permissions: ["deals.read_all"],
       },
     ],
   },
