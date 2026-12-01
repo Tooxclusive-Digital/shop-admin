@@ -35,11 +35,14 @@ import { QuoteItemsTable } from "./quote-items-table";
 import { QuoteDealLink } from "@/features/pipeline/ui/quote-deal-link";
 import {
   ArrowRight,
+  CalendarDays,
   ChevronDown,
   RefreshCcw,
   Search,
   Send,
 } from "lucide-react";
+import { Calendar } from "@/shared/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { useZohoEnabled } from "@/features/settings/integrations/zoho/hooks/use-zoho-enbled";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DownloadQuotePdfButton } from "./download-quote-pdf";
@@ -123,6 +126,79 @@ function MetaRow({
       </dt>
       <dd className="text-sm tabular-nums">{children}</dd>
     </div>
+  );
+}
+
+const toDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+
+// How long the quote stands, printed as "Valid until" on the PDF and in the
+// quote email. A day, sent as YYYY-MM-DD; Clear takes it off.
+function ExpiryField({
+  quoteId,
+  expiresAt,
+  canEdit,
+  updateQuote,
+}: {
+  quoteId: string;
+  expiresAt: string | null;
+  canEdit: boolean;
+  updateQuote: ReturnType<typeof useUpdateQuote>;
+}) {
+  const [open, setOpen] = useState(false);
+  const value = expiresAt ? new Date(expiresAt) : null;
+
+  if (!canEdit) {
+    return value ? (
+      <>{format(value, "d MMM yyyy")}</>
+    ) : (
+      <span className="text-muted-foreground">No expiry</span>
+    );
+  }
+
+  const save = (next: string | null) => {
+    setOpen(false);
+    updateQuote.mutate(
+      { id: quoteId, expiresAt: next },
+      { onError: (err) => toast.error(getApiErrorMessage(err)) },
+    );
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={updateQuote.isPending}
+          className={cn(
+            "-mx-1.5 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-muted disabled:opacity-50",
+            !value && "text-muted-foreground",
+          )}
+        >
+          {value ? format(value, "d MMM yyyy") : "No expiry"}
+          <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={value ?? undefined}
+          defaultMonth={value ?? undefined}
+          onSelect={(d) => {
+            if (d) save(toDay(d));
+          }}
+        />
+        {value && (
+          <div className="flex justify-end border-t p-2">
+            <Button variant="ghost" size="sm" onClick={() => save(null)}>
+              Clear
+            </Button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -451,11 +527,12 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
               {format(new Date(quote.createdAt), "d MMM yyyy")}
             </MetaRow>
             <MetaRow label="Expires">
-              {quote.expiresAt ? (
-                format(new Date(quote.expiresAt), "d MMM yyyy")
-              ) : (
-                <span className="text-muted-foreground">No expiry</span>
-              )}
+              <ExpiryField
+                quoteId={quote.id}
+                expiresAt={quote.expiresAt}
+                canEdit={canEdit}
+                updateQuote={updateQuote}
+              />
             </MetaRow>
             <MetaRow label="Sent">
               {quote.sentAt ? (

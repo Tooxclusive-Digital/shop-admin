@@ -273,6 +273,11 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
                             {it.dimensions}
                           </div>
                         ) : null}
+                        {it.lineNote ? (
+                          <div className="mt-1 whitespace-pre-line text-xs text-muted-foreground">
+                            {it.lineNote}
+                          </div>
+                        ) : null}
 
                         <div className="mt-1 flex items-center justify-between">
                           <div className="text-sm">
