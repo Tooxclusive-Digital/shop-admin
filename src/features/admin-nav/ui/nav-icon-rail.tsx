@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 /**
  * The sidebar as icons only, with each row's name on hover: what the AI
  * Assistant and Point of Sale show while they're open. It keeps the whole
- * menu. A row with pages under it (Deals, Marketing, Finance) opens its
+ * menu. A row with pages under it (Sales CRM, Marketing, Finance) opens its
  * first page, as it does in the full sidebar, and counts as the current
  * row on any of them. Gaps stay where the full sidebar has them.
  */

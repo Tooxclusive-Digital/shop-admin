@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import Link from "next/link";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown, Lock, Plus } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
@@ -123,6 +123,23 @@ export function NavMenuList({
         const activeSub = subs.some((s) =>
           isLinkOrDescendant(pathname, s.link, s.exact),
         );
+
+        // Sales CRM: a filled panel with its pages always showing. A
+        // locked one (plan or permission) is drawn as a plain locked row
+        // below, like any other.
+        if (item.panel && !item.locked) {
+          return (
+            <NavPanel
+              key={`${item.title}-${index}`}
+              item={item}
+              subs={subs}
+              index={index}
+              pathname={pathname}
+              getItemBadge={getItemBadge}
+              onNavigate={onNavigate}
+            />
+          );
+        }
         // Sections: you're in a row's section on its own page or any page
         // under it, and that's when its pages show. Accordion: when opened.
         const inSection =
@@ -142,7 +159,7 @@ export function NavMenuList({
           (sections ? subs.find((s) => !s.locked && s.link)?.link : undefined);
 
         // Accordion groups show no combined count. In sections mode the
-        // groups hold one kind of thing (Inventory: dispatches; Deals:
+        // groups hold one kind of thing (Inventory: dispatches; Sales CRM:
         // follow-ups), so a tucked-away section carries its pages' counts
         // and nothing waiting is hidden.
         const ownBadge = getItemBadge(item) ?? 0;
@@ -427,5 +444,157 @@ export function NavMenuList({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Sales CRM in the sidebar: a softly filled panel, its name and icon in
+ * the brand blue, its pages always listed inside it, and a "+" for a new
+ * deal (the pipeline's quick-add). The page you're on is a white chip
+ * within the fill, so it still reads as the one selected thing.
+ */
+function NavPanel({
+  item,
+  subs,
+  index,
+  pathname,
+  getItemBadge,
+  onNavigate,
+}: {
+  item: NavItem;
+  subs: NavItem[];
+  index: number;
+  pathname: string;
+  getItemBadge: (item: NavItem) => number | null;
+  onNavigate?: () => void;
+}) {
+  const href =
+    item.link ?? subs.find((s) => !s.locked && s.link)?.link ?? undefined;
+  const header = (
+    <>
+      <span className="flex shrink-0 [&_svg]:size-5">
+        {item.panelIcon ?? item.icon}
+      </span>
+      <span className="truncate">{item.title}</span>
+    </>
+  );
+  const headerClass =
+    "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-[13.5px] font-semibold text-primary";
+  // Icons 2px smaller than the header's, with 2px more gap, so the page
+  // names line up under "Sales CRM".
+  const rowClass =
+    "flex items-center gap-3.5 rounded-lg px-2 py-1.5 text-[13.5px] transition-colors";
+  const rowIcon = "flex shrink-0 [&_svg]:size-[18px]";
+
+  return (
+    <motion.div
+      custom={index}
+      initial="hidden"
+      animate="visible"
+      variants={navItemVariants}
+      className="my-1 rounded-xl border border-primary/15 bg-primary/[0.06] p-1"
+    >
+      <div className="flex items-center gap-1">
+        {href ? (
+          <Link
+            href={href}
+            onClick={() => onNavigate?.()}
+            className={cn(
+              headerClass,
+              "transition-colors hover:bg-primary/[0.06]",
+            )}
+          >
+            {header}
+          </Link>
+        ) : (
+          <div className={headerClass}>{header}</div>
+        )}
+        {item.quickAdd ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                href={item.quickAdd.href}
+                onClick={() => onNavigate?.()}
+                aria-label={item.quickAdd.label}
+                className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Plus className="size-3.5" aria-hidden />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right">{item.quickAdd.label}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </div>
+
+      <ul className="mt-0.5 flex flex-col gap-0.5">
+        {subs.map((sub, subIndex) => {
+          const active = isLinkOrDescendant(pathname, sub.link, sub.exact);
+          const badge = sub.locked ? null : getItemBadge(sub);
+          const icon = (
+            <span
+              className={cn(
+                rowIcon,
+                active ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              {sub.icon}
+            </span>
+          );
+          return (
+            <motion.li
+              key={sub.link ?? sub.title}
+              custom={subIndex}
+              initial="hidden"
+              animate="visible"
+              variants={subItemVariants}
+            >
+              {sub.lockReason === "permission" ? (
+                <div
+                  className={cn(
+                    rowClass,
+                    "cursor-not-allowed font-medium text-muted-foreground/60",
+                  )}
+                >
+                  {icon}
+                  <span className="truncate">{sub.title}</span>
+                </div>
+              ) : sub.locked ? (
+                <Link
+                  href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
+                  className={cn(
+                    rowClass,
+                    "font-medium text-muted-foreground/60 hover:bg-primary/[0.06]",
+                  )}
+                >
+                  {icon}
+                  <span className="flex-1 truncate">{sub.title}</span>
+                  <Lock size={11} className="text-muted-foreground/40" />
+                </Link>
+              ) : (
+                <Link
+                  href={sub.link!}
+                  onClick={() => onNavigate?.()}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    rowClass,
+                    active
+                      ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-primary/10 dark:bg-white/[0.08] dark:ring-0"
+                      : "font-medium text-sidebar-foreground/75 hover:bg-primary/[0.06] hover:text-sidebar-foreground",
+                  )}
+                >
+                  {icon}
+                  <span className="flex-1 truncate">{sub.title}</span>
+                  {badge ? (
+                    <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
+                      {badge}
+                    </Badge>
+                  ) : null}
+                </Link>
+              )}
+            </motion.li>
+          );
+        })}
+      </ul>
+    </motion.div>
   );
 }
