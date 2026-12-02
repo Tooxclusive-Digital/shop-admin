@@ -8,6 +8,8 @@ import type {
   UpdateBundlePayload,
   BundleComponentsDetail,
   BundleComponentInput,
+  BundleItemOptions,
+  BundlePricingInput,
 } from "../types/bundle.type";
 
 export function useCreateBundle(axios: AxiosInstance) {
@@ -75,11 +77,11 @@ export function useUpdateBundleComponents(axios: AxiosInstance) {
     mutationFn: async (args: {
       bundleId: string;
       items: BundleComponentInput[];
-      discountPercent: number;
+      pricing: BundlePricingInput;
     }) => {
       const res = await axios.patch(
         `/api/catalog/products/${args.bundleId}/bundle-components`,
-        { items: args.items, discountPercent: args.discountPercent },
+        { items: args.items, ...args.pricing },
       );
       return (res.data.data ?? res.data) as BundleComponentsDetail;
     },
@@ -88,6 +90,28 @@ export function useUpdateBundleComponents(axios: AxiosInstance) {
       qc.invalidateQueries({
         queryKey: ["products", "bundle-components", variables.bundleId],
       });
+    },
+  });
+}
+
+/** Options and variants of the products in (or being added to) a bundle. */
+export function useBundleItemOptions(
+  productIds: string[],
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  const hasToken = Boolean(session?.backendTokens?.accessToken);
+  const ids = [...new Set(productIds)].sort();
+
+  return useQuery({
+    queryKey: ["products", "bundle-item-options", ids.join(",")],
+    enabled: ids.length > 0 && hasToken,
+    queryFn: async () => {
+      const res = await axios.get("/api/catalog/products/bundle-item-options", {
+        params: { ids: ids.join(",") },
+      });
+      const list = (res.data.data ?? res.data) as BundleItemOptions[];
+      return new Map(list.map((item) => [item.productId, item]));
     },
   });
 }

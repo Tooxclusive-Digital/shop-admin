@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { EditOrderItemPriceSheet } from "./edit-order-item-price-modal";
 import { EditOrderCustomItemSheet } from "./edit-order-custom-item-modal";
 import { ConfirmOrderActionDialog } from "./confirm-order-action-dialog";
+import { BundlePicks, bundlePicksOf } from "./bundle-picks";
 import {
   BelowPaidError,
   OrderWillOweError,
@@ -33,6 +34,7 @@ type Item = {
   imageUrl?: string | null;
   unitPrice?: string | number | null;
   isCustom?: boolean;
+  metadata?: unknown;
 };
 
 type Props = {
@@ -313,6 +315,8 @@ export function OrderItemsCard({
             const qty = Number(it.quantity ?? 0);
             const isEditing = editingItemId === it.id;
             const isBusy = pendingItemId === it.id;
+            // A bundle's quantity changes by removing and re-adding it.
+            const isBundle = bundlePicksOf(it.metadata).length > 0;
 
             return (
               <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
@@ -353,6 +357,8 @@ export function OrderItemsCard({
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
+
+                  <BundlePicks metadata={it.metadata} />
 
                   {/* Quantity controls, straight under the name */}
                   {it.isCustom ? (
@@ -441,7 +447,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || qty <= 1 || qtyLocked}
+                        disabled={isBusy || qty <= 1 || qtyLocked || isBundle}
                         onClick={() => handleQtyChange(it, qty - 1)}
                       >
                         <Minus className="h-3 w-3" />
@@ -458,13 +464,13 @@ export function OrderItemsCard({
                           }}
                           className="h-6 w-14 text-center text-[14.5px]"
                           inputMode="numeric"
-                          disabled={isBusy || qtyLocked}
+                          disabled={isBusy || qtyLocked || isBundle}
                         />
                       ) : (
                         <button
                           type="button"
                           className="min-w-6 px-1 text-[14.5px] font-medium text-center enabled:hover:underline disabled:opacity-50"
-                          disabled={isBusy || qtyLocked}
+                          disabled={isBusy || qtyLocked || isBundle}
                           onClick={() => {
                             setEditingItemId(it.id);
                             setDraftQty(String(qty));
@@ -478,7 +484,7 @@ export function OrderItemsCard({
                         size="icon"
                         variant="outline"
                         className="h-6 w-6"
-                        disabled={isBusy || qtyLocked}
+                        disabled={isBusy || qtyLocked || isBundle}
                         onClick={() => handleQtyChange(it, qty + 1)}
                       >
                         <Plus className="h-3 w-3" />

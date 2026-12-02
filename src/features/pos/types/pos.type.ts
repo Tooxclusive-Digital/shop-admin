@@ -9,6 +9,9 @@ export type POSVariant = {
   available: number;
   label: string;
   categoryIds: string[];
+  /** A bundle: `id` is its placeholder variant; tapping asks for picks. */
+  isBundle?: boolean;
+  bundleProductId?: string;
 };
 
 export type POSCartLine = {
@@ -19,6 +22,16 @@ export type POSCartLine = {
    * directly — kept separate so the original suggested price is never
    * lost if they clear the override. */
   unitPriceOverride: number | null;
+  /** A bundle line: its picks. `variantId` is then a key unique to these
+   * picks, and `variant.title` describes them. */
+  bundle?: {
+    bundleProductId: string;
+    selections: {
+      componentProductId: string;
+      variantId: string;
+      quantity: number;
+    }[];
+  };
 };
 
 export type POSCustomItem = {
@@ -56,6 +69,17 @@ export type POSCheckoutPayload = {
   currency?: string;
   applyVat: boolean;
   items: { variantId: string; quantity: number; unitPrice?: number | null }[];
+  /** Bundles, each with the variants picked for it. */
+  bundleItems?: {
+    bundleProductId: string;
+    quantity: number;
+    selections: {
+      componentProductId: string;
+      variantId: string;
+      quantity: number;
+    }[];
+    unitPrice?: number | null;
+  }[];
   customItems: POSCustomItem[];
   discounts: POSDiscount[];
   paymentMethod: POSPaymentMethod;
