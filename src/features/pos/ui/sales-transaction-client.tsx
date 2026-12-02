@@ -69,6 +69,8 @@ import {
 } from "react-icons/pi";
 import { cn } from "@/lib/utils";
 import { usePOSVariants } from "../hooks/use-pos-variants";
+import { BundlePickerSheet } from "./bundle-picker-sheet";
+import type { ResolvedBundle } from "../utils/bundle-picks";
 import { usePOSCategories } from "../hooks/use-pos-categories";
 import { usePOSCheckout } from "../hooks/use-pos-checkout";
 import { usePOSTax } from "../hooks/use-pos-tax";
@@ -207,6 +209,8 @@ export function SalesTransactionClient() {
   }, [variants]);
 
   const [cart, setCart] = useState<POSCartLine[]>([]);
+  // A bundle tile tapped: the picker asks for its items before it's added.
+  const [bundleToPick, setBundleToPick] = useState<POSVariant | null>(null);
   const [customItems, setCustomItems] = useState<POSCustomItem[]>([]);
   const [discounts, setDiscounts] = useState<POSDiscount[]>([]);
   const [shippingFee, setShippingFee] = useState(0);
@@ -415,6 +419,10 @@ export function SalesTransactionClient() {
   }, []);
 
   const addToCart = (variant: POSVariant) => {
+    if (variant.isBundle) {
+      setBundleToPick(variant);
+      return;
+    }
     setCart((prev) => {
       const existing = prev.find((l) => l.variantId === variant.id);
       if (existing) {
@@ -432,6 +440,40 @@ export function SalesTransactionClient() {
         ...prev,
       ];
     });
+  };
+
+  // A bundle line is keyed by its picks, so the same bundle with other
+  // picks is a line of its own, and the same picks add to theirs.
+  const addBundleToCart = (variant: POSVariant, picked: ResolvedBundle) => {
+    const key = `${variant.id}|${picked.selections
+      .map((s) => `${s.componentProductId}:${s.variantId}:${s.quantity}`)
+      .sort()
+      .join(",")}`;
+    setCart((prev) => {
+      if (prev.some((l) => l.variantId === key)) {
+        return prev.map((l) =>
+          l.variantId === key ? { ...l, quantity: l.quantity + 1 } : l,
+        );
+      }
+      return [
+        {
+          variantId: key,
+          variant: {
+            ...variant,
+            title: picked.summary,
+            suggestedUnitPrice: picked.unitPrice,
+          },
+          quantity: 1,
+          unitPriceOverride: null,
+          bundle: {
+            bundleProductId: variant.bundleProductId!,
+            selections: picked.selections,
+          },
+        },
+        ...prev,
+      ];
+    });
+    setBundleToPick(null);
   };
 
   const updateQuantity = (variantId: string, quantity: number) => {
@@ -639,11 +681,21 @@ export function SalesTransactionClient() {
         originInventoryLocationId: effectiveLocationId,
         currency,
         applyVat,
-        items: cart.map((l) => ({
-          variantId: l.variantId,
-          quantity: l.quantity,
-          unitPrice: l.unitPriceOverride,
-        })),
+        items: cart
+          .filter((l) => !l.bundle)
+          .map((l) => ({
+            variantId: l.variantId,
+            quantity: l.quantity,
+            unitPrice: l.unitPriceOverride,
+          })),
+        bundleItems: cart
+          .filter((l) => l.bundle)
+          .map((l) => ({
+            bundleProductId: l.bundle!.bundleProductId,
+            quantity: l.quantity,
+            selections: l.bundle!.selections,
+            unitPrice: l.unitPriceOverride,
+          })),
         customItems,
         discounts,
         shippingFee: shippingFee > 0 ? shippingFee : undefined,
@@ -1209,6 +1261,14 @@ export function SalesTransactionClient() {
           }
         />
       )}
+      <BundlePickerSheet
+        bundle={bundleToPick}
+        locationId={effectiveLocationId || null}
+        currency={currency}
+        onClose={() => setBundleToPick(null)}
+        onAdd={addBundleToCart}
+      />
+
       <ReviewOrderSheet
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
