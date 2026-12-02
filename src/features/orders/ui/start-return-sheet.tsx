@@ -22,6 +22,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useRequestReturn } from "../hooks/use-returns";
 import type { OrderItem } from "../types/order.type";
+import { BundlePicks } from "./bundle-picks";
 
 type ReturnableLine = OrderItem & { remaining: number };
 
@@ -226,6 +227,10 @@ export function StartReturnSheet({
                         <p className="text-sm font-medium leading-tight truncate">
                           {line.name}
                         </p>
+                        <BundlePicks
+                          metadata={(line as { metadata?: unknown }).metadata}
+                          className="mt-0.5"
+                        />
                         <p className="mt-0.5 text-xs text-muted-foreground truncate">
                           {line.sku ? `${line.sku} · ` : ""}
                           {line.remaining} of {line.quantity} returnable

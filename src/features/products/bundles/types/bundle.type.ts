@@ -26,10 +26,31 @@ export type UpdateBundlePayload = {
   defaultImageIndex?: number;
 };
 
-// ── Premium (mix-and-match) bundle components ──────────────────────────────
-// A component here is a whole PRODUCT — the customer picks its own variant
-// on the storefront — not one fixed variant like the legacy BundleComponent
-// above.
+// ── Bundle items ────────────────────────────────────────────────────────────
+// An item is a whole PRODUCT: the shopper picks its variant (one per unit
+// when it's ×2 or more), from every active variant or only the ones the
+// merchant offers.
+
+export type BundleItemOption = { name: string; values: string[] };
+
+export type BundleItemVariant = {
+  id: string;
+  productId: string;
+  title: string | null;
+  sku: string | null;
+  option1: string | null;
+  option2: string | null;
+  option3: string | null;
+  isActive: boolean;
+  regularPrice: string;
+  salePrice: string | null;
+};
+
+export type BundleItemOptions = {
+  productId: string;
+  options: BundleItemOption[];
+  variants: BundleItemVariant[];
+};
 
 export type BundleComponentProduct = {
   id: string;
@@ -39,14 +60,32 @@ export type BundleComponentProduct = {
   productName: string;
   productSlug: string;
   imageUrl: string | null;
+  /** Null offers every active variant. */
+  allowedVariantIds: string[] | null;
+  options: BundleItemOption[];
+  variants: BundleItemVariant[];
 };
+
+export type BundlePriceMode = "discount" | "fixed";
 
 export type BundleComponentsDetail = {
   components: BundleComponentProduct[];
   discountPercent: number;
+  priceMode: BundlePriceMode;
+  fixedPrice: number | null;
+  /** Normalised option names ("size") picked once for every item. */
+  sharedOptions: string[];
 };
 
 export type BundleComponentInput = {
   componentProductId: string;
   quantity: number;
+  allowedVariantIds?: string[] | null;
+};
+
+export type BundlePricingInput = {
+  discountPercent: number;
+  priceMode: BundlePriceMode;
+  fixedPrice: number | null;
+  sharedOptions: string[];
 };

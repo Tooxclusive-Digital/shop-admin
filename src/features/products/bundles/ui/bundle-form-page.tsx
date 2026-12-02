@@ -38,7 +38,15 @@ import {
   useUpdateBundle,
   useGetBundleComponents,
   useUpdateBundleComponents,
+  useBundleItemOptions,
 } from "../hooks/use-bundles";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { Checkbox } from "@/shared/ui/checkbox";
+import {
+  BundleItemOptionsPanel,
+  normaliseOptionName,
+  offeredSummary,
+} from "./bundle-item-options";
 import { useGetProduct } from "@/features/products/core/hooks/use-product";
 import { useGenerateProductContent } from "@/features/products/core/hooks/use-generate-product-content";
 import { GenerateProductContentButton } from "@/features/products/core/ui/generate-product-content-button";
@@ -59,6 +67,8 @@ type ComponentRow = {
   productName: string;
   slug: string;
   imageUrl: string | null;
+  /** Null offers every active variant. */
+  allowedVariantIds: string[] | null;
 };
 
 // Same limit as a simple product — the backend caps every non-variable
@@ -73,6 +83,7 @@ function detailToRows(items: BundleComponentProduct[]): ComponentRow[] {
     productName: i.productName,
     slug: i.productSlug,
     imageUrl: i.imageUrl,
+    allowedVariantIds: i.allowedVariantIds ?? null,
   }));
 }
 
@@ -120,7 +131,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     defaultValues: {
       name: "",
       description: "",
+      priceMode: "discount",
       discountPercent: "0",
+      fixedPrice: "",
       whyYouWillLoveIt: "",
       howItFeelsAndLooks: "",
       details: "",
@@ -133,6 +146,34 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   const [componentsError, setComponentsError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(mode === "create");
+  // Option names (normalised) shoppers pick once for every item.
+  const [sharedOptions, setSharedOptions] = useState<string[]>([]);
+  const [openOptionsFor, setOpenOptionsFor] = useState<string | null>(null);
+
+  const { data: itemOptions } = useBundleItemOptions(
+    components.map((c) => c.componentProductId),
+    session,
+    axios,
+  );
+  // Options two or more items have: the ones that can be shared.
+  const shareable = (() => {
+    const holders = new Map<string, { name: string; count: number }>();
+    for (const c of components) {
+      const seen = new Set<string>();
+      for (const option of itemOptions?.get(c.componentProductId)?.options ?? []) {
+        const key = normaliseOptionName(option.name);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const entry = holders.get(key) ?? { name: option.name, count: 0 };
+        entry.count += 1;
+        holders.set(key, entry);
+      }
+    }
+    return [...holders.entries()]
+      .filter(([, h]) => h.count >= 2)
+      .map(([key, h]) => ({ key, name: h.name }));
+  })();
+  const priceMode = form.watch("priceMode");
 
   useEffect(() => {
     if (mode !== "edit" || !componentsDetail || !bundleProduct || hydrated) {
@@ -144,13 +185,19 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     form.reset({
       name: bundleProduct.name,
       description: bundleProduct.description ?? "",
+      priceMode: componentsDetail.priceMode ?? "discount",
       discountPercent: String(componentsDetail.discountPercent),
+      fixedPrice:
+        componentsDetail.fixedPrice != null
+          ? String(componentsDetail.fixedPrice)
+          : "",
       whyYouWillLoveIt: md.why_you_will_love_it ?? "",
       howItFeelsAndLooks: md.how_it_feels_and_looks ?? "",
       details: md.details ?? "",
       categoryIds: (bundleProduct as any).categoryIds ?? [],
     });
     setComponents(detailToRows(componentsDetail.components));
+    setSharedOptions(componentsDetail.sharedOptions ?? []);
     setHydrated(true);
   }, [mode, componentsDetail, bundleProduct, hydrated, form]);
 
@@ -217,8 +264,19 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     const items = components.map((c) => ({
       componentProductId: c.componentProductId,
       quantity: c.quantity,
+      allowedVariantIds: c.allowedVariantIds,
     }));
-    const discountPercent = Number(values.discountPercent);
+    const pricing = {
+      priceMode: values.priceMode,
+      discountPercent:
+        values.priceMode === "discount" ? Number(values.discountPercent || 0) : 0,
+      fixedPrice:
+        values.priceMode === "fixed" ? Number(values.fixedPrice) : null,
+      // Only options two or more of the current items still have.
+      sharedOptions: sharedOptions.filter((key) =>
+        shareable.some((o) => o.key === key),
+      ),
+    };
 
     const metadata: Record<string, string> = {
       how_it_feels_and_looks: values.howItFeelsAndLooks ?? "",
@@ -251,10 +309,12 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           : {};
 
       if (mode === "create") {
+        // Created as a draft and only made live once its items are saved:
+        // a failed second step used to leave an empty bundle on the store.
         const created = await createBundle.mutateAsync({
           storeId: activeStoreId,
           productType: "bundle",
-          status: "active",
+          status: "draft",
           name: values.name.trim(),
           description: values.description?.trim() || null,
           metadata,
@@ -264,7 +324,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         await updateBundleComponents.mutateAsync({
           bundleId: created.id,
           items,
-          discountPercent,
+          pricing,
+        });
+        await updateBundle.mutateAsync({
+          bundleId: created.id,
+          input: { storeId: activeStoreId, status: "active" },
         });
         toast.success("Bundle created");
       } else if (bundleId) {
@@ -282,7 +346,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         await updateBundleComponents.mutateAsync({
           bundleId,
           items,
-          discountPercent,
+          pricing,
         });
         toast.success("Bundle updated");
       }
@@ -362,29 +426,88 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   />
 
                   <FormField
-                    name="discountPercent"
+                    name="priceMode"
                     control={form.control}
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel required>Bundle discount (%)</FormLabel>
+                        <FormLabel required>Price</FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="0.01"
-                            {...field}
-                          />
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            value={field.value}
+                            className="flex flex-col gap-2 sm:flex-row sm:gap-6"
+                          >
+                            <FormItem className="flex items-center gap-2 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="discount" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Discount off the picks
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center gap-2 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="fixed" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                One price for the set
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
                         </FormControl>
-                        <p className="text-xs text-muted-foreground">
-                          The bundle price is the sum of whatever variants the
-                          customer picks for each component, minus this
-                          discount — not a fixed price.
-                        </p>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {priceMode === "fixed" ? (
+                    <FormField
+                      name="fixedPrice"
+                      control={form.control}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel required>Price for the set</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              {...field}
+                              value={field.value ?? ""}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Shoppers pay this whatever they pick.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <FormField
+                      name="discountPercent"
+                      control={form.control}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel required>Bundle discount (%)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            The price is what the shopper&apos;s picks cost
+                            separately, less this discount.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
 
                 <div className="rounded-lg border p-4 space-y-4">
@@ -505,8 +628,8 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     <div className="flex flex-col items-center gap-2 py-10 border border-dashed rounded-lg">
                       <Package className="w-6 h-6 text-muted-foreground/40" />
                       <p className="text-xs text-center text-muted-foreground">
-                        Add at least 2 products to build this bundle. Customers
-                        pick the variant for each on the storefront.
+                        Add at least 2 products to build this bundle. Shoppers
+                        pick the colour or size of each.
                       </p>
                     </div>
                   ) : (
@@ -514,8 +637,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                       {components.map((c) => (
                         <li
                           key={c.componentProductId}
-                          className="flex items-center gap-3 px-3 py-2 text-sm border rounded-lg"
+                          className="space-y-2 px-3 py-2 text-sm border rounded-lg"
                         >
+                          <div className="flex items-start gap-3">
                           <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center">
                             {c.imageUrl ? (
                               <AppImage
@@ -534,8 +658,30 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                               {c.productName}
                             </p>
                             <p className="text-xs truncate text-muted-foreground">
-                              {c.slug} · Qty {c.quantity}
+                              Qty {c.quantity} ·{" "}
+                              {offeredSummary(
+                                itemOptions?.get(c.componentProductId),
+                                c.allowedVariantIds,
+                              )}
                             </p>
+                            {(itemOptions?.get(c.componentProductId)?.options
+                              .length ?? 0) > 0 && (
+                              <button
+                                type="button"
+                                className="mt-0.5 text-xs font-medium text-primary hover:underline"
+                                onClick={() =>
+                                  setOpenOptionsFor((open) =>
+                                    open === c.componentProductId
+                                      ? null
+                                      : c.componentProductId,
+                                  )
+                                }
+                              >
+                                {openOptionsFor === c.componentProductId
+                                  ? "Done"
+                                  : "Choose options"}
+                              </button>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -547,6 +693,24 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                           >
                             <X className="w-4 h-4" />
                           </button>
+                          </div>
+                          {openOptionsFor === c.componentProductId &&
+                            itemOptions?.get(c.componentProductId) && (
+                              <BundleItemOptionsPanel
+                                item={itemOptions.get(c.componentProductId)!}
+                                allowed={c.allowedVariantIds}
+                                onChange={(allowed) =>
+                                  setComponents((prev) =>
+                                    prev.map((row) =>
+                                      row.componentProductId ===
+                                      c.componentProductId
+                                        ? { ...row, allowedVariantIds: allowed }
+                                        : row,
+                                    ),
+                                  )
+                                }
+                              />
+                            )}
                         </li>
                       ))}
                     </ul>
@@ -556,6 +720,34 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     <p className="text-sm text-destructive">
                       {componentsError}
                     </p>
+                  )}
+
+                  {shareable.length > 0 && (
+                    <div className="space-y-2 pt-2">
+                      <Label>Same choice for every item</Label>
+                      {shareable.map((option) => (
+                        <label
+                          key={option.key}
+                          className="flex cursor-pointer items-center gap-2 text-sm"
+                        >
+                          <Checkbox
+                            checked={sharedOptions.includes(option.key)}
+                            onCheckedChange={(on) =>
+                              setSharedOptions((prev) =>
+                                on === true
+                                  ? [...new Set([...prev, option.key])]
+                                  : prev.filter((k) => k !== option.key),
+                              )
+                            }
+                          />
+                          Same {option.name} for every item
+                        </label>
+                      ))}
+                      <p className="text-xs text-muted-foreground">
+                        Shoppers pick it once for the whole bundle, so a Queen
+                        sheet can&apos;t go out with a King duvet.
+                      </p>
+                    </div>
                   )}
                 </div>
 
@@ -627,6 +819,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                 productName: p.productName,
                 slug: p.slug,
                 imageUrl: p.imageUrl,
+                allowedVariantIds: null,
               });
             }
             return next;
