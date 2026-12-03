@@ -88,7 +88,9 @@ export function AdminTopNav() {
             stores={stores}
             value={activeStoreId}
             onChange={setActiveStoreId}
-            locations={storeLocations}
+            // Shops only where the store has them: a warehouse is for
+            // stock work, not a place to sell or take orders from.
+            locations={storeLocations.filter((l) => l.workHere !== false)}
             locationId={currentLocation?.id ?? null}
             onLocationChange={setCurrentLocationId}
             className="w-40 sm:w-auto sm:min-w-[220px] sm:max-w-[380px]"

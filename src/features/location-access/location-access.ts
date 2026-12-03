@@ -14,6 +14,9 @@ export type PersonLocation = {
   storeId: string;
   storeName: string;
   isHome: boolean;
+  /** Can be "Working at": false for a warehouse in a store where the
+   * person has a shop (it's for stock work). Older backends omit it. */
+  workHere?: boolean;
 };
 
 export type MyLocations = {

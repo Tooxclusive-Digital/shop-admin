@@ -13,17 +13,28 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 export function usePersonLocations<T>(
   locations: T[],
   idOf: (location: T) => string,
+  /** For selling (a new order, a quote becoming an order): leave out a
+   * warehouse where the store has shops. Stock screens keep it. */
+  opts: { selling?: boolean } = {},
 ) {
   const { allLocations, storeLocations, currentLocation, locationsLoading } =
     useStoreScope();
+  const selling = !!opts.selling;
 
   const mine = useMemo(() => {
-    if (allLocations) return locations;
+    const stockOnly = new Set(
+      selling
+        ? storeLocations.filter((l) => l.workHere === false).map((l) => l.id)
+        : [],
+    );
+    if (allLocations) {
+      return locations.filter((l) => !stockOnly.has(idOf(l)));
+    }
     const ids = new Set(storeLocations.map((l) => l.id));
-    return locations.filter((l) => ids.has(idOf(l)));
+    return locations.filter((l) => ids.has(idOf(l)) && !stockOnly.has(idOf(l)));
     // idOf is a field accessor; callers pass a new arrow each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allLocations, locations, storeLocations]);
+  }, [allLocations, locations, storeLocations, selling]);
 
   const has = (id: string | undefined | null) =>
     !!id && mine.some((l) => idOf(l) === id);
