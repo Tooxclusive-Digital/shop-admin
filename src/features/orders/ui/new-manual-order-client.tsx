@@ -96,6 +96,7 @@ export function NewManualOrderPage() {
   const { mine: originLocations, preferredId } = usePersonLocations(
     locations,
     (l: { locationId: string }) => l.locationId,
+    { selling: true },
   );
 
   // "Create order" on a customer's page starts with them chosen.

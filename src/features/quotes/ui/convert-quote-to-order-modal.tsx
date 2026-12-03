@@ -71,7 +71,11 @@ export function ConvertQuoteToOrderModal({
   // Orders go out from the person's own locations, starting where they're
   // working (docs/location-access/plan.md).
   const { mine: originLocations, preferredId: preferredOriginId } =
-    usePersonLocations(locations, (l: { locationId: string }) => l.locationId);
+    usePersonLocations(
+      locations,
+      (l: { locationId: string }) => l.locationId,
+      { selling: true },
+    );
 
   // Quote-derived orders previously always defaulted to NGN regardless of
   // the store's own configured currency — see manual-order-form-modal.tsx
