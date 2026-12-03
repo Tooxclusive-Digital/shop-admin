@@ -31,8 +31,9 @@ type Props = {
 /**
  * Store access with the locations inside each store. Ticking a store
  * ticks all of its locations, like the day-one backfill; untick the ones
- * the person doesn't work at, and pick their home. A role with All
- * locations works everywhere, so it shows that instead.
+ * the person doesn't work at, and pick their home. A warehouse in a store
+ * with shops is for stock work only. A role with All locations works
+ * everywhere, so it shows that instead.
  */
 export function StoreLocationAccess({
   stores,
@@ -63,11 +64,31 @@ export function StoreLocationAccess({
       (results[i]?.data ?? []).filter((l) => l.isActive !== false),
     ]),
   );
-  const home = homeLocationId ?? locationIds[0] ?? null;
+  // Where a store has shops, people work at the shops: its warehouse is
+  // for stock work (counts, transfers, dispatches), so it's assignable but
+  // never anyone's home or "Working at" while they have a shop there.
+  const storeOf = new Map<string, InventoryLocation[]>();
+  for (const list of locationsByStore.values()) {
+    for (const l of list) storeOf.set(l.id, list);
+  }
+  const stockOnly = (id: string, ticked: string[]) => {
+    const siblings = storeOf.get(id) ?? [];
+    const loc = siblings.find((l) => l.id === id);
+    if (!loc || loc.type === "retail") return false;
+    return siblings.some((l) => l.type === "retail" && ticked.includes(l.id));
+  };
+  const firstHome = (ticked: string[]) =>
+    ticked.find((id) => !stockOnly(id, ticked)) ?? ticked[0] ?? null;
+  const home =
+    homeLocationId && !stockOnly(homeLocationId, locationIds)
+      ? homeLocationId
+      : firstHome(locationIds);
 
   const setLocations = (next: string[]) => {
     onLocationIdsChange(next);
-    if (home && !next.includes(home)) onHomeLocationIdChange(next[0] ?? null);
+    if (home && (!next.includes(home) || stockOnly(home, next))) {
+      onHomeLocationIdChange(firstHome(next));
+    }
   };
 
   const toggleStore = (storeId: string) => {
@@ -171,6 +192,7 @@ export function StoreLocationAccess({
                     {storeLocations.map((loc) => {
                       const on = locationIds.includes(loc.id);
                       const isHome = on && loc.id === home;
+                      const forStock = on && stockOnly(loc.id, locationIds);
                       return (
                         <div
                           key={loc.id}
@@ -191,6 +213,10 @@ export function StoreLocationAccess({
                           </label>
                           {isHome ? (
                             <Badge variant="outline">Home</Badge>
+                          ) : forStock ? (
+                            <span className="text-xs text-muted-foreground">
+                              Stock work only
+                            </span>
                           ) : on && !readOnly ? (
                             <Button
                               type="button"
