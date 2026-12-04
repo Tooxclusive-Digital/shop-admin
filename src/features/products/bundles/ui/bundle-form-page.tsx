@@ -394,9 +394,15 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           pricing,
         });
         if (values.status !== "draft") {
+          // The update requires a name: without one every status change
+          // was refused with a 400 and the bundle stayed a draft.
           await updateBundle.mutateAsync({
             bundleId: created.id,
-            input: { storeId: activeStoreId, status: values.status },
+            input: {
+              storeId: activeStoreId,
+              name: values.name.trim(),
+              status: values.status,
+            },
           });
         }
         toast.success("Bundle created");
@@ -422,7 +428,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         if (values.status !== bundleProduct?.status) {
           await updateBundle.mutateAsync({
             bundleId,
-            input: { storeId: activeStoreId, status: values.status },
+            input: {
+              storeId: activeStoreId,
+              name: values.name.trim(),
+              status: values.status,
+            },
           });
         }
         toast.success("Bundle updated");
