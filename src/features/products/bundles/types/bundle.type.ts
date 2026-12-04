@@ -62,6 +62,12 @@ export type BundleComponentProduct = {
   imageUrl: string | null;
   /** Null offers every active variant. */
   allowedVariantIds: string[] | null;
+  /** A choice item: shoppers pick one of these products. Null otherwise. */
+  choiceProductIds: string[] | null;
+  choices: { productId: string; name: string }[];
+  label: string | null;
+  /** The name of the pick between the products, e.g. "Scent". */
+  choiceLabel: string | null;
   options: BundleItemOption[];
   variants: BundleItemVariant[];
 };
@@ -81,6 +87,9 @@ export type BundleComponentInput = {
   componentProductId: string;
   quantity: number;
   allowedVariantIds?: string[] | null;
+  choiceProductIds?: string[] | null;
+  label?: string | null;
+  choiceLabel?: string | null;
 };
 
 export type BundlePricingInput = {

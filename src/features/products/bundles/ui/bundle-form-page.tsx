@@ -62,6 +62,8 @@ import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
 import { toast } from "sonner";
 
 type ComponentRow = {
+  /** The row's own key: the same product can be two items. */
+  key: string;
   componentProductId: string;
   quantity: number;
   productName: string;
@@ -69,7 +71,14 @@ type ComponentRow = {
   imageUrl: string | null;
   /** Null offers every active variant. */
   allowedVariantIds: string[] | null;
+  /** A choice item: shoppers pick one of these products. */
+  choices: { productId: string; name: string }[] | null;
+  /** The name of the pick, e.g. "Scent". */
+  choiceLabel: string;
 };
+
+let rowSeq = 0;
+const newRowKey = () => `new-${Date.now()}-${rowSeq++}`;
 
 // Same limit as a simple product — the backend caps every non-variable
 // product at 9.
@@ -78,12 +87,15 @@ const NO_IMAGES: SavedProductImage[] = [];
 
 function detailToRows(items: BundleComponentProduct[]): ComponentRow[] {
   return items.map((i) => ({
+    key: i.id,
     componentProductId: i.componentProductId,
     quantity: i.quantity,
     productName: i.productName,
     slug: i.productSlug,
     imageUrl: i.imageUrl,
     allowedVariantIds: i.allowedVariantIds ?? null,
+    choices: i.choiceProductIds?.length ? i.choices : null,
+    choiceLabel: i.choiceLabel ?? "",
   }));
 }
 
@@ -142,7 +154,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   });
 
   const [components, setComponents] = useState<ComponentRow[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // "items": each product picked is its own item. "choice": the products
+  // picked become one item, and shoppers pick one of them.
+  const [pickerOpen, setPickerOpen] = useState<false | "items" | "choice">(
+    false,
+  );
   const [componentsError, setComponentsError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(mode === "create");
@@ -151,7 +167,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   const [openOptionsFor, setOpenOptionsFor] = useState<string | null>(null);
 
   const { data: itemOptions } = useBundleItemOptions(
-    components.map((c) => c.componentProductId),
+    components.flatMap((c) =>
+      c.choices ? c.choices.map((x) => x.productId) : [c.componentProductId],
+    ),
     session,
     axios,
   );
@@ -160,7 +178,12 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     const holders = new Map<string, { name: string; count: number }>();
     for (const c of components) {
       const seen = new Set<string>();
-      for (const option of itemOptions?.get(c.componentProductId)?.options ?? []) {
+      const ids = c.choices
+        ? c.choices.map((x) => x.productId)
+        : [c.componentProductId];
+      for (const option of ids.flatMap(
+        (id) => itemOptions?.get(id)?.options ?? [],
+      )) {
         const key = normaliseOptionName(option.name);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -207,10 +230,8 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     updateBundle.isPending ||
     updateBundleComponents.isPending;
 
-  const removeComponent = (productId: string) => {
-    setComponents((prev) =>
-      prev.filter((c) => c.componentProductId !== productId),
-    );
+  const removeComponent = (key: string) => {
+    setComponents((prev) => prev.filter((c) => c.key !== key));
   };
 
   const goBack = () => router.push("/products/bundles");
@@ -233,9 +254,12 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         .map((c) => c.name),
       // What's inside is what a bundle's copy is about — without it the
       // generator only has the bundle's name to go on.
-      bundleItems: components.map((c) =>
-        c.quantity > 1 ? `${c.productName} x${c.quantity}` : c.productName,
-      ),
+      bundleItems: components.map((c) => {
+        const name = c.choices
+          ? `${c.choiceLabel || "Choice"}: ${c.choices.map((x) => x.name).join(" / ")}`
+          : c.productName;
+        return c.quantity > 1 ? `${name} x${c.quantity}` : name;
+      }),
     });
 
     if (!result) {
@@ -264,7 +288,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     const items = components.map((c) => ({
       componentProductId: c.componentProductId,
       quantity: c.quantity,
-      allowedVariantIds: c.allowedVariantIds,
+      allowedVariantIds: c.choices ? null : c.allowedVariantIds,
+      choiceProductIds: c.choices ? c.choices.map((x) => x.productId) : null,
+      choiceLabel: c.choices ? c.choiceLabel.trim() || null : null,
     }));
     const pricing = {
       priceMode: values.priceMode,
@@ -613,15 +639,25 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                       Components
                       <span className="ml-1 text-red-500">*</span>
                     </Label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPickerOpen(true)}
-                    >
-                      <Plus className="w-3.5 h-3.5 mr-1" />
-                      Add
-                    </Button>
+                    <div className="flex gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPickerOpen("choice")}
+                      >
+                        Add a choice
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPickerOpen("items")}
+                      >
+                        <Plus className="w-3.5 h-3.5 mr-1" />
+                        Add
+                      </Button>
+                    </div>
                   </div>
 
                   {components.length === 0 ? (
@@ -636,7 +672,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                     <ul className="space-y-1.5">
                       {components.map((c) => (
                         <li
-                          key={c.componentProductId}
+                          key={c.key}
                           className="space-y-2 px-3 py-2 text-sm border rounded-lg"
                         >
                           <div className="flex items-start gap-3">
@@ -657,6 +693,31 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                             <p className="font-medium truncate">
                               {c.productName}
                             </p>
+                            {c.choices ? (
+                              <>
+                                <p className="text-xs text-muted-foreground">
+                                  Qty {c.quantity} · Shoppers pick one of{" "}
+                                  {c.choices.length}:{" "}
+                                  {c.choices.map((x) => x.name).join(", ")}
+                                </p>
+                                <Input
+                                  value={c.choiceLabel}
+                                  onChange={(e) =>
+                                    setComponents((prev) =>
+                                      prev.map((row) =>
+                                        row.key === c.key
+                                          ? { ...row, choiceLabel: e.target.value }
+                                          : row,
+                                      ),
+                                    )
+                                  }
+                                  placeholder="Name the choice, e.g. Scent"
+                                  aria-label="Name of the choice"
+                                  className="mt-1.5 h-8 text-xs"
+                                  maxLength={60}
+                                />
+                              </>
+                            ) : (
                             <p className="text-xs truncate text-muted-foreground">
                               Qty {c.quantity} ·{" "}
                               {offeredSummary(
@@ -664,20 +725,20 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                                 c.allowedVariantIds,
                               )}
                             </p>
-                            {(itemOptions?.get(c.componentProductId)?.options
+                            )}
+                            {!c.choices &&
+                              (itemOptions?.get(c.componentProductId)?.options
                               .length ?? 0) > 0 && (
                               <button
                                 type="button"
                                 className="mt-0.5 text-xs font-medium text-primary hover:underline"
                                 onClick={() =>
                                   setOpenOptionsFor((open) =>
-                                    open === c.componentProductId
-                                      ? null
-                                      : c.componentProductId,
+                                    open === c.key ? null : c.key,
                                   )
                                 }
                               >
-                                {openOptionsFor === c.componentProductId
+                                {openOptionsFor === c.key
                                   ? "Done"
                                   : "Choose options"}
                               </button>
@@ -685,16 +746,15 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                           </div>
                           <button
                             type="button"
-                            onClick={() =>
-                              removeComponent(c.componentProductId)
-                            }
+                            onClick={() => removeComponent(c.key)}
                             className="shrink-0 text-muted-foreground hover:text-destructive"
                             aria-label="Remove component"
                           >
                             <X className="w-4 h-4" />
                           </button>
                           </div>
-                          {openOptionsFor === c.componentProductId &&
+                          {openOptionsFor === c.key &&
+                            !c.choices &&
                             itemOptions?.get(c.componentProductId) && (
                               <BundleItemOptionsPanel
                                 item={itemOptions.get(c.componentProductId)!}
@@ -702,8 +762,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                                 onChange={(allowed) =>
                                   setComponents((prev) =>
                                     prev.map((row) =>
-                                      row.componentProductId ===
-                                      c.componentProductId
+                                      row.key === c.key
                                         ? { ...row, allowedVariantIds: allowed }
                                         : row,
                                     ),
@@ -803,27 +862,56 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
 
       <ProductPickerSheet
         storeId={activeStoreId}
-        open={pickerOpen}
+        open={!!pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Add bundle components"
-        description="Pick the products included in this bundle and how many of each. Customers choose the variant for each one at checkout."
+        title={
+          pickerOpen === "choice" ? "Add a choice" : "Add bundle components"
+        }
+        description={
+          pickerOpen === "choice"
+            ? "Pick the products shoppers choose between for one item, e.g. every scent of a candle. Shoppers pick one when they order."
+            : "Pick the products included in this bundle and how many of each. Customers choose the variant for each one at checkout. The same product can be added again, e.g. one per size."
+        }
         submitLabel="Add"
-        excludeIds={components.map((c) => c.componentProductId)}
         onSubmit={(picked) => {
-          setComponents((prev) => {
-            const next = [...prev];
-            for (const p of picked) {
-              next.push({
+          if (pickerOpen === "choice") {
+            if (picked.length < 2) {
+              toast.error("Pick two or more products for a choice");
+              return;
+            }
+            setComponents((prev) => [
+              ...prev,
+              {
+                key: newRowKey(),
+                componentProductId: picked[0].productId,
+                quantity: Math.max(1, ...picked.map((p) => p.quantity || 1)),
+                productName: picked[0].productName,
+                slug: picked[0].slug,
+                imageUrl: picked[0].imageUrl,
+                allowedVariantIds: null,
+                choices: picked.map((p) => ({
+                  productId: p.productId,
+                  name: p.productName,
+                })),
+                choiceLabel: "",
+              },
+            ]);
+          } else {
+            setComponents((prev) => [
+              ...prev,
+              ...picked.map((p) => ({
+                key: newRowKey(),
                 componentProductId: p.productId,
                 quantity: p.quantity,
                 productName: p.productName,
                 slug: p.slug,
                 imageUrl: p.imageUrl,
                 allowedVariantIds: null,
-              });
-            }
-            return next;
-          });
+                choices: null,
+                choiceLabel: "",
+              })),
+            ]);
+          }
           setComponentsError(null);
           setPickerOpen(false);
         }}
