@@ -57,6 +57,7 @@ import {
 import { ProductImagesCard } from "@/features/products/core/ui/product-images-card";
 import { ViewLiveProductButton } from "@/features/products/core/ui/view-live-product-button";
 import { ProductStatusSelect } from "@/features/products/core/ui/product-status-select";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { MediaLibrary } from "@/features/content/files/ui/media-library";
 import type { BundleComponentProduct } from "../types/bundle.type";
 import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
@@ -324,7 +325,10 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     const items = components.map((c) => ({
       componentProductId: c.componentProductId,
       quantity: c.quantity,
-      allowedVariantIds: c.choices ? null : c.allowedVariantIds,
+      // Kept for a choice too: the form can't set a choice's variants yet,
+      // but one can have them (only 500ML of every Teatro scent), and
+      // sending null on save offered every size again.
+      allowedVariantIds: c.allowedVariantIds,
       choiceProductIds: c.choices ? c.choices.map((x) => x.productId) : null,
       choiceLabel: c.choices ? c.choiceLabel.trim() || null : null,
       label: c.label.trim() || null,
@@ -426,8 +430,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
       images.reset();
       goBack();
     } catch (err: any) {
-      const message =
-        err?.response?.data?.message ?? err?.message ?? "Failed to save bundle";
+      // The backend's reason, e.g. which item was refused — reading
+      // data.message showed only "Request failed with status code 400".
+      const message = getApiErrorMessage(err, "Failed to save bundle");
       setFormError(Array.isArray(message) ? message.join(", ") : message);
     }
   };
@@ -770,6 +775,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                                   Qty {c.quantity} · Shoppers pick one of{" "}
                                   {c.choices.length}:{" "}
                                   {c.choices.map((x) => x.name).join(", ")}
+                                  {c.allowedVariantIds?.length
+                                    ? ` · ${c.allowedVariantIds.length} variant${c.allowedVariantIds.length === 1 ? "" : "s"} offered`
+                                    : ""}
                                 </p>
                                 <Input
                                   value={c.choiceLabel}
