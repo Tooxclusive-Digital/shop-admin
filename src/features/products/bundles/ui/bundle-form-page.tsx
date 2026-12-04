@@ -56,6 +56,7 @@ import {
 } from "@/features/products/core/hooks/use-product-image-editor";
 import { ProductImagesCard } from "@/features/products/core/ui/product-images-card";
 import { ViewLiveProductButton } from "@/features/products/core/ui/view-live-product-button";
+import { ProductStatusSelect } from "@/features/products/core/ui/product-status-select";
 import { MediaLibrary } from "@/features/content/files/ui/media-library";
 import type { BundleComponentProduct } from "../types/bundle.type";
 import { BundleSchema, type BundleFormValues } from "../schema/bundle.schema";
@@ -75,7 +76,40 @@ type ComponentRow = {
   choices: { productId: string; name: string }[] | null;
   /** The name of the pick, e.g. "Scent". */
   choiceLabel: string;
+  /** The item's own name, e.g. "Deluxe Bath Sheet" for one size of a
+   * product the bundle holds twice. Sent back on save, or saving wipes it. */
+  label: string;
 };
+
+// The generator takes up to 20 lines of 200 characters. A choice listed in
+// full (27 throw blankets) ran past that and every generate was refused.
+const MAX_GENERATE_ITEMS = 20;
+const MAX_GENERATE_LINE = 200;
+
+function generateItemLine(c: ComponentRow): string {
+  const qty = c.quantity > 1 ? ` x${c.quantity}` : "";
+  if (!c.choices) {
+    return `${c.label.trim() || c.productName}${qty}`.slice(
+      0,
+      MAX_GENERATE_LINE,
+    );
+  }
+  const head = `${c.choiceLabel.trim() || "Choice"}${qty}, one of ${c.choices.length}: `;
+  const room = MAX_GENERATE_LINE - head.length - " and 999 more".length;
+  const shown: string[] = [];
+  let used = 0;
+  for (const { name } of c.choices) {
+    const add = (shown.length ? 2 : 0) + name.length;
+    if (used + add > room) break;
+    shown.push(name);
+    used += add;
+  }
+  const rest = c.choices.length - shown.length;
+  return `${head}${shown.join(", ")}${rest ? ` and ${rest} more` : ""}`.slice(
+    0,
+    MAX_GENERATE_LINE,
+  );
+}
 
 let rowSeq = 0;
 const newRowKey = () => `new-${Date.now()}-${rowSeq++}`;
@@ -96,6 +130,7 @@ function detailToRows(items: BundleComponentProduct[]): ComponentRow[] {
     allowedVariantIds: i.allowedVariantIds ?? null,
     choices: i.choiceProductIds?.length ? i.choices : null,
     choiceLabel: i.choiceLabel ?? "",
+    label: i.label ?? "",
   }));
 }
 
@@ -150,6 +185,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
       howItFeelsAndLooks: "",
       details: "",
       categoryIds: [],
+      // A new bundle goes live once its items are saved, as before;
+      // Draft keeps it off the store.
+      status: "active",
     },
   });
 
@@ -218,6 +256,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
       howItFeelsAndLooks: md.how_it_feels_and_looks ?? "",
       details: md.details ?? "",
       categoryIds: (bundleProduct as any).categoryIds ?? [],
+      status: bundleProduct.status ?? "draft",
     });
     setComponents(detailToRows(componentsDetail.components));
     setSharedOptions(componentsDetail.sharedOptions ?? []);
@@ -254,12 +293,9 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
         .map((c) => c.name),
       // What's inside is what a bundle's copy is about — without it the
       // generator only has the bundle's name to go on.
-      bundleItems: components.map((c) => {
-        const name = c.choices
-          ? `${c.choiceLabel || "Choice"}: ${c.choices.map((x) => x.name).join(" / ")}`
-          : c.productName;
-        return c.quantity > 1 ? `${name} x${c.quantity}` : name;
-      }),
+      bundleItems: components
+        .slice(0, MAX_GENERATE_ITEMS)
+        .map(generateItemLine),
     });
 
     if (!result) {
@@ -291,6 +327,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
       allowedVariantIds: c.choices ? null : c.allowedVariantIds,
       choiceProductIds: c.choices ? c.choices.map((x) => x.productId) : null,
       choiceLabel: c.choices ? c.choiceLabel.trim() || null : null,
+      label: c.label.trim() || null,
     }));
     const pricing = {
       priceMode: values.priceMode,
@@ -352,10 +389,12 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           items,
           pricing,
         });
-        await updateBundle.mutateAsync({
-          bundleId: created.id,
-          input: { storeId: activeStoreId, status: "active" },
-        });
+        if (values.status !== "draft") {
+          await updateBundle.mutateAsync({
+            bundleId: created.id,
+            input: { storeId: activeStoreId, status: values.status },
+          });
+        }
         toast.success("Bundle created");
       } else if (bundleId) {
         await updateBundle.mutateAsync({
@@ -374,6 +413,14 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
           items,
           pricing,
         });
+        // Last, so a bundle goes live only once its items and price are
+        // saved — the same order as a new bundle.
+        if (values.status !== bundleProduct?.status) {
+          await updateBundle.mutateAsync({
+            bundleId,
+            input: { storeId: activeStoreId, status: values.status },
+          });
+        }
         toast.success("Bundle updated");
       }
       images.reset();
@@ -390,6 +437,20 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
   }
 
   const totalUnits = components.reduce((sum, c) => sum + c.quantity, 0);
+  // A product in the bundle twice (one item per size) needs a name per item
+  // to tell them apart; other items keep the product's name unless named.
+  const productCounts = new Map<string, number>();
+  for (const c of components) {
+    if (c.choices) continue;
+    productCounts.set(
+      c.componentProductId,
+      (productCounts.get(c.componentProductId) ?? 0) + 1,
+    );
+  }
+  const setRowLabel = (key: string, label: string) =>
+    setComponents((prev) =>
+      prev.map((row) => (row.key === key ? { ...row, label } : row)),
+    );
 
   return (
     <>
@@ -616,10 +677,20 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
 
                 {/* In the bar rather than this column: the actions apply
                     to the whole form, not just the half they sat in. */}
-                <FormActionBar>
+                <FormActionBar contentClassName="flex-wrap">
                   <Button type="submit" isLoading={isSubmitting}>
                     {mode === "create" ? "Create bundle" : "Save"}
                   </Button>
+                  <ProductStatusSelect
+                    value={form.watch("status")}
+                    onChange={(value) =>
+                      form.setValue(
+                        "status",
+                        value as BundleFormValues["status"],
+                        { shouldDirty: true },
+                      )
+                    }
+                  />
                   <Button
                     type="button"
                     variant="outline"
@@ -691,7 +762,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-medium truncate">
-                              {c.productName}
+                              {(!c.choices && c.label.trim()) || c.productName}
                             </p>
                             {c.choices ? (
                               <>
@@ -718,13 +789,30 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                                 />
                               </>
                             ) : (
+                            <>
                             <p className="text-xs truncate text-muted-foreground">
+                              {c.label.trim() ? `${c.productName} · ` : ""}
                               Qty {c.quantity} ·{" "}
                               {offeredSummary(
                                 itemOptions?.get(c.componentProductId),
                                 c.allowedVariantIds,
                               )}
                             </p>
+                            {(c.label ||
+                              (productCounts.get(c.componentProductId) ?? 0) >
+                                1) && (
+                              <Input
+                                value={c.label}
+                                onChange={(e) =>
+                                  setRowLabel(c.key, e.target.value)
+                                }
+                                placeholder="Name this item, e.g. Bath Sheet"
+                                aria-label="Name of the item"
+                                className="mt-1.5 h-8 text-xs"
+                                maxLength={120}
+                              />
+                            )}
+                            </>
                             )}
                             {!c.choices &&
                               (itemOptions?.get(c.componentProductId)?.options
@@ -894,6 +982,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                   name: p.productName,
                 })),
                 choiceLabel: "",
+                label: "",
               },
             ]);
           } else {
@@ -909,6 +998,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                 allowedVariantIds: null,
                 choices: null,
                 choiceLabel: "",
+                label: "",
               })),
             ]);
           }
