@@ -18,6 +18,7 @@ export const BundleSchema = z
     howItFeelsAndLooks: z.string().optional(),
     details: z.string().optional(),
     categoryIds: z.array(z.string()).optional(),
+    status: z.enum(["draft", "active", "archived"]),
   })
   .superRefine((v, ctx) => {
     if (v.priceMode === "fixed" && !(Number(v.fixedPrice) > 0)) {
