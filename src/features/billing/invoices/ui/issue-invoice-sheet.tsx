@@ -23,9 +23,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   isLoading?: boolean;
   onConfirm: (bankAccountId: string) => void;
-  /** The invoice's store, so the picker offers that store's accounts plus the
-   * company-wide ones — not another store's, which may be in a different
-   * currency. */
+  /** The invoice's store, so the picker offers only that store's accounts,
+   * never another store's. */
   storeId?: string | null;
 };
 
@@ -55,7 +54,8 @@ export function IssueInvoiceSheet({
         <SheetHeader className="px-4 pt-6 pb-4 border-b shrink-0">
           <SheetTitle>Issue invoice</SheetTitle>
           <SheetDescription>
-            Select the bank account to include on this invoice. This cannot be changed after issuing.
+            Select the bank account to include on this invoice. This cannot be
+            changed after issuing.
           </SheetDescription>
         </SheetHeader>
 
@@ -66,7 +66,8 @@ export function IssueInvoiceSheet({
 
           {!loadingAccounts && accounts.length === 0 && (
             <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-              No bank accounts configured. Add one under Invoice Settings before issuing.
+              No bank accounts configured. Add one under Invoice Settings before
+              issuing.
             </div>
           )}
 
@@ -107,7 +108,11 @@ export function IssueInvoiceSheet({
         </ScrollArea>
 
         <SheetFooter className="flex-row justify-end gap-2 px-4 py-4 border-t shrink-0">
-          <Button variant="outline" onClick={() => handleOpen(false)} disabled={isLoading}>
+          <Button
+            variant="outline"
+            onClick={() => handleOpen(false)}
+            disabled={isLoading}
+          >
             Cancel
           </Button>
           <Button

@@ -1,18 +1,14 @@
 "use client";
 
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 
 export type BankAccount = {
   id: string;
   companyId: string;
-  /** Null means the account is usable by every store in the company. */
-  storeId: string | null;
+  /** The store the account belongs to. Each store sees only its own. */
+  storeId: string;
   label: string;
   /** Settlement currency, from the owning store or the company. */
   currency: string | null;
@@ -32,7 +28,7 @@ export type BankAccount = {
   usableForInvoice: boolean;
   usableForCheckout: boolean;
   /** Card payments (the POS machine) are recorded into this account. One
-   * per store, or one company-wide. */
+   * per store. */
   defaultForCard: boolean;
   /** The Paystack subaccount destination. At most one per company. */
   isPayoutAccount: boolean;
@@ -51,6 +47,8 @@ export type BankAccount = {
 };
 
 export type CreateBankAccountInput = {
+  /** The store the account belongs to. */
+  storeId: string;
   label: string;
   bankName: string;
   accountName: string;
@@ -69,16 +67,17 @@ export type CreateBankAccountInput = {
   requireProof?: boolean;
 };
 
-export type UpdateBankAccountInput = Partial<CreateBankAccountInput>;
+/** An account stays in the store it was added to. */
+export type UpdateBankAccountInput = Partial<
+  Omit<CreateBankAccountInput, "storeId">
+>;
 
 const QK = ["billing", "bank-accounts"] as const;
 
 /**
- * @param opts.storeId Scopes the list to one store — its own accounts plus
- *   every company-wide one. Pass it when picking an account for a document,
- *   since another store's account may be in the wrong currency and would put
- *   the wrong bank details in front of a customer. Omit it when managing the
- *   full set in settings.
+ * @param opts.storeId One store's accounts, which is what settings, invoices
+ *   and Record Payment show. Omit it for every store's accounts (the
+ *   Paystack payout picker).
  * @param opts.enabled Defaults to true. Set false to hold the request until
  *   it's actually needed — the issue-invoice sheet only needs these once it
  *   opens, not on every page load.
@@ -98,8 +97,7 @@ export function useListBankAccounts(opts?: {
   const hasToken = !!session?.backendTokens?.accessToken;
 
   return useQuery({
-    // Scoped lists are cached separately — a store's list is a different
-    // result from the company-wide one.
+    // Each store's list is cached separately from the every-store list.
     queryKey: [...QK, storeId ?? "all"],
     enabled: hasToken && (opts?.enabled ?? true),
     queryFn: async (): Promise<BankAccount[]> => {
