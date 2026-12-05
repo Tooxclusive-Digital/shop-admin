@@ -33,7 +33,7 @@ import {
 } from "../schema/email-sender-config.schema";
 import type { SocialLinks } from "../types/email-sender-config.types";
 import { CampaignImageUpload } from "@/features/marketing/campaigns/ui/campaign-image-upload";
-import { FaTwitter, FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
+import { SiX, SiFacebook, SiInstagram, SiYoutube } from "react-icons/si";
 
 export function EmailSenderConfigClient() {
   const { data: session, status: authStatus } = useSession();
@@ -471,50 +471,36 @@ function FooterPreview({
         )}
       </div>
 
-      {/* Footer preview */}
+      {/* Footer preview: matches the sent email (white, the social icons,
+          the tagline and address if filled in, then the unsubscribe line) */}
       <div
-        className="px-4 py-6 space-y-3 text-center"
-        style={{ backgroundColor: "#111111" }}
+        className="space-y-1.5 px-4 pt-6 pb-7 text-center"
+        style={{ backgroundColor: "#ffffff", borderTop: "1px solid #eeeeee" }}
       >
         {hasSocial && (
-          <div className="flex justify-center gap-2">
+          <div className="flex justify-center gap-4 pb-2">
             {twitter && (
-              <div className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center">
-                <FaTwitter size={12} color="#888888" />
-              </div>
+              <SiX size={18} color="#262626" />
             )}
             {facebook && (
-              <div className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center">
-                <FaFacebook size={12} color="#888888" />
-              </div>
+              <SiFacebook size={18} color="#262626" />
             )}
             {instagram && (
-              <div className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center">
-                <FaInstagram size={12} color="#888888" />
-              </div>
+              <SiInstagram size={18} color="#262626" />
             )}
             {youtube && (
-              <div className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center">
-                <FaYoutube size={12} color="#888888" />
-              </div>
+              <SiYoutube size={18} color="#262626" />
             )}
           </div>
         )}
 
-        {tagline && <p style={{ fontSize: 11, color: "#aaaaaa" }}>{tagline}</p>}
+        {tagline && <p style={{ fontSize: 13, color: "#555555" }}>{tagline}</p>}
 
-        <p style={{ fontSize: 11, color: "#999999" }}>
-          {fromName}
-          {address ? ` | ${address}` : ""}
-        </p>
+        {address && <p style={{ fontSize: 12, color: "#888888" }}>{address}</p>}
 
-        <p style={{ fontSize: 11, color: "#777777" }}>
-          © {new Date().getFullYear()} | All rights reserved.
-        </p>
-
-        <p style={{ fontSize: 11, color: "#777777" }}>
+        <p style={{ fontSize: 12, color: "#888888" }}>
           No longer want to receive these emails?{" "}
-          <span className="underline" style={{ color: "#aaaaaa" }}>
+          <span className="underline" style={{ color: "#555555" }}>
             Unsubscribe
           </span>
         </p>

@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 import { Monitor, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CampaignBuilderValues } from "../schema/campaign.schema";
-import { FaTwitter, FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
+import { SiX, SiFacebook, SiInstagram, SiYoutube } from "react-icons/si";
 
 type Props = {
   values: Partial<CampaignBuilderValues>;
@@ -178,44 +178,21 @@ export function CampaignPreview({
             <div className="w-full">{renderBlocks()}</div>
           )}
 
-          {/* ── Footer ── */}
+          {/* ── Footer ── (matches the sent email: white, the social
+              icons, then the unsubscribe line) */}
           <div
-            className="px-6 py-6 text-center space-y-2"
-            style={{ backgroundColor: "#111111" }}
+            className="px-6 pt-8 pb-9 text-center"
+            style={{ backgroundColor: "#ffffff", borderTop: "1px solid #eeeeee" }}
           >
-            <div className="flex justify-center gap-3 mb-3">
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "#333333" }}
-              >
-                <FaTwitter size={14} color="#888888" />
-              </div>
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "#333333" }}
-              >
-                <FaFacebook size={14} color="#888888" />
-              </div>
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "#333333" }}
-              >
-                <FaInstagram size={14} color="#888888" />
-              </div>
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "#333333" }}
-              >
-                <FaYoutube size={14} color="#888888" />
-              </div>
+            <div className="mb-5 flex justify-center gap-5">
+              <SiX size={20} color="#262626" />
+              <SiFacebook size={20} color="#262626" />
+              <SiInstagram size={20} color="#262626" />
+              <SiYoutube size={20} color="#262626" />
             </div>
-            <p style={{ fontSize: 11, color: "#999999" }}>{fromName}</p>
-            <p style={{ fontSize: 11, color: "#777777" }}>
-              © {new Date().getFullYear()} | All rights reserved.
-            </p>
-            <p style={{ fontSize: 11, color: "#777777" }}>
+            <p style={{ fontSize: 12, color: "#888888" }}>
               No longer want to receive these emails?{" "}
-              <span className="underline" style={{ color: "#aaaaaa" }}>
+              <span className="underline" style={{ color: "#555555" }}>
                 Unsubscribe
               </span>
             </p>
