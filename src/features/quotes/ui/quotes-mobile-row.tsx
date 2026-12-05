@@ -6,6 +6,7 @@ import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Quote, QuoteStatus } from "../types/quote.type";
 import { Badge } from "@/shared/ui/badge";
 import { QuoteDetailsSheet } from "./quote-details-sheet";
+import { useFormatMoney } from "@/shared/utils/format-money";
 import {
   getQuoteStatusLabel,
   getQuoteStatusVariant,
@@ -24,6 +25,7 @@ export function QuotesMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<Quote>) {
   const q = row.original;
+  const { money } = useFormatMoney();
 
   const created = q.createdAt ? new Date(q.createdAt).toLocaleString() : "—";
 
@@ -35,7 +37,7 @@ export function QuotesMobileRow({
       ].join(" ")}
       onClick={() => onRowClick?.(q)}
     >
-      {/* Top row: quote number + email + actions */}
+      {/* Top row: quote number + customer (email under it, if any) + actions */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-primary">
@@ -43,12 +45,14 @@ export function QuotesMobileRow({
           </div>
           <div className="font-medium truncate">
             <CustomerLink customerId={q.customerId}>
-              {q.customerEmail || q.customerName}
+              {q.customerName}
             </CustomerLink>
           </div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {q.customerNote ? "Has note" : "No note"}
-          </div>
+          {q.customerEmail && (
+            <div className="truncate text-xs text-muted-foreground">
+              {q.customerEmail}
+            </div>
+          )}
         </div>
 
         {/* Use the same action UI as desktop */}
@@ -65,6 +69,13 @@ export function QuotesMobileRow({
 
       {/* Meta rows */}
       <div className="mt-3 space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">Total</span>
+          <span className="text-sm font-medium tabular-nums">
+            {money(Number(q.totalMinor ?? 0), q.currency)}
+          </span>
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Status</span>
           <span className="text-sm font-medium">
