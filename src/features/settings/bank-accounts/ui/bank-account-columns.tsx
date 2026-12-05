@@ -63,6 +63,7 @@ export const bankAccountColumns = ({
       const uses: string[] = [];
       if (row.original.usableForInvoice) uses.push("Invoices");
       if (row.original.usableForCheckout) uses.push("Checkout");
+      if (row.original.defaultForCard) uses.push("Card");
       if (row.original.isPayoutAccount) uses.push("Payouts");
 
       if (uses.length === 0) {

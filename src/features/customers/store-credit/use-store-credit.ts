@@ -104,6 +104,8 @@ export type AdjustStoreCreditInput = {
     method: "cash" | "bank_transfer" | "pos" | "card_manual" | "other";
     reference?: string;
     receivedAt?: string;
+    /** The bank account it went into. */
+    bankAccountId?: string;
   };
 };
 

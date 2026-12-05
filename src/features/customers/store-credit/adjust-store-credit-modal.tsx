@@ -20,6 +20,7 @@ import {
   useAdjustStoreCredit,
   type AdjustStoreCreditInput,
 } from "./use-store-credit";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 
 type Method = NonNullable<AdjustStoreCreditInput["moneyReceived"]>["method"];
 
@@ -36,12 +37,14 @@ export function AdjustStoreCreditModal({
   open,
   onClose,
   customerId,
+  storeId,
   balanceMinor,
   currency,
 }: {
   open: boolean;
   onClose: () => void;
   customerId: string;
+  storeId?: string | null;
   balanceMinor: number;
   currency?: string;
 }) {
@@ -55,6 +58,7 @@ export function AdjustStoreCreditModal({
   const [method, setMethod] = useState<Method>("bank_transfer");
   const [reference, setReference] = useState("");
   const [receivedOn, setReceivedOn] = useState(today());
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -92,6 +96,7 @@ export function AdjustStoreCreditModal({
             ? {
                 method,
                 reference: reference.trim() || undefined,
+                bankAccountId: bankAccountId ?? undefined,
                 receivedAt: receivedOn
                   ? new Date(`${receivedOn}T12:00:00`).toISOString()
                   : undefined,
@@ -230,6 +235,15 @@ export function AdjustStoreCreditModal({
                     id="credit-ref"
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <ReceivedIntoField
+                    open={open && paid}
+                    storeId={storeId}
+                    method={method}
+                    value={bankAccountId}
+                    onChange={setBankAccountId}
                   />
                 </div>
               </div>
