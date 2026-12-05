@@ -29,7 +29,12 @@ function StatusBadge({ status }: { status: QuoteStatus }) {
   );
 }
 
-export const quoteColumns: ColumnDef<Quote>[] = [
+// Quote amounts are stored in whole naira despite the *Minor names (see
+// quote.type.ts), so the total goes through money(), not fromMinor().
+export function quoteColumns(
+  money: (value: unknown, currency?: string | null) => string,
+): ColumnDef<Quote>[] {
+  return [
   {
     accessorKey: "quoteNumber",
     header: "Quote #",
@@ -52,25 +57,35 @@ export const quoteColumns: ColumnDef<Quote>[] = [
     cell: ({ row }) => {
       const q = row.original;
       return (
-        <div className="flex flex-col">
-          <CustomerLink customerId={q.customerId} className="font-medium">
+        <div className="flex min-w-0 flex-col">
+          <CustomerLink
+            customerId={q.customerId}
+            className="block max-w-56 truncate font-medium"
+          >
             {q.customerName}
           </CustomerLink>
+          {q.customerEmail && (
+            <span className="max-w-56 truncate text-xs text-muted-foreground">
+              {q.customerEmail}
+            </span>
+          )}
         </div>
       );
     },
   },
   {
-    accessorKey: "customerEmail",
-    header: "Email",
+    id: "total",
+    accessorFn: (q) => Number(q.totalMinor ?? 0),
+    header: ({ column }) => (
+      <div className="flex justify-end">
+        <SortableHeader column={column} title="Total" />
+      </div>
+    ),
     cell: ({ row }) => {
       const q = row.original;
       return (
-        <div className="flex flex-col">
-          <span className="font-medium">{q.customerEmail || "—"}</span>
-          <span className="text-xs text-muted-foreground">
-            {q.customerNote ? "Has note" : "No note"}
-          </span>
+        <div className="whitespace-nowrap text-right tabular-nums">
+          {money(Number(q.totalMinor ?? 0), q.currency)}
         </div>
       );
     },
@@ -93,7 +108,8 @@ export const quoteColumns: ColumnDef<Quote>[] = [
     header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => <QuoteRowActions id={row.original.id} />,
   },
-];
+  ];
+}
 
 /** The row itself already navigates to the quote, so "View" is a
  *  duplicate of that — it stays as the menu's one entry so the actions
