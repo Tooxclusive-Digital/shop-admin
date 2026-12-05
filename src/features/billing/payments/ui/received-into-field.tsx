@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Label } from "@/shared/ui/label";
 import {
   Select,
@@ -22,8 +22,7 @@ const BANKED = new Set([...CARD, ...TRANSFER, "other"]);
 
 /**
  * The account the server would pick if none is sent: card to the account
- * marked for card payments, transfer to the checkout account, the store's
- * own before a company-wide one.
+ * marked for card payments, transfer to the checkout account.
  */
 function defaultAccount(accounts: BankAccount[], method: string) {
   const role = CARD.has(method)
@@ -37,9 +36,7 @@ function defaultAccount(accounts: BankAccount[], method: string) {
       .filter(role)
       .sort(
         (a, b) =>
-          Number(a.storeId === null) - Number(b.storeId === null) ||
-          a.sortOrder - b.sortOrder ||
-          a.createdAt.localeCompare(b.createdAt),
+          a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt),
       )[0] ?? null
   );
 }
@@ -69,17 +66,13 @@ export function ReceivedIntoField({
   disabled?: boolean;
 }) {
   const banked = BANKED.has(method);
+  // The store's own accounts. Without a store there is nothing to offer:
+  // the unscoped list would be every store's.
   const { data: accounts = [] } = useListBankAccounts({
     storeId,
-    enabled: open && banked,
+    enabled: open && banked && !!storeId,
   });
-
-  // Without a store, only company-wide accounts: another store's would be
-  // refused.
-  const usable = useMemo(
-    () => (storeId ? accounts : accounts.filter((a) => a.storeId === null)),
-    [accounts, storeId],
-  );
+  const usable = storeId ? accounts : [];
   const fallback = banked ? (defaultAccount(usable, method)?.id ?? null) : null;
 
   useEffect(() => {

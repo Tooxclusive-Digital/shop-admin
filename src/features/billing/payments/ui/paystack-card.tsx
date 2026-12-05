@@ -19,6 +19,7 @@ import {
   type BankAccount,
 } from "@/features/settings/bank-accounts/hooks/use-bank-accounts";
 import { usePaystackSubaccountStatus } from "../hooks/use-paystack-subaccount";
+import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 
 /** Why an account can't receive Paystack payouts, or null if it can.
  *
@@ -131,11 +132,13 @@ function PayoutAccountPicker({
   storeId: string | null;
 }) {
   const [open, setOpen] = useState(false);
-  // Scoped to the active store: this store's accounts plus the company-wide
-  // ones. Unscoped, it listed every store's accounts and kept the same cache
-  // entry across a store switch, so the picker showed accounts that don't
-  // belong to the store being configured.
-  const { data: accounts = [], isLoading } = useListBankAccounts({ storeId });
+  // Every store's accounts: Paystack pays one account per company, which
+  // can belong to any store, so this store's list alone could hide the
+  // account payouts already go to. Each is labelled with its store.
+  const { data: accounts = [], isLoading } = useListBankAccounts();
+  const { data: stores = [] } = useAccessibleStores();
+  const storeName = (id: string) =>
+    stores.length > 1 ? stores.find((s) => s.id === id)?.name : undefined;
   const setPayout = useSetPayoutAccount();
 
   const selected = accounts.find((a) => a.id === currentAccountId) ?? null;
@@ -231,6 +234,7 @@ function PayoutAccountPicker({
                         <span className="block font-medium">{a.label}</span>
                         <span className="block text-xs text-muted-foreground">
                           {a.bankName} · ••••{a.accountNumber.slice(-4)}
+                          {storeName(a.storeId) && ` · ${storeName(a.storeId)}`}
                         </span>
                         {blocked && (
                           <span className="mt-0.5 block text-xs text-muted-foreground">
