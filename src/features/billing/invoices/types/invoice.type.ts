@@ -94,6 +94,7 @@ export type InvoiceWithLines = {
 export type PaymentMethod =
   | "bank_transfer"
   | "cash"
+  | "pos"
   | "card_manual"
   | "other"
   | "store_credit";
@@ -106,6 +107,8 @@ export type RecordInvoicePaymentInput = {
   meta?: any;
   /** Keep anything paid beyond the balance as the customer's store credit. */
   creditExtra?: boolean;
+  /** The bank account it went into. */
+  bankAccountId?: string | null;
 
   evidenceDataUrl?: string; // data:<mime>;base64,...
   evidenceFileName?: string;

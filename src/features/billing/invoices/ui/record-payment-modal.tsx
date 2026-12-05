@@ -32,6 +32,7 @@ import {
 import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 
 type Props = {
   open: boolean;
@@ -44,6 +45,8 @@ type Props = {
   /** The invoice's customer: their store credit can pay, and a payment for
    * more than is owed can be kept as their credit. */
   customerId?: string | null;
+  /** The invoice's store: its accounts and the company-wide ones. */
+  storeId?: string | null;
 };
 
 export function RecordPaymentSheet({
@@ -53,9 +56,11 @@ export function RecordPaymentSheet({
   currency,
   defaultAmountMinor,
   customerId,
+  storeId,
 }: Props) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [creditExtra, setCreditExtra] = useState(false);
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
   const { fromMinor } = useFormatMoney();
   const { data: credit } = useStoreCredit(open ? customerId : null);
   const creditMinor = credit?.balanceMinor ?? 0;
@@ -117,6 +122,7 @@ export function RecordPaymentSheet({
       currency: values.currency,
       method: values.method as PaymentMethod,
       reference: values.reference?.trim() || undefined,
+      bankAccountId: bankAccountId ?? undefined,
 
       evidenceDataUrl: values.evidenceDataUrl || undefined,
       evidenceFileName: values.evidenceFileName || undefined,
@@ -187,6 +193,7 @@ export function RecordPaymentSheet({
                         Bank transfer
                       </SelectItem>
                       <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="pos">Card (POS machine)</SelectItem>
                       <SelectItem value="card_manual">Card (manual)</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
                       {creditMinor > 0 && (
@@ -205,6 +212,15 @@ export function RecordPaymentSheet({
                 <FormMessage />
               </FormItem>
             )}
+          />
+
+          <ReceivedIntoField
+            open={open}
+            storeId={storeId}
+            method={methodValue}
+            value={bankAccountId}
+            onChange={setBankAccountId}
+            disabled={isSubmitting}
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -4,6 +4,7 @@ export const recordPaymentSchema = z.object({
   method: z.enum([
     "bank_transfer",
     "cash",
+    "pos",
     "card_manual",
     "other",
     "store_credit",

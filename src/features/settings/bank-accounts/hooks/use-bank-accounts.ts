@@ -31,6 +31,9 @@ export type BankAccount = {
    * a sole trader has one and expects it to work everywhere. */
   usableForInvoice: boolean;
   usableForCheckout: boolean;
+  /** Card payments (the POS machine) are recorded into this account. One
+   * per store, or one company-wide. */
+  defaultForCard: boolean;
   /** The Paystack subaccount destination. At most one per company. */
   isPayoutAccount: boolean;
   /** Set once Paystack has a subaccount for this account. */
@@ -61,6 +64,7 @@ export type CreateBankAccountInput = {
   verified?: boolean;
   usableForInvoice?: boolean;
   usableForCheckout?: boolean;
+  defaultForCard?: boolean;
   instructions?: string | null;
   requireProof?: boolean;
 };
