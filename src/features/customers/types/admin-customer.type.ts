@@ -56,6 +56,8 @@ export type CreateAddressPayload = {
 
 export type CustomerDetail = {
   id: string;
+  /** The customer's store. */
+  storeId?: string | null;
   /** The billing email, else the login email (see useAdminCustomerDetail). */
   email: string;
   /** The name printed on invoices and quotes. */

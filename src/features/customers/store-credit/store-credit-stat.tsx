@@ -47,7 +47,14 @@ const SHOWN = 10;
  * a modal with the latest changes behind it and, for owners and managers,
  * Adjust credit.
  */
-export function StoreCreditStat({ customerId }: { customerId: string }) {
+export function StoreCreditStat({
+  customerId,
+  storeId,
+}: {
+  customerId: string;
+  /** The customer's store, for the accounts money can be received into. */
+  storeId?: string | null;
+}) {
   const { permissions } = useAuthPermissions();
   const { canAdjustCredit } = useCustomerPermissions(permissions);
   const { fromMinor } = useFormatMoney();
@@ -168,6 +175,7 @@ export function StoreCreditStat({ customerId }: { customerId: string }) {
           open={adjusting}
           onClose={() => setAdjusting(false)}
           customerId={customerId}
+          storeId={storeId}
           balanceMinor={balance}
           currency={currency}
         />

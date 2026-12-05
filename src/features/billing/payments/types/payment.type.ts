@@ -1,6 +1,7 @@
 export type PaymentMethod =
   | "bank_transfer"
   | "cash"
+  | "pos"
   | "card_manual"
   | "other"
   | "store_credit";
@@ -27,6 +28,11 @@ export type Payment = {
   amountMinor: number;
 
   reference?: string | null;
+
+  /** The merchant's bank account it went into, when known. */
+  bankAccountId?: string | null;
+  bankAccountLabel?: string | null;
+  bankAccountBankName?: string | null;
 
   provider?: string | null; // "paystack"
   providerRef?: string | null;

@@ -91,6 +91,12 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
     [accounts],
   );
 
+  // The card account, for the same "moves it from" line.
+  const currentCardAccount = useMemo(
+    () => accounts.find((a) => a.defaultForCard) ?? null,
+    [accounts],
+  );
+
   // Who inherits the role if this account gives it up — same order the
   // server promotes by (sortOrder, then age).
   const nextCheckoutAccount = useMemo(
@@ -119,6 +125,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
       tin: existing.tin ?? "",
       usableForInvoice: existing.usableForInvoice,
       usableForCheckout: existing.usableForCheckout,
+      defaultForCard: !!existing.defaultForCard,
       instructions: existing.instructions ?? "",
       requireProof: existing.requireProof,
     });
@@ -192,6 +199,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
       tin: values.tin?.trim() || null,
       usableForInvoice: values.usableForInvoice,
       usableForCheckout: values.usableForCheckout,
+      defaultForCard: values.defaultForCard,
       instructions: values.instructions?.trim() || null,
       requireProof: values.requireProof,
     };
@@ -485,6 +493,39 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
                     : "This is your only account, so it will stay in use for checkout."}
                 </p>
               )}
+
+            <FormField
+              control={form.control}
+              name="defaultForCard"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between gap-4">
+                  <div>
+                    <FormLabel>Card payments</FormLabel>
+                    <FormDescription>
+                      Card payments taken on your POS machine are recorded as
+                      paid into this account.
+                      {currentCardAccount &&
+                        currentCardAccount.id !== existing?.id && (
+                          <>
+                            {" "}
+                            Turning this on moves it from{" "}
+                            <span className="font-medium text-foreground">
+                              {currentCardAccount.label}
+                            </span>
+                            .
+                          </>
+                        )}
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
           </div>
 
           {form.watch("usableForCheckout") && (

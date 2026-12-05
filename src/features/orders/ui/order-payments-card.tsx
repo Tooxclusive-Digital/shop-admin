@@ -54,6 +54,7 @@ function PendingBankTransferPayment({
             {payment.createdAt
               ? format(new Date(payment.createdAt), "dd MMM yyyy")
               : "—"}
+            {payment.bankAccountLabel ? ` · ${payment.bankAccountLabel}` : ""}
             {payment.reference ? ` · ${payment.reference}` : ""}
           </span>
         </div>
@@ -202,6 +203,7 @@ export function OrderPaymentsCard({
                 {p.createdAt
                   ? format(new Date(p.createdAt), "dd MMM yyyy")
                   : "—"}
+                {p.bankAccountLabel ? ` · ${p.bankAccountLabel}` : ""}
                 {p.reference ? ` · ${p.reference}` : ""}
               </span>
             </div>
