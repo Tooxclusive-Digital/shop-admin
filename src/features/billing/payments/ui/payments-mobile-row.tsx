@@ -58,6 +58,7 @@ export function PaymentsMobileRow({
           <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <PaymentMethodIcon method={p.method} className="size-3.5" />
             {date} • {method}
+            {p.bankAccountLabel ? ` • ${p.bankAccountLabel}` : ""}
           </div>
         </div>
 

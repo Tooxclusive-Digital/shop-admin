@@ -65,6 +65,7 @@ import { RecordPaymentSheet } from "@/features/billing/invoices/ui/record-paymen
 import { IssueInvoiceSheet } from "@/features/billing/invoices/ui/issue-invoice-sheet";
 import { useIssueInvoice } from "@/features/billing/invoices/hooks/use-invoices";
 import { useOrderInvoice } from "../hooks/use-order-invoice";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 
 // ── Record Payment modal ───────────────────────────────────────────────────────
 
@@ -78,6 +79,7 @@ const paymentSchema = z.object({
   method: z.enum([
     "bank_transfer",
     "cash",
+    "pos",
     "card_manual",
     "other",
     "store_credit",
@@ -98,18 +100,26 @@ function RecordPaymentModal({
   isLoading,
   error,
   customerId,
+  storeId,
 }: {
   open: boolean;
   onClose: () => void;
   orderTotal: number;
   alreadyPaid?: number;
   currency?: string;
-  onSubmit: (values: PaymentFormValues & { creditExtra?: boolean }) => void;
+  onSubmit: (
+    values: PaymentFormValues & {
+      creditExtra?: boolean;
+      bankAccountId?: string | null;
+    },
+  ) => void;
   isLoading: boolean;
   error?: string | null;
   /** The order's customer: their store credit can pay, and a payment for
    * more than is owed can be kept as their credit. */
   customerId?: string | null;
+  /** The order's store: its accounts and the company-wide ones. */
+  storeId?: string | null;
 }) {
   const remaining = orderTotal - (alreadyPaid ?? 0);
   const { fromMinor } = useFormatMoney();
@@ -117,6 +127,7 @@ function RecordPaymentModal({
   const creditMinor = credit?.balanceMinor ?? 0;
   const [creditExtra, setCreditExtra] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
@@ -175,7 +186,11 @@ function RecordPaymentModal({
           );
         }
         setLocalError(null);
-        onSubmit({ ...values, creditExtra: overpaid ? true : undefined });
+        onSubmit({
+          ...values,
+          creditExtra: overpaid ? true : undefined,
+          bankAccountId,
+        });
       })}
       isSubmitting={isLoading}
     >
@@ -234,6 +249,7 @@ function RecordPaymentModal({
                   <SelectContent>
                     <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                     <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="pos">Card (POS machine)</SelectItem>
                     <SelectItem value="card_manual">Card (manual)</SelectItem>
                     <SelectItem value="other">Other</SelectItem>
                     {creditMinor > 0 && (
@@ -251,6 +267,14 @@ function RecordPaymentModal({
             )}
           />
         </div>
+        <ReceivedIntoField
+          open={open}
+          storeId={storeId}
+          method={methodValue}
+          value={bankAccountId}
+          onChange={setBankAccountId}
+          disabled={isLoading}
+        />
         {methodValue !== "store_credit" && remaining > 0 && (
           <OverpaymentCredit
             amount={parseFloat(amountValue) || 0}
@@ -942,6 +966,7 @@ export function OrderActions({
           currency={orderInvoice.currency}
           defaultAmountMinor={Number(orderInvoice.balanceMinor ?? 0)}
           customerId={orderInvoice.customerId ?? order.customerId}
+          storeId={orderInvoice.storeId ?? order.storeId ?? storeId}
         />
       )}
 
@@ -955,6 +980,7 @@ export function OrderActions({
         alreadyPaid={alreadyPaid}
         currency={order.currency}
         customerId={order.customerId}
+        storeId={order.storeId ?? storeId}
         onSubmit={(values) =>
           recordPaymentMut.mutate(
             {
@@ -964,6 +990,7 @@ export function OrderActions({
               reference: values.reference || undefined,
               note: values.note || undefined,
               creditExtra: values.creditExtra,
+              bankAccountId: values.bankAccountId,
             },
             {
               onSuccess: () => {

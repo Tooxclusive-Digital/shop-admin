@@ -770,11 +770,18 @@ export function useRecordOrderPayment(
       orderId: string;
       amount: number;
       method:
-        "bank_transfer" | "cash" | "card_manual" | "other" | "store_credit";
+        | "bank_transfer"
+        | "cash"
+        | "pos"
+        | "card_manual"
+        | "other"
+        | "store_credit";
       reference?: string;
       note?: string;
       /** Keep anything paid beyond the balance as store credit. */
       creditExtra?: boolean;
+      /** The bank account it went into. */
+      bankAccountId?: string | null;
     }) => {
       try {
         const res = await axios.post(
@@ -785,6 +792,7 @@ export function useRecordOrderPayment(
             reference: vars.reference,
             note: vars.note,
             creditExtra: vars.creditExtra,
+            bankAccountId: vars.bankAccountId ?? undefined,
           },
         );
         return res.data.data;

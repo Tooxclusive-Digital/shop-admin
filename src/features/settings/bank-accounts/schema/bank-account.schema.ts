@@ -39,6 +39,8 @@ export const BankAccountSchema = z.object({
 
   usableForInvoice: z.boolean(),
   usableForCheckout: z.boolean(),
+  /** Card payments taken on the POS machine are recorded into this one. */
+  defaultForCard: z.boolean(),
 
   instructions: z.string().max(1000).nullable().optional(),
   requireProof: z.boolean(),
@@ -60,6 +62,7 @@ export const EMPTY_BANK_ACCOUNT: BankAccountValues = {
   // customer, which is a bigger decision.
   usableForInvoice: true,
   usableForCheckout: false,
+  defaultForCard: false,
   instructions: "",
   requireProof: true,
 };

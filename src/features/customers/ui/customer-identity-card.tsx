@@ -238,7 +238,10 @@ export function CustomerMoneyCard({
           </Fact>
         )}
         <Fact icon={Coins} label="Store credit">
-          <StoreCreditStat customerId={customer.id} />
+          <StoreCreditStat
+            customerId={customer.id}
+            storeId={customer.storeId}
+          />
         </Fact>
         {loyalty.data && (
           <Fact icon={Gift} label="Loyalty points">

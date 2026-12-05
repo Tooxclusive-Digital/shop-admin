@@ -28,6 +28,7 @@ export function BankAccountMobileRow({
   const uses: string[] = [];
   if (a.usableForInvoice) uses.push("Invoices");
   if (a.usableForCheckout) uses.push("Checkout");
+  if (a.defaultForCard) uses.push("Card");
   if (a.isPayoutAccount) uses.push("Payouts");
 
   return (

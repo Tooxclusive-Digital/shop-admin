@@ -94,15 +94,20 @@ export const paymentColumns = (
             cell: ({ row }) => {
               const method = row.original.method;
               const provider = row.original.provider;
+              // Online payments name their provider; the rest the account
+              // the money went into.
+              const via = provider
+                ? provider.charAt(0).toUpperCase() + provider.slice(1)
+                : row.original.bankAccountLabel;
               return (
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <PaymentMethodIcon method={method} />
                     {paymentMethodLabel(method)}
                   </div>
-                  {provider && (
+                  {via && (
                     <div className="text-xs text-muted-foreground truncate">
-                      {provider.charAt(0).toUpperCase() + provider.slice(1)}
+                      {via}
                     </div>
                   )}
                 </div>
