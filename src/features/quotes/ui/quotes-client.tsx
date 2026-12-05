@@ -25,6 +25,7 @@ import { QuotesMobileRow } from "./quotes-mobile-row";
 import { Button } from "@/shared/ui/button";
 import { Plus, MessageSquareQuote } from "lucide-react";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 const NEW_QUOTE_HREF = "/sales/rfqs/new";
 
@@ -77,6 +78,7 @@ export default function QuotesClient() {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -188,7 +190,7 @@ export default function QuotesClient() {
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as QuoteTab)}>
         <DataTable
-          columns={quoteColumns}
+          columns={quoteColumns(money)}
           data={isLoading ? [] : rows}
           serverPagination={{
             rowCount: totalCount,
