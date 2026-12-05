@@ -24,11 +24,12 @@ export function BankAccountsClient() {
   const { permissions } = useAuthPermissions();
   const { canWrite } = usePaymentMethodPermissions(permissions);
 
-  // Scoped to the active store: its own accounts plus the company-wide
-  // ones. Unscoped, switching stores showed the same list either way,
-  // including accounts belonging to a store the merchant wasn't looking at.
-  const { data: accounts = [], isLoading } = useListBankAccounts({
+  // The active store's accounts, and only its own. Held until the store is
+  // known: unscoped, the list is every store's.
+  // isPending covers the wait for the store as well as the fetch.
+  const { data: accounts = [], isPending: isLoading } = useListBankAccounts({
     storeId: activeStoreId,
+    enabled: !!activeStoreId,
   });
 
   const goToEdit = (row: BankAccount) =>

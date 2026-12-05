@@ -50,8 +50,10 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
   // Same scope as the list page, so an account opened from it is always
   // found here — a different scope would render "not found" for a row the
   // merchant just clicked.
-  const { data: accounts = [], isLoading } = useListBankAccounts({
+  // isPending covers the wait for the store as well as the fetch.
+  const { data: accounts = [], isPending: isLoading } = useListBankAccounts({
     storeId: activeStoreId,
+    enabled: !!activeStoreId,
   });
   const existing = useMemo(
     () => (isEdit ? accounts.find((a) => a.id === accountId) : undefined),
@@ -105,8 +107,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
         .filter((a) => a.id !== existing?.id)
         .sort(
           (a, b) =>
-            a.sortOrder - b.sortOrder ||
-            a.createdAt.localeCompare(b.createdAt),
+            a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt),
         )[0] ?? null,
     [accounts, existing?.id],
   );
@@ -209,7 +210,12 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
         await updateMut.mutateAsync({ id: accountId, ...payload });
         toast.success("Account updated");
       } else {
-        await createMut.mutateAsync(payload);
+        // Added to the store being looked at; each store has its own.
+        if (!activeStoreId) {
+          toast.error("Your store is still loading. Try again in a moment.");
+          return;
+        }
+        await createMut.mutateAsync({ ...payload, storeId: activeStoreId });
         toast.success("Account added");
       }
       router.push("/settings/bank-accounts");
@@ -227,10 +233,11 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
 
   return (
     <div className="mx-auto space-y-6">
-      <BackButton href="/settings/bank-accounts" label="Back to bank accounts" />
-      <PageHeader
-        title={isEdit ? "Edit bank account" : "Add bank account"}
+      <BackButton
+        href="/settings/bank-accounts"
+        label="Back to bank accounts"
       />
+      <PageHeader title={isEdit ? "Edit bank account" : "Add bank account"} />
 
       <Form {...form}>
         <form
@@ -390,10 +397,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
                 <FormItem>
                   <FormLabel>Account name</FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="The name on the account"
-                      {...field}
-                    />
+                    <Input placeholder="The name on the account" {...field} />
                   </FormControl>
                   <FormDescription>
                     The person or business the account belongs to.
@@ -423,7 +427,9 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
           />
 
           <div className="space-y-4 rounded-lg border p-4">
-            <div className="text-sm font-medium">Where this account is used</div>
+            <div className="text-sm font-medium">
+              Where this account is used
+            </div>
 
             <FormField
               control={form.control}
