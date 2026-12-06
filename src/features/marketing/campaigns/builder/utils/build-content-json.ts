@@ -6,6 +6,7 @@ export function buildContentJson(values: CampaignBuilderValues): string {
       id: b.id ?? `block-${i}`, // ← always save id
       imageUrl: b.imageUrl,
       linkUrl: b.linkUrl ?? null,
+      alt: b.alt?.trim() || null,
       width: b.width,
     })),
   });

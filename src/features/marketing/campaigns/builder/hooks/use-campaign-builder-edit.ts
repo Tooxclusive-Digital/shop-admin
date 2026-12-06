@@ -76,6 +76,7 @@ export function useCampaignBuilderEdit(campaignId: string) {
           id: nanoid(),
           imageUrl: b.imageUrl ?? "",
           linkUrl: b.linkUrl ?? null,
+          alt: b.alt ?? "",
           width: b.width ?? "full",
         }));
       }

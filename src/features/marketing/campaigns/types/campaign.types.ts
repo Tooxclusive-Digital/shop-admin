@@ -2,11 +2,7 @@
 export type TemplateType = "new_arrival" | "promotion" | "newsletter";
 export type AudienceType = "all" | "customers" | "subscribers";
 export type CampaignStatus =
-  | "draft"
-  | "scheduled"
-  | "sending"
-  | "sent"
-  | "failed";
+  "draft" | "scheduled" | "sending" | "sent" | "failed";
 
 export type Campaign = {
   id: string;
@@ -24,6 +20,10 @@ export type Campaign = {
   openCount: number;
   clickCount: number;
   unsubscribeCount: number;
+  // People, not events: one person opening three times is one. Only on
+  // a single campaign, not in lists.
+  uniqueOpenCount?: number;
+  uniqueClickCount?: number;
   resendBatchId: string | null;
   createdAt: string;
   updatedAt: string;
