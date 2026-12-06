@@ -87,6 +87,7 @@ export function notificationRoute(
     // Deliveries: the delivery itself, whoever it went to.
     case "delivery_new":
     case "delivery_ready":
+    case "delivery_dispatch":
     case "delivery_assigned":
     case "delivery_failed":
     case "delivery_flagged":

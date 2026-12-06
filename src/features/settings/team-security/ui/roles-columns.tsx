@@ -27,7 +27,7 @@ const ROLE_DESCRIPTIONS: Record<string, string> = {
   warehouse_staff:
     "Packs and dispatches orders, moves stock, and can take deliveries out.",
   logistics_officer:
-    "Delivers orders: sees the deliveries leaving their locations, takes them out, and checks the customer's code at the door.",
+    "Looks after deliveries at their locations: hears when orders are paid or sent for dispatch, gives them to riders, follows each to the door, and can deliver too.",
 };
 
 /**
