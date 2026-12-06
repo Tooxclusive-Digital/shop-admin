@@ -322,8 +322,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
- * store with both. Home and Chats sit at the top with a gap under them;
- * the gap before Marketing splits selling from growing and money.
+ * store with both. Home and Chats sit at the top with a gap under them.
+ * There's no gap between Sales CRM and Marketing (Tyler, 2026-12-06).
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
  * worked in daily, so it's a settings page, with a way in beside the
@@ -550,9 +550,6 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // Selling above, growing the business and its money below.
-  { type: "divider", title: "", name: "grow" },
-
   // Checkout incentives and reaching out to customers: both "grow sales".
   {
     title: "Marketing",
@@ -582,7 +579,7 @@ export const main: readonly MenuItem[] = [
     ],
   },
   {
-    title: "Blog",
+    title: "Blog posts",
     icon: <PiNewspaper size={22} />,
     link: "/content/blog",
     permissions: ["blog.posts.read"],
