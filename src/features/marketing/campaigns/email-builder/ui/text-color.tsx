@@ -6,6 +6,7 @@ import { Baseline } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { cn } from "@/lib/utils";
+import { toHex } from "../safe-html";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -14,23 +15,6 @@ declare module "@tiptap/core" {
       unsetTextColor: () => ReturnType;
     };
   }
-}
-
-/** #abc, #aabbcc or rgb(…) as #aabbcc; null for anything else. */
-export function toHex(value: string | null | undefined): string | null {
-  const v = (value ?? "").trim().toLowerCase();
-  if (/^#[0-9a-f]{6}$/.test(v)) return v;
-  if (/^#[0-9a-f]{3}$/.test(v)) {
-    return `#${[...v.slice(1)].map((c) => c + c).join("")}`;
-  }
-  const m = v.match(
-    /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*[\d.]+\s*)?\)$/,
-  );
-  if (!m) return null;
-  return `#${m
-    .slice(1, 4)
-    .map((n) => Math.min(255, Number(n)).toString(16).padStart(2, "0"))
-    .join("")}`;
 }
 
 /**
