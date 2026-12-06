@@ -1,13 +1,9 @@
-import { CampaignBuilderEdit } from "@/features/marketing/campaigns/builder/ui/campaign-builder-edit";
+import { redirect } from "next/navigation";
 
-type PageParams = { id: string };
-type PageProps = {
-  params: Promise<PageParams>;
-};
+type PageProps = { params: Promise<{ id: string }> };
 
-const page = async ({ params }: PageProps) => {
+// The email is edited in the builder now.
+export default async function EditCampaignPage({ params }: PageProps) {
   const { id } = await params;
-  return <CampaignBuilderEdit campaignId={id} />;
-};
-
-export default page;
+  redirect(`/marketing/campaigns/${id}/design`);
+}

@@ -11,7 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { format, parseISO, isValid } from "date-fns";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useGetCampaign,
@@ -24,11 +24,14 @@ import {
   useUnscheduleCampaign,
 } from "../hooks/use-campaigns";
 import { ScheduleCampaign } from "./schedule-campaign";
-import { CampaignPreview } from "./campaign-preview";
+import { CampaignDetailsForm } from "./campaign-details-form";
 import { Input } from "@/shared/ui/input";
-import type { CampaignBuilderValues } from "../schema/campaign.schema";
 import { DeleteCampaignAlert } from "./delete-campaign-alert";
-import { Download } from "lucide-react";
+import { AlertTriangle, Download, Pencil } from "lucide-react";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
+import { contentProblems, parseContent } from "../email-builder/content";
+import { useEmailPreview } from "../email-builder/use-email-builder";
+import { PreviewFrame } from "../email-builder/ui/preview-frame";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,6 +75,17 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   const downloadCsv = useDownloadReportCsv(session, axios);
   const [isDownloading, setIsDownloading] = useState(false);
 
+  const content = useMemo(
+    () => (campaign ? parseContent(campaign.contentJson) : null),
+    [campaign],
+  );
+  const preview = useEmailPreview(
+    campaign?.storeId,
+    content,
+    { subject: campaign?.subject, previewText: campaign?.previewText },
+    !!campaign,
+  );
+
   if (isLoading || authStatus === "loading") return <Loading />;
 
   if (isError || !campaign) {
@@ -82,16 +96,6 @@ export default function CampaignDetailClient({ campaignId }: Props) {
     );
   }
 
-  // ── Parse contentJson for preview ───────────────────────
-  let parsedContent: Partial<CampaignBuilderValues> = {};
-  try {
-    if (campaign.contentJson) {
-      parsedContent = JSON.parse(campaign.contentJson);
-    }
-  } catch {
-    parsedContent = {};
-  }
-
   const openedPeople = campaign.uniqueOpenCount ?? campaign.openCount;
   const clickedPeople = campaign.uniqueClickCount ?? campaign.clickCount;
 
@@ -99,6 +103,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   const isSent = campaign.status === "sent";
   const canSend =
     campaign.status === "draft" || campaign.status === "scheduled";
+  const problems = canSend && content ? contentProblems(content) : [];
 
   const formattedDate = (iso: string | null) => {
     if (!iso) return "—";
@@ -219,14 +224,15 @@ export default function CampaignDetailClient({ campaignId }: Props) {
           {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
         </Badge>
 
-        {isDraft && (
+        {canSend && (
           <Button
             variant="outline"
             onClick={() =>
-              router.push(`/marketing/campaigns/${campaign.id}/edit`)
+              router.push(`/marketing/campaigns/${campaign.id}/design`)
             }
           >
-            Edit
+            <Pencil className="size-4" />
+            Edit email
           </Button>
         )}
 
@@ -244,29 +250,55 @@ export default function CampaignDetailClient({ campaignId }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* ── LEFT — details + stats + actions ── */}
         <div className="lg:col-span-2 space-y-4">
+          {/* Before sending: what's missing from the email. */}
+          {problems.length > 0 && (
+            <div className="space-y-2 rounded-lg bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+              <p className="flex items-center gap-2 font-medium">
+                <AlertTriangle className="size-4" />
+                Check the email before sending
+              </p>
+              <ul className="list-disc space-y-0.5 pl-6">
+                {problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {canSend && (
+            <CampaignDetailsForm key={campaign.id} campaign={campaign} />
+          )}
+
           {/* Campaign details */}
           <div className="rounded-lg border p-5 space-y-4">
             <SectionHeading>Campaign details</SectionHeading>
             <div className="divide-y text-sm">
-              <div className="flex justify-between py-2.5">
-                <span className="text-muted-foreground">Subject</span>
-                <span className="font-medium">{campaign.subject}</span>
-              </div>
-              {campaign.previewText && (
-                <div className="flex justify-between py-2.5">
-                  <span className="text-muted-foreground">Preview text</span>
-                  <span className="font-medium text-right max-w-xs">
-                    {campaign.previewText}
-                  </span>
-                </div>
+              {/* Editable above until it goes out. */}
+              {!canSend && (
+                <>
+                  <div className="flex justify-between py-2.5">
+                    <span className="text-muted-foreground">Subject</span>
+                    <span className="font-medium">{campaign.subject}</span>
+                  </div>
+                  {campaign.previewText && (
+                    <div className="flex justify-between py-2.5">
+                      <span className="text-muted-foreground">
+                        Preview text
+                      </span>
+                      <span className="font-medium text-right max-w-xs">
+                        {campaign.previewText}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between py-2.5">
+                    <span className="text-muted-foreground">Audience</span>
+                    <span className="font-medium">
+                      {AUDIENCE_LABEL[campaign.audienceType] ??
+                        campaign.audienceType}
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="flex justify-between py-2.5">
-                <span className="text-muted-foreground">Audience</span>
-                <span className="font-medium">
-                  {AUDIENCE_LABEL[campaign.audienceType] ??
-                    campaign.audienceType}
-                </span>
-              </div>
               <div className="flex justify-between py-2.5">
                 <span className="text-muted-foreground">Status</span>
                 <Badge variant={getCampaignStatusVariant(campaign.status)}>
@@ -417,11 +449,19 @@ export default function CampaignDetailClient({ campaignId }: Props) {
         <div className="lg:col-span-1 space-y-4">
           <div className="rounded-lg border p-4 space-y-3 sticky top-6">
             <p className="text-sm font-medium">Email preview</p>
-            <CampaignPreview
-              values={parsedContent}
-              fromName="Your Store"
-              brandColor="#D4A017"
-            />
+            <div className="max-h-[75vh] overflow-y-auto rounded-md bg-muted/40 p-2">
+              <PreviewFrame
+                html={preview.data?.html}
+                mobile
+                isLoading={preview.isFetching}
+                error={
+                  preview.isError ? getApiErrorMessage(preview.error) : null
+                }
+                missingProducts={
+                  canSend ? (preview.data?.missingProducts.length ?? 0) : 0
+                }
+              />
+            </div>
           </div>
         </div>
       </div>
