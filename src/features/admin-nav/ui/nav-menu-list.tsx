@@ -96,8 +96,8 @@ export function NavMenuList({
         if (isDivider(item)) {
           const label = item.name ?? item.title;
 
-          // Untitled: a small gap between parts of the menu (above
-          // Marketing), no rule (2026-11-16).
+          // Untitled: a small gap between parts of the menu (under Home
+          // and Chats), no rule (2026-11-16).
           if (!item.title) {
             return <div key={label} aria-hidden className="h-4" />;
           }
@@ -109,7 +109,7 @@ export function NavMenuList({
               initial="hidden"
               animate="visible"
               variants={navItemVariants}
-              className="px-3 pt-5 pb-1 text-xs font-medium text-muted-foreground"
+              className="px-3 pt-5 pb-1 text-[12px] font-medium text-muted-foreground"
             >
               {label}
             </motion.div>
@@ -187,9 +187,9 @@ export function NavMenuList({
         // plain text — the child carries the tab — so only one row ever
         // looks selected.
         const topLevelClassName = item.isMoreGroup
-          ? "flex cursor-pointer items-center justify-between px-3 py-1.5"
+          ? "flex cursor-pointer items-center justify-between px-3 py-[5px]"
           : cn(
-              "flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] transition-colors",
+              "flex items-center gap-3 rounded-lg px-3 py-[5px] text-[13px] transition-colors",
               item.locked
                 ? cn(
                     "font-medium text-muted-foreground/60",
@@ -198,21 +198,23 @@ export function NavMenuList({
                       : "cursor-pointer",
                   )
                 : isActiveTopLevel
-                  ? "cursor-pointer bg-primary/10 font-semibold text-primary"
+                  ? // 2px more above and below, the list held still by
+                    // the negative margin (Tyler, 2026-12-06).
+                    "-my-0.5 cursor-pointer bg-primary/10 py-[7px] font-semibold text-primary"
                   : isActiveParent
                     ? "cursor-pointer font-semibold text-sidebar-foreground"
                     : "cursor-pointer font-medium text-sidebar-foreground/75 hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
             );
 
         const iconClassName = cn(
-          "flex shrink-0 [&_svg]:size-5",
+          "flex shrink-0 [&_svg]:size-[18px]",
           isActiveTopLevel ? "text-primary" : "text-muted-foreground",
           isActiveParent && "text-sidebar-foreground",
         );
 
         const TopLevelContent = item.isMoreGroup ? (
           <div className={topLevelClassName}>
-            <span className="text-[13px] font-medium text-muted-foreground">
+            <span className="text-[12.5px] font-medium text-muted-foreground">
               {item.title}
             </span>
             <ChevronDown
@@ -342,7 +344,7 @@ export function NavMenuList({
                           return (
                             <li
                               key={sub.name ?? sub.title}
-                              className="py-3 pl-4 text-xs font-medium text-muted-foreground"
+                              className="py-3 pl-4 text-[12px] font-medium text-muted-foreground"
                             >
                               {sub.name ?? sub.title}
                             </li>
@@ -368,7 +370,7 @@ export function NavMenuList({
                             )}
                           >
                             {sub.lockReason === "permission" ? (
-                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60">
+                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60">
                                 <span>{sub.title}</span>
                               </div>
                             ) : sub.locked &&
@@ -377,7 +379,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <a
                                     href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -395,7 +397,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <Link
                                     href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1 text-sm font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -413,9 +415,9 @@ export function NavMenuList({
                                 href={sub.link!}
                                 onClick={onNavigate}
                                 className={cn(
-                                  "flex items-center justify-between rounded-md px-3 py-1 text-sm transition-colors",
+                                  "flex items-center justify-between rounded-md px-3 py-1 text-[13px] transition-colors",
                                   isActiveSub
-                                    ? "bg-primary/10 font-semibold text-primary"
+                                    ? "-my-0.5 bg-primary/10 py-1.5 font-semibold text-primary"
                                     : "font-medium text-sidebar-foreground/70 hover:bg-foreground/5 hover:text-sidebar-foreground",
                                 )}
                               >
@@ -481,7 +483,7 @@ function NavPanel({
     : subs.reduce((n, s) => n + (s.locked ? 0 : (getItemBadge(s) ?? 0)), 0);
   const header = (
     <>
-      <span className="flex shrink-0 [&_svg]:size-5">
+      <span className="flex shrink-0 [&_svg]:size-[18px]">
         {item.panelIcon ?? item.icon}
       </span>
       <span className="flex-1 truncate">{item.title}</span>
@@ -493,12 +495,12 @@ function NavPanel({
     </>
   );
   const headerClass =
-    "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-[13.5px] font-semibold text-primary";
+    "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-[5px] text-[13px] font-semibold text-primary";
   // Icons 2px smaller than the header's, with 2px more gap, so the page
   // names line up under "Sales CRM".
   const rowClass =
-    "flex items-center gap-3.5 rounded-lg px-2 py-1.5 text-[13.5px] transition-colors";
-  const rowIcon = "flex shrink-0 [&_svg]:size-[18px]";
+    "flex items-center gap-3.5 rounded-lg px-2 py-[5px] text-[13px] transition-colors";
+  const rowIcon = "flex shrink-0 [&_svg]:size-4";
 
   return (
     <motion.div
@@ -602,7 +604,7 @@ function NavPanel({
                       className={cn(
                         rowClass,
                         active
-                          ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-primary/10 dark:bg-white/[0.08] dark:ring-0"
+                          ? "-my-0.5 bg-background py-[7px] font-semibold text-primary shadow-sm ring-1 ring-primary/10 dark:bg-white/[0.08] dark:ring-0"
                           : "font-medium text-sidebar-foreground/75 hover:bg-primary/[0.06] hover:text-sidebar-foreground",
                       )}
                     >
