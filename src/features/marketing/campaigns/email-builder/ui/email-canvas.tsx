@@ -12,12 +12,8 @@ import { cn } from "@/lib/utils";
 import type { EmailSenderConfig } from "@/features/settings/email-config/types/email-sender-config.types";
 import type { EmailBlock, EmailContent, EmailSettings } from "../content";
 import { ELEMENT_BY_TYPE } from "../elements";
-import {
-  BlockView,
-  EMAIL_FONTS,
-  EmailFooterView,
-  EmailHeaderView,
-} from "./block-view";
+import type { EmailFonts } from "../fonts";
+import { BlockView, EmailFooterView, EmailHeaderView } from "./block-view";
 
 export const CANVAS_ID = "email-canvas";
 
@@ -30,6 +26,7 @@ type Props = {
   sender: EmailSenderConfig | null;
   /** Shown in the header and footer when email settings have no name. */
   storeName: string;
+  fonts: EmailFonts;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   mobile: boolean;
@@ -52,6 +49,7 @@ export function EmailCanvas({
   content,
   sender,
   storeName,
+  fonts,
   selectedId,
   onSelect,
   mobile,
@@ -81,9 +79,10 @@ export function EmailCanvas({
           width: mobile ? 375 : 600,
           maxWidth: "100%",
           background: settings.contentBackground,
-          fontFamily: EMAIL_FONTS[settings.font],
+          fontFamily: fonts.body,
           color: settings.textColor,
           ["--email-link" as string]: settings.linkColor,
+          ["--email-heading-font" as string]: fonts.heading,
         }}
       >
         <EmailHeaderView sender={sender} storeName={storeName} />
@@ -155,12 +154,14 @@ function DropLine() {
 export function BlockGhost({
   block,
   settings,
+  fonts,
   sender,
   mobile,
   height,
 }: {
   block: EmailBlock;
   settings: EmailSettings;
+  fonts: EmailFonts;
   sender: EmailSenderConfig | null;
   mobile: boolean;
   /** The block's height on the canvas. */
@@ -177,8 +178,9 @@ export function BlockGhost({
         width: ghostWidth,
         height: Math.max(36, Math.min(height, 360) * scale),
         background: block.background || settings.contentBackground,
-        fontFamily: EMAIL_FONTS[settings.font],
+        fontFamily: fonts.body,
         color: settings.textColor,
+        ["--email-heading-font" as string]: fonts.heading,
         rotate: "1.5deg",
       }}
     >

@@ -19,12 +19,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { cn } from "@/lib/utils";
 import { useLiveStoreUrl } from "@/features/online-store/customiser/hooks/use-live-store-url";
 import { LinkInput, normalizeLink } from "./link-input";
+import { TextColor, TextColorButton } from "./text-color";
 
 type Props = {
   value: string;
   onChange: (html: string) => void;
   storeId: string | null | undefined;
   placeholder?: string;
+  /** The email's own colours, offered first for text. */
+  colors?: string[];
+  /**
+   * The block's background and text colour. The words are written on
+   * the email's paper, not the admin's, so coloured text reads as it
+   * will in the email, in light or dark mode.
+   */
+  paper?: { background: string; color: string };
 };
 
 const STYLES = [
@@ -36,13 +45,15 @@ const STYLES = [
 
 /**
  * Rich text for a text block: three heading sizes, bold, italic,
- * underline, lists and links. Only what the email renderer keeps.
+ * underline, colour, lists and links. Only what the email renderer keeps.
  */
 export function EmailTextEditor({
   value,
   onChange,
   storeId,
   placeholder = "Write something…",
+  colors = [],
+  paper,
 }: Props) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -59,6 +70,7 @@ export function EmailTextEditor({
         link: { openOnClick: false, autolink: true, linkOnPaste: true },
       }),
       Placeholder.configure({ placeholder }),
+      TextColor,
     ],
     content: value || "",
     editorProps: {
@@ -84,8 +96,16 @@ export function EmailTextEditor({
 
   return (
     <div className="rounded-md border bg-background">
-      <Toolbar editor={editor} storeId={storeId} />
-      <EditorContent editor={editor} />
+      <Toolbar editor={editor} storeId={storeId} colors={colors} />
+      <EditorContent
+        editor={editor}
+        className="rounded-b-md"
+        style={
+          paper
+            ? { background: paper.background, color: paper.color }
+            : undefined
+        }
+      />
     </div>
   );
 }
@@ -93,9 +113,11 @@ export function EmailTextEditor({
 function Toolbar({
   editor,
   storeId,
+  colors,
 }: {
   editor: Editor;
   storeId: string | null | undefined;
+  colors: string[];
 }) {
   const current = editor.isActive("heading", { level: 1 })
     ? "h1"
@@ -158,6 +180,7 @@ function Toolbar({
       >
         <Underline className="size-3.5" />
       </Button>
+      <TextColorButton editor={editor} colors={colors} />
       <LinkButton editor={editor} storeId={storeId} />
       <span className="mx-1 h-4 w-px bg-border" />
       <Button
