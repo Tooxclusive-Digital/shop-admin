@@ -81,8 +81,14 @@ export function AgentTryPanel({
       className={cn("flex flex-col rounded-lg border", className)}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <AgentFace persona={settings?.persona ?? "woman"} size={30} />
+        {/* Wide enough for "Try" and the name, so a narrow panel moves
+            "Playing" to its own line rather than squeezing these away. */}
+        <div className="flex min-w-32 flex-1 items-center gap-2.5">
+          <AgentFace
+            persona={settings?.persona ?? "woman"}
+            size={30}
+            className="shrink-0"
+          />
           <h2 className="truncate text-sm font-semibold">Try {name}</h2>
         </div>
         {settings && (

@@ -5,10 +5,10 @@ import { useAgentSettings } from "../hooks/use-agent-settings";
 import { AgentFace } from "./agent-faces";
 
 /**
- * The agent's row at the foot of the sidebar: its face in colour, the
- * woman's until the merchant chooses (Tyler, 2026-11-17). Never a chat
- * bubble: that's the icon for Chats. Only owners and managers see the
- * row, so only they ask for the settings.
+ * The agent's icon, on its Settings row and beside the bell: its face in
+ * colour, the woman's until the merchant chooses (Tyler, 2026-11-17).
+ * Never a chat bubble: that's the icon for Chats. Only owners and
+ * managers see either, so only they ask for the settings.
  */
 export function AgentNavIcon({ size = 22 }: { size?: number }) {
   const { activeStoreId } = useStoreScope();
