@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isAxiosError } from "axios";
+import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { Switch } from "@/shared/ui/switch";
@@ -26,9 +27,10 @@ const SECTIONS = [
 ] as const;
 
 /**
- * Temi's section: the admin's sidebar narrows to the icon rail (nav-rail),
- * and Temi's own menu sits beside the page, the way the AI Assistant's
- * chats do. On phones the menu is a row of tabs.
+ * Temi's section, a settings page since 2026-12-06: the settings list
+ * stays in the admin's sidebar, and from xl up Temi's own menu sits beside
+ * the page, the way the AI Assistant's chats do. Below that (no room for
+ * both columns) the menu is a row of tabs.
  */
 export function AgentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -76,14 +78,14 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   }, [settings?.name, section]);
 
   return (
-    <div className="lg:flex">
+    <div className="xl:flex">
       {/* A tinted column from the top bar to the foot of the window, like
           the AI Assistant's chats, so it reads apart from the main
           sidebar. The negative margins undo the page's padding; it sticks
           under the top bar (fixed, 48px) as the page scrolls. */}
       <aside
         aria-label={name}
-        className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-side-panel px-3 pt-[22px] lg:-mb-6 lg:-ml-5 lg:-mt-[22px] lg:flex"
+        className="sticky top-12 hidden h-[calc(100dvh-48px)] w-56 shrink-0 flex-col border-r border-border bg-side-panel px-3 pt-[22px] xl:-mb-6 xl:-ml-5 xl:-mt-[22px] xl:flex"
       >
         <div className="flex items-center gap-2.5 pl-1">
           {/* The woman's face until the merchant chooses. */}
@@ -157,8 +159,17 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
         )}
       </aside>
 
-      <div className="min-w-0 flex-1 lg:pl-6">
-        <nav className="mb-4 flex gap-5 border-b lg:hidden">
+      <div className="min-w-0 flex-1 xl:pl-6">
+        {/* Phones have no sidebar, so the way back to the settings list is
+            a link on the page, as on the other settings pages. */}
+        <Link
+          href="/settings"
+          className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground md:hidden"
+        >
+          <ChevronLeft className="size-4" />
+          Settings
+        </Link>
+        <nav className="mb-4 flex gap-5 border-b xl:hidden">
           {SECTIONS.map((s) => (
             <Link
               key={s.href}

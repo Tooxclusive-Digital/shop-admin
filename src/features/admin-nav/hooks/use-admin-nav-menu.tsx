@@ -21,8 +21,6 @@ import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
-import { AGENT_PATH } from "@/features/agent/agent-paths";
 import {
   INBOX_BADGE_MS,
   useInboxCounts,
@@ -117,10 +115,10 @@ export function arrangeBookings(
     next.findIndex((item) => !isDivider(item) && item.title === title);
 
   if (bookingsOnly) {
-    // Below the gap under the AI Assistant, so Home and the assistant
-    // stay together at the top.
+    // Below the gap under Home and Chats, so they stay together at the
+    // top.
     const gap = next.findIndex(
-      (item) => isDivider(item) && item.name === "assistant",
+      (item) => isDivider(item) && item.name === "home",
     );
     const at = gap === -1 ? indexOf("Home") + 1 : gap + 1;
     next.splice(at, 0, ...rows);
@@ -398,23 +396,9 @@ export function useAdminNavMenu() {
 
   const filteredMenu = companyMenu;
 
-  // The customer-facing agent, pinned above Settings at the foot of the
-  // nav (SidebarAgentLink) for the owners and managers who set it up, by
-  // whatever name the merchant gave it.
-  const canSetUpAgent = userPermissions.includes("stores.update");
-  const { data: agent } = useAgentSettings(
-    activeStoreId ?? undefined,
-    canSetUpAgent,
-  );
-  const agentLink = canSetUpAgent
-    ? {
-        name: agent?.name ?? "Temi",
-        active: isLinkOrDescendant(pathname, AGENT_PATH),
-      }
-    : null;
-
-  // The links this person can open, in the main nav or Settings, whatever
-  // view they're in: the guided tours list only the tours these allow.
+  // The links this person can open, in the main nav or Settings (Temi
+  // included), whatever view they're in: the guided tours list only the
+  // tours these allow.
   const openLinks = useMemo(() => {
     const links: string[] = [];
     const walk = (items: readonly MenuItem[]) => {
@@ -426,9 +410,8 @@ export function useAdminNavMenu() {
     };
     walk(companyMenu);
     walk(settingsMenuItems);
-    if (canSetUpAgent) links.push(AGENT_PATH);
     return links;
-  }, [companyMenu, settingsMenuItems, canSetUpAgent]);
+  }, [companyMenu, settingsMenuItems]);
 
   // ── Badge counts keyed by BadgeKey ────────────────────────
   const badgeCounts: Record<BadgeKey, number> = useMemo(
@@ -591,6 +574,5 @@ export function useAdminNavMenu() {
     rail: navRail,
     inSettings,
     settingsMenu: settingsMenuItems,
-    agentLink,
   };
 }

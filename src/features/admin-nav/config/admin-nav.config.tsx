@@ -54,7 +54,6 @@ import {
   PiWarehouse,
   PiChatsCircle,
 } from "react-icons/pi";
-import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
   PlanFeatureKey,
@@ -63,6 +62,8 @@ import {
   isSubscriptionUsable,
 } from "@/features/subscription/config/plan-features.map";
 import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
+import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
 
 /** -----------------------------
  * Types
@@ -321,12 +322,12 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
- * store with both. The AI Assistant sits under Home, with a gap under
- * it; the gap before Marketing splits selling from growing and money.
+ * store with both. Home and Chats sit at the top with a gap under them;
+ * the gap before Marketing splits selling from growing and money.
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
- * worked in daily, so it's pinned at the foot above Settings
- * (SidebarAgentLink).
+ * worked in daily, so it's a settings page, with a way in beside the
+ * bell (AgentTopBarLink).
  */
 export const main: readonly MenuItem[] = [
   {
@@ -335,7 +336,7 @@ export const main: readonly MenuItem[] = [
     link: "/dashboard",
   },
   // Conversations with customers (the website chat, later Instagram and
-  // WhatsApp), the agent's and the team's, above the AI Assistant (Tyler,
+  // WhatsApp), the agent's and the team's, under Home (Tyler,
   // 2026-11-17). Counted by the chats waiting on the team. Shown once the
   // store has an agent or any chat (useAdminNavMenu).
   {
@@ -345,14 +346,9 @@ export const main: readonly MenuItem[] = [
     permissions: ["inbox.read"],
     badgeKey: "chatsNeedingYou",
   },
-  // Under Home, with a gap below it: it answers from the whole store, for
-  // every role (each answer only uses what that role may see).
-  {
-    title: "AI Assistant",
-    icon: <AssistantMark size={22} />,
-    link: "/assistant",
-  },
-  { type: "divider", title: "", name: "assistant" },
+  // The AI Assistant has no row here: it's opened from Ask in the top bar
+  // and from Home (Tyler, 2026-12-06). Its page is still at /assistant.
+  { type: "divider", title: "", name: "home" },
 
   // Its page narrows the sidebar to the icon rail, like the AI
   // Assistant's (config/nav-rail.ts). Same "orders" permission as Orders:
@@ -738,6 +734,16 @@ export const settingsMenu: readonly NavItem[] = [
     link: "/settings/domains",
     icon: <PiGlobeHemisphereWest size={22} />,
     permissions: ["stores.read"],
+  },
+  // The storefront's shopping assistant, beside the storefront's other
+  // pages (Tyler, 2026-12-06): mostly set up rather than worked in. The
+  // row reads as the name the merchant gave it (useSettingsMenu). Owners
+  // and managers only, as the backend allows.
+  {
+    title: "Temi",
+    link: AGENT_PATH,
+    icon: <AgentNavIcon />,
+    permissions: ["stores.update"],
   },
   {
     title: "Locations",
