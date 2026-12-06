@@ -52,6 +52,9 @@ export function CodeDialog({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const locked = delivery.codeTriesLeft <= 0;
+  // No code reached the customer (no email, or the send failed).
+  const noneSent = !delivery.codeSentAt;
+  const name = delivery.customer.name?.split(" ")[0] ?? "the customer";
 
   const submit = (value = code) => {
     if (value.length !== 4 || step.isPending) return;
@@ -86,12 +89,13 @@ export function CodeDialog({
         <DialogHeader>
           <DialogTitle>Customer&apos;s code</DialogTitle>
           <DialogDescription>
-            Ask {delivery.customer.name?.split(" ")[0] ?? "the customer"} for
-            the 4-digit code we emailed them.
+            {noneSent
+              ? `No code reached ${name}. Send it again from More actions, or take a photo and their name instead.`
+              : `Ask ${name} for the 4-digit code we emailed them.`}
           </DialogDescription>
         </DialogHeader>
 
-        {locked ? (
+        {noneSent ? null : locked ? (
           <p className="text-sm text-destructive">
             Too many wrong codes. Use the photo and their name instead.
           </p>
@@ -122,7 +126,7 @@ export function CodeDialog({
         )}
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
-          {!locked && (
+          {!locked && !noneSent && (
             <Button
               onClick={() => submit()}
               disabled={code.length !== 4 || step.isPending}
@@ -133,7 +137,7 @@ export function CodeDialog({
             </Button>
           )}
           <Button
-            variant={locked ? "default" : "ghost"}
+            variant={locked || noneSent ? "default" : "ghost"}
             className="w-full"
             onClick={() => {
               onOpenChange(false);

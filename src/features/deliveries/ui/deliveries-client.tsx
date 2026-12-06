@@ -188,14 +188,18 @@ function DeliveryRow({
   onTake?: () => void;
   taking: boolean;
 }) {
-  const waiting = sinceLabel(d.createdAt);
+  // Out: how long it's been on the road. Otherwise how long it's waited.
+  const since =
+    d.status === "out" && d.outAt
+      ? sinceLabel(d.outAt)
+      : sinceLabel(d.createdAt);
   const facts = [
     d.area,
     plural(d.itemCount, "item"),
     tab === "done"
       ? formatWhen(d.deliveredAt ?? d.updatedAt)
-      : waiting
-        ? `waiting ${waiting}`
+      : since
+        ? `${d.status === "out" ? "out" : "waiting"} ${since}`
         : null,
   ].filter(Boolean);
 
