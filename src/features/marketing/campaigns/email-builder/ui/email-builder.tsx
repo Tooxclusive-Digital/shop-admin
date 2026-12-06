@@ -262,7 +262,7 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar */}
           <aside
-            className="flex w-80 shrink-0 flex-col border-r bg-card"
+            className="flex w-[340px] shrink-0 flex-col border-r bg-card"
             // The text editor writes in the email's fonts.
             style={{
               ["--email-body-font" as string]: fonts.body,
