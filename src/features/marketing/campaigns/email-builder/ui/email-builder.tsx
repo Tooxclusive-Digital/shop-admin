@@ -22,6 +22,7 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { cn } from "@/lib/utils";
 import type { BlockType, EmailBlock } from "../content";
 import { useEmailBuilder, useEmailPreview } from "../use-email-builder";
+import { googleFontHref, useEmailFonts } from "../fonts";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { BlockSettings } from "./block-settings";
 import { EMAIL_TEXT_CSS } from "./block-view";
@@ -102,6 +103,8 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
       router.replace(`/marketing/campaigns/${campaignId}`);
     }
   }, [b.campaign, editable, router, campaignId]);
+
+  const fonts = useEmailFonts(b.content?.settings.font, b.campaign?.storeId);
 
   const preview = useEmailPreview(
     b.campaign?.storeId,
@@ -235,6 +238,14 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
       onDragCancel={onDragCancel}
     >
       <style>{EMAIL_TEXT_CSS}</style>
+      {/* The store's fonts, for the canvas and the Store font option. */}
+      {fonts.load.length > 0 && (
+        <style>
+          {fonts.load
+            .map((f) => `@import url("${googleFontHref(f)}");`)
+            .join("\n")}
+        </style>
+      )}
       <div className="flex h-screen w-full flex-col overflow-hidden bg-muted">
         <BuilderTopBar
           campaignId={campaignId}
@@ -250,7 +261,14 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
 
         <div className="flex flex-1 overflow-hidden">
           {/* Sidebar */}
-          <aside className="flex w-80 shrink-0 flex-col border-r bg-card">
+          <aside
+            className="flex w-[340px] shrink-0 flex-col border-r bg-card"
+            // The text editor writes in the email's fonts.
+            style={{
+              ["--email-body-font" as string]: fonts.body,
+              ["--email-heading-font" as string]: fonts.heading,
+            }}
+          >
             <div className="flex border-b" role="tablist">
               {TABS.map((t) => (
                 <button
@@ -289,6 +307,7 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
               {tab === "email" && (
                 <EmailSettingsPanel
                   settings={content.settings}
+                  fonts={fonts}
                   onChange={b.updateSettings}
                 />
               )}
@@ -302,6 +321,7 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
                 content={content}
                 sender={b.sender}
                 storeName={storeName}
+                fonts={fonts}
                 selectedId={b.selectedId}
                 onSelect={select}
                 mobile={mobile}
@@ -336,6 +356,7 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
           <BlockGhost
             block={draggedBlock}
             settings={content.settings}
+            fonts={fonts}
             sender={b.sender}
             mobile={mobile}
             height={dragging.height}
