@@ -32,6 +32,8 @@ export const CANVAS_ID = "email-canvas";
 type Props = {
   content: EmailContent;
   sender: EmailSenderConfig | null;
+  /** Shown in the header and footer when email settings have no name. */
+  storeName: string;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   mobile: boolean;
@@ -49,6 +51,7 @@ type Props = {
 export function EmailCanvas({
   content,
   sender,
+  storeName,
   selectedId,
   onSelect,
   mobile,
@@ -59,7 +62,6 @@ export function EmailCanvas({
 }: Props) {
   const { settings, blocks } = content;
   const { setNodeRef, isOver } = useDroppable({ id: CANVAS_ID });
-  const storeName = sender?.fromName ?? "";
 
   return (
     <div

@@ -55,8 +55,14 @@ export function PreviewFrame({
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           srcDoc={doc}
           onLoad={(e) => {
-            const d = e.currentTarget.contentDocument;
-            if (d) setHeight(d.documentElement.scrollHeight);
+            const frame = e.currentTarget;
+            const d = frame.contentDocument;
+            if (!d) return;
+            // Shrink first: a document is never shorter than its frame.
+            frame.style.height = "0px";
+            const h = d.documentElement.scrollHeight;
+            frame.style.height = `${h}px`;
+            setHeight(h);
           }}
           className={cn(
             "mx-auto block rounded-md border bg-white transition-opacity",

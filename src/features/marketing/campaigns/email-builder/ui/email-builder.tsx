@@ -22,6 +22,7 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { cn } from "@/lib/utils";
 import type { BlockType, EmailBlock } from "../content";
 import { useEmailBuilder, useEmailPreview } from "../use-email-builder";
+import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import { BlockSettings } from "./block-settings";
 import { EMAIL_TEXT_CSS } from "./block-view";
 import { BuilderTopBar, type BuilderView } from "./builder-topbar";
@@ -67,6 +68,9 @@ const collisions: CollisionDetection = (args) => {
 export function EmailBuilder({ campaignId }: { campaignId: string }) {
   const router = useRouter();
   const b = useEmailBuilder(campaignId);
+  const { data: stores } = useAccessibleStores();
+  const storeName =
+    stores?.find((s) => s.id === b.campaign?.storeId)?.name ?? "";
   const [tab, setTab] = useState<Tab>("add");
   const [view, setView] = useState<BuilderView>("edit");
   const [mobile, setMobile] = useState(false);
@@ -250,6 +254,7 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
               <EmailCanvas
                 content={content}
                 sender={b.sender}
+                storeName={storeName}
                 selectedId={b.selectedId}
                 onSelect={select}
                 mobile={mobile}
