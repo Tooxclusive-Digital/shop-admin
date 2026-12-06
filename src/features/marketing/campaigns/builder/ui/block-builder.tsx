@@ -28,7 +28,7 @@ export function BlockBuilder({ form }: Props) {
   });
 
   const addBlock = (width: "full" | "half") => {
-    append({ id: nanoid(), imageUrl: "", linkUrl: "", width });
+    append({ id: nanoid(), imageUrl: "", linkUrl: "", alt: "", width });
   };
 
   return (
@@ -122,6 +122,26 @@ export function BlockBuilder({ form }: Props) {
               }
               aspectRatio={field.width === "full" ? "hero" : "square"}
             />
+
+            {/* ── Alt text ── */}
+            <div className="space-y-1.5">
+              <Label className="text-xs">
+                Image description{" "}
+                <span className="text-muted-foreground font-normal">
+                  (shown when an inbox blocks images)
+                </span>
+              </Label>
+              <Input
+                placeholder="e.g. The Ultimate Luxury Box in its red trunk"
+                value={form.watch(`blocks.${idx}.alt`) ?? ""}
+                onChange={(e) =>
+                  form.setValue(`blocks.${idx}.alt`, e.target.value, {
+                    shouldDirty: true,
+                  })
+                }
+                className="text-sm"
+              />
+            </div>
 
             {/* ── Link URL ── */}
             <div className="space-y-1.5">

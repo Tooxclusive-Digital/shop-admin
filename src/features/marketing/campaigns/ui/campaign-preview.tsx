@@ -42,7 +42,7 @@ export function CampaignPreview({
                 width={600}
                 height={400}
                 src={block.imageUrl}
-                alt=""
+                alt={block.alt ?? ""}
                 className="w-full block h-auto"
                 style={{ display: "block" }}
               />
@@ -68,7 +68,7 @@ export function CampaignPreview({
                   width={300}
                   height={200}
                   src={block.imageUrl}
-                  alt=""
+                  alt={block.alt ?? ""}
                   className="w-full block h-auto"
                   style={{ display: "block" }}
                 />
@@ -88,7 +88,7 @@ export function CampaignPreview({
                     width={300}
                     height={200}
                     src={next.imageUrl}
-                    alt=""
+                    alt={next.alt ?? ""}
                     className="w-full block h-auto"
                     style={{ display: "block" }}
                   />
