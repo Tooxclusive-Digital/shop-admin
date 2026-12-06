@@ -24,7 +24,15 @@ export type NotificationType =
   // Chats: a chat the sales agent passed to the team, and a customer's
   // reply in a chat someone has taken.
   | "chat_needs_you"
-  | "chat_customer_replied";
+  | "chat_customer_replied"
+  // Deliveries by the store's own riders, each addressed to a person.
+  | "delivery_new"
+  | "delivery_ready"
+  | "delivery_dispatch"
+  | "delivery_assigned"
+  | "delivery_failed"
+  | "delivery_flagged"
+  | "delivery_cancelled";
 
 export type Notification = {
   id: string;

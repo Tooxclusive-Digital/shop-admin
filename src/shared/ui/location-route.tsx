@@ -30,7 +30,8 @@ function End({ end, align }: { end: RouteEnd; align?: "end" }) {
         align === "end" && "flex-row-reverse text-right",
       )}
     >
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/50 text-muted-foreground">
+      {/* Off on narrow phones, where names need the room. */}
+      <div className="hidden size-9 shrink-0 items-center justify-center rounded-md border bg-muted/50 text-muted-foreground min-[400px]:flex">
         <LocationTypeIcon type={end.type} className="size-4" />
       </div>
       <div className="min-w-0">

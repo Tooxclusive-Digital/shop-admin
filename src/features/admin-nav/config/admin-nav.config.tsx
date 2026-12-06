@@ -25,6 +25,7 @@ import {
   PiLink,
   PiMapPinArea,
   PiMegaphone,
+  PiMopedFront,
   PiNewspaper,
   PiNote,
   PiPackage,
@@ -493,6 +494,16 @@ export const main: readonly MenuItem[] = [
         permissions: ["inventory.dispatches.read"],
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
+      },
+      // Taking orders to customers. Riders (Logistics Officer) have no
+      // inventory.read, so for them Inventory becomes a group of this
+      // alone (filterMenu).
+      {
+        title: "Deliveries",
+        link: "/deliveries",
+        icon: <PiMopedFront size={22} />,
+        permissions: ["deliveries.read"],
+        planFeature: "deliveries",
       },
     ],
   },

@@ -38,6 +38,7 @@ import { AddManualOrderItemsSheet } from "./add-manual-order-items-modal";
 import { useManualOrders } from "../hooks/use-manual-orders";
 import { EditOrderCustomerShippingModal } from "./edit-order-customer-shipping-modal";
 import { StockWarning } from "./stock-warning";
+import { OrderDeliveryPanel } from "@/features/deliveries/ui/order-delivery-panel";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -431,6 +432,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             insufficientItems={insufficientItems}
             fulfillmentModel={stockCheck.data?.fulfillmentModel}
           />
+          <OrderDeliveryPanel order={order} />
           {/* Near the top, not after Payments — an open return
               with a Process button waiting on it is the most actionable
               thing on this page while one exists, not something to

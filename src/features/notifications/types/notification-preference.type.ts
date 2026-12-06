@@ -2,6 +2,7 @@
 export type NotificationCategory =
   | "orders"
   | "dispatch"
+  | "deliveries"
   | "bookings"
   | "chats"
   | "follow_ups"
