@@ -73,6 +73,7 @@ export const usersColumns = ({
         support: "Support",
         inventory_manager: "Inventory Manager",
         warehouse_staff: "Warehouse Staff",
+        logistics_officer: "Logistics Officer",
         sales: "Sales",
         sales_lead: "Sales Lead",
         marketing: "Marketing",

@@ -18,6 +18,10 @@ const ROLE_DESCRIPTIONS: Record<string, string> = {
     "Manages promotions, discounts, storefront content, and campaigns.",
   warehouse:
     "Handles inventory, stock adjustments, and fulfillment operations.",
+  warehouse_staff:
+    "Packs and dispatches orders, moves stock, and can take deliveries out.",
+  logistics_officer:
+    "Delivers orders: sees the deliveries leaving their locations, takes them out, and checks the customer's code at the door.",
 };
 
 function normalizeRoleKey(name: string) {

@@ -180,6 +180,34 @@ export function getDispatchStatusLabel(status: string): string {
   return DISPATCH_STATUS_LABEL[status] ?? status;
 }
 
+// Deliveries by the store's own riders — the Deliveries page and the
+// order page's delivery panel.
+export const DELIVERY_STATUS_VARIANT = buildMap({
+  waiting: "muted",
+  ready: "info",
+  out: "warning",
+  delivered: "success",
+  failed: "danger",
+  cancelled: "danger",
+});
+
+export function getDeliveryStatusVariant(status: string): BadgeVariant {
+  return DELIVERY_STATUS_VARIANT[status] ?? "muted";
+}
+
+export const DELIVERY_STATUS_LABEL: Record<string, string> = {
+  waiting: "Being packed",
+  ready: "Ready",
+  out: "Out for delivery",
+  delivered: "Delivered",
+  failed: "Couldn't deliver",
+  cancelled: "Cancelled",
+};
+
+export function getDeliveryStatusLabel(status: string): string {
+  return DELIVERY_STATUS_LABEL[status] ?? status;
+}
+
 // Inventory transfers — used by invertory-transfer-column
 export const TRANSFER_STATUS_VARIANT = buildMap({
   requested: "info",

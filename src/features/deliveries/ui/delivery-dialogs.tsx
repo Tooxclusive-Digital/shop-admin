@@ -1,0 +1,502 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Camera, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { cn } from "@/lib/utils";
+import { AppImage } from "@/shared/ui/app-image";
+import { Button } from "@/shared/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
+import { Textarea } from "@/shared/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
+import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
+import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
+import {
+  FAILED_REASONS,
+  uploadProofPhoto,
+  useDeliveryRiders,
+  useDeliveryStep,
+  type DeliveryDetail,
+  type FailedReason,
+} from "../hooks/use-deliveries";
+
+type DialogProps = {
+  delivery: DeliveryDetail;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+/**
+ * Delivered: the rider types the 4 digits the customer gives them. A
+ * customer without the code goes to the photo and name instead.
+ */
+export function CodeDialog({
+  delivery,
+  open,
+  onOpenChange,
+  onNoCode,
+}: DialogProps & { onNoCode: () => void }) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const locked = delivery.codeTriesLeft <= 0;
+
+  const submit = (value = code) => {
+    if (value.length !== 4 || step.isPending) return;
+    setError(null);
+    step.mutate(
+      { id: delivery.id, step: { kind: "deliver", code: value } },
+      {
+        onSuccess: () => {
+          toast.success(`${delivery.orderNumber} delivered`);
+          onOpenChange(false);
+        },
+        onError: (e) => {
+          setError(getApiErrorMessage(e));
+          setCode("");
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) {
+          setCode("");
+          setError(null);
+        }
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Customer&apos;s code</DialogTitle>
+          <DialogDescription>
+            Ask {delivery.customer.name?.split(" ")[0] ?? "the customer"} for
+            the 4-digit code we emailed them.
+          </DialogDescription>
+        </DialogHeader>
+
+        {locked ? (
+          <p className="text-sm text-destructive">
+            Too many wrong codes. Use the photo and their name instead.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-2">
+            <InputOTP
+              maxLength={4}
+              value={code}
+              onChange={(v) => {
+                const digits = v.replace(/\D/g, "");
+                setCode(digits);
+                if (digits.length === 4) submit(digits);
+              }}
+              inputMode="numeric"
+              autoFocus
+              disabled={step.isPending}
+            >
+              <InputOTPGroup>
+                {[0, 1, 2, 3].map((i) => (
+                  <InputOTPSlot key={i} index={i} className="size-12 text-lg" />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+            {error && (
+              <p className="text-center text-sm text-destructive">{error}</p>
+            )}
+          </div>
+        )}
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          {!locked && (
+            <Button
+              onClick={() => submit()}
+              disabled={code.length !== 4 || step.isPending}
+              className="w-full"
+            >
+              {step.isPending && <Loader2 className="size-4 animate-spin" />}
+              Confirm delivered
+            </Button>
+          )}
+          <Button
+            variant={locked ? "default" : "ghost"}
+            className="w-full"
+            onClick={() => {
+              onOpenChange(false);
+              onNoCode();
+            }}
+          >
+            Customer doesn&apos;t have the code
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Delivered without the code: a photo of the parcel at the door and who
+ * took it. A manager is asked to check it.
+ */
+export function NoCodeDialog({ delivery, open, onOpenChange }: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const busy = uploading || step.isPending;
+
+  const reset = () => {
+    setFile(null);
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(null);
+    setName("");
+  };
+
+  const submit = async () => {
+    if (!file || !name.trim() || busy) return;
+    try {
+      setUploading(true);
+      const photoKey = await uploadProofPhoto(axios, delivery.id, file);
+      setUploading(false);
+      await step.mutateAsync({
+        id: delivery.id,
+        step: {
+          kind: "deliver-without-code",
+          receiverName: name.trim(),
+          photoKey,
+        },
+      });
+      toast.success(`${delivery.orderNumber} delivered`);
+      reset();
+      onOpenChange(false);
+    } catch (e) {
+      setUploading(false);
+      toast.error(getApiErrorMessage(e));
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) reset();
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Delivered without the code</DialogTitle>
+          <DialogDescription>
+            Take a photo of the order with the person receiving it, and add
+            their name. A manager will check it.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              if (preview) URL.revokeObjectURL(preview);
+              setFile(f);
+              setPreview(f ? URL.createObjectURL(f) : null);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className={cn(
+              "flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed text-sm text-muted-foreground",
+              preview ? "h-48" : "h-28",
+            )}
+          >
+            {preview ? (
+              <span className="relative block h-full w-full">
+                <AppImage
+                  src={preview}
+                  alt="The photo you took"
+                  fill
+                  unoptimized
+                  sizes="384px"
+                  className="object-cover"
+                />
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <Camera className="size-4" />
+                Take a photo
+              </span>
+            )}
+          </button>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="receiver-name">Who took it</Label>
+            <Input
+              id="receiver-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Their name, e.g. Musa at the gate"
+              maxLength={120}
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button
+            className="w-full"
+            onClick={submit}
+            disabled={!file || !name.trim() || busy}
+          >
+            {busy && <Loader2 className="size-4 animate-spin" />}
+            {uploading ? "Uploading photo…" : "Confirm delivered"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Couldn't deliver: why, and it goes back in the queue. */
+export function FailDialog({ delivery, open, onOpenChange }: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const [reason, setReason] = useState<FailedReason | "">("");
+  const [note, setNote] = useState("");
+  const needsNote = reason === "other" && !note.trim();
+
+  const submit = () => {
+    if (!reason || needsNote) return;
+    step.mutate(
+      {
+        id: delivery.id,
+        step: { kind: "fail", reason, note: note.trim() || undefined },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Back in the queue");
+          setReason("");
+          setNote("");
+          onOpenChange(false);
+        },
+        onError: (e) => toast.error(getApiErrorMessage(e)),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Couldn&apos;t deliver</DialogTitle>
+          <DialogDescription>
+            It goes back in the queue and your manager is told. Bring the order
+            back.
+          </DialogDescription>
+        </DialogHeader>
+
+        <RadioGroup
+          value={reason}
+          onValueChange={(v) => setReason(v as FailedReason)}
+          className="gap-2"
+        >
+          {FAILED_REASONS.map((r) => (
+            <Label
+              key={r.value}
+              htmlFor={`fail-${r.value}`}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-normal",
+                reason === r.value && "border-primary ring-1 ring-primary/30",
+              )}
+            >
+              <RadioGroupItem value={r.value} id={`fail-${r.value}`} />
+              {r.label}
+            </Label>
+          ))}
+        </RadioGroup>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="fail-note">
+            What happened{reason === "other" ? "" : " (optional)"}
+          </Label>
+          <Textarea
+            id="fail-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={2}
+            maxLength={500}
+          />
+        </div>
+
+        <DialogFooter>
+          <Button
+            className="w-full"
+            onClick={submit}
+            disabled={!reason || needsNote || step.isPending}
+          >
+            {step.isPending && <Loader2 className="size-4 animate-spin" />}
+            Put back in the queue
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A manager gives the delivery to a rider, or takes it off them. */
+export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const { data: riders = [], isLoading } = useDeliveryRiders(
+    delivery.id,
+    open,
+    axios,
+  );
+  const [riderId, setRiderId] = useState<string>(delivery.rider?.id ?? "");
+
+  const submit = () => {
+    step.mutate(
+      { id: delivery.id, step: { kind: "assign", riderId: riderId || null } },
+      {
+        onSuccess: () => {
+          toast.success(riderId ? "Delivery given" : "Back in the queue");
+          onOpenChange(false);
+        },
+        onError: (e) => toast.error(getApiErrorMessage(e)),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>
+            {delivery.rider ? "Give to someone else" : "Give to a rider"}
+          </DialogTitle>
+          <DialogDescription>
+            People who deliver from {delivery.locationName ?? "this location"}.
+            They get a notification and an email.
+          </DialogDescription>
+        </DialogHeader>
+        <NativeSelect
+          aria-label="Rider"
+          value={riderId}
+          onChange={(e) => setRiderId(e.target.value)}
+          disabled={isLoading}
+        >
+          <NativeSelectOption value="" disabled={delivery.status === "out"}>
+            Nobody: back in the queue
+          </NativeSelectOption>
+          {riders.map((r) => (
+            <NativeSelectOption key={r.id} value={r.id}>
+              {r.name ?? "Unnamed"}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {!isLoading && riders.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Nobody delivers from here yet. Give someone the Logistics Officer or
+            Warehouse Staff role and this location in Users &amp; access.
+          </p>
+        )}
+        <DialogFooter>
+          <Button
+            className="w-full"
+            onClick={submit}
+            disabled={step.isPending || riderId === (delivery.rider?.id ?? "")}
+          >
+            {step.isPending && <Loader2 className="size-4 animate-spin" />}
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A manager calls the delivery off. The order itself is left alone. */
+export function CancelDeliveryDialog({
+  delivery,
+  open,
+  onOpenChange,
+}: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const [note, setNote] = useState("");
+
+  const submit = () => {
+    step.mutate(
+      {
+        id: delivery.id,
+        step: { kind: "cancel", note: note.trim() || undefined },
+      },
+      {
+        onSuccess: () => {
+          toast.success("Delivery cancelled");
+          setNote("");
+          onOpenChange(false);
+        },
+        onError: (e) => toast.error(getApiErrorMessage(e)),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Cancel this delivery?</DialogTitle>
+          <DialogDescription>
+            {delivery.status === "out"
+              ? `${delivery.rider?.name ?? "The rider"} has it now and will be told to bring it back. `
+              : ""}
+            The order stays as it is.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <Label htmlFor="cancel-note">Why (optional)</Label>
+          <Textarea
+            id="cancel-note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={2}
+            maxLength={500}
+          />
+        </div>
+        <DialogFooter>
+          <Button
+            variant="destructive"
+            className="w-full"
+            onClick={submit}
+            disabled={step.isPending}
+          >
+            {step.isPending && <Loader2 className="size-4 animate-spin" />}
+            Cancel delivery
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
