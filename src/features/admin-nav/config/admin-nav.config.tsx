@@ -503,7 +503,7 @@ export const main: readonly MenuItem[] = [
         link: "/deliveries",
         icon: <PiMopedFront size={22} />,
         permissions: ["deliveries.read"],
-        planFeature: "dispatch",
+        planFeature: "deliveries",
       },
     ],
   },

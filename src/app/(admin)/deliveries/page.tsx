@@ -5,7 +5,7 @@ import { DeliveriesClient } from "@/features/deliveries/ui/deliveries-client";
 const page = () => (
   <>
     <PageHeader title="Deliveries" />
-    <PlanGate feature="dispatch" featureName="Deliveries">
+    <PlanGate feature="deliveries" featureName="Deliveries">
       <DeliveriesClient />
     </PlanGate>
   </>
