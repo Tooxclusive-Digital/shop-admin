@@ -24,12 +24,22 @@ import {
   useUnscheduleCampaign,
 } from "../hooks/use-campaigns";
 import { ScheduleCampaign } from "./schedule-campaign";
-import { CampaignDetailsForm } from "./campaign-details-form";
+import {
+  CampaignDetailsForm,
+  useCampaignDetails,
+} from "./campaign-details-form";
+import { SendCampaignDialog, type SendPlan } from "./send-campaign-dialog";
+import { useGetCreditBalance } from "@/features/marketing/credits/hooks/use-credits";
+import type { Campaign } from "../types/campaign.types";
 import { Input } from "@/shared/ui/input";
 import { DeleteCampaignAlert } from "./delete-campaign-alert";
 import { AlertTriangle, Download, Pencil } from "lucide-react";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
-import { contentProblems, parseContent } from "../email-builder/content";
+import {
+  contentProblems,
+  parseContent,
+  UNTITLED_SUBJECT,
+} from "../email-builder/content";
 import { useEmailPreview } from "../email-builder/use-email-builder";
 import { PreviewFrame } from "../email-builder/ui/preview-frame";
 import {
@@ -53,11 +63,6 @@ type Props = {
 export default function CampaignDetailClient({ campaignId }: Props) {
   const axios = useAxiosAuth();
   const { data: session, status: authStatus } = useSession();
-  const router = useRouter();
-
-  const [testEmail, setTestEmail] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const {
     data: campaign,
@@ -65,26 +70,6 @@ export default function CampaignDetailClient({ campaignId }: Props) {
     isError,
     error,
   } = useGetCampaign(session, axios, campaignId);
-
-  const sendCampaign = useSendCampaign(session, axios);
-  const sendTest = useSendTestCampaign(session, axios);
-  const deleteCampaign = useDeleteCampaign(session, axios);
-  const scheduleCampaign = useScheduleCampaign(session, axios);
-  const unscheduleCampaign = useUnscheduleCampaign(session, axios);
-  const downloadPdf = useDownloadReportPdf(session, axios);
-  const downloadCsv = useDownloadReportCsv(session, axios);
-  const [isDownloading, setIsDownloading] = useState(false);
-
-  const content = useMemo(
-    () => (campaign ? parseContent(campaign.contentJson) : null),
-    [campaign],
-  );
-  const preview = useEmailPreview(
-    campaign?.storeId,
-    content,
-    { subject: campaign?.subject, previewText: campaign?.previewText },
-    !!campaign,
-  );
 
   if (isLoading || authStatus === "loading") return <Loading />;
 
@@ -96,6 +81,41 @@ export default function CampaignDetailClient({ campaignId }: Props) {
     );
   }
 
+  return <CampaignDetail key={campaign.id} campaign={campaign} />;
+}
+
+function CampaignDetail({ campaign }: { campaign: Campaign }) {
+  const axios = useAxiosAuth();
+  const { data: session } = useSession();
+  const router = useRouter();
+
+  const [testEmail, setTestEmail] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Sending, or booking a time, waits for a yes in a dialog.
+  const [plan, setPlan] = useState<SendPlan | null>(null);
+
+  const details = useCampaignDetails(campaign);
+  const credits = useGetCreditBalance(session, axios);
+  const sendCampaign = useSendCampaign(session, axios);
+  const sendTest = useSendTestCampaign(session, axios);
+  const deleteCampaign = useDeleteCampaign(session, axios);
+  const scheduleCampaign = useScheduleCampaign(session, axios);
+  const unscheduleCampaign = useUnscheduleCampaign(session, axios);
+  const downloadPdf = useDownloadReportPdf(session, axios);
+  const downloadCsv = useDownloadReportCsv(session, axios);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const content = useMemo(
+    () => parseContent(campaign.contentJson),
+    [campaign.contentJson],
+  );
+  const preview = useEmailPreview(
+    campaign.storeId,
+    content,
+    { subject: campaign.subject, previewText: campaign.previewText },
+    true,
+  );
+
   const openedPeople = campaign.uniqueOpenCount ?? campaign.openCount;
   const clickedPeople = campaign.uniqueClickCount ?? campaign.clickCount;
 
@@ -103,7 +123,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   const isSent = campaign.status === "sent";
   const canSend =
     campaign.status === "draft" || campaign.status === "scheduled";
-  const problems = canSend && content ? contentProblems(content) : [];
+  const problems = canSend ? contentProblems(content) : [];
 
   const formattedDate = (iso: string | null) => {
     if (!iso) return "—";
@@ -111,32 +131,37 @@ export default function CampaignDetailClient({ campaignId }: Props) {
     return isValid(d) ? format(d, "MMM d, yyyy · h:mm a") : iso;
   };
 
-  // ── Send now ─────────────────────────────────────────────
-  const handleSendNow = async () => {
-    setIsSending(true);
+  // ── Send now, or schedule: after the dialog's yes ─────────
+  const sending =
+    details.saving || sendCampaign.isPending || scheduleCampaign.isPending;
+
+  const confirmSend = async (p: SendPlan) => {
     try {
-      const result = await sendCampaign.mutateAsync(campaign.id);
-      toast.success(
-        `Campaign sent to ${result.sentCount.toLocaleString()} recipients`,
-      );
+      // What the form shows is what goes out.
+      if (details.dirty) await details.save();
+      if (p.kind === "now") {
+        const result = await sendCampaign.mutateAsync(campaign.id);
+        toast.success(
+          `Campaign sent to ${result.sentCount.toLocaleString()} recipients`,
+        );
+      } else {
+        await scheduleCampaign.mutateAsync({
+          id: campaign.id,
+          scheduledAt: p.at,
+        });
+        toast.success("Campaign scheduled");
+      }
     } catch (err: unknown) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to send campaign",
+        getApiErrorMessage(
+          err,
+          p.kind === "now"
+            ? "Failed to send campaign"
+            : "Failed to schedule campaign",
+        ),
       );
     } finally {
-      setIsSending(false);
-    }
-  };
-
-  // ── Schedule ─────────────────────────────────────────────
-  const handleSchedule = async (scheduledAt: string) => {
-    try {
-      await scheduleCampaign.mutateAsync({ id: campaign.id, scheduledAt });
-      toast.success("Campaign scheduled");
-    } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to schedule campaign",
-      );
+      setPlan(null);
     }
   };
 
@@ -238,11 +263,11 @@ export default function CampaignDetailClient({ campaignId }: Props) {
 
         {canSend && (
           <Button
-            onClick={handleSendNow}
-            disabled={isSending}
-            isLoading={isSending}
+            onClick={() => setPlan({ kind: "now" })}
+            disabled={sending}
+            isLoading={sendCampaign.isPending}
           >
-            {isSending ? "Sending..." : "Send now"}
+            {sendCampaign.isPending ? "Sending..." : "Send now"}
           </Button>
         )}
       </PageHeader>
@@ -265,9 +290,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
             </div>
           )}
 
-          {canSend && (
-            <CampaignDetailsForm key={campaign.id} campaign={campaign} />
-          )}
+          {canSend && <CampaignDetailsForm details={details} />}
 
           {/* Campaign details */}
           <div className="rounded-lg border p-5 space-y-4">
@@ -393,7 +416,7 @@ export default function CampaignDetailClient({ campaignId }: Props) {
             <ScheduleCampaign
               scheduledAt={campaign.scheduledAt}
               isScheduled={campaign.status === "scheduled"}
-              onSchedule={handleSchedule}
+              onSchedule={async (at) => setPlan({ kind: "schedule", at })}
               onUnschedule={handleUnschedule}
               isPending={
                 scheduleCampaign.isPending || unscheduleCampaign.isPending
@@ -466,6 +489,24 @@ export default function CampaignDetailClient({ campaignId }: Props) {
           </div>
         </div>
       </div>
+
+      {canSend && (
+        <SendCampaignDialog
+          plan={plan}
+          onClose={() => setPlan(null)}
+          onConfirm={confirmSend}
+          pending={sending}
+          subject={details.finalSubject}
+          untitled={details.finalSubject === UNTITLED_SUBJECT}
+          audienceLabel={
+            AUDIENCE_LABEL[details.audienceType] ?? details.audienceType
+          }
+          people={details.people}
+          credits={credits.data?.balance}
+          unsaved={details.dirty}
+          problems={problems}
+        />
+      )}
     </section>
   );
 }
