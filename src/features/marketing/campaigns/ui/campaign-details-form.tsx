@@ -22,11 +22,11 @@ import type { AudienceType, Campaign } from "../types/campaign.types";
 import { UNTITLED_SUBJECT as UNTITLED } from "../email-builder/content";
 
 /**
- * Subject, preview text and who it goes to, for a campaign that hasn't
- * gone out yet. Shows how many people that is, which is also the credits
- * it will use.
+ * Subject, preview text and audience as they're being edited on the
+ * campaign page. Kept above the form so sending can see unsaved changes
+ * and save them first.
  */
-export function CampaignDetailsForm({ campaign }: { campaign: Campaign }) {
+export function useCampaignDetails(campaign: Campaign) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const update = useUpdateCampaign(session, axios);
@@ -44,19 +44,60 @@ export function CampaignDetailsForm({ campaign }: { campaign: Campaign }) {
     audienceType,
   });
 
+  /** The subject as it will be saved. */
+  const finalSubject = subject.trim() || UNTITLED;
+
   const dirty =
-    (subject.trim() || UNTITLED) !== campaign.subject ||
+    finalSubject !== campaign.subject ||
     previewText.trim() !== (campaign.previewText ?? "") ||
     audienceType !== campaign.audienceType;
 
+  const save = () =>
+    update.mutateAsync({
+      id: campaign.id,
+      subject: finalSubject,
+      previewText: previewText.trim() || null,
+      audienceType,
+    });
+
+  return {
+    subject,
+    setSubject,
+    previewText,
+    setPreviewText,
+    audienceType,
+    setAudienceType,
+    finalSubject,
+    /** People in the chosen audience; undefined while counting. */
+    people: audience.data,
+    dirty,
+    save,
+    saving: update.isPending,
+  };
+}
+
+export type CampaignDetails = ReturnType<typeof useCampaignDetails>;
+
+/**
+ * Subject, preview text and who it goes to, for a campaign that hasn't
+ * gone out yet. Shows how many people that is, which is also the credits
+ * it will use.
+ */
+export function CampaignDetailsForm({ details }: { details: CampaignDetails }) {
+  const {
+    subject,
+    setSubject,
+    previewText,
+    setPreviewText,
+    audienceType,
+    setAudienceType,
+    people,
+    dirty,
+  } = details;
+
   const save = async () => {
     try {
-      await update.mutateAsync({
-        id: campaign.id,
-        subject: subject.trim() || UNTITLED,
-        previewText: previewText.trim() || null,
-        audienceType,
-      });
+      await details.save();
       toast.success("Saved");
     } catch (err) {
       toast.error(getApiErrorMessage(err) || "Couldn't save");
@@ -109,11 +150,11 @@ export function CampaignDetailsForm({ campaign }: { campaign: Campaign }) {
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
-          {audience.data === undefined
+          {people === undefined
             ? "Counting…"
-            : audience.data === 0
+            : people === 0
               ? "Nobody yet: no subscribers or customers who agreed to marketing emails."
-              : `${audience.data.toLocaleString()} people · ${audience.data.toLocaleString()} credits to send`}
+              : `${people.toLocaleString()} people · ${people.toLocaleString()} credits to send`}
         </p>
       </div>
 
@@ -121,8 +162,8 @@ export function CampaignDetailsForm({ campaign }: { campaign: Campaign }) {
         <div className="flex justify-end">
           <Button
             onClick={save}
-            isLoading={update.isPending}
-            disabled={update.isPending}
+            isLoading={details.saving}
+            disabled={details.saving}
           >
             Save
           </Button>
