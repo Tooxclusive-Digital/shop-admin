@@ -5,13 +5,12 @@ import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
   useSortable,
-  verticalListSortingStrategy,
+  type SortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EmailSenderConfig } from "@/features/settings/email-config/types/email-sender-config.types";
-import type { EmailBlock, EmailContent } from "../content";
+import type { EmailBlock, EmailContent, EmailSettings } from "../content";
 import { ELEMENT_BY_TYPE } from "../elements";
 import {
   BlockView,
@@ -21,6 +20,10 @@ import {
 } from "./block-view";
 
 export const CANVAS_ID = "email-canvas";
+
+// Blocks stay where they are while something is dragged; a line shows
+// where it will land, and it moves there on drop.
+const stayPut: SortingStrategy = () => null;
 
 type Props = {
   content: EmailContent;
@@ -32,6 +35,10 @@ type Props = {
   mobile: boolean;
   /** Where a dragged element would land, while one is dragged. */
   dropIndex: number | null;
+  /** True while anything is being dragged: hover tools stay hidden. */
+  dragActive: boolean;
+  /** A block just dropped, briefly highlighted. */
+  flashId: string | null;
   onMove: (from: number, to: number) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
@@ -49,6 +56,8 @@ export function EmailCanvas({
   onSelect,
   mobile,
   dropIndex,
+  dragActive,
+  flashId,
   onMove,
   onDuplicate,
   onRemove,
@@ -64,7 +73,10 @@ export function EmailCanvas({
     >
       <div
         ref={setNodeRef}
-        className="mx-auto shadow-sm ring-1 ring-black/5 transition-[width]"
+        className={cn(
+          "mx-auto shadow-sm ring-1 ring-black/5 transition-[width]",
+          dragActive && "cursor-grabbing",
+        )}
         style={{
           width: mobile ? 375 : 600,
           maxWidth: "100%",
@@ -76,10 +88,7 @@ export function EmailCanvas({
       >
         <EmailHeaderView sender={sender} storeName={storeName} />
 
-        <SortableContext
-          items={blocks.map((b) => b.id)}
-          strategy={verticalListSortingStrategy}
-        >
+        <SortableContext items={blocks.map((b) => b.id)} strategy={stayPut}>
           {blocks.map((block, i) => (
             <Fragment key={block.id}>
               {dropIndex === i && <DropLine />}
@@ -88,6 +97,8 @@ export function EmailCanvas({
                 index={i}
                 count={blocks.length}
                 selected={block.id === selectedId}
+                dragActive={dragActive}
+                flash={block.id === flashId}
                 onSelect={onSelect}
                 onMove={onMove}
                 onDuplicate={onDuplicate}
@@ -129,8 +140,65 @@ export function EmailCanvas({
 
 function DropLine() {
   return (
-    <div className="relative h-0">
-      <div className="absolute inset-x-0 -top-0.5 z-10 h-1 rounded-full bg-blue-500" />
+    <div className="pointer-events-none relative z-30 h-0">
+      <div className="absolute inset-x-2 -top-[2px] h-1 rounded-full bg-blue-500" />
+      <div className="absolute -top-[5px] left-0 size-2.5 rounded-full border-2 border-blue-500 bg-white" />
+      <div className="absolute -top-[5px] right-0 size-2.5 rounded-full border-2 border-blue-500 bg-white" />
+    </div>
+  );
+}
+
+/**
+ * What follows the pointer while a block is dragged: a small copy of it,
+ * so the email underneath and the drop line stay in view.
+ */
+export function BlockGhost({
+  block,
+  settings,
+  sender,
+  mobile,
+  height,
+}: {
+  block: EmailBlock;
+  settings: EmailSettings;
+  sender: EmailSenderConfig | null;
+  mobile: boolean;
+  /** The block's height on the canvas. */
+  height: number;
+}) {
+  const width = mobile ? 375 : 600;
+  const ghostWidth = 260;
+  const scale = ghostWidth / width;
+  const label = ELEMENT_BY_TYPE[block.type]?.label ?? "Block";
+  return (
+    <div
+      className="relative cursor-grabbing overflow-hidden rounded-md shadow-2xl ring-2 ring-blue-500"
+      style={{
+        width: ghostWidth,
+        height: Math.max(36, Math.min(height, 360) * scale),
+        background: block.background || settings.contentBackground,
+        fontFamily: EMAIL_FONTS[settings.font],
+        color: settings.textColor,
+        rotate: "1.5deg",
+      }}
+    >
+      <div
+        style={{
+          width,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+      >
+        <BlockView
+          block={block}
+          settings={settings}
+          sender={sender}
+          mobile={mobile}
+        />
+      </div>
+      <span className="absolute left-0 top-0 rounded-br bg-blue-500 px-1.5 py-0.5 text-[10px] font-medium text-white">
+        {label}
+      </span>
     </div>
   );
 }
@@ -140,6 +208,8 @@ function SortableBlock({
   index,
   count,
   selected,
+  dragActive,
+  flash,
   onSelect,
   onMove,
   onDuplicate,
@@ -150,30 +220,26 @@ function SortableBlock({
   index: number;
   count: number;
   selected: boolean;
+  dragActive: boolean;
+  flash: boolean;
   onSelect: (id: string | null) => void;
   onMove: (from: number, to: number) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
   children: React.ReactNode;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: block.id, data: { from: "canvas" } });
+  const { attributes, listeners, setNodeRef, isDragging } = useSortable({
+    id: block.id,
+    data: { from: "canvas" },
+  });
+  // Hover chrome only when nothing is being dragged.
+  const hover = !dragActive;
 
   const label = ELEMENT_BY_TYPE[block.type]?.label ?? "Block";
 
   return (
     <div
       ref={setNodeRef}
-      style={{
-        transform: CSS.Translate.toString(transform),
-        transition,
-      }}
       // The whole block is the handle: press and move to drag it, or
       // click without moving to select it.
       {...attributes}
@@ -184,7 +250,8 @@ function SortableBlock({
         "focus-visible:ring-2 focus-visible:ring-blue-500",
         // Pictures and links mustn't start the browser's own drag.
         "[&_a]:pointer-events-none [&_img]:pointer-events-none",
-        isDragging && "z-20 cursor-grabbing opacity-80 shadow-lg",
+        // Left in place, faded, while its copy is dragged.
+        isDragging && "opacity-30",
       )}
       onClick={(e) => {
         // Links in the email are for readers: here a click selects.
@@ -199,15 +266,23 @@ function SortableBlock({
       <div
         className={cn(
           "pointer-events-none absolute inset-0 z-10",
-          selected
-            ? "ring-2 ring-inset ring-blue-500"
-            : "group-hover/block:ring-1 group-hover/block:ring-inset group-hover/block:ring-blue-400",
+          isDragging
+            ? "outline-2 -outline-offset-2 outline-dashed outline-blue-500"
+            : selected && !dragActive
+              ? "ring-2 ring-inset ring-blue-500"
+              : hover &&
+                "group-hover/block:ring-1 group-hover/block:ring-inset group-hover/block:ring-blue-400",
+          flash && "animate-[email-drop-flash_900ms_ease-out]",
         )}
       />
       <span
         className={cn(
           "pointer-events-none absolute left-0 top-0 z-10 rounded-br bg-blue-500 px-1.5 py-0.5 text-[10px] font-medium text-white",
-          selected ? "block" : "hidden group-hover/block:block",
+          selected && !dragActive
+            ? "block"
+            : hover
+              ? "hidden group-hover/block:block"
+              : "hidden",
         )}
       >
         {label}
@@ -217,7 +292,11 @@ function SortableBlock({
       <div
         className={cn(
           "absolute left-full top-0 z-10 ml-2 flex flex-col gap-0.5 rounded-md border bg-background p-0.5 text-foreground shadow-sm",
-          selected ? "flex" : "hidden group-hover/block:flex",
+          dragActive
+            ? "hidden"
+            : selected
+              ? "flex"
+              : "hidden group-hover/block:flex",
         )}
         onClick={(e) => e.stopPropagation()}
         // Buttons here click; they never start a drag.

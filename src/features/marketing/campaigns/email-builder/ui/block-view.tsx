@@ -62,6 +62,10 @@ export const EMAIL_TEXT_CSS = `
 .email-text li { margin: 0 0 4px 0; }
 .email-text a { text-decoration: underline; color: var(--email-link, inherit); }
 .email-text > :last-child { margin-bottom: 0; }
+@keyframes email-drop-flash {
+  from { background: rgba(59, 130, 246, 0.22); }
+  to { background: transparent; }
+}
 .email-text-editor h1 { font-size: 22px; }
 .email-text-editor h2 { font-size: 18px; }
 .email-text-editor h3 { font-size: 15px; }

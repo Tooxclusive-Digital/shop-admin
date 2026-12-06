@@ -5,9 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
   PointerSensor,
-  closestCenter,
   pointerWithin,
   useSensor,
   useSensors,
@@ -15,8 +13,10 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
+  type DropAnimation,
+  type Modifier,
 } from "@dnd-kit/core";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { getEventCoordinates } from "@dnd-kit/utilities";
 import { Loader2 } from "lucide-react";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { cn } from "@/lib/utils";
@@ -26,12 +26,11 @@ import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-a
 import { BlockSettings } from "./block-settings";
 import { EMAIL_TEXT_CSS } from "./block-view";
 import { BuilderTopBar, type BuilderView } from "./builder-topbar";
-import { CANVAS_ID, EmailCanvas } from "./email-canvas";
+import { BlockGhost, CANVAS_ID, EmailCanvas } from "./email-canvas";
 import { PreviewFrame } from "./preview-frame";
 import {
   AddPanel,
   EmailSettingsPanel,
-  PALETTE_PREFIX,
   PaletteDragChip,
 } from "./sidebar-panels";
 
@@ -46,23 +45,39 @@ const TABS: Array<{ id: Tab; label: string }> = [
 // The header is about this tall; dropping over it puts a block first.
 const HEADER_DROP_ZONE = 100;
 
-/**
- * Pointer position for palette drags (blocks or the canvas under it);
- * nearest block for moving blocks.
- */
+/** What's under the pointer: a block, or else the email around them. */
 const collisions: CollisionDetection = (args) => {
-  if (String(args.active.id).startsWith(PALETTE_PREFIX)) {
-    const hits = pointerWithin(args);
-    const blocks = hits.filter((h) => h.id !== CANVAS_ID);
-    return blocks.length ? blocks : hits;
-  }
-  return closestCenter({
-    ...args,
-    droppableContainers: args.droppableContainers.filter(
-      (c) => c.id !== CANVAS_ID,
-    ),
-  });
+  const hits = pointerWithin(args);
+  const blocks = hits.filter((h) => h.id !== CANVAS_ID);
+  return blocks.length ? blocks : hits;
 };
+
+/** The dragged copy sits just below and right of the pointer. */
+const besidePointer: Modifier = ({
+  activatorEvent,
+  activeNodeRect,
+  transform,
+}) => {
+  const at = activatorEvent ? getEventCoordinates(activatorEvent) : null;
+  if (!at || !activeNodeRect) return transform;
+  return {
+    ...transform,
+    x: transform.x + at.x - activeNodeRect.left + 14,
+    y: transform.y + at.y - activeNodeRect.top + 14,
+  };
+};
+
+// On drop the copy fades; the block is already in its new place.
+const fadeOut: DropAnimation = {
+  duration: 150,
+  easing: "ease-out",
+  keyframes: () => [{ opacity: 1 }, { opacity: 0 }],
+  sideEffects: null,
+};
+
+type Dragging =
+  | { kind: "palette"; type: BlockType }
+  | { kind: "block"; id: string; height: number };
 
 /** The email builder, full screen: sidebar, canvas, preview. */
 export function EmailBuilder({ campaignId }: { campaignId: string }) {
@@ -74,8 +89,9 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
   const [tab, setTab] = useState<Tab>("add");
   const [view, setView] = useState<BuilderView>("edit");
   const [mobile, setMobile] = useState(false);
-  const [dragType, setDragType] = useState<BlockType | null>(null);
+  const [dragging, setDragging] = useState<Dragging | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
 
   const editable =
     b.campaign?.status === "draft" || b.campaign?.status === "scheduled";
@@ -94,11 +110,9 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
     view === "preview",
   );
 
+  // A press that moves 4px is a drag; less is a click (select).
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
   );
 
   if (b.isError) {
@@ -146,35 +160,68 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
     return y > over.rect.top + over.rect.height / 2 ? i + 1 : i;
   };
 
+  /** Where the drag would land, or null where it would change nothing. */
+  const target = (e: DragMoveEvent, d: Dragging): number | null => {
+    const at = landingIndex(e);
+    if (at === null || d.kind === "palette") return at;
+    const from = blocks.findIndex((x) => x.id === d.id);
+    // Just above or below itself: it stays put.
+    return at === from || at === from + 1 ? null : at;
+  };
+
   const onDragStart = (e: DragStartEvent) => {
     const data = e.active.data.current as
-      { from: "palette"; type: BlockType } | undefined;
-    if (data?.from === "palette") setDragType(data.type);
+      { from: "palette"; type: BlockType } | { from: "canvas" } | undefined;
+    if (data?.from === "palette") {
+      setDragging({ kind: "palette", type: data.type });
+    } else if (data?.from === "canvas") {
+      setDragging({
+        kind: "block",
+        id: String(e.active.id),
+        height: e.active.rect.current.initial?.height ?? 200,
+      });
+    }
   };
 
   const onDragMove = (e: DragMoveEvent) => {
-    if (!dragType) return;
-    const next = landingIndex(e);
+    if (!dragging) return;
+    const next = target(e, dragging);
     if (next !== dropIndex) setDropIndex(next);
   };
 
+  const flash = (id: string) => {
+    setFlashId(id);
+    setTimeout(() => setFlashId((f) => (f === id ? null : f)), 900);
+  };
+
   const onDragEnd = (e: DragEndEvent) => {
-    if (dragType) {
-      const at = landingIndex(e);
-      if (at !== null) add(dragType, at);
-    } else if (e.over && e.active.id !== e.over.id) {
-      const from = blocks.findIndex((x) => x.id === e.active.id);
-      const to = blocks.findIndex((x) => x.id === e.over!.id);
-      if (from >= 0 && to >= 0) b.moveBlock(from, to);
-    }
-    setDragType(null);
+    const d = dragging;
+    setDragging(null);
     setDropIndex(null);
+    if (!d) return;
+    const at = target(e, d);
+    if (at === null) return;
+    if (d.kind === "palette") {
+      add(d.type, at);
+      return;
+    }
+    const from = blocks.findIndex((x) => x.id === d.id);
+    if (from < 0) return;
+    // Taking it out first shifts everything below it up by one.
+    b.moveBlock(from, at > from ? at - 1 : at);
+    select(d.id);
+    flash(d.id);
   };
 
   const onDragCancel = () => {
-    setDragType(null);
+    setDragging(null);
     setDropIndex(null);
   };
+
+  const draggedBlock =
+    dragging?.kind === "block"
+      ? (blocks.find((x) => x.id === dragging.id) ?? null)
+      : null;
 
   const selected: EmailBlock | null = b.selected;
 
@@ -258,7 +305,9 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
                 selectedId={b.selectedId}
                 onSelect={select}
                 mobile={mobile}
-                dropIndex={dragType ? dropIndex : null}
+                dropIndex={dragging ? dropIndex : null}
+                dragActive={!!dragging}
+                flashId={flashId}
                 onMove={b.moveBlock}
                 onDuplicate={b.duplicateBlock}
                 onRemove={b.removeBlock}
@@ -280,8 +329,18 @@ export function EmailBuilder({ campaignId }: { campaignId: string }) {
         </div>
       </div>
 
-      <DragOverlay dropAnimation={null}>
-        {dragType ? <PaletteDragChip type={dragType} /> : null}
+      <DragOverlay dropAnimation={fadeOut} modifiers={[besidePointer]}>
+        {dragging?.kind === "palette" ? (
+          <PaletteDragChip type={dragging.type} />
+        ) : draggedBlock && dragging?.kind === "block" ? (
+          <BlockGhost
+            block={draggedBlock}
+            settings={content.settings}
+            sender={b.sender}
+            mobile={mobile}
+            height={dragging.height}
+          />
+        ) : null}
       </DragOverlay>
     </DndContext>
   );
