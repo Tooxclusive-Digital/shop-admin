@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,36 @@ export function PreviewFrame({
   className?: string;
 }) {
   const [height, setHeight] = useState(800);
+  const watcher = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => watcher.current?.disconnect(), []);
+
+  // The frame is as tall as the email, so only the page scrolls. Measured
+  // again as pictures load and the email reflows.
+  const fit = (frame: HTMLIFrameElement) => {
+    const d = frame.contentDocument;
+    if (!d?.body) return;
+    d.documentElement.style.overflow = "hidden";
+    const measure = () => {
+      frame.style.height = "0px";
+      // The frame's own border counts in its height.
+      const border = frame.offsetHeight - frame.clientHeight;
+      const h = d.documentElement.scrollHeight + border;
+      frame.style.height = `${h}px`;
+      setHeight(h);
+    };
+    measure();
+    watcher.current?.disconnect();
+    watcher.current = new ResizeObserver(() => {
+      // The body is as tall as the email, whatever the frame's height,
+      // so this catches it growing and shrinking.
+      const h = d.body.scrollHeight;
+      if (Math.abs(h - frame.clientHeight) > 1) measure();
+    });
+    watcher.current.observe(d.body);
+    d.querySelectorAll("img").forEach((img) => {
+      if (!img.complete) img.addEventListener("load", measure, { once: true });
+    });
+  };
 
   const doc = html
     ? html.replace(/<head([^>]*)>/i, `<head$1><base target="_blank">`)
@@ -54,16 +84,8 @@ export function PreviewFrame({
           // Same origin only so the frame's height can be read; no scripts run.
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           srcDoc={doc}
-          onLoad={(e) => {
-            const frame = e.currentTarget;
-            const d = frame.contentDocument;
-            if (!d) return;
-            // Shrink first: a document is never shorter than its frame.
-            frame.style.height = "0px";
-            const h = d.documentElement.scrollHeight;
-            frame.style.height = `${h}px`;
-            setHeight(h);
-          }}
+          scrolling="no"
+          onLoad={(e) => fit(e.currentTarget)}
           className={cn(
             "mx-auto block rounded-md border bg-white transition-opacity",
             isLoading && "opacity-60",
