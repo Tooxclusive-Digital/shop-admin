@@ -8,6 +8,8 @@ export const BlockSchema = z.object({
   id: z.string(), // local id for react key / reordering
   imageUrl: z.string().min(1, "Image is required"),
   linkUrl: z.string().optional().nullable(),
+  // Shown when an inbox blocks images; without it the email reads blank.
+  alt: z.string().optional().nullable(),
   width: z.enum(["full", "half"]),
 });
 

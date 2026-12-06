@@ -20,7 +20,10 @@ import {
   useDeleteCampaign,
   useDownloadReportPdf,
   useDownloadReportCsv,
+  useScheduleCampaign,
+  useUnscheduleCampaign,
 } from "../hooks/use-campaigns";
+import { ScheduleCampaign } from "./schedule-campaign";
 import { CampaignPreview } from "./campaign-preview";
 import { Input } from "@/shared/ui/input";
 import type { CampaignBuilderValues } from "../schema/campaign.schema";
@@ -63,6 +66,8 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   const sendCampaign = useSendCampaign(session, axios);
   const sendTest = useSendTestCampaign(session, axios);
   const deleteCampaign = useDeleteCampaign(session, axios);
+  const scheduleCampaign = useScheduleCampaign(session, axios);
+  const unscheduleCampaign = useUnscheduleCampaign(session, axios);
   const downloadPdf = useDownloadReportPdf(session, axios);
   const downloadCsv = useDownloadReportCsv(session, axios);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -86,6 +91,9 @@ export default function CampaignDetailClient({ campaignId }: Props) {
   } catch {
     parsedContent = {};
   }
+
+  const openedPeople = campaign.uniqueOpenCount ?? campaign.openCount;
+  const clickedPeople = campaign.uniqueClickCount ?? campaign.clickCount;
 
   const isDraft = campaign.status === "draft";
   const isSent = campaign.status === "sent";
@@ -112,6 +120,29 @@ export default function CampaignDetailClient({ campaignId }: Props) {
       );
     } finally {
       setIsSending(false);
+    }
+  };
+
+  // ── Schedule ─────────────────────────────────────────────
+  const handleSchedule = async (scheduledAt: string) => {
+    try {
+      await scheduleCampaign.mutateAsync({ id: campaign.id, scheduledAt });
+      toast.success("Campaign scheduled");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to schedule campaign",
+      );
+    }
+  };
+
+  const handleUnschedule = async () => {
+    try {
+      await unscheduleCampaign.mutateAsync(campaign.id);
+      toast.success("Campaign unscheduled");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to unschedule campaign",
+      );
     }
   };
 
@@ -300,23 +331,17 @@ export default function CampaignDetailClient({ campaignId }: Props) {
                   label="Sent"
                   value={campaign.sentCount.toLocaleString()}
                 />
+                {/* Rates count people: one person opening three
+                    times is one open. Total events sit underneath. */}
                 <StatCard
                   label="Open rate"
-                  value={
-                    campaign.sentCount > 0
-                      ? `${Math.round((campaign.openCount / campaign.sentCount) * 100)}%`
-                      : "—"
-                  }
-                  sub={`${campaign.openCount.toLocaleString()} opens`}
+                  value={rate(openedPeople, campaign.sentCount)}
+                  sub={`${openedPeople.toLocaleString()} people · ${campaign.openCount.toLocaleString()} opens`}
                 />
                 <StatCard
                   label="Click rate"
-                  value={
-                    campaign.sentCount > 0
-                      ? `${Math.round((campaign.clickCount / campaign.sentCount) * 100)}%`
-                      : "—"
-                  }
-                  sub={`${campaign.clickCount.toLocaleString()} clicks`}
+                  value={rate(clickedPeople, campaign.sentCount)}
+                  sub={`${clickedPeople.toLocaleString()} people · ${campaign.clickCount.toLocaleString()} clicks`}
                 />
                 <StatCard
                   label="Unsubscribed"
@@ -329,6 +354,19 @@ export default function CampaignDetailClient({ campaignId }: Props) {
                 />
               </div>
             </div>
+          )}
+
+          {/* Schedule — only for draft/scheduled */}
+          {canSend && (
+            <ScheduleCampaign
+              scheduledAt={campaign.scheduledAt}
+              isScheduled={campaign.status === "scheduled"}
+              onSchedule={handleSchedule}
+              onUnschedule={handleUnschedule}
+              isPending={
+                scheduleCampaign.isPending || unscheduleCampaign.isPending
+              }
+            />
           )}
 
           {/* Send test — only for draft/scheduled */}
@@ -389,6 +427,14 @@ export default function CampaignDetailClient({ campaignId }: Props) {
       </div>
     </section>
   );
+}
+
+// One decimal below 10%, where rounding would hide the difference
+// between 1.0% and 1.6%.
+function rate(count: number, sent: number) {
+  if (sent <= 0) return "—";
+  const pct = (count / sent) * 100;
+  return `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`;
 }
 
 // ── Stat card ────────────────────────────────────────────────
