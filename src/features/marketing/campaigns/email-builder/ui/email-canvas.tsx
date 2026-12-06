@@ -8,14 +8,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  ArrowDown,
-  ArrowUp,
-  Copy,
-  GripVertical,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EmailSenderConfig } from "@/features/settings/email-config/types/email-sender-config.types";
 import type { EmailBlock, EmailContent } from "../content";
@@ -167,7 +160,6 @@ function SortableBlock({
     attributes,
     listeners,
     setNodeRef,
-    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -182,7 +174,18 @@ function SortableBlock({
         transform: CSS.Translate.toString(transform),
         transition,
       }}
-      className={cn("group/block relative", isDragging && "z-20 opacity-80")}
+      // The whole block is the handle: press and move to drag it, or
+      // click without moving to select it.
+      {...attributes}
+      {...listeners}
+      aria-label={`${label}. Click to edit, drag to move.`}
+      className={cn(
+        "group/block relative cursor-grab select-none outline-none active:cursor-grabbing",
+        "focus-visible:ring-2 focus-visible:ring-blue-500",
+        // Pictures and links mustn't start the browser's own drag.
+        "[&_a]:pointer-events-none [&_img]:pointer-events-none",
+        isDragging && "z-20 cursor-grabbing opacity-80 shadow-lg",
+      )}
       onClick={(e) => {
         // Links in the email are for readers: here a click selects.
         e.preventDefault();
@@ -217,17 +220,10 @@ function SortableBlock({
           selected ? "flex" : "hidden group-hover/block:flex",
         )}
         onClick={(e) => e.stopPropagation()}
+        // Buttons here click; they never start a drag.
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          className="flex size-7 cursor-grab items-center justify-center rounded hover:bg-muted active:cursor-grabbing"
-          aria-label={`Drag ${label} to move it`}
-        >
-          <GripVertical className="size-4" />
-        </button>
         <ToolButton
           label="Move up"
           disabled={index === 0}

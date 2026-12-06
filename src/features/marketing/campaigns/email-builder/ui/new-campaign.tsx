@@ -10,7 +10,12 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetEmailSenderConfig } from "@/features/settings/email-config/hooks/use-email-sender-config";
 import { Button } from "@/shared/ui/button";
 import { useCreateCampaign } from "../../hooks/use-campaigns";
-import { defaultSettings, newBlock, serializeContent } from "../content";
+import {
+  UNTITLED_SUBJECT,
+  defaultSettings,
+  newBlock,
+  serializeContent,
+} from "../content";
 
 /**
  * New campaign: make a draft with a simple starting layout (picture,
@@ -42,7 +47,7 @@ export function NewCampaign() {
         storeId: activeStoreId!,
         templateType: "newsletter",
         audienceType: "all",
-        subject: "Untitled campaign",
+        subject: UNTITLED_SUBJECT,
         contentJson: serializeContent(content),
       })
       .then((c) => router.replace(`/marketing/campaigns/${c.id}/design`))

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -19,7 +19,11 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { cn } from "@/lib/utils";
-import { useSendTestCampaign } from "../../hooks/use-campaigns";
+import {
+  useSendTestCampaign,
+  useUpdateCampaign,
+} from "../../hooks/use-campaigns";
+import { UNTITLED_SUBJECT } from "../content";
 import type { SaveState } from "../use-email-builder";
 import { Segmented } from "./fields";
 
@@ -64,7 +68,7 @@ export function BuilderTopBar({
       </Button>
 
       <div className="min-w-0 flex-1 md:flex-none md:basis-72">
-        <h1 className="truncate text-sm font-semibold">{title}</h1>
+        <SubjectTitle campaignId={campaignId} subject={title} />
         <SaveStatus state={saveState} onRetry={onRetrySave} />
       </div>
 
@@ -105,6 +109,72 @@ export function BuilderTopBar({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The subject, editable where it's shown: saved when the box loses focus
+ * or on Enter; Escape puts it back.
+ */
+function SubjectTitle({
+  campaignId,
+  subject,
+}: {
+  campaignId: string;
+  subject: string;
+}) {
+  const { data: session } = useSession();
+  const axios = useAxiosAuth();
+  const update = useUpdateCampaign(session, axios);
+  const cancelled = useRef(false);
+
+  const shown = subject === UNTITLED_SUBJECT ? "" : subject;
+  const [value, setValue] = useState(shown);
+  // Follow the saved subject when it changes.
+  const [seen, setSeen] = useState(shown);
+  if (seen !== shown) {
+    setSeen(shown);
+    setValue(shown);
+  }
+
+  const commit = async () => {
+    if (cancelled.current) {
+      cancelled.current = false;
+      setValue(shown);
+      return;
+    }
+    const next = value.trim() || UNTITLED_SUBJECT;
+    if (next === subject) return setValue(shown);
+    try {
+      await update.mutateAsync({ id: campaignId, subject: next });
+    } catch (err) {
+      toast.error(getApiErrorMessage(err) || "Couldn't save the subject");
+      setValue(shown);
+    }
+  };
+
+  return (
+    <input
+      aria-label="Subject"
+      value={value}
+      maxLength={150}
+      placeholder="Add a subject line"
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          cancelled.current = true;
+          e.currentTarget.blur();
+        }
+      }}
+      title="Click to change the subject"
+      className={cn(
+        "-mx-1 block w-full truncate rounded-sm bg-transparent px-1 text-sm font-semibold outline-none",
+        "placeholder:font-normal placeholder:text-muted-foreground",
+        "hover:bg-muted focus:bg-background focus:ring-1 focus:ring-ring",
+      )}
+    />
   );
 }
 
