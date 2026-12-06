@@ -21,10 +21,11 @@ import {
 } from "../config/nav-rail";
 import { Button } from "@/shared/ui/button";
 import { AssistantAskButton } from "@/features/assistant/panel/assistant-panel";
+import { AgentTopBarLink } from "@/features/agent/ui/agent-top-bar-link";
 
 /**
  * The bar across the top of the admin: which store, search, Ask (the AI
- * Assistant's panel, ⌘J), "View store" and the bell. "View store" is a
+ * Assistant's panel, ⌘J), "View store", Temi and the bell. "View store" is a
  * primary button with its label and no icon (it was a bare icon for a
  * while), icon-only on a phone where the bar is tight.
  * Contact emails show in the bell, and the tour is in the account menu.
@@ -125,6 +126,7 @@ export function AdminTopNav() {
           </Button>
         )}
 
+        <AgentTopBarLink />
         <NotificationBell
           newMessages={canReadContactEmails ? unreadCount : 0}
         />
