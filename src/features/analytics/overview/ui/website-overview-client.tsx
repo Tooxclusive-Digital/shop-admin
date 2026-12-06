@@ -74,6 +74,9 @@ export function WebsiteOverviewClient() {
     subscription?.plan.name ?? "Free",
     "dispatch",
   );
+  const canUseDeliveries =
+    subscription?.status === "trialing" ||
+    planHasFeature(subscription?.plan.name ?? "Free", "deliveries");
 
   // A rider (Logistics Officer) has nothing here: no orders, no figures.
   // Their home is the Deliveries page.
@@ -84,8 +87,8 @@ export function WebsiteOverviewClient() {
     !canReadOrders &&
     !canSeeAnalytics;
   React.useEffect(() => {
-    if (isRider && canUseDispatch) router.replace("/deliveries");
-  }, [isRider, canUseDispatch, router]);
+    if (isRider && canUseDeliveries) router.replace("/deliveries");
+  }, [isRider, canUseDeliveries, router]);
 
   // The Live view's plan (Growth and up, and every trial).
   const liveView = usePlanFeature("analyticsDeep");

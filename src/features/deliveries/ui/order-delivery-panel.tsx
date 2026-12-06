@@ -58,7 +58,7 @@ export function OrderDeliveryPanel({
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   const { permissions } = useAuthPermissions();
-  const { hasAccess } = usePlanFeature("dispatch");
+  const { hasAccess } = usePlanFeature("deliveries");
   const manager = permissions.includes("deliveries.manage");
   const forDelivery = order.deliveryMethodType === "shipping";
 
