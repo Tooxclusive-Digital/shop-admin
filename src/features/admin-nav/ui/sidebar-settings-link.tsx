@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { PiGear } from "react-icons/pi";
 import { cn } from "@/lib/utils";
-import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
-import { AGENT_PATH } from "@/features/agent/agent-paths";
 
 type PinnedLinkProps = {
   active: boolean;
@@ -71,26 +69,6 @@ export function SidebarSettingsLink(props: PinnedLinkProps) {
       href="/settings"
       label="Settings"
       icon={<PiGear size={22} />}
-      {...props}
-    />
-  );
-}
-
-/**
- * The customer-facing agent, pinned just above Settings (Tyler,
- * 2026-11-17): like Settings it's set up and checked on rather than
- * worked in all day, so it sits with it rather than in the day's list.
- * Shown by the name the merchant gave it.
- */
-export function SidebarAgentLink({
-  name,
-  ...props
-}: PinnedLinkProps & { name: string }) {
-  return (
-    <SidebarPinnedLink
-      href={AGENT_PATH}
-      label={name}
-      icon={<AgentNavIcon />}
       {...props}
     />
   );

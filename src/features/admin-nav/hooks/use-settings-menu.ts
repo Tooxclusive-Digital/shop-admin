@@ -5,6 +5,9 @@ import { useSession } from "next-auth/react";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
+import { useAgentSettings } from "@/features/agent/hooks/use-agent-settings";
 import {
   filterMenu,
   isDivider,
@@ -29,6 +32,8 @@ import { useNavContext } from "./use-nav-context";
  * when one page is left — Developer is only Integrations below
  * Enterprise, since API & webhooks is dropped for every other plan.
  *
+ * Temi's row reads as the name the merchant gave the agent.
+ *
  * `ready` waits for permissions and the plan: until both are known the
  * list is provisional (Email has no permission check, so it would lead
  * an unfiltered list), and /settings must not pick a page from it.
@@ -39,6 +44,13 @@ export function useSettingsMenu() {
   const { permissions, isResolving } = useAuthPermissions();
   const { data: nav } = useNavContext(session, axios);
   const { bookingsEnabled } = useBookingsEnabled();
+  const { activeStoreId } = useStoreScope();
+  // Only owners and managers may read the agent, and only they see its row.
+  const { data: agent } = useAgentSettings(
+    activeStoreId ?? undefined,
+    permissions.includes("stores.update"),
+  );
+  const agentName = agent?.name;
 
   const planName =
     nav?.plan.status === "trialing" ? "Pro" : (nav?.plan.name ?? "Free");
@@ -65,8 +77,13 @@ export function useSettingsMenu() {
       .filter((item): item is NavItem => !isDivider(item))
       .map((item) =>
         item.subItems?.length === 1 ? (item.subItems[0] as NavItem) : item,
+      )
+      .map((item) =>
+        item.link === AGENT_PATH && agentName
+          ? { ...item, title: agentName }
+          : item,
       );
-  }, [bookingsEnabled, permissions, planName, nav]);
+  }, [bookingsEnabled, permissions, planName, nav, agentName]);
 
   return { items, ready: !isResolving && !!nav };
 }

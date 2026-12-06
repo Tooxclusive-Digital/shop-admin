@@ -62,6 +62,8 @@ import {
   isSubscriptionUsable,
 } from "@/features/subscription/config/plan-features.map";
 import { ENTERPRISE_PLAN_NAME } from "@/features/subscription/config/plan-tier";
+import { AGENT_PATH } from "@/features/agent/agent-paths";
+import { AgentNavIcon } from "@/features/agent/ui/agent-nav-icon";
 
 /** -----------------------------
  * Types
@@ -324,8 +326,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * the gap before Marketing splits selling from growing and money.
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
- * worked in daily, so it's pinned at the foot above Settings
- * (SidebarAgentLink).
+ * worked in daily, so it's a settings page, with a way in beside the
+ * bell (AgentTopBarLink).
  */
 export const main: readonly MenuItem[] = [
   {
@@ -732,6 +734,16 @@ export const settingsMenu: readonly NavItem[] = [
     link: "/settings/domains",
     icon: <PiGlobeHemisphereWest size={22} />,
     permissions: ["stores.read"],
+  },
+  // The storefront's shopping assistant, beside the storefront's other
+  // pages (Tyler, 2026-12-06): mostly set up rather than worked in. The
+  // row reads as the name the merchant gave it (useSettingsMenu). Owners
+  // and managers only, as the backend allows.
+  {
+    title: "Temi",
+    link: AGENT_PATH,
+    icon: <AgentNavIcon />,
+    permissions: ["stores.update"],
   },
   {
     title: "Locations",
