@@ -8,6 +8,7 @@ export type UserRole =
   | "marketing"
   | "warehouse_staff"
   | "inventory_manager"
+  | "logistics_officer"
   | "accountant";
 
 export interface User {

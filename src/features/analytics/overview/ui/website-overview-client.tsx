@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import type { DateRange } from "react-day-picker";
 import {
   OverviewDateRangePicker,
@@ -73,6 +74,18 @@ export function WebsiteOverviewClient() {
     subscription?.plan.name ?? "Free",
     "dispatch",
   );
+
+  // A rider (Logistics Officer) has nothing here: no orders, no figures.
+  // Their home is the Deliveries page.
+  const router = useRouter();
+  const isRider =
+    !isResolving &&
+    permissions.includes("deliveries.read") &&
+    !canReadOrders &&
+    !canSeeAnalytics;
+  React.useEffect(() => {
+    if (isRider && canUseDispatch) router.replace("/deliveries");
+  }, [isRider, canUseDispatch, router]);
 
   // The Live view's plan (Growth and up, and every trial).
   const liveView = usePlanFeature("analyticsDeep");
