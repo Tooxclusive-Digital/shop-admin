@@ -28,6 +28,7 @@ export type NotificationType =
   // Deliveries by the store's own riders, each addressed to a person.
   | "delivery_new"
   | "delivery_ready"
+  | "delivery_dispatch"
   | "delivery_assigned"
   | "delivery_failed"
   | "delivery_flagged"
