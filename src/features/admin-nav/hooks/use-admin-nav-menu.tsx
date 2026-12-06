@@ -117,10 +117,10 @@ export function arrangeBookings(
     next.findIndex((item) => !isDivider(item) && item.title === title);
 
   if (bookingsOnly) {
-    // Below the gap under the AI Assistant, so Home and the assistant
-    // stay together at the top.
+    // Below the gap under Home and Chats, so they stay together at the
+    // top.
     const gap = next.findIndex(
-      (item) => isDivider(item) && item.name === "assistant",
+      (item) => isDivider(item) && item.name === "home",
     );
     const at = gap === -1 ? indexOf("Home") + 1 : gap + 1;
     next.splice(at, 0, ...rows);
