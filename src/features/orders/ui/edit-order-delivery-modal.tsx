@@ -13,7 +13,6 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -21,35 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { cn } from "@/lib/utils";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useGetPickupLocations } from "@/features/fulfillment/pickup/hooks/use-pickup-locations";
 import { useSetOrderDelivery } from "../hooks/use-update-order-customer-shipping";
 import type { Order } from "../types/order.type";
 import type { OrderDeliveryMethod } from "../lib/order-delivery";
-
-const CHOICES: {
-  value: OrderDeliveryMethod;
-  title: string;
-  description: string;
-}[] = [
-  {
-    value: "shipping",
-    title: "Delivery",
-    description: "Sent to the customer's address.",
-  },
-  {
-    value: "pickup",
-    title: "Pickup",
-    description: "Collected from one of your pickup locations.",
-  },
-  {
-    value: "in_store",
-    title: "In store",
-    description: "Handed over at the sale.",
-  },
-];
+import { DeliveryMethodChoices } from "./delivery-method-choices";
 
 type Props = {
   onClose: () => void;
@@ -141,48 +118,19 @@ export function EditOrderDeliveryModal({ onClose, order, feeLocked }: Props) {
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <RadioGroup
+          <DeliveryMethodChoices
             value={type}
-            onValueChange={(v) => {
-              setType(v as OrderDeliveryMethod);
+            onChange={(v) => {
+              setType(v);
               setError(null);
             }}
-            className="grid gap-2"
-          >
-            {CHOICES.map((choice) => {
-              const disabled = keepsFee && choice.value !== "shipping";
-              return (
-                <Label
-                  key={choice.value}
-                  htmlFor={`delivery-${choice.value}`}
-                  className={cn(
-                    "flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 text-sm font-normal",
-                    type === choice.value &&
-                      "border-primary ring-1 ring-primary/30",
-                    disabled && "cursor-not-allowed opacity-50",
-                  )}
-                >
-                  <RadioGroupItem
-                    value={choice.value}
-                    id={`delivery-${choice.value}`}
-                    disabled={disabled}
-                    className="mt-0.5"
-                  />
-                  <span className="space-y-0.5 leading-snug">
-                    <span className="block font-medium">{choice.title}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {choice.description}
-                    </span>
-                  </span>
-                </Label>
-              );
-            })}
-          </RadioGroup>
+            deliveryOnly={keepsFee}
+          />
 
           {keepsFee && (
             <p className="text-xs text-muted-foreground">
-              This order&apos;s {money(currentFee, order.currency)} delivery
-              fee can&apos;t be removed now, so it stays a delivery.
+              This order&apos;s {money(currentFee, order.currency)} delivery fee
+              can&apos;t be removed now, so it stays a delivery.
             </p>
           )}
 
@@ -217,8 +165,8 @@ export function EditOrderDeliveryModal({ onClose, order, feeLocked }: Props) {
                 />
                 {feeLocked && (
                   <p className="text-xs text-muted-foreground">
-                    The fee can&apos;t change once the order is paid or sent
-                    for dispatch.
+                    The fee can&apos;t change once the order is paid or sent for
+                    dispatch.
                   </p>
                 )}
               </div>
