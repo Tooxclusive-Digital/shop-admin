@@ -621,6 +621,8 @@ export default function QuoteDetailsClient({ quoteId }: { quoteId: string }) {
         open={convertOpen}
         quoteId={quoteId}
         defaultCustomerId={data?.customerId ?? null}
+        deliveryFee={Number(data?.shippingMinor ?? 0)}
+        quoteStoreId={data?.storeId ?? null}
         onClose={() => setConvertOpen(false)}
         onSubmit={handleConvert}
       />

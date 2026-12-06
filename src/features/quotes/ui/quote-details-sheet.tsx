@@ -159,6 +159,8 @@ export function QuoteDetailsSheet({ quoteId }: { quoteId: string }) {
           open={convertOpen}
           quoteId={quoteId}
           defaultCustomerId={quote?.customerId ?? null}
+          deliveryFee={Number(quote?.shippingMinor ?? 0)}
+          quoteStoreId={quote?.storeId ?? null}
           onClose={() => setConvertOpen(false)}
           onSubmit={handleConvert}
         />

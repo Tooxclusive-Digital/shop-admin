@@ -1,6 +1,7 @@
 "use client";
 
 import { AppImage } from "@/shared/ui/app-image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useWatch } from "react-hook-form";
 import { useForm } from "react-hook-form";
@@ -39,6 +40,9 @@ import { cn } from "@/lib/utils";
 import { MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS } from "../../orders/config/channel-options";
 import { useAdminCustomerDetail } from "@/features/customers/hooks/use-admin-customers";
 import { customerOrderAddresses } from "@/features/orders/lib/order-address";
+import { DeliveryMethodChoices } from "@/features/orders/ui/delivery-method-choices";
+import { useGetPickupLocations } from "@/features/fulfillment/pickup/hooks/use-pickup-locations";
+import { useFormatMoney } from "@/shared/utils/format-money";
 
 export type ConvertQuoteToOrderModalProps = {
   open: boolean;
@@ -47,6 +51,10 @@ export type ConvertQuoteToOrderModalProps = {
    * conversion keeps the same customer link by default rather than
    * silently dropping it (this field previously always submitted null). */
   defaultCustomerId?: string | null;
+  /** The quote's delivery fee (whole units). A fee makes it a delivery. */
+  deliveryFee?: number;
+  /** The quote's store: its pickup locations are the ones offered. */
+  quoteStoreId?: string | null;
   onClose: () => void;
   onSubmit: (values: ConvertQuoteFormValues) => Promise<void>;
 };
@@ -55,6 +63,8 @@ export function ConvertQuoteToOrderModal({
   open,
   quoteId,
   defaultCustomerId = null,
+  deliveryFee = 0,
+  quoteStoreId = null,
   onClose,
   onSubmit,
 }: ConvertQuoteToOrderModalProps) {
@@ -71,11 +81,9 @@ export function ConvertQuoteToOrderModal({
   // Orders go out from the person's own locations, starting where they're
   // working (docs/location-access/plan.md).
   const { mine: originLocations, preferredId: preferredOriginId } =
-    usePersonLocations(
-      locations,
-      (l: { locationId: string }) => l.locationId,
-      { selling: true },
-    );
+    usePersonLocations(locations, (l: { locationId: string }) => l.locationId, {
+      selling: true,
+    });
 
   // Quote-derived orders previously always defaulted to NGN regardless of
   // the store's own configured currency — see manual-order-form-modal.tsx
@@ -83,6 +91,12 @@ export function ConvertQuoteToOrderModal({
   const { stores } = useStores();
   const activeStore = stores.find((s) => s.id === activeStoreId);
   const storeDefaultCurrency = activeStore?.defaultCurrency ?? "NGN";
+
+  const { money } = useFormatMoney();
+  const hasFee = deliveryFee > 0;
+  const { data: pickupLocations = [], isLoading: pickupLoading } =
+    useGetPickupLocations(session, axios, quoteStoreId ?? activeStoreId);
+  const activePickups = pickupLocations.filter((p) => p.isActive);
 
   const form = useForm<ConvertQuoteFormValues>({
     resolver: zodResolver(ConvertQuoteSchema),
@@ -94,6 +108,8 @@ export function ConvertQuoteToOrderModal({
       customerId: defaultCustomerId,
       shippingAddress: null,
       billingAddress: null,
+      deliveryMethodType: hasFee ? "shipping" : null,
+      pickupLocationId: null,
     },
     mode: "onChange",
   });
@@ -114,6 +130,18 @@ export function ConvertQuoteToOrderModal({
     axios,
   );
 
+  // Until someone picks, a delivery fee or a customer with a saved
+  // address suggests Delivery; otherwise they choose.
+  const deliveryMethodType = useWatch({
+    control: form.control,
+    name: "deliveryMethodType",
+  });
+  const customerHasAddress =
+    !!selectedCustomerId &&
+    customerDetail?.id === selectedCustomerId &&
+    (customerDetail?.addresses?.length ?? 0) > 0;
+  const deliveryPickedRef = useRef(false);
+
   // Only reset on a genuine closed->open transition, not on every
   // re-render while already open.
   const wasOpenRef = useRef(false);
@@ -127,7 +155,10 @@ export function ConvertQuoteToOrderModal({
         customerId: defaultCustomerId,
         shippingAddress: null,
         billingAddress: null,
+        deliveryMethodType: hasFee ? "shipping" : null,
+        pickupLocationId: null,
       });
+      deliveryPickedRef.current = false;
     }
     wasOpenRef.current = open;
   }, [
@@ -137,7 +168,18 @@ export function ConvertQuoteToOrderModal({
     defaultCustomerId,
     storeDefaultCurrency,
     isEnterprise,
+    hasFee,
   ]);
+
+  // After the reset above (effects run in order), so opening the sheet
+  // for a customer already loaded still gets the suggestion.
+  useEffect(() => {
+    if (!open || deliveryPickedRef.current) return;
+    form.setValue(
+      "deliveryMethodType",
+      hasFee || customerHasAddress ? "shipping" : null,
+    );
+  }, [open, form, hasFee, customerHasAddress]);
 
   useEffect(() => {
     if (!open) return;
@@ -155,7 +197,12 @@ export function ConvertQuoteToOrderModal({
       values.customerId && customerDetail?.id === values.customerId
         ? customerDetail
         : null;
-    await onSubmit({ ...values, ...customerOrderAddresses(customer) });
+    await onSubmit({
+      ...values,
+      pickupLocationId:
+        values.deliveryMethodType === "pickup" ? values.pickupLocationId : null,
+      ...customerOrderAddresses(customer),
+    });
   };
 
   return (
@@ -198,6 +245,80 @@ export function ConvertQuoteToOrderModal({
               </FormItem>
             )}
           />
+
+          {/* How it reaches the customer, as on the order page */}
+          <FormField
+            control={form.control}
+            name="deliveryMethodType"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>Delivery</FormLabel>
+                <DeliveryMethodChoices
+                  value={field.value}
+                  onChange={(v) => {
+                    deliveryPickedRef.current = true;
+                    field.onChange(v);
+                  }}
+                  deliveryOnly={hasFee}
+                  idPrefix="convert-delivery"
+                />
+                {hasFee && (
+                  <FormDescription>
+                    This quote&apos;s {money(deliveryFee, storeDefaultCurrency)}{" "}
+                    delivery fee makes it a delivery.
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {deliveryMethodType === "pickup" && (
+            <FormField
+              control={form.control}
+              name="pickupLocationId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Pickup location</FormLabel>
+                  {!pickupLoading && activePickups.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      This store has no pickup locations yet.{" "}
+                      <Link
+                        href="/pickup-locations"
+                        className="text-primary hover:underline"
+                      >
+                        Add one
+                      </Link>
+                    </p>
+                  ) : (
+                    <Select
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      disabled={pickupLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              pickupLoading ? "Loading…" : "Choose a location"
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {activePickups.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
 
           {/* Channel — icon grid, matching manual order creation */}
           <FormField
