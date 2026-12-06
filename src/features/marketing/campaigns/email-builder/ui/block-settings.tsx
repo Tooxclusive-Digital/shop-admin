@@ -51,6 +51,11 @@ type FormProps<T extends EmailBlock> = Ctx & {
   onChange: (patch: Partial<T>) => void;
 };
 
+/** The email's text, link and button colours, for the text colour picker. */
+function emailColors(settings: EmailSettings) {
+  return [settings.textColor, settings.linkColor, settings.buttonColor];
+}
+
 /** The Edit tab: settings for the selected block. */
 export function BlockSettings({
   block,
@@ -228,13 +233,23 @@ function ImagesForm({ block, onChange, storeId }: FormProps<ImagesBlock>) {
 
 // ── Words and buttons ─────────────────────────────────────
 
-function TextForm({ block, onChange, storeId }: FormProps<TextBlock>) {
+function TextForm({
+  block,
+  onChange,
+  storeId,
+  settings,
+}: FormProps<TextBlock>) {
   return (
     <div className="space-y-4">
       <EmailTextEditor
         value={block.html}
         onChange={(html) => onChange({ html })}
         storeId={storeId}
+        colors={emailColors(settings)}
+        paper={{
+          background: block.background || settings.contentBackground,
+          color: settings.textColor,
+        }}
       />
       <AlignField
         value={block.align}
@@ -503,6 +518,7 @@ function ImageTextForm({
   block,
   onChange,
   storeId,
+  settings,
 }: FormProps<ImageTextBlock>) {
   return (
     <div className="space-y-4">
@@ -528,6 +544,11 @@ function ImageTextForm({
           value={block.html}
           onChange={(html) => onChange({ html })}
           storeId={storeId}
+          colors={emailColors(settings)}
+          paper={{
+            background: block.background || settings.contentBackground,
+            color: settings.textColor,
+          }}
         />
       </Field>
       <Field label="Button text" hint="Leave empty for no button.">

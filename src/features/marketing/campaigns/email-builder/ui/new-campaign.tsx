@@ -39,7 +39,11 @@ export function NewCampaign() {
     started.current = true;
     const content = {
       version: 2 as const,
-      settings: defaultSettings(config.data?.brandColor),
+      // New emails start in the storefront's fonts.
+      settings: {
+        ...defaultSettings(config.data?.brandColor),
+        font: "store" as const,
+      },
       blocks: [newBlock("image"), newBlock("text"), newBlock("button")],
     };
     create
