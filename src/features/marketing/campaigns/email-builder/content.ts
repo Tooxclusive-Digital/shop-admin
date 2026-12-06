@@ -112,6 +112,9 @@ export type EmailContent = {
 
 export const MAX_GRID_PRODUCTS = 6;
 
+/** A new campaign's subject until the merchant writes one. */
+export const UNTITLED_SUBJECT = "Untitled campaign";
+
 /** Space above and below each kind, when the merchant hasn't picked. */
 export const DEFAULT_SPACING: Record<BlockType, Spacing> = {
   image: "none",

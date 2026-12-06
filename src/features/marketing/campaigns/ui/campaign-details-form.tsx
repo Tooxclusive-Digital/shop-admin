@@ -19,7 +19,7 @@ import {
 import { useAudienceCount, useUpdateCampaign } from "../hooks/use-campaigns";
 import type { AudienceType, Campaign } from "../types/campaign.types";
 
-const UNTITLED = "Untitled campaign";
+import { UNTITLED_SUBJECT as UNTITLED } from "../email-builder/content";
 
 /**
  * Subject, preview text and who it goes to, for a campaign that hasn't
