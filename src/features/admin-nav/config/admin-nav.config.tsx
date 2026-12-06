@@ -582,7 +582,7 @@ export const main: readonly MenuItem[] = [
     ],
   },
   {
-    title: "Blog",
+    title: "Blog posts",
     icon: <PiNewspaper size={22} />,
     link: "/content/blog",
     permissions: ["blog.posts.read"],
