@@ -121,6 +121,8 @@ export type DeliveryDetail = {
   };
   /** Only on Out for delivery and Resend code. */
   codeSent?: boolean;
+  /** Why the code didn't go: no email on the order, or the send failed. */
+  codeProblem?: "no_email" | "failed" | null;
 };
 
 const KEY = ["deliveries"] as const;

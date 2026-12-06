@@ -111,7 +111,9 @@ export function DeliveryDetailClient({ id }: { id: string }) {
         onSuccess: (res) => {
           if ((kind === "out" || kind === "resend-code") && !res.codeSent) {
             toast.warning(
-              "The customer has no email, so no code went. Take a photo and their name at the door.",
+              res.codeProblem === "failed"
+                ? "The code email didn't go. Send it again from the menu, or take a photo and their name at the door."
+                : "The customer has no email, so no code went. Take a photo and their name at the door.",
             );
             return;
           }
@@ -245,6 +247,11 @@ export function DeliveryDetailClient({ id }: { id: string }) {
               </Fact>
               <Fact icon={CalendarDays} label={timeLabel(d)}>
                 {formatWhen(timeOf(d))}
+                {d.status === "out" && !d.codeSentAt && (
+                  <span className="block text-xs text-destructive">
+                    No code reached the customer
+                  </span>
+                )}
               </Fact>
               {d.status === "ready" && d.failedReasonLabel && (
                 <Fact icon={Ban} label="Last try" wide>
