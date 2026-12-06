@@ -13,7 +13,8 @@ import { nanoid } from "nanoid";
 
 export type Align = "left" | "center" | "right";
 export type Spacing = "none" | "small" | "medium" | "large";
-export type FontChoice = "sans" | "serif";
+/** Modern, Classic, or the storefront's own fonts. */
+export type FontChoice = "sans" | "serif" | "store";
 
 export type LinkedImage = { src: string; alt: string; href: string };
 

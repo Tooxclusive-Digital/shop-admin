@@ -22,11 +22,6 @@ import { toSafeHtml } from "../safe-html";
  * the email's own, not theme tokens.
  */
 
-export const EMAIL_FONTS = {
-  sans: "'Helvetica Neue', Helvetica, Arial, sans-serif",
-  serif: "Georgia, 'Times New Roman', Times, serif",
-};
-
 const SOCIAL_ICONS: Record<string, string> = {
   twitter:
     "https://cdn.salescenta.com/companies/019bbc22-ee74-7bfa-a6af-0a801a3d2e24/stores/019bbc3e-20be-7f38-85ed-c6867a6c0cfc/media/files/tmp/019ed187-04c4-7766-8527-64f736b21d4a-twitter.png",
@@ -57,6 +52,7 @@ export const EMAIL_TEXT_CSS = `
 .email-text h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px 0; font-weight: 600; }
 .email-text h2 { font-size: 24px; line-height: 1.25; margin: 0 0 10px 0; font-weight: 600; }
 .email-text h3 { font-size: 19px; line-height: 1.3; margin: 0 0 8px 0; font-weight: 600; }
+.email-text h1, .email-text h2, .email-text h3 { font-family: var(--email-heading-font, inherit); }
 .email-text ul { list-style: disc; margin: 0 0 12px 0; padding-left: 22px; }
 .email-text ol { list-style: decimal; margin: 0 0 12px 0; padding-left: 22px; }
 .email-text li { margin: 0 0 4px 0; }
@@ -66,6 +62,7 @@ export const EMAIL_TEXT_CSS = `
   from { background: rgba(59, 130, 246, 0.22); }
   to { background: transparent; }
 }
+.email-text-editor { font-family: var(--email-body-font, inherit); }
 .email-text-editor h1 { font-size: 22px; }
 .email-text-editor h2 { font-size: 18px; }
 .email-text-editor h3 { font-size: 15px; }

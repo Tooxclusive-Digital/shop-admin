@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BlockType, EmailSettings } from "../content";
 import { ELEMENTS, type ElementInfo } from "../elements";
+import type { EmailFonts } from "../fonts";
 import { ColorField, Field, Segmented } from "./fields";
 
 export const PALETTE_PREFIX = "palette:";
@@ -75,22 +76,49 @@ export function PaletteDragChip({ type }: { type: BlockType }) {
   );
 }
 
+/** What the Store font choice will look like, in words. */
+function storeFontHint(fonts: EmailFonts): string {
+  if (fonts.loading) return "Reading your store's fonts…";
+  const { body, heading } = fonts.store;
+  if (!body && !heading) {
+    return "Your store uses standard fonts, so this looks like Modern.";
+  }
+  const named =
+    heading && body && heading !== body
+      ? `Headings in ${heading}, text in ${body}.`
+      : `${heading ?? body} for headings and text.`;
+  return `${named} Gmail and Outlook don't show store fonts, so they use a standard one.`;
+}
+
 /** The Email tab: colours and type for the whole email. */
 export function EmailSettingsPanel({
   settings,
+  fonts,
   onChange,
 }: {
   settings: EmailSettings;
+  fonts: EmailFonts;
   onChange: (patch: Partial<EmailSettings>) => void;
 }) {
   return (
     <div className="space-y-5">
-      <Field label="Font">
+      <Field
+        label="Font"
+        hint={settings.font === "store" ? storeFontHint(fonts) : undefined}
+      >
         <Segmented
           ariaLabel="Font"
           value={settings.font}
           onChange={(font) => onChange({ font })}
           options={[
+            {
+              value: "store",
+              label: (
+                <span style={{ fontFamily: fonts.store.stack ?? undefined }}>
+                  Store
+                </span>
+              ),
+            },
             { value: "sans", label: <span className="font-sans">Modern</span> },
             {
               value: "serif",

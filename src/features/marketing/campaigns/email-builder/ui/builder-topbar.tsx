@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
-  Loader2,
   Monitor,
   Send,
   Smartphone,
@@ -67,7 +66,7 @@ export function BuilderTopBar({
         <ArrowLeft className="size-4" />
       </Button>
 
-      <div className="min-w-0 flex-1 md:flex-none md:basis-72">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none md:basis-80">
         <SubjectTitle campaignId={campaignId} subject={title} />
         <SaveStatus state={saveState} onRetry={onRetrySave} />
       </div>
@@ -153,28 +152,38 @@ function SubjectTitle({
     }
   };
 
+  // As wide as its words, so "Saved" sits right after them: the hidden
+  // copy sizes the box and the input fills it.
   return (
-    <input
-      aria-label="Subject"
-      value={value}
-      maxLength={150}
-      placeholder="Add a subject line"
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          cancelled.current = true;
-          e.currentTarget.blur();
-        }
-      }}
-      title="Click to change the subject"
-      className={cn(
-        "-mx-1 block w-full truncate rounded-sm bg-transparent px-1 text-sm font-semibold outline-none",
-        "placeholder:font-normal placeholder:text-muted-foreground",
-        "hover:bg-muted focus:bg-background focus:ring-1 focus:ring-ring",
-      )}
-    />
+    <div className="-mx-1 inline-grid min-w-0 max-w-full">
+      <span
+        aria-hidden
+        className="invisible col-start-1 row-start-1 truncate whitespace-pre px-1 text-sm font-semibold"
+      >
+        {value || "Add a subject line"}
+      </span>
+      <input
+        aria-label="Subject"
+        value={value}
+        maxLength={150}
+        placeholder="Add a subject line"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            cancelled.current = true;
+            e.currentTarget.blur();
+          }
+        }}
+        title="Click to change the subject"
+        className={cn(
+          "col-start-1 row-start-1 w-full min-w-0 truncate rounded-sm bg-transparent px-1 text-sm font-semibold outline-none",
+          "placeholder:font-normal placeholder:text-muted-foreground",
+          "hover:bg-muted focus:bg-background focus:ring-1 focus:ring-ring",
+        )}
+      />
+    </div>
   );
 }
 
@@ -205,6 +214,11 @@ function WidthButton({
   );
 }
 
+/**
+ * As in the theme customiser: nothing while you work, a green "Saved"
+ * for a moment after each save, and a red pill if one fails (click it to
+ * try again).
+ */
 function SaveStatus({
   state,
   onRetry,
@@ -212,33 +226,52 @@ function SaveStatus({
   state: SaveState;
   onRetry: () => void;
 }) {
+  // Counts finished saves; each one shows "Saved" for 1.2s.
+  const [prev, setPrev] = useState(state);
+  const [saves, setSaves] = useState(0);
+  const [hidden, setHidden] = useState(0);
+  if (prev !== state) {
+    setPrev(state);
+    if (prev === "saving" && state === "saved") setSaves((n) => n + 1);
+  }
+  useEffect(() => {
+    if (!saves) return;
+    const t = window.setTimeout(() => setHidden(saves), 1200);
+    return () => window.clearTimeout(t);
+  }, [saves]);
+
   if (state === "error") {
     return (
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex items-center gap-1 text-xs text-destructive"
+        title="Try again"
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[12px]",
+          "border-destructive/30 bg-destructive/10 text-destructive",
+        )}
       >
         <AlertTriangle className="size-3" />
-        Couldn&apos;t save. Try again
+        Couldn&apos;t save
       </button>
     );
   }
-  return (
-    <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      {state === "saved" ? (
-        <>
-          <Check className="size-3" /> Saved
-        </>
-      ) : state === "saving" ? (
-        <>
-          <Loader2 className="size-3 animate-spin" /> Saving…
-        </>
-      ) : (
-        "Unsaved changes"
-      )}
-    </p>
-  );
+
+  if (saves > hidden) {
+    return (
+      <span
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px]",
+          "border-emerald-200 bg-emerald-50 text-emerald-700",
+        )}
+      >
+        <Check className="size-3" />
+        Saved
+      </span>
+    );
+  }
+
+  return null;
 }
 
 /** Save, then send the email as it stands to one address. */
