@@ -447,9 +447,10 @@ export default function CampaignDetailClient({ campaignId }: Props) {
 
         {/* ── RIGHT — preview ── */}
         <div className="lg:col-span-1 space-y-4">
-          <div className="rounded-lg border p-4 space-y-3 sticky top-6">
+          <div className="rounded-lg border p-4 space-y-3">
             <p className="text-sm font-medium">Email preview</p>
-            <div className="max-h-[75vh] overflow-y-auto rounded-md bg-muted/40 p-2">
+            {/* Full height: the page scrolls, not the preview. */}
+            <div className="rounded-md bg-muted/40 p-2">
               <PreviewFrame
                 html={preview.data?.html}
                 mobile
