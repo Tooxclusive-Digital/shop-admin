@@ -10,7 +10,24 @@ import { getOrderStatusVariant } from "@/shared/lib/status-variants";
 
 const DEFAULT_VISIBLE = 3;
 
+/** The steps of a delivery by the store's own riders. */
+const DELIVERY_EVENTS: Record<string, string> = {
+  delivery_created: "Delivery started",
+  delivery_ready: "Ready for delivery",
+  delivery_claimed: "Delivery taken",
+  delivery_released: "Delivery put back",
+  delivery_assigned: "Delivery given to a rider",
+  delivery_out: "Out for delivery",
+  delivery_code_resent: "Delivery code sent again",
+  delivery_code_wrong: "Wrong delivery code",
+  delivery_delivered: "Delivered",
+  delivery_failed: "Couldn't deliver",
+  delivery_cancelled: "Delivery cancelled",
+  delivery_reviewed: "Delivery checked",
+};
+
 function formatEventType(type: string) {
+  if (DELIVERY_EVENTS[type]) return DELIVERY_EVENTS[type];
   switch (type) {
     case "created":
       return "Created";
