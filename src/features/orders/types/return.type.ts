@@ -84,6 +84,9 @@ export type ProcessReturnLineInput = {
 
 export type ProcessReturnInput = {
   items: ProcessReturnLineInput[];
+  /** An exchange that costs less than what came back: the rest goes on
+   * the customer's store credit (default) or back as a refund. */
+  exchangeRemainder?: "store_credit" | "refund";
 };
 
 // A refund can also stand alone (no return involved) — see RefundsService.
