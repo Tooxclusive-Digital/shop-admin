@@ -53,13 +53,20 @@ import {
   useDeliveryStep,
   type DeliveryDetail,
 } from "../hooks/use-deliveries";
-import { formatWhen, mapsUrl, plural } from "../lib/delivery-format";
+import {
+  confirmedBy,
+  formatWhen,
+  mapsUrl,
+  plural,
+} from "../lib/delivery-format";
 import {
   AssignDialog,
   CancelDeliveryDialog,
   CodeDialog,
+  DeliveredDialog,
   FailDialog,
   NoCodeDialog,
+  SendOutDialog,
 } from "./delivery-dialogs";
 
 const LIST_HREF = "/deliveries";
@@ -73,7 +80,15 @@ const VIA = {
   cancelled: { icon: Ban, label: "Cancelled" },
 } as const;
 
-type Open = null | "code" | "nocode" | "fail" | "assign" | "cancel";
+type Open =
+  | null
+  | "code"
+  | "nocode"
+  | "delivered"
+  | "sendout"
+  | "fail"
+  | "assign"
+  | "cancel";
 
 /**
  * One delivery, for the rider on their phone: what to take, who to, where,
@@ -85,6 +100,7 @@ export function DeliveryDetailClient({ id }: { id: string }) {
   const { data: session } = useSession();
   const { permissions } = useAuthPermissions();
   const canReadOrders = permissions.includes("orders.read");
+  const canTake = permissions.includes("deliveries.take");
   const { data: d, isLoading } = useDelivery(id, session, axios);
   const step = useDeliveryStep(axios);
   const [open, setOpen] = useState<Open>(null);
@@ -109,7 +125,11 @@ export function DeliveryDetailClient({ id }: { id: string }) {
       { id: d.id, step: { kind } },
       {
         onSuccess: (res) => {
-          if ((kind === "out" || kind === "resend-code") && !res.codeSent) {
+          if (
+            (kind === "out" || kind === "resend-code") &&
+            res.hasCode &&
+            !res.codeSent
+          ) {
             toast.warning(
               res.codeProblem === "failed"
                 ? "The code email didn't go. Send it again from the menu, or take a photo and their name at the door."
@@ -247,7 +267,7 @@ export function DeliveryDetailClient({ id }: { id: string }) {
               </Fact>
               <Fact icon={CalendarDays} label={timeLabel(d)}>
                 {formatWhen(timeOf(d))}
-                {d.status === "out" && !d.codeSentAt && (
+                {d.status === "out" && d.hasCode && !d.codeSentAt && (
                   <span className="block text-xs text-destructive">
                     No code reached the customer
                   </span>
@@ -266,9 +286,7 @@ export function DeliveryDetailClient({ id }: { id: string }) {
               )}
               {d.status === "delivered" && (
                 <Fact icon={CheckCircle2} label="Checked by" wide>
-                  {d.verifiedBy === "code"
-                    ? "The customer's code"
-                    : `Photo, received by ${d.receiverName ?? "—"}`}
+                  {confirmedBy(d)}
                 </Fact>
               )}
               {d.status === "cancelled" && d.note && (
@@ -314,7 +332,13 @@ export function DeliveryDetailClient({ id }: { id: string }) {
         </div>
       </div>
 
-      <NextStep d={d} busy={busy} run={run} setOpen={setOpen} />
+      <NextStep
+        d={d}
+        busy={busy}
+        canTake={canTake}
+        run={run}
+        setOpen={setOpen}
+      />
 
       <CodeDialog
         delivery={d}
@@ -327,6 +351,19 @@ export function DeliveryDetailClient({ id }: { id: string }) {
         open={open === "nocode"}
         onOpenChange={(o) => setOpen(o ? "nocode" : null)}
       />
+      <DeliveredDialog
+        delivery={d}
+        open={open === "delivered"}
+        onOpenChange={(o) => setOpen(o ? "delivered" : null)}
+      />
+      {d.can.assign && (
+        <SendOutDialog
+          key={`out-${d.id}-${d.rider?.id ?? d.rider?.name ?? "none"}`}
+          delivery={d}
+          open={open === "sendout"}
+          onOpenChange={(o) => setOpen(o ? "sendout" : null)}
+        />
+      )}
       <FailDialog
         delivery={d}
         open={open === "fail"}
@@ -334,7 +371,7 @@ export function DeliveryDetailClient({ id }: { id: string }) {
       />
       {d.can.assign && (
         <AssignDialog
-          key={`${d.id}-${d.rider?.id ?? "none"}`}
+          key={`${d.id}-${d.rider?.id ?? d.rider?.name ?? "none"}`}
           delivery={d}
           open={open === "assign"}
           onOpenChange={(o) => setOpen(o ? "assign" : null)}
@@ -363,22 +400,47 @@ function timeOf(d: DeliveryDetail) {
   return d.createdAt;
 }
 
-/** The one thing to do next, pinned to the bottom of the screen. */
+/**
+ * The one thing to do next, pinned to the bottom of the screen. A rider:
+ * "I'll take it" while it's being packed, "I'm taking it" once it's
+ * packed (that claims it too), then "Delivered". The office can send it
+ * out with anyone and finish it for them.
+ */
 function NextStep({
   d,
   busy,
+  canTake,
   run,
   setOpen,
 }: {
   d: DeliveryDetail;
   busy: boolean;
+  canTake: boolean;
   run: (kind: "claim" | "out", done: string) => void;
   setOpen: (o: Open) => void;
 }) {
   const spinner = busy ? <Loader2 className="size-4 animate-spin" /> : null;
+  const manager = d.can.assign;
+  const takingIt = (
+    <Button
+      className="flex-1 sm:flex-none"
+      disabled={busy}
+      onClick={() =>
+        run(
+          "out",
+          d.hasCode || d.proof === "code"
+            ? "On your way. The customer has their code"
+            : "On your way",
+        )
+      }
+    >
+      {spinner ?? <Truck className="size-4" />}
+      I&apos;m taking it
+    </Button>
+  );
 
   let content: React.ReactNode = null;
-  if (d.can.claim) {
+  if (d.status === "waiting" && d.can.claim) {
     content = (
       <Button
         className="flex-1 sm:flex-none"
@@ -397,23 +459,43 @@ function NextStep({
       </p>
     );
   } else if (d.can.goOut) {
-    content = (
-      <Button
-        className="flex-1 sm:flex-none"
-        disabled={busy}
-        onClick={() => run("out", "On your way. The customer has their code")}
-      >
-        {spinner ?? <Truck className="size-4" />}
-        Out for delivery
-      </Button>
-    );
+    const free = !d.rider;
+    if (d.isMine || (free && !manager)) {
+      content = takingIt;
+    } else if (free && canTake) {
+      // An officer who rides too: take it, or send someone.
+      content = (
+        <>
+          {takingIt}
+          <Button
+            variant="outline"
+            className="flex-1 sm:flex-none"
+            disabled={busy}
+            onClick={() => setOpen("sendout")}
+          >
+            Someone else is taking it
+          </Button>
+        </>
+      );
+    } else {
+      content = (
+        <Button
+          className="flex-1 sm:flex-none"
+          disabled={busy}
+          onClick={() => setOpen("sendout")}
+        >
+          {spinner ?? <Truck className="size-4" />}
+          Out for delivery…
+        </Button>
+      );
+    }
   } else if (d.can.finish) {
     content = (
       <>
         <Button
           className="flex-1 sm:flex-none"
           disabled={busy}
-          onClick={() => setOpen("code")}
+          onClick={() => setOpen(d.hasCode ? "code" : "delivered")}
         >
           <CheckCircle2 className="size-4" />
           Delivered

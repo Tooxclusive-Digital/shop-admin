@@ -13,6 +13,17 @@ export type DeliveryStatus =
 
 export type DeliveryTab = "new" | "mine" | "riders" | "done";
 
+/** How a store's riders confirm a delivery (Settings → Deliveries). */
+export type DeliveryProof = "tap" | "photo" | "code";
+
+/** How a delivery was confirmed: the customer's code, no code (photo and
+ * name, flagged), a photo, or a tap. */
+export type DeliveryVerifiedBy = "code" | "fallback" | "photo" | "tap";
+
+/** Who has it: a rider with an account, or someone the office named
+ * (id null). */
+export type DeliveryRider = { id: string | null; name: string | null };
+
 export type FailedReason =
   "not_home" | "wrong_address" | "refused" | "unreachable" | "other";
 
@@ -34,11 +45,11 @@ export type DeliveryListItem = {
   area: string | null;
   itemCount: number;
   locationName: string | null;
-  rider: { id: string; name: string | null } | null;
+  rider: DeliveryRider | null;
   isMine: boolean;
   failedReason: FailedReason | null;
   failedCount: number;
-  verifiedBy: "code" | "fallback" | null;
+  verifiedBy: DeliveryVerifiedBy | null;
   flagged: boolean;
   createdAt: string;
   outAt: string | null;
@@ -64,8 +75,12 @@ export type DeliveryDetail = {
   paid: boolean;
   locationId: string | null;
   locationName: string | null;
-  rider: { id: string; name: string | null } | null;
+  rider: DeliveryRider | null;
   isMine: boolean;
+  /** The store's setting, and whether this delivery has a code (it went
+   * out while the store used codes). */
+  proof: DeliveryProof;
+  hasCode: boolean;
   customer: { name: string | null; phone: string | null };
   address: {
     line1: string | null;
@@ -90,7 +105,7 @@ export type DeliveryDetail = {
   deliveredAt: string | null;
   codeSentAt: string | null;
   codeTriesLeft: number;
-  verifiedBy: "code" | "fallback" | null;
+  verifiedBy: DeliveryVerifiedBy | null;
   receiverName: string | null;
   proofPhotoUrl: string | null;
   flagged: boolean;
@@ -201,7 +216,11 @@ export function useDeliveryRiders(
 }
 
 type Step =
-  | { kind: "claim" | "release" | "out" | "resend-code" | "review" }
+  | { kind: "claim" | "release" | "resend-code" | "review" }
+  // Managers may say who's taking it: a rider, or a name.
+  | { kind: "out"; riderId?: string | null; riderName?: string | null }
+  // No code: a tap, with a photo when the store asks for one.
+  | { kind: "delivered"; photoKey?: string; receiverName?: string }
   | { kind: "deliver"; code: string }
   | {
       kind: "deliver-without-code";
@@ -209,7 +228,7 @@ type Step =
       photoKey: string;
     }
   | { kind: "fail"; reason: FailedReason; note?: string }
-  | { kind: "assign"; riderId: string | null }
+  | { kind: "assign"; riderId: string | null; riderName?: string | null }
   | { kind: "cancel"; note?: string };
 
 /** Every step on a delivery: one mutation, so each refreshes the same. */
@@ -277,4 +296,37 @@ export async function uploadProofPhoto(
   });
   if (!put.ok) throw new Error("The photo didn't upload. Try again.");
   return key;
+}
+
+const proofKey = (storeId: string | null) =>
+  [...KEY, "proof", storeId] as const;
+
+/** How the store confirms deliveries: tap, photo or code. */
+export function useDeliveryProof(
+  storeId: string | null,
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useQuery({
+    queryKey: proofKey(storeId),
+    enabled: !!storeId && !!session?.backendTokens?.accessToken,
+    queryFn: async (): Promise<{ mode: DeliveryProof }> => {
+      const res = await axios.get(`/api/stores/${storeId}/delivery-proof`);
+      return res.data.data ?? res.data;
+    },
+  });
+}
+
+export function useSetDeliveryProof(storeId: string | null, axios: AxiosInstance) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (mode: DeliveryProof) => {
+      await axios.patch(`/api/stores/${storeId}/delivery-proof`, { mode });
+      return mode;
+    },
+    onSuccess: (mode) => {
+      qc.setQueryData(proofKey(storeId), { mode });
+      void qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
 }
