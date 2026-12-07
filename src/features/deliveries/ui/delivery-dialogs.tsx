@@ -639,7 +639,7 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
             {delivery.rider ? "Give to someone else" : "Give to a rider"}
           </DialogTitle>
           <DialogDescription>
-            People who deliver from {delivery.locationName ?? "this location"}.
+            Logistics Officers at {delivery.locationName ?? "this location"}.
             They get a notification and an email.
           </DialogDescription>
         </DialogHeader>
@@ -676,9 +676,9 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
         )}
         {!isLoading && riders.length === 0 && !named && (
           <p className="text-sm text-muted-foreground">
-            Nobody delivers from here yet. Give someone the Logistics Officer or
-            Warehouse Staff role and this location in Users &amp; access, or
-            choose someone without an account.
+            No Logistics Officer works here yet. Give someone that role and
+            this location in Users &amp; access, or choose someone without an
+            account.
           </p>
         )}
         <DialogFooter>
