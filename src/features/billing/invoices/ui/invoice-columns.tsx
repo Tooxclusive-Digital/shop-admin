@@ -53,7 +53,17 @@ export const invoiceColumns = (
   {
     accessorKey: "number",
     header: ({ column }) => <SortableHeader column={column} title="Invoice#" />,
-    cell: ({ row }) => row.original.number ?? "—",
+    cell: ({ row }) =>
+      row.original.type === "credit_note" ? (
+        <span className="flex items-center gap-2">
+          {row.original.number ?? "—"}
+          <span className="rounded border px-1 py-0.5 text-[11px] font-medium text-muted-foreground">
+            Credit note
+          </span>
+        </span>
+      ) : (
+        (row.original.number ?? "—")
+      ),
   },
   {
     id: "orderNumber",

@@ -89,6 +89,15 @@ export type InvoiceLine = {
 export type InvoiceWithLines = {
   invoice: Invoice;
   lines: InvoiceLine[];
+  /** On a credit note: the invoice it credits. */
+  creditedInvoice?: { id: string; number: string | null } | null;
+  /** On an invoice: the credit notes against it (returns, refunds). */
+  creditNotes?: {
+    id: string;
+    number: string | null;
+    totalMinor: number;
+    issuedAt: string | null;
+  }[];
 };
 
 export type PaymentMethod =
