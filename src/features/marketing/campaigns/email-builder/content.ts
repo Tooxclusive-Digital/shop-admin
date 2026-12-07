@@ -102,6 +102,8 @@ export type EmailSettings = {
   textColor: string;
   linkColor: string;
   buttonColor: string;
+  /** Behind the footer: social icons, address, unsubscribe. */
+  footerBackground: string;
   font: FontChoice;
 };
 
@@ -146,12 +148,78 @@ export function defaultSettings(brandColor?: string | null): EmailSettings {
     textColor: "#111111",
     linkColor: brand,
     buttonColor: brand,
+    footerBackground: "#ffffff",
     font: "sans",
   };
 }
 
 export function isHex(v?: string | null): boolean {
   return !!v && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v.trim());
+}
+
+/** #rgb or #rrggbb as [r, g, b], 0-255; white for anything else. */
+function rgb(hex: string): [number, number, number] {
+  if (!isHex(hex)) return [255, 255, 255];
+  let h = hex.trim().replace("#", "");
+  if (h.length === 3) h = [...h].map((c) => c + c).join("");
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+}
+
+/** Whether dark text reads better than white on this colour. */
+export function isLightColour(hex: string): boolean {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179;
+}
+
+/** The colour moved `amount` (0-1) of the way to black or white. */
+function towards(hex: string, to: "black" | "white", amount: number) {
+  const end = to === "black" ? 0 : 255;
+  return `#${rgb(hex)
+    .map((v) =>
+      Math.round(v + (end - v) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+/** Behind the white social icons: dark on a light colour, a step lighter
+ * than a dark one. */
+export function iconBackground(bg: string): string {
+  return isLightColour(bg) ? "#333333" : towards(bg, "white", 0.2);
+}
+
+/**
+ * The footer's colours, as the email renders them (backend
+ * render-campaign-email.ts): text is the footer colour taken towards
+ * black or white, and a light footer that matches the email gets a
+ * hairline above it.
+ */
+export function footerColours(s: EmailSettings) {
+  const bg = isHex(s.footerBackground)
+    ? s.footerBackground
+    : s.contentBackground;
+  const light = isLightColour(bg);
+  const ink = (amount: number) =>
+    towards(bg, light ? "black" : "white", amount);
+  return {
+    background: bg,
+    strong: ink(light ? 0.72 : 0.62),
+    soft: ink(light ? 0.6 : 0.5),
+    link: ink(light ? 0.8 : 0.72),
+    icon: iconBackground(bg),
+    rule:
+      light && bg.toLowerCase() === s.contentBackground.toLowerCase()
+        ? ink(0.1)
+        : null,
+  };
 }
 
 /** A new block of a kind, as dropped from the sidebar. */
@@ -246,9 +314,15 @@ export function parseContent(
   const blocks: unknown[] = Array.isArray(parsed?.blocks) ? parsed.blocks : [];
 
   if (parsed?.version === 2) {
+    const merged = { ...settings, ...(parsed.settings ?? {}) };
+    // Saved before there was a choice: the footer matches the email, as
+    // the backend reads it.
+    if (!isHex(parsed.settings?.footerBackground)) {
+      merged.footerBackground = merged.contentBackground;
+    }
     return {
       version: 2,
-      settings: { ...settings, ...(parsed.settings ?? {}) },
+      settings: merged,
       blocks: (blocks as Array<Partial<EmailBlock> | null>)
         .filter(
           (b): b is Partial<EmailBlock> => !!b && typeof b.type === "string",
