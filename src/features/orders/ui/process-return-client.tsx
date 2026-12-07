@@ -141,6 +141,9 @@ export default function ProcessReturnClient({
   const [remainder, setRemainder] = useState<"store_credit" | "refund">(
     "store_credit",
   );
+  // Where the replacement ships from: "auto" lets the server pick a
+  // location that has it in stock.
+  const [shipFrom, setShipFrom] = useState<string>("auto");
 
   const orderItemsById = useMemo(
     () => new Map((order?.items ?? []).map((it) => [it.id, it])),
@@ -262,6 +265,8 @@ export default function ProcessReturnClient({
                 ? remainder
                 : "refund"
               : undefined,
+          exchangeLocationId:
+            exchange && shipFrom !== "auto" ? shipFrom : undefined,
         },
       },
       {
@@ -458,6 +463,26 @@ export default function ProcessReturnClient({
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Replacement</span>
             <span className="tabular-nums">{money(exchange.replacement)}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-muted-foreground">Replacement from</span>
+            <Select
+              value={shipFrom}
+              onValueChange={setShipFrom}
+              disabled={!isProcessable}
+            >
+              <SelectTrigger className="h-8 w-[190px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">Wherever it&apos;s in stock</SelectItem>
+                {locations.map((loc) => (
+                  <SelectItem key={loc.locationId} value={loc.locationId}>
+                    {loc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <p className="border-t pt-2 font-medium">
             {exchange.difference > 0

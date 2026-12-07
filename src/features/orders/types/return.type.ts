@@ -87,6 +87,9 @@ export type ProcessReturnInput = {
   /** An exchange that costs less than what came back: the rest goes on
    * the customer's store credit (default) or back as a refund. */
   exchangeRemainder?: "store_credit" | "refund";
+  /** Where an exchange's replacement ships from; left out, wherever it's
+   * in stock. */
+  exchangeLocationId?: string;
 };
 
 // A refund can also stand alone (no return involved) — see RefundsService.
