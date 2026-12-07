@@ -33,3 +33,26 @@ export function mapsUrl(address: string | null | undefined) {
   if (!address) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
+
+/** How a delivered order was confirmed, for "Checked by". */
+export function confirmedBy(d: {
+  verifiedBy: "code" | "fallback" | "photo" | "tap" | null;
+  receiverName: string | null;
+}) {
+  const by = d.receiverName ? `, received by ${d.receiverName}` : "";
+  switch (d.verifiedBy) {
+    case "code":
+      return "The customer's code";
+    case "fallback":
+      return `Photo, received by ${d.receiverName ?? "—"}`;
+    case "photo":
+      return `Photo${by}`;
+    default:
+      return `Marked delivered${by}`;
+  }
+}
+
+/** A rider's key in a filter: their id, or the name the office gave. */
+export function riderKey(r: { id: string | null; name: string | null }) {
+  return r.id ?? `named:${r.name ?? ""}`;
+}

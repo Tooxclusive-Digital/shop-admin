@@ -712,6 +712,14 @@ export const settingsMenu: readonly NavItem[] = [
     permissions: ["shipping.zones.read"],
   },
   {
+    // How riders confirm a delivery (tap, photo or the customer's code).
+    title: "Deliveries",
+    link: "/settings/deliveries",
+    icon: <PiMopedFront size={22} />,
+    permissions: ["stores.update"],
+    planFeature: "deliveries",
+  },
+  {
     title: "Taxes",
     link: "/settings/tax-settings",
     icon: <PiPercent size={22} />,
