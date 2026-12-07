@@ -61,6 +61,9 @@ export type Order = {
   stockHeld?: boolean;
   originInventoryLocationId?: string | null;
   originLocationName?: string | null;
+  /** Stock held for this order away from where it ships from, by
+   * location: the team brings it there before sending. */
+  gather?: OrderGather[];
 
   createdAt?: string;
   updatedAt?: string;
@@ -135,4 +138,11 @@ export type OrderWithItems = Order & {
   items: OrderItem[];
   events?: OrderEvent[];
   customer?: OrderCustomer | null;
+};
+
+/** Stock to bring to where an order ships from, held at one location. */
+export type OrderGather = {
+  locationId: string;
+  locationName: string;
+  items: { variantId: string; name: string; quantity: number }[];
 };
