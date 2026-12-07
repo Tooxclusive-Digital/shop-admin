@@ -29,8 +29,16 @@ import {
   useOrderDelivery,
   useStartDelivery,
 } from "../hooks/use-deliveries";
-import { formatWhen } from "../lib/delivery-format";
-import { AssignDialog, CancelDeliveryDialog } from "./delivery-dialogs";
+import { confirmedBy, formatWhen } from "../lib/delivery-format";
+import {
+  AssignDialog,
+  CancelDeliveryDialog,
+  CodeDialog,
+  DeliveredDialog,
+  FailDialog,
+  NoCodeDialog,
+  SendOutDialog,
+} from "./delivery-dialogs";
 
 /** Statuses where an order going to an address can still be delivered. */
 const STARTABLE = [
@@ -44,7 +52,9 @@ const STARTABLE = [
 /**
  * The order page's delivery: its status, who has it, and how it was
  * handed over. Managers give it to a rider, resend the code or cancel it,
- * and can start one for an older order that has none.
+ * and can start one for an older order that has none. They can also run
+ * it for a rider who never opens the admin: send it out with them (or
+ * with someone without an account), then mark it delivered or not.
  */
 export function OrderDeliveryPanel({
   order,
@@ -70,7 +80,16 @@ export function OrderDeliveryPanel({
   );
   const step = useDeliveryStep(axios);
   const start = useStartDelivery(axios);
-  const [open, setOpen] = useState<null | "assign" | "cancel">(null);
+  const [open, setOpen] = useState<
+    | null
+    | "assign"
+    | "cancel"
+    | "sendout"
+    | "delivered"
+    | "code"
+    | "nocode"
+    | "fail"
+  >(null);
 
   if (!hasAccess || !forDelivery || isLoading) return null;
 
@@ -116,7 +135,11 @@ export function OrderDeliveryPanel({
             {getDeliveryStatusLabel(d.status)}
           </Badge>
         </div>
-        {(d.can.assign || d.can.resendCode || d.can.cancel || d.can.review) && (
+        {(d.can.assign ||
+          d.can.resendCode ||
+          d.can.cancel ||
+          d.can.review ||
+          (manager && (d.can.goOut || d.can.finish))) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -134,6 +157,23 @@ export function OrderDeliveryPanel({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              {manager && d.can.goOut && (
+                <DropdownMenuItem onSelect={() => setOpen("sendout")}>
+                  Mark as out for delivery…
+                </DropdownMenuItem>
+              )}
+              {manager && d.can.finish && (
+                <>
+                  <DropdownMenuItem
+                    onSelect={() => setOpen(d.hasCode ? "code" : "delivered")}
+                  >
+                    Mark as delivered…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setOpen("fail")}>
+                    Couldn&apos;t deliver…
+                  </DropdownMenuItem>
+                </>
+              )}
               {d.can.assign && (
                 <DropdownMenuItem onSelect={() => setOpen("assign")}>
                   {d.rider ? "Give to someone else" : "Give to a rider"}
@@ -190,11 +230,7 @@ export function OrderDeliveryPanel({
         <Row label="Rider">{d.rider?.name ?? "Nobody yet"}</Row>
         {when && <Row label={when.label}>{formatWhen(when.at)}</Row>}
         {d.status === "delivered" && (
-          <Row label="Checked by">
-            {d.verifiedBy === "code"
-              ? "Customer's code"
-              : `Photo, received by ${d.receiverName ?? "—"}`}
-          </Row>
+          <Row label="Checked by">{confirmedBy(d)}</Row>
         )}
         {d.status === "ready" && d.failedReasonLabel && (
           <Row label="Last try">
@@ -231,9 +267,40 @@ export function OrderDeliveryPanel({
         <Link href={`/deliveries/${d.id}`}>Open delivery</Link>
       </Button>
 
+      {manager && (
+        <>
+          <SendOutDialog
+            key={`out-${d.id}-${d.rider?.id ?? d.rider?.name ?? "none"}`}
+            delivery={d}
+            open={open === "sendout"}
+            onOpenChange={(o) => setOpen(o ? "sendout" : null)}
+          />
+          <DeliveredDialog
+            delivery={d}
+            open={open === "delivered"}
+            onOpenChange={(o) => setOpen(o ? "delivered" : null)}
+          />
+          <CodeDialog
+            delivery={d}
+            open={open === "code"}
+            onOpenChange={(o) => setOpen(o ? "code" : null)}
+            onNoCode={() => setOpen("nocode")}
+          />
+          <NoCodeDialog
+            delivery={d}
+            open={open === "nocode"}
+            onOpenChange={(o) => setOpen(o ? "nocode" : null)}
+          />
+          <FailDialog
+            delivery={d}
+            open={open === "fail"}
+            onOpenChange={(o) => setOpen(o ? "fail" : null)}
+          />
+        </>
+      )}
       {d.can.assign && (
         <AssignDialog
-          key={`${d.id}-${d.rider?.id ?? "none"}`}
+          key={`${d.id}-${d.rider?.id ?? d.rider?.name ?? "none"}`}
           delivery={d}
           open={open === "assign"}
           onOpenChange={(o) => setOpen(o ? "assign" : null)}
