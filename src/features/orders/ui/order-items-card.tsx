@@ -2,7 +2,8 @@
 
 import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
-import { Trash2, Minus, Plus, Loader2, PenLine } from "lucide-react";
+import { Trash2, Minus, Plus, Loader2, PenLine, Undo2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -35,6 +36,10 @@ type Item = {
   unitPrice?: string | number | null;
   isCustom?: boolean;
   metadata?: unknown;
+  /** Units brought back on a return, and units refunded (money or store
+   * credit). The line stays on the order: it was sold. */
+  returnedQuantity?: number | null;
+  refundedQuantity?: number | null;
 };
 
 type Props = {
@@ -317,9 +322,18 @@ export function OrderItemsCard({
             const isBusy = pendingItemId === it.id;
             // A bundle's quantity changes by removing and re-adding it.
             const isBundle = bundlePicksOf(it.metadata).length > 0;
+            const returned = Number(it.returnedQuantity ?? 0);
+            const refunded = Number(it.refundedQuantity ?? 0);
+            const allBack = qty > 0 && Math.max(returned, refunded) >= qty;
 
             return (
-              <div key={it.id} className="flex gap-3 px-4 py-4 sm:py-3">
+              <div
+                key={it.id}
+                className={cn(
+                  "flex gap-3 px-4 py-4 sm:py-3",
+                  allBack && "opacity-60",
+                )}
+              >
                 {/* Image */}
                 <div className="size-13 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
@@ -359,6 +373,18 @@ export function OrderItemsCard({
                   </div>
 
                   <BundlePicks metadata={it.metadata} />
+
+                  {(returned > 0 || refunded > 0) && (
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Undo2 className="size-3.5 shrink-0" aria-hidden />
+                      {[
+                        returned > 0 && `${returned} returned`,
+                        refunded > 0 && `${refunded} refunded`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  )}
 
                   {/* Quantity controls, straight under the name */}
                   {it.isCustom ? (
