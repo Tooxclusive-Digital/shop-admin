@@ -12,6 +12,7 @@ import { FaRegEdit } from "react-icons/fa";
 import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
+import { OrderGatherCard } from "./order-gather-card";
 import { OrderAddressCard, customerContact } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
@@ -404,6 +405,11 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               )}
             </div>
           </section>
+
+          <OrderGatherCard
+            gather={order.gather}
+            shipsFrom={order.originLocationName}
+          />
 
           <OrderItemsCard
             currency={order.currency}
