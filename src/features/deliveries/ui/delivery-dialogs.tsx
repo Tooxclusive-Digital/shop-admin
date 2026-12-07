@@ -159,7 +159,6 @@ export function CodeDialog({
 export function NoCodeDialog({ delivery, open, onOpenChange }: DialogProps) {
   const axios = useAxiosAuth();
   const step = useDeliveryStep(axios);
-  const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -214,47 +213,15 @@ export function NoCodeDialog({ delivery, open, onOpenChange }: DialogProps) {
         </DialogHeader>
 
         <div className="space-y-4">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
+          <ProofPhotoPicker
+            preview={preview}
+            label="Take a photo"
+            onPick={(f) => {
               if (preview) URL.revokeObjectURL(preview);
               setFile(f);
               setPreview(f ? URL.createObjectURL(f) : null);
-              e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className={cn(
-              "flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed text-sm text-muted-foreground",
-              preview ? "h-48" : "h-28",
-            )}
-          >
-            {preview ? (
-              <span className="relative block h-full w-full">
-                <AppImage
-                  src={preview}
-                  alt="The photo you took"
-                  fill
-                  unoptimized
-                  sizes="384px"
-                  className="object-cover"
-                />
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Camera className="size-4" />
-                Take a photo
-              </span>
-            )}
-          </button>
-
           <div className="space-y-1.5">
             <Label htmlFor="receiver-name">Who took it</Label>
             <Input
@@ -275,6 +242,266 @@ export function NoCodeDialog({ delivery, open, onOpenChange }: DialogProps) {
           >
             {busy && <Loader2 className="size-4 animate-spin" />}
             {uploading ? "Uploading photo…" : "Confirm delivered"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The camera button: a photo of the order at the door, with a preview. */
+function ProofPhotoPicker({
+  preview,
+  label,
+  onPick,
+}: {
+  preview: string | null;
+  label: string;
+  onPick: (file: File | null) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => {
+          onPick(e.target.files?.[0] ?? null);
+          e.target.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        className={cn(
+          "flex w-full items-center justify-center overflow-hidden rounded-lg border border-dashed text-sm text-muted-foreground",
+          preview ? "h-48" : "h-28",
+        )}
+      >
+        {preview ? (
+          <span className="relative block h-full w-full">
+            <AppImage
+              src={preview}
+              alt="The photo you took"
+              fill
+              unoptimized
+              sizes="384px"
+              className="object-cover"
+            />
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            <Camera className="size-4" />
+            {label}
+          </span>
+        )}
+      </button>
+    </>
+  );
+}
+
+/**
+ * Delivered, when there's no code (the store confirms by tap or photo).
+ * A tap store asks only for the confirm, with a photo and name if the
+ * rider likes; a photo store needs the photo.
+ */
+export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const needsPhoto = delivery.proof !== "tap";
+  const busy = uploading || step.isPending;
+
+  const reset = () => {
+    setFile(null);
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(null);
+    setName("");
+  };
+
+  const submit = async () => {
+    if ((needsPhoto && !file) || busy) return;
+    try {
+      let photoKey: string | undefined;
+      if (file) {
+        setUploading(true);
+        photoKey = await uploadProofPhoto(axios, delivery.id, file);
+        setUploading(false);
+      }
+      await step.mutateAsync({
+        id: delivery.id,
+        step: {
+          kind: "delivered",
+          photoKey,
+          receiverName: name.trim() || undefined,
+        },
+      });
+      toast.success(`${delivery.orderNumber} delivered`);
+      reset();
+      onOpenChange(false);
+    } catch (e) {
+      setUploading(false);
+      toast.error(getApiErrorMessage(e));
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) reset();
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Delivered?</DialogTitle>
+          <DialogDescription>
+            {needsPhoto
+              ? "Take a photo of the order with the person receiving it."
+              : `Confirm ${delivery.customer.name?.split(" ")[0] ?? "the customer"} has their order.`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <ProofPhotoPicker
+            preview={preview}
+            label={needsPhoto ? "Take a photo" : "Add a photo (optional)"}
+            onPick={(f) => {
+              if (preview) URL.revokeObjectURL(preview);
+              setFile(f);
+              setPreview(f ? URL.createObjectURL(f) : null);
+            }}
+          />
+          <div className="space-y-1.5">
+            <Label htmlFor="delivered-receiver">Who took it (optional)</Label>
+            <Input
+              id="delivered-receiver"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Musa at the gate"
+              maxLength={120}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            className="w-full"
+            onClick={submit}
+            disabled={(needsPhoto && !file) || busy}
+          >
+            {busy && <Loader2 className="size-4 animate-spin" />}
+            {uploading ? "Uploading photo…" : "Confirm delivered"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The rider picker's option for someone without an account. */
+const NAMED = "__named";
+
+/**
+ * The office sends a delivery out: with one of its riders, or with
+ * someone who has no account (an okada or dispatch rider), by name.
+ */
+export function SendOutDialog({ delivery, open, onOpenChange }: DialogProps) {
+  const axios = useAxiosAuth();
+  const step = useDeliveryStep(axios);
+  const { data: riders = [], isLoading } = useDeliveryRiders(
+    delivery.id,
+    open,
+    axios,
+  );
+  const held = delivery.rider;
+  const [choice, setChoice] = useState<string>(
+    held ? (held.id ?? NAMED) : "",
+  );
+  const [name, setName] = useState(held && !held.id ? (held.name ?? "") : "");
+  const named = choice === NAMED;
+  const ready = named ? !!name.trim() : !!choice;
+
+  const submit = () => {
+    if (!ready) return;
+    const riderName = named ? name.trim() : null;
+    const who = named
+      ? riderName
+      : (riders.find((r) => r.id === choice)?.name ?? held?.name ?? "the rider");
+    step.mutate(
+      {
+        id: delivery.id,
+        step: named
+          ? { kind: "out", riderName }
+          : { kind: "out", riderId: choice },
+      },
+      {
+        onSuccess: (res) => {
+          if (res.proof === "code" && !res.codeSent) {
+            toast.warning(
+              `Out with ${who}, but no code reached the customer. They'll need a photo and the receiver's name at the door.`,
+            );
+          } else {
+            toast.success(`Out for delivery with ${who}`);
+          }
+          onOpenChange(false);
+        },
+        onError: (e) => toast.error(getApiErrorMessage(e)),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Out for delivery</DialogTitle>
+          <DialogDescription>Who&apos;s taking it?</DialogDescription>
+        </DialogHeader>
+        <NativeSelect
+          aria-label="Who's taking it"
+          value={choice}
+          onChange={(e) => setChoice(e.target.value)}
+          disabled={isLoading}
+        >
+          <NativeSelectOption value="" disabled>
+            Choose a rider
+          </NativeSelectOption>
+          {riders.map((r) => (
+            <NativeSelectOption key={r.id} value={r.id}>
+              {r.name ?? "Unnamed"}
+            </NativeSelectOption>
+          ))}
+          <NativeSelectOption value={NAMED}>
+            Someone without an account
+          </NativeSelectOption>
+        </NativeSelect>
+        {named && (
+          <div className="space-y-1.5">
+            <Label htmlFor="send-out-name">Their name</Label>
+            <Input
+              id="send-out-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Musa (dispatch rider)"
+              maxLength={80}
+              autoFocus
+            />
+          </div>
+        )}
+        <DialogFooter>
+          <Button
+            className="w-full"
+            onClick={submit}
+            disabled={!ready || step.isPending}
+          >
+            {step.isPending && <Loader2 className="size-4 animate-spin" />}
+            Send out
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -377,11 +604,23 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
     open,
     axios,
   );
-  const [riderId, setRiderId] = useState<string>(delivery.rider?.id ?? "");
+  const held = delivery.rider;
+  const initial = held ? (held.id ?? NAMED) : "";
+  const [riderId, setRiderId] = useState<string>(initial);
+  const [name, setName] = useState(held && !held.id ? (held.name ?? "") : "");
+  const named = riderId === NAMED;
+  const unchanged =
+    riderId === initial && (!named || name.trim() === (held?.name ?? ""));
 
   const submit = () => {
+    if (named && !name.trim()) return;
     step.mutate(
-      { id: delivery.id, step: { kind: "assign", riderId: riderId || null } },
+      {
+        id: delivery.id,
+        step: named
+          ? { kind: "assign", riderId: null, riderName: name.trim() }
+          : { kind: "assign", riderId: riderId || null },
+      },
       {
         onSuccess: () => {
           toast.success(riderId ? "Delivery given" : "Back in the queue");
@@ -418,18 +657,35 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
               {r.name ?? "Unnamed"}
             </NativeSelectOption>
           ))}
+          <NativeSelectOption value={NAMED}>
+            Someone without an account
+          </NativeSelectOption>
         </NativeSelect>
-        {!isLoading && riders.length === 0 && (
+        {named && (
+          <div className="space-y-1.5">
+            <Label htmlFor="assign-name">Their name</Label>
+            <Input
+              id="assign-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Musa (dispatch rider)"
+              maxLength={80}
+              autoFocus
+            />
+          </div>
+        )}
+        {!isLoading && riders.length === 0 && !named && (
           <p className="text-sm text-muted-foreground">
             Nobody delivers from here yet. Give someone the Logistics Officer or
-            Warehouse Staff role and this location in Users &amp; access.
+            Warehouse Staff role and this location in Users &amp; access, or
+            choose someone without an account.
           </p>
         )}
         <DialogFooter>
           <Button
             className="w-full"
             onClick={submit}
-            disabled={step.isPending || riderId === (delivery.rider?.id ?? "")}
+            disabled={step.isPending || unchanged || (named && !name.trim())}
           >
             {step.isPending && <Loader2 className="size-4 animate-spin" />}
             Save

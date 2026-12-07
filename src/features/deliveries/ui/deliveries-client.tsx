@@ -27,7 +27,12 @@ import {
   type DeliveryListItem,
   type DeliveryTab,
 } from "../hooks/use-deliveries";
-import { formatWhen, plural, sinceLabel } from "../lib/delivery-format";
+import {
+  formatWhen,
+  plural,
+  riderKey,
+  sinceLabel,
+} from "../lib/delivery-format";
 
 const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
   new: {
@@ -96,14 +101,15 @@ export function DeliveriesClient() {
   const riders = useMemo(() => {
     const seen = new Map<string, string>();
     for (const d of data?.items ?? []) {
-      if (d.rider) seen.set(d.rider.id, d.rider.name ?? "Unnamed");
+      if (d.rider) seen.set(riderKey(d.rider), d.rider.name ?? "Unnamed");
     }
     return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
   }, [data?.items]);
   const showRiderFilter =
     manager && (tab === "riders" || tab === "done") && riders.length > 1;
   const items = (data?.items ?? []).filter(
-    (d) => !showRiderFilter || !riderId || d.rider?.id === riderId,
+    (d) =>
+      !showRiderFilter || !riderId || (d.rider && riderKey(d.rider) === riderId),
   );
 
   const take = (d: DeliveryListItem) =>
