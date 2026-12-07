@@ -145,7 +145,20 @@ export function EmailSettingsPanel({
       <ColorField
         label="Email background"
         value={settings.contentBackground}
-        onChange={(contentBackground) => onChange({ contentBackground })}
+        onChange={(contentBackground) =>
+          // A footer that matched the email keeps matching it.
+          onChange(
+            settings.footerBackground.toLowerCase() ===
+              settings.contentBackground.toLowerCase()
+              ? { contentBackground, footerBackground: contentBackground }
+              : { contentBackground },
+          )
+        }
+      />
+      <ColorField
+        label="Footer"
+        value={settings.footerBackground}
+        onChange={(footerBackground) => onChange({ footerBackground })}
       />
       <ColorField
         label="Page behind the email"
@@ -153,8 +166,8 @@ export function EmailSettingsPanel({
         onChange={(background) => onChange({ background })}
       />
       <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
-        The logo, footer, address and social links are the same in every email.
-        Change them in{" "}
+        The logo, address and social links are the same in every email. Change
+        them in{" "}
         <Link
           href="/settings/email-configuration"
           target="_blank"

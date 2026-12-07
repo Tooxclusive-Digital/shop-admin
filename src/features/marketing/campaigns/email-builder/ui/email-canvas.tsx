@@ -131,7 +131,11 @@ export function EmailCanvas({
           </div>
         )}
 
-        <EmailFooterView sender={sender} storeName={storeName} />
+        <EmailFooterView
+          sender={sender}
+          storeName={storeName}
+          settings={settings}
+        />
       </div>
     </div>
   );

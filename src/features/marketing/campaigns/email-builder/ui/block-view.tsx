@@ -7,6 +7,8 @@ import type { EmailSenderConfig } from "@/features/settings/email-config/types/e
 import {
   DEFAULT_SPACING,
   SPACING_PX,
+  footerColours,
+  iconBackground,
   type EmailBlock,
   type EmailSettings,
   type LinkedImage,
@@ -422,7 +424,12 @@ export function BlockView({
           }}
         >
           {links.length ? (
-            <SocialIcons links={links} />
+            <SocialIcons
+              links={links}
+              iconBg={iconBackground(
+                block.background || settings.contentBackground,
+              )}
+            />
           ) : (
             <span className="text-xs text-neutral-400">
               Add social links in Email settings
@@ -434,18 +441,29 @@ export function BlockView({
   }
 }
 
-function SocialIcons({ links }: { links: Array<[string, string]> }) {
+function SocialIcons({
+  links,
+  iconBg = "#333333",
+}: {
+  links: Array<[string, string]>;
+  iconBg?: string;
+}) {
   return (
     <span className="inline-flex gap-3">
       {links.map(([name]) => (
-        <AppImage
+        <span
           key={name}
-          src={SOCIAL_ICONS[name]}
-          alt={name}
-          width={28}
-          height={28}
-          className="size-7 rounded-full bg-[#333333]"
-        />
+          className="inline-flex size-7 overflow-hidden rounded-full"
+          style={{ background: iconBg }}
+        >
+          <AppImage
+            src={SOCIAL_ICONS[name]}
+            alt={name}
+            width={28}
+            height={28}
+            className="size-7"
+          />
+        </span>
       ))}
     </span>
   );
@@ -481,40 +499,47 @@ export function EmailHeaderView({
   );
 }
 
-/** The fixed bottom of every email, from email settings. */
+/** The bottom of every email: its details from email settings, on the
+ * campaign's footer colour. */
 export function EmailFooterView({
   sender,
   storeName,
+  settings,
 }: {
   sender: EmailSenderConfig | null;
   storeName: string;
+  settings: EmailSettings;
 }) {
   const links = socialLinksOf(sender);
+  const c = footerColours(settings);
   return (
     <div
       className="space-y-1.5 px-6 py-8 text-center"
-      style={{ background: "#111111", fontSize: 11, color: "#999999" }}
+      style={{
+        background: c.background,
+        borderTop: c.rule ? `1px solid ${c.rule}` : undefined,
+        fontSize: 11,
+        color: c.strong,
+      }}
     >
       {links.length > 0 && (
         <div className="pb-2.5">
-          <SocialIcons links={links} />
+          <SocialIcons links={links} iconBg={c.icon} />
         </div>
       )}
       {sender?.footerTagline && (
-        <div style={{ fontSize: 12, color: "#aaaaaa" }}>
-          {sender.footerTagline}
-        </div>
+        <div style={{ fontSize: 12 }}>{sender.footerTagline}</div>
       )}
       <div>
         {sender?.fromName || storeName}
         {sender?.companyAddress ? ` | ${sender.companyAddress}` : ""}
       </div>
-      <div style={{ color: "#777777" }}>
+      <div style={{ color: c.soft }}>
         © {new Date().getFullYear()} | All rights reserved.
       </div>
-      <div style={{ color: "#777777" }}>
+      <div style={{ color: c.soft }}>
         No longer want to receive these emails?{" "}
-        <span style={{ color: "#aaaaaa", textDecoration: "underline" }}>
+        <span style={{ color: c.link, textDecoration: "underline" }}>
           Unsubscribe
         </span>
       </div>
