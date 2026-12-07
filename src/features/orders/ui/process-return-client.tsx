@@ -137,6 +137,10 @@ export default function ProcessReturnClient({
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  // An exchange that costs less than what came back: where the rest goes.
+  const [remainder, setRemainder] = useState<"store_credit" | "refund">(
+    "store_credit",
+  );
 
   const orderItemsById = useMemo(
     () => new Map((order?.items ?? []).map((it) => [it.id, it])),
@@ -184,6 +188,28 @@ export default function ProcessReturnClient({
   const isProcessable = ret.status === "requested" || ret.status === "open";
   const backHref = `/sales/orders/${ret.orderId}`;
 
+  // Exchanges: what came back pays for the replacement, so the customer
+  // pays only the difference, or gets the rest back.
+  const exchange = (() => {
+    let returned = 0;
+    let replacement = 0;
+    let any = false;
+    for (const item of ret.items) {
+      const draft = getDraft(item.id);
+      if (draft.resolution !== "exchange" || !draft.exchange) continue;
+      any = true;
+      returned +=
+        Number(orderItemsById.get(item.orderItemId)?.unitPrice ?? 0) *
+        item.quantity;
+      replacement +=
+        Number(draft.exchange.unitPrice ?? 0) * draft.exchange.quantity;
+    }
+    return any
+      ? { returned, replacement, difference: replacement - returned }
+      : null;
+  })();
+  const hasCustomer = !!order?.customerId;
+
   const handleSubmit = () => {
     for (const item of ret.items) {
       const draft = getDraft(item.id);
@@ -230,6 +256,12 @@ export default function ProcessReturnClient({
                   : undefined,
             };
           }),
+          exchangeRemainder:
+            exchange && exchange.difference < 0
+              ? hasCustomer
+                ? remainder
+                : "refund"
+              : undefined,
         },
       },
       {
@@ -416,6 +448,52 @@ export default function ProcessReturnClient({
           })}
         </div>
       </div>
+
+      {exchange && (
+        <div className="space-y-2 rounded-lg border bg-card px-4 py-3 text-sm">
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Returned for exchange</span>
+            <span className="tabular-nums">{money(exchange.returned)}</span>
+          </div>
+          <div className="flex justify-between gap-4">
+            <span className="text-muted-foreground">Replacement</span>
+            <span className="tabular-nums">{money(exchange.replacement)}</span>
+          </div>
+          <p className="border-t pt-2 font-medium">
+            {exchange.difference > 0
+              ? `The customer pays ${money(exchange.difference)} on the exchange order.`
+              : exchange.difference === 0
+                ? "Even swap: the exchange order is paid in full."
+                : `${money(-exchange.difference)} left over.`}
+          </p>
+          {exchange.difference < 0 &&
+            (hasCustomer ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground">Give it as</span>
+                <Select
+                  value={remainder}
+                  onValueChange={(v) =>
+                    setRemainder(v as "store_credit" | "refund")
+                  }
+                  disabled={!isProcessable}
+                >
+                  <SelectTrigger className="h-8 w-[150px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="store_credit">Store credit</SelectItem>
+                    <SelectItem value="refund">Refund</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                It&apos;s refunded: the order has no customer to keep it as
+                store credit.
+              </p>
+            ))}
+        </div>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
