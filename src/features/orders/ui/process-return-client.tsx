@@ -25,7 +25,11 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { useGetOrder } from "../hooks/use-orders";
-import { useGetReturn, useProcessReturn } from "../hooks/use-returns";
+import {
+  useExchangeStock,
+  useGetReturn,
+  useProcessReturn,
+} from "../hooks/use-returns";
 import {
   getReturnStatusLabel,
   getReturnStatusVariant,
@@ -141,6 +145,9 @@ export default function ProcessReturnClient({
   const [remainder, setRemainder] = useState<"store_credit" | "refund">(
     "store_credit",
   );
+  // Where an exchange's replacement comes from, when the office picks
+  // one; otherwise the order's own location, if it has it.
+  const [shipFrom, setShipFrom] = useState<string>("");
 
   const orderItemsById = useMemo(
     () => new Map((order?.items ?? []).map((it) => [it.id, it])),
@@ -161,6 +168,36 @@ export default function ProcessReturnClient({
       resolution: "refund",
       exchange: null,
     };
+
+  // The replacements picked so far, to see where they're in stock.
+  const exchangePicks = (ret?.items ?? []).flatMap((item) => {
+    const draft = getDraft(item.id);
+    return draft.resolution === "exchange" && draft.exchange
+      ? [
+          {
+            variantId: draft.exchange.variantId,
+            quantity: draft.exchange.quantity,
+          },
+        ]
+      : [];
+  });
+  const { data: stock, isFetching: stockLoading } = useExchangeStock(
+    returnId,
+    exchangePicks,
+    session,
+    axios,
+  );
+  const orderLocation = stock?.locations.find((l) => l.isOrderLocation);
+  const anyHasIt = !!stock?.locations.some((l) => l.enough);
+  const chosenFrom = stock?.locations.find((l) => l.id === shipFrom);
+  // The office's pick while it still has it; else the order's own
+  // location when it has it; else nothing, and they must choose.
+  const replacementFrom =
+    chosenFrom?.enough
+      ? chosenFrom.id
+      : orderLocation?.enough
+        ? orderLocation.id
+        : "";
 
   const setDraft = (returnItemId: string, patch: Partial<LineDraft>) => {
     setError(null);
@@ -231,6 +268,15 @@ export default function ProcessReturnClient({
       }
     }
 
+    if (exchangePicks.length > 0 && !replacementFrom) {
+      setError(
+        anyHasIt
+          ? "Choose where the replacement comes from."
+          : "No location has the replacement in stock. Restock it, or pick another replacement.",
+      );
+      return;
+    }
+
     setError(null);
     processReturn.mutate(
       {
@@ -262,6 +308,8 @@ export default function ProcessReturnClient({
                 ? remainder
                 : "refund"
               : undefined,
+          exchangeLocationId:
+            exchangePicks.length > 0 ? replacementFrom : undefined,
         },
       },
       {
@@ -458,6 +506,47 @@ export default function ProcessReturnClient({
           <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Replacement</span>
             <span className="tabular-nums">{money(exchange.replacement)}</span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-muted-foreground">Replacement from</span>
+              <Select
+                value={replacementFrom}
+                onValueChange={setShipFrom}
+                disabled={!isProcessable || !stock}
+              >
+                <SelectTrigger className="h-8 w-[230px] text-xs">
+                  <SelectValue
+                    placeholder={
+                      stockLoading ? "Checking stock…" : "Choose a location"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {(stock?.locations ?? []).map((loc) => (
+                    <SelectItem
+                      key={loc.id}
+                      value={loc.id}
+                      disabled={!loc.enough}
+                    >
+                      {loc.name} ·{" "}
+                      {loc.enough
+                        ? `${loc.units} in stock`
+                        : loc.units > 0
+                          ? `only ${loc.units}`
+                          : "none"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {stock && !stockLoading && !orderLocation?.enough && (
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                {!anyHasIt
+                  ? "No location has the replacement in stock. Restock it, or pick another replacement."
+                  : `${orderLocation?.name ?? "The order's shop"} doesn't have it. Choose where it comes from: it then needs delivering to the customer, or moving to ${orderLocation?.name ?? "the shop"} first.`}
+              </p>
+            )}
           </div>
           <p className="border-t pt-2 font-medium">
             {exchange.difference > 0

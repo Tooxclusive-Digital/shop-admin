@@ -216,3 +216,39 @@ export function useCancelReturn(
     },
   });
 }
+
+/** A location's stock of the replacements picked for an exchange. */
+export type ExchangeStockLocation = {
+  id: string;
+  name: string;
+  /** The original order's location. */
+  isOrderLocation: boolean;
+  /** Has every replacement in the quantity picked. */
+  enough: boolean;
+  /** How many it has (the least, with several replacements). */
+  units: number;
+};
+
+/** Where the picked replacements are in stock, before confirming. */
+export function useExchangeStock(
+  returnId: string | undefined,
+  items: { variantId: string; quantity: number }[],
+  session: Session | null,
+  axios: AxiosInstance,
+) {
+  return useQuery({
+    queryKey: ["returns", returnId, "exchange-stock", items],
+    enabled:
+      !!session?.backendTokens?.accessToken && !!returnId && items.length > 0,
+    queryFn: async () => {
+      const res = await axios.post(
+        `/api/orders/returns/${returnId}/exchange-stock`,
+        { items },
+      );
+      return res.data.data as {
+        orderLocationId: string | null;
+        locations: ExchangeStockLocation[];
+      };
+    },
+  });
+}
