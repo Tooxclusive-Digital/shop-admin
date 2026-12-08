@@ -202,10 +202,30 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
 
   const inv = data?.invoice as any;
   const lines = (data?.lines ?? []) as any[];
+  const creditedInvoice = (data as any)?.creditedInvoice as
+    | { id: string; number: string | null }
+    | null
+    | undefined;
+  const creditNotes = ((data as any)?.creditNotes ?? []) as {
+    id: string;
+    number: string | null;
+    totalMinor: number;
+  }[];
 
   if (isLoading || !inv) return <Loading />;
 
   const isDraft = inv.status === "draft";
+  // A credit note corrects an issued invoice (a return or refund): never
+  // paid, never edited.
+  const isCreditNote = inv.type === "credit_note";
+  const settledAs =
+    inv.meta?.settlement === "refund"
+      ? "Refunded"
+      : inv.meta?.settlement === "store_credit"
+        ? "Store credit"
+        : inv.meta?.settlement === "exchange"
+          ? `Exchange${inv.meta?.exchangeOrderNumber ? ` (${inv.meta.exchangeOrderNumber})` : ""}`
+          : null;
 
   const initialInvoiceDate: Date | null = (() => {
     const v = inv.invoiceDate ?? inv.issuedAt ?? inv.createdAt ?? null;
@@ -240,7 +260,15 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
   return (
     <div className="space-y-6">
       <BackButton href="/sales/invoices" label="Back to invoices" />
-      <PageHeader title={inv.number ? `Invoice ${inv.number}` : "Invoice"}>
+      <PageHeader
+        title={
+          isCreditNote
+            ? `Credit note ${inv.number ?? ""}`.trim()
+            : inv.number
+              ? `Invoice ${inv.number}`
+              : "Invoice"
+        }
+      >
         <div className="flex gap-2">
           {isDraft ? (
             <>
@@ -346,10 +374,41 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
                 {getInvoiceStatusLabel(inv.status)}
               </Badge>
             </MetaRow>
-            {!isDraft && (
-              <MetaRow label="Balance">
-                <span className="font-semibold">
-                  {money(minorToMajor(inv.balanceMinor), inv.currency)}
+            {isCreditNote ? (
+              <>
+                {creditedInvoice && (
+                  <MetaRow label="Credits">
+                    <Link
+                      href={`/sales/invoices/${creditedInvoice.id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Invoice {creditedInvoice.number ?? ""}
+                    </Link>
+                  </MetaRow>
+                )}
+                {settledAs && <MetaRow label="Settled">{settledAs}</MetaRow>}
+              </>
+            ) : (
+              !isDraft && (
+                <MetaRow label="Balance">
+                  <span className="font-semibold">
+                    {money(minorToMajor(inv.balanceMinor), inv.currency)}
+                  </span>
+                </MetaRow>
+              )
+            )}
+            {!isCreditNote && creditNotes.length > 0 && (
+              <MetaRow label="Credited">
+                <span className="flex flex-wrap gap-x-3 gap-y-1">
+                  {creditNotes.map((n) => (
+                    <Link
+                      key={n.id}
+                      href={`/sales/invoices/${n.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      {n.number} ({money(minorToMajor(n.totalMinor), inv.currency)})
+                    </Link>
+                  ))}
                 </span>
               </MetaRow>
             )}

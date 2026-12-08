@@ -40,6 +40,12 @@ function formatEventType(type: string) {
     // A cancelled order whose payment arrived after its stock hold ran out.
     case "reinstated":
       return "Reinstated";
+    // A return or refund on an invoiced order.
+    case "credit_note_issued":
+      return "Credit note issued";
+    // The replacement on an exchange couldn't be paid with its credit.
+    case "exchange_credit_failed":
+      return "Exchange credit not applied";
     default:
       return type.replaceAll("_", " ");
   }
