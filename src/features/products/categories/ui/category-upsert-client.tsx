@@ -152,6 +152,7 @@ export function CategoryUpsertClient({
     resolver: zodResolver(CategoryUpsertSchema),
     defaultValues: {
       name: "",
+      slug: "",
       description: "",
       afterContentHtml: "",
       parentId: null,
@@ -162,6 +163,7 @@ export function CategoryUpsertClient({
     },
     mode: "onSubmit",
   });
+  const watchedName = form.watch("name");
 
   // category + products (edit mode)
   const categoryBundleQ = useQuery<any>({
@@ -212,6 +214,7 @@ export function CategoryUpsertClient({
 
     form.reset({
       name: c.name ?? "",
+      slug: c.slug ?? "",
       description: (c as any).description ?? "",
       afterContentHtml: (c as any).afterContentHtml ?? "",
       parentId: c.parentId ?? null,
@@ -364,8 +367,12 @@ export function CategoryUpsertClient({
 
   const buildPayload = (values: any): CategoryUpsertPayload => {
     const name = values.name?.trim() ?? "";
+    // An existing collection keeps its web address unless the handle is
+    // changed here; only a new one takes it from the name.
     const slug =
-      (values.slug?.trim() ? slugify(values.slug) : slugify(name)) || "";
+      slugify(values.slug ?? "") ||
+      (mode === "edit" ? loadedCategory?.slug : "") ||
+      slugify(name);
 
     if (!activeStoreId) throw new Error("No active store selected");
 
@@ -635,6 +642,39 @@ export function CategoryUpsertClient({
                       <FormMessage />
                     </FormItem>
                   )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="slug"
+                  render={({ field }) => {
+                    const savedHandle =
+                      mode === "edit" ? loadedCategory?.slug : undefined;
+                    const handle =
+                      slugify(field.value ?? "") ||
+                      savedHandle ||
+                      slugify(watchedName ?? "");
+                    const changed = !!savedHandle && handle !== savedHandle;
+                    return (
+                      <FormItem>
+                        <FormLabel>URL handle</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={savedHandle ?? "Made from the name"}
+                            {...field}
+                            value={field.value ?? ""}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          /collections/{handle}
+                          {changed
+                            ? ". Links to the old address, such as menu links, will stop working."
+                            : ""}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    );
+                  }}
                 />
 
                 {submitError ? (
