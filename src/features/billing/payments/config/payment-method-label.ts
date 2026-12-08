@@ -7,6 +7,8 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
   card_manual: "Card",
   other: "Other",
   store_credit: "Store credit",
+  // Paid with items returned on an exchange (its credit note).
+  exchange_credit: "Exchange credit",
 };
 
 /** "bank_transfer" -> "Bank Transfer". Never shows the stored value. */

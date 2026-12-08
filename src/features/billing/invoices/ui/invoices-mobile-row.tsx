@@ -55,7 +55,9 @@ export function InvoicesMobileRow({
       {/* Top line: Invoice# + status */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-medium truncate">Invoice {number}</div>
+          <div className="font-medium truncate">
+            {inv.type === "credit_note" ? "Credit note" : "Invoice"} {number}
+          </div>
           {customerName ? (
             <div className="mt-0.5 text-sm text-muted-foreground truncate">
               <CustomerLink customerId={inv.customerId}>

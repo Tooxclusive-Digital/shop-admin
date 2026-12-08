@@ -29,7 +29,8 @@ export function useOrderInvoice(
     enabled: enabled && !!session?.backendTokens?.accessToken,
     queryFn: async (): Promise<OrderInvoice | null> => {
       const list = await axios.get("/api/invoices", {
-        params: { orderId, limit: 10, offset: 0 },
+        // The order's invoice, not its credit notes (returns, refunds).
+        params: { orderId, type: "invoice", limit: 10, offset: 0 },
       });
       const rows: { id: string; status: string; createdAt?: string }[] =
         list.data?.data?.rows ?? [];
