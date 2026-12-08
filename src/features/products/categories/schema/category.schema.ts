@@ -4,6 +4,8 @@ export const CategoryUpsertSchema = z.object({
   // edit-only
   id: z.string().optional().nullable(),
   name: z.string().min(2, "Name is required"),
+  // URL handle; empty means "from the name" on create, "keep" on edit
+  slug: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
 
   afterContentHtml: z.string().optional().nullable(),
