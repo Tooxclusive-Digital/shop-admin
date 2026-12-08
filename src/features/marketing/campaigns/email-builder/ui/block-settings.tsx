@@ -22,6 +22,7 @@ import {
   type ImageTextBlock,
   type LinkedImage,
   type ProductBlock,
+  type ProductButtonStyle,
   type ProductsBlock,
   type SocialBlock,
   type SpacerBlock,
@@ -483,7 +484,11 @@ function ProductCardFields({
   onChange,
 }: {
   block: ProductBlock | ProductsBlock;
-  onChange: (patch: { showPrice?: boolean; buttonLabel?: string }) => void;
+  onChange: (patch: {
+    showPrice?: boolean;
+    buttonLabel?: string;
+    buttonStyle?: ProductButtonStyle;
+  }) => void;
 }) {
   return (
     <>
@@ -508,6 +513,23 @@ function ProductCardFields({
           className="h-9 text-sm"
         />
       </Field>
+      {block.buttonLabel.trim() && (
+        <Field label="Show it as">
+          <Segmented
+            ariaLabel="Show it as"
+            value={block.buttonStyle ?? "button"}
+            onChange={(buttonStyle) => onChange({ buttonStyle })}
+            options={[
+              { value: "button", label: "Button" },
+              {
+                value: "link",
+                label: "Caps link",
+                title: "Small capitals, underlined, under the price",
+              },
+            ]}
+          />
+        </Field>
+      )}
     </>
   );
 }
