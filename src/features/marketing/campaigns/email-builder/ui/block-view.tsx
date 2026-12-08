@@ -14,6 +14,7 @@ import {
   type LinkedImage,
   type ProductButtonStyle,
   type ProductPreview,
+  productButtonColours,
 } from "../content";
 import { toSafeHtml } from "../safe-html";
 
@@ -129,6 +130,7 @@ function ProductCard({
   showPrice,
   buttonLabel,
   buttonStyle,
+  colours,
   settings,
   compact,
 }: {
@@ -136,6 +138,7 @@ function ProductCard({
   showPrice: boolean;
   buttonLabel: string;
   buttonStyle: ProductButtonStyle;
+  colours: { fill: string; text: string; link: string };
   settings: EmailSettings;
   compact: boolean;
 }) {
@@ -179,7 +182,7 @@ function ProductCard({
           style={{
             display: "inline-block",
             marginTop: 12,
-            color: settings.linkColor,
+            color: colours.link,
             fontSize: 12,
             fontWeight: 600,
             letterSpacing: "0.14em",
@@ -195,8 +198,8 @@ function ProductCard({
           style={{
             display: "inline-block",
             marginTop: 12,
-            background: settings.buttonColor,
-            color: "#ffffff",
+            background: colours.fill,
+            color: colours.text,
             borderRadius: 6,
             padding: "10px 20px",
             fontSize: 14,
@@ -314,6 +317,7 @@ export function BlockView({
             showPrice={block.showPrice}
             buttonLabel={block.buttonLabel}
             buttonStyle={block.buttonStyle ?? "button"}
+            colours={productButtonColours(block, settings)}
             settings={settings}
             compact={false}
           />
@@ -343,6 +347,7 @@ export function BlockView({
                 showPrice={block.showPrice}
                 buttonLabel={block.buttonLabel}
                 buttonStyle={block.buttonStyle ?? "button"}
+                colours={productButtonColours(block, settings)}
                 settings={settings}
                 compact
               />

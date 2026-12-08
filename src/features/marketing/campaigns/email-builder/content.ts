@@ -53,6 +53,11 @@ export type ProductBlock = Base & {
   showPrice: boolean;
   buttonLabel: string;
   buttonStyle?: ProductButtonStyle;
+  /** The button's fill, or the link's colour. Empty: the email's button
+   * colour for a button, its text colour for a link. */
+  buttonColor?: string;
+  /** The button's text. Empty: dark or white, whichever reads. */
+  buttonTextColor?: string;
   preview?: ProductPreview;
 };
 export type ProductsBlock = Base & {
@@ -62,6 +67,8 @@ export type ProductsBlock = Base & {
   showPrice: boolean;
   buttonLabel: string;
   buttonStyle?: ProductButtonStyle;
+  buttonColor?: string;
+  buttonTextColor?: string;
   previews?: Record<string, ProductPreview>;
 };
 export type ImageTextBlock = Base & {
@@ -172,6 +179,24 @@ function rgb(hex: string): [number, number, number] {
     number,
     number,
   ];
+}
+
+/** A product's button or caps link colours, as the email draws them. */
+export function productButtonColours(
+  block: { buttonColor?: string; buttonTextColor?: string },
+  settings: EmailSettings,
+) {
+  const own = (v?: string) => (v && isHex(v) ? v : null);
+  const fill = own(block.buttonColor) ?? settings.buttonColor;
+  return {
+    fill,
+    text:
+      own(block.buttonTextColor) ??
+      (isLightColour(fill) ? "#1a1a1a" : "#ffffff"),
+    // The product name's colour: the email's link colour can be the
+    // (light) brand colour.
+    link: own(block.buttonColor) ?? settings.textColor,
+  };
 }
 
 /** Whether dark text reads better than white on this colour. */
