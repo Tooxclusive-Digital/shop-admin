@@ -44,11 +44,15 @@ export type ButtonBlock = Base & {
   rounded: boolean;
   fullWidth: boolean;
 };
+/** Under a product: a filled button, or a small caps link ("SHOP NOW").
+ * Blocks saved before there was a choice have none: a button. */
+export type ProductButtonStyle = "button" | "link";
 export type ProductBlock = Base & {
   type: "product";
   productId: string;
   showPrice: boolean;
   buttonLabel: string;
+  buttonStyle?: ProductButtonStyle;
   preview?: ProductPreview;
 };
 export type ProductsBlock = Base & {
@@ -57,6 +61,7 @@ export type ProductsBlock = Base & {
   columns: 2 | 3;
   showPrice: boolean;
   buttonLabel: string;
+  buttonStyle?: ProductButtonStyle;
   previews?: Record<string, ProductPreview>;
 };
 export type ImageTextBlock = Base & {
@@ -257,6 +262,7 @@ export function newBlock(type: BlockType): EmailBlock {
         productId: "",
         showPrice: true,
         buttonLabel: "Shop now",
+        buttonStyle: "button",
       };
     case "products":
       return {
@@ -265,7 +271,8 @@ export function newBlock(type: BlockType): EmailBlock {
         productIds: [],
         columns: 2,
         showPrice: true,
-        buttonLabel: "Shop",
+        buttonLabel: "Shop now",
+        buttonStyle: "link",
         previews: {},
       };
     case "imageText":

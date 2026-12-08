@@ -12,6 +12,7 @@ import {
   type EmailBlock,
   type EmailSettings,
   type LinkedImage,
+  type ProductButtonStyle,
   type ProductPreview,
 } from "../content";
 import { toSafeHtml } from "../safe-html";
@@ -127,12 +128,14 @@ function ProductCard({
   preview,
   showPrice,
   buttonLabel,
+  buttonStyle,
   settings,
   compact,
 }: {
   preview: ProductPreview | undefined;
   showPrice: boolean;
   buttonLabel: string;
+  buttonStyle: ProductButtonStyle;
   settings: EmailSettings;
   compact: boolean;
 }) {
@@ -171,7 +174,23 @@ function ProductCard({
           Price from your website
         </div>
       )}
-      {buttonLabel && (
+      {buttonLabel && buttonStyle === "link" && (
+        <span
+          style={{
+            display: "inline-block",
+            marginTop: 12,
+            color: settings.linkColor,
+            fontSize: 12,
+            fontWeight: 600,
+            letterSpacing: "0.14em",
+            textDecoration: "underline",
+            textUnderlineOffset: 4,
+          }}
+        >
+          {buttonLabel.toUpperCase()}
+        </span>
+      )}
+      {buttonLabel && buttonStyle !== "link" && (
         <span
           style={{
             display: "inline-block",
@@ -294,6 +313,7 @@ export function BlockView({
             preview={block.preview}
             showPrice={block.showPrice}
             buttonLabel={block.buttonLabel}
+            buttonStyle={block.buttonStyle ?? "button"}
             settings={settings}
             compact={false}
           />
@@ -322,6 +342,7 @@ export function BlockView({
                 preview={block.previews?.[id]}
                 showPrice={block.showPrice}
                 buttonLabel={block.buttonLabel}
+                buttonStyle={block.buttonStyle ?? "button"}
                 settings={settings}
                 compact
               />
