@@ -28,6 +28,7 @@ import {
   type SpacerBlock,
   type TextBlock,
   type VideoBlock,
+  productButtonColours,
 } from "../content";
 import { ELEMENT_BY_TYPE } from "../elements";
 import {
@@ -320,7 +321,12 @@ function ButtonForm({
 const PRICE_HINT =
   "The price is read from your website when the email is sent, sale prices included.";
 
-function ProductForm({ block, onChange, storeId }: FormProps<ProductBlock>) {
+function ProductForm({
+  block,
+  onChange,
+  storeId,
+  settings,
+}: FormProps<ProductBlock>) {
   return (
     <div className="space-y-4">
       <Field label="Product">
@@ -363,12 +369,21 @@ function ProductForm({ block, onChange, storeId }: FormProps<ProductBlock>) {
           </ProductPicker>
         )}
       </Field>
-      <ProductCardFields block={block} onChange={onChange} />
+      <ProductCardFields
+        block={block}
+        onChange={onChange}
+        settings={settings}
+      />
     </div>
   );
 }
 
-function ProductsForm({ block, onChange, storeId }: FormProps<ProductsBlock>) {
+function ProductsForm({
+  block,
+  onChange,
+  storeId,
+  settings,
+}: FormProps<ProductsBlock>) {
   const ids = block.productIds;
   const previews = block.previews ?? {};
 
@@ -474,7 +489,11 @@ function ProductsForm({ block, onChange, storeId }: FormProps<ProductsBlock>) {
           ]}
         />
       </Field>
-      <ProductCardFields block={block} onChange={onChange} />
+      <ProductCardFields
+        block={block}
+        onChange={onChange}
+        settings={settings}
+      />
     </div>
   );
 }
@@ -482,14 +501,19 @@ function ProductsForm({ block, onChange, storeId }: FormProps<ProductsBlock>) {
 function ProductCardFields({
   block,
   onChange,
+  settings,
 }: {
   block: ProductBlock | ProductsBlock;
   onChange: (patch: {
     showPrice?: boolean;
     buttonLabel?: string;
     buttonStyle?: ProductButtonStyle;
+    buttonColor?: string;
+    buttonTextColor?: string;
   }) => void;
+  settings: EmailSettings;
 }) {
+  const colours = productButtonColours(block, settings);
   return (
     <>
       <div className="space-y-1.5">
@@ -530,6 +554,33 @@ function ProductCardFields({
           />
         </Field>
       )}
+      {block.buttonLabel.trim() &&
+        (block.buttonStyle === "link" ? (
+          <ColorField
+            label="Link colour"
+            value={block.buttonColor ?? ""}
+            fallback={settings.textColor}
+            allowEmpty
+            onChange={(buttonColor) => onChange({ buttonColor })}
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            <ColorField
+              label="Button colour"
+              value={block.buttonColor ?? ""}
+              fallback={settings.buttonColor}
+              allowEmpty
+              onChange={(buttonColor) => onChange({ buttonColor })}
+            />
+            <ColorField
+              label="Text colour"
+              value={block.buttonTextColor ?? ""}
+              fallback={colours.text}
+              allowEmpty
+              onChange={(buttonTextColor) => onChange({ buttonTextColor })}
+            />
+          </div>
+        ))}
     </>
   );
 }
