@@ -48,18 +48,11 @@ export function getOrderStatusVariant(status: string): BadgeVariant {
 }
 
 /**
- * The order's status as shown on a badge. A fulfilled order whose delivery
- * has been handed over reads "Delivered": the order stays fulfilled, so it
- * still counts as a sale, but staff want to see it arrived. A status this
- * list doesn't know reads as itself, never as a different one.
+ * The order's status as shown on a badge. A status this list doesn't know
+ * reads as itself, never as a different one. (A delivered order stays
+ * Fulfilled; DeliveredMark says it arrived.)
  */
-export function getOrderStatusLabel(
-  status: string,
-  deliveryStatus?: string | null,
-): string {
-  if (status === "fulfilled" && deliveryStatus === "delivered") {
-    return "Delivered";
-  }
+export function getOrderStatusLabel(status: string): string {
   if (ORDER_STATUS_LABEL[status]) return ORDER_STATUS_LABEL[status];
   const words = (status ?? "").replaceAll("_", " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Unknown";
