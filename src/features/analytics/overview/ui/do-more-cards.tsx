@@ -7,7 +7,10 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useNavContext } from "@/features/admin-nav/hooks/use-nav-context";
-import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import {
+  useBookingsEnabled,
+  usePlanFeature,
+} from "@/features/subscription/hooks/use-plan-feature";
 import { useFeatureDiscovery } from "../hooks/use-feature-discovery";
 import { pickDiscoveryCards } from "../config/discovery-cards";
 
@@ -24,17 +27,22 @@ export function DoMoreCards() {
   const { permissions, isResolving } = useAuthPermissions();
   const { data: nav } = useNavContext(session, axios);
   const { data: used } = useFeatureDiscovery(activeStoreId ?? null);
+  // This store's switch, as the sidebar reads it; nav.bookingsEnabled is
+  // "any store", which would hide the card at a shop beside a salon.
+  const { bookingsEnabled, isLoading: bookingsLoading } = useBookingsEnabled();
 
   const emailCampaigns = usePlanFeature("emailCampaigns");
   const bookings = usePlanFeature("bookings");
   const pos = usePlanFeature("pos");
 
   // Nothing until every answer is in, so cards don't appear and vanish.
-  if (!used || !nav || !activeStoreId || isResolving) return null;
+  if (!used || !nav || !activeStoreId || isResolving || bookingsLoading) {
+    return null;
+  }
 
   const cards = pickDiscoveryCards({
     used,
-    bookingsEnabled: nav.bookingsEnabled,
+    bookingsEnabled,
     plugins: nav.plugins,
     plan: {
       emailCampaigns: emailCampaigns.hasAccess,

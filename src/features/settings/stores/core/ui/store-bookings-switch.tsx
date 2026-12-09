@@ -51,14 +51,20 @@ export function StoreBookingsSwitch({ storeId }: { storeId: string }) {
     onSuccess: (_d, enabled) => {
       toast.success(enabled ? "Bookings turned on" : "Bookings turned off");
       // The sidebar and booking themes follow the switcher's store list;
-      // the company-wide flag (setup checklist) follows too.
-      void qc.invalidateQueries({ queryKey: key(storeId) });
+      // the setup checklist swaps products and shipping for services and
+      // availability when any store takes bookings.
       void qc.invalidateQueries({ queryKey: ["accessible-stores"] });
       void qc.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
       void qc.invalidateQueries({ queryKey: ["subscriptions"] });
+      void qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
     onError: (err) =>
       toast.error(getApiErrorMessage(err) ?? "Could not change bookings"),
+    // Failed or not, show what the store is now rather than what was
+    // last loaded.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: key(storeId) });
+    },
   });
 
   const enabled = data?.enabled === true;
