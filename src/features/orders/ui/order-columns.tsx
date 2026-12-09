@@ -11,6 +11,7 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
+import { DeliveredMark, isDelivered } from "./delivered-mark";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { formatOrderDate } from "../lib/order-date";
 import { orderCustomerName } from "../lib/order-customer";
@@ -23,9 +24,12 @@ function StatusBadge({
   deliveryStatus?: string | null;
 }) {
   return (
-    <Badge variant={getOrderStatusVariant(status)}>
-      {getOrderStatusLabel(status, deliveryStatus)}
-    </Badge>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Badge variant={getOrderStatusVariant(status)}>
+        {getOrderStatusLabel(status)}
+      </Badge>
+      {isDelivered(status, deliveryStatus) && <DeliveredMark />}
+    </span>
   );
 }
 
