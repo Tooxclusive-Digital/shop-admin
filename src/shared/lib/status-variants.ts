@@ -23,6 +23,9 @@ export const ORDER_STATUS_VARIANT = buildMap({
   refunded: "danger",
   cancelled: "danger",
   partially_refunded: "warning",
+  // Older orders a delivery closed; new ones stay fulfilled.
+  completed: "success",
+  dispatched: "success",
 });
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
@@ -36,14 +39,30 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   refunded: "Refunded",
   cancelled: "Cancelled",
   partially_refunded: "Partially refunded",
+  completed: "Delivered",
+  dispatched: "Dispatched",
 };
 
 export function getOrderStatusVariant(status: string): BadgeVariant {
   return ORDER_STATUS_VARIANT[status] ?? "muted";
 }
 
-export function getOrderStatusLabel(status: string): string {
-  return ORDER_STATUS_LABEL[status] ?? "On hold";
+/**
+ * The order's status as shown on a badge. A fulfilled order whose delivery
+ * has been handed over reads "Delivered": the order stays fulfilled, so it
+ * still counts as a sale, but staff want to see it arrived. A status this
+ * list doesn't know reads as itself, never as a different one.
+ */
+export function getOrderStatusLabel(
+  status: string,
+  deliveryStatus?: string | null,
+): string {
+  if (status === "fulfilled" && deliveryStatus === "delivered") {
+    return "Delivered";
+  }
+  if (ORDER_STATUS_LABEL[status]) return ORDER_STATUS_LABEL[status];
+  const words = (status ?? "").replaceAll("_", " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Unknown";
 }
 
 // Returns — used by order-returns-card, process-return-sheet

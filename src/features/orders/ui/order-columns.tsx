@@ -15,10 +15,16 @@ import { SortableHeader } from "@/shared/ui/sortable-header";
 import { formatOrderDate } from "../lib/order-date";
 import { orderCustomerName } from "../lib/order-customer";
 
-function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
+function StatusBadge({
+  status,
+  deliveryStatus,
+}: {
+  status: OrderWithItems["status"];
+  deliveryStatus?: string | null;
+}) {
   return (
     <Badge variant={getOrderStatusVariant(status)}>
-      {getOrderStatusLabel(status)}
+      {getOrderStatusLabel(status, deliveryStatus)}
     </Badge>
   );
 }
@@ -97,7 +103,12 @@ export function orderColumns(
   {
     accessorKey: "status",
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
-    cell: ({ row }) => <StatusBadge status={row.original.status} />,
+    cell: ({ row }) => (
+      <StatusBadge
+        status={row.original.status}
+        deliveryStatus={row.original.deliveryStatus}
+      />
+    ),
   },
   {
     id: "items",

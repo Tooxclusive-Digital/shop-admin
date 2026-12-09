@@ -15,10 +15,16 @@ import {
 import { formatOrderDate } from "../lib/order-date";
 import { orderCustomerName } from "../lib/order-customer";
 
-function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
+function StatusBadge({
+  status,
+  deliveryStatus,
+}: {
+  status: OrderWithItems["status"];
+  deliveryStatus?: string | null;
+}) {
   return (
     <Badge variant={getOrderStatusVariant(status)}>
-      {getOrderStatusLabel(status)}
+      {getOrderStatusLabel(status, deliveryStatus)}
     </Badge>
   );
 }
@@ -55,7 +61,7 @@ export function OrdersMobileRow({
         </div>
 
         <div className="shrink-0">
-          <StatusBadge status={o.status} />
+          <StatusBadge status={o.status} deliveryStatus={o.deliveryStatus} />
         </div>
       </div>
 

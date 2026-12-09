@@ -61,11 +61,19 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
+import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import { useOrderDelivery } from "@/features/deliveries/hooks/use-deliveries";
 
-function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
+function StatusBadge({
+  status,
+  deliveryStatus,
+}: {
+  status: OrderWithItems["status"];
+  deliveryStatus?: string | null;
+}) {
   return (
     <Badge variant={getOrderStatusVariant(status)}>
-      {getOrderStatusLabel(status)}
+      {getOrderStatusLabel(status, deliveryStatus)}
     </Badge>
   );
 }
@@ -166,6 +174,14 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
   // All hooks must be called unconditionally before any early return
 
+  // Its delivery, for the "Delivered" badge (the panel below reads the same).
+  const { hasAccess: deliveriesOn } = usePlanFeature("deliveries");
+  const { data: delivery } = useOrderDelivery(
+    orderId,
+    deliveriesOn && data?.deliveryMethodType === "shipping",
+    session,
+    axios,
+  );
   const { createManualPayment, stockCheck } = useManualOrders(
     orderId,
     data?.status === "pending_payment" ? "Invoice synced" : "Invoice created",
@@ -246,7 +262,12 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
       <PageHeader
         title={`Order ${order.orderNumber}`}
-        titleAddon={<StatusBadge status={order.status} />}
+        titleAddon={
+          <StatusBadge
+            status={order.status}
+            deliveryStatus={delivery?.status}
+          />
+        }
       >
         {(!isLocked ||
           order.status === "fulfilled" ||
