@@ -156,6 +156,25 @@ export function useUpdateInvoiceDraft(
   });
 }
 
+/** The note printed under Notes on the invoice PDF; any invoice but void. */
+export function useUpdateInvoiceNotes(axios: AxiosInstance) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: { invoiceId: string; notes: string | null }) => {
+      const res = await axios.patch(`/api/invoices/${args.invoiceId}/notes`, {
+        notes: args.notes,
+      });
+      return res.data.data as { id: string; notes: string | null };
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({
+        queryKey: ["billing", "invoices", "detail", vars.invoiceId],
+      });
+    },
+  });
+}
+
 /* -----------------------------
  * Generate + upload invoice PDF
  * ------------------------------*/
