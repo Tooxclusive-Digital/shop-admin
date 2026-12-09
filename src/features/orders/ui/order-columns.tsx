@@ -11,25 +11,16 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
-import { DeliveredMark, isDelivered } from "./delivered-mark";
+import { isDelivered } from "./delivered-mark";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { formatOrderDate } from "../lib/order-date";
 import { orderCustomerName } from "../lib/order-customer";
 
-function StatusBadge({
-  status,
-  deliveryStatus,
-}: {
-  status: OrderWithItems["status"];
-  deliveryStatus?: string | null;
-}) {
+function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Badge variant={getOrderStatusVariant(status)}>
-        {getOrderStatusLabel(status)}
-      </Badge>
-      {isDelivered(status, deliveryStatus) && <DeliveredMark />}
-    </span>
+    <Badge variant={getOrderStatusVariant(status)}>
+      {getOrderStatusLabel(status)}
+    </Badge>
   );
 }
 
@@ -108,10 +99,7 @@ export function orderColumns(
     accessorKey: "status",
     header: ({ column }) => <SortableHeader column={column} title="Status" />,
     cell: ({ row }) => (
-      <StatusBadge
-        status={row.original.status}
-        deliveryStatus={row.original.deliveryStatus}
-      />
+      <StatusBadge status={row.original.status} />
     ),
   },
   {
@@ -131,7 +119,12 @@ export function orderColumns(
     id: "delivery",
     header: "Delivery",
     cell: ({ row }) => (
-      <OrderDeliveryText order={row.original} truncate className="max-w-56" />
+      <OrderDeliveryText
+        order={row.original}
+        truncate
+        delivered={isDelivered(row.original.status, row.original.deliveryStatus)}
+        className="max-w-56"
+      />
     ),
   },
   ];
