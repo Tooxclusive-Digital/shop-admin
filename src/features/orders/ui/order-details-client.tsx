@@ -61,6 +61,7 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
+import { DeliveredMark, isDelivered } from "./delivered-mark";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
 import { useOrderDelivery } from "@/features/deliveries/hooks/use-deliveries";
 
@@ -72,9 +73,12 @@ function StatusBadge({
   deliveryStatus?: string | null;
 }) {
   return (
-    <Badge variant={getOrderStatusVariant(status)}>
-      {getOrderStatusLabel(status, deliveryStatus)}
-    </Badge>
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Badge variant={getOrderStatusVariant(status)}>
+        {getOrderStatusLabel(status)}
+      </Badge>
+      {isDelivered(status, deliveryStatus) && <DeliveredMark />}
+    </span>
   );
 }
 
