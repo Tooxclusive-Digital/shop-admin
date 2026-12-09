@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
+import { EMAIL_CREDIT_COST } from "@/features/marketing/credits/types/credits.types";
 
 /** Send it now, or at a set moment (ISO). */
 export type SendPlan = { kind: "now" } | { kind: "schedule"; at: string };
@@ -63,8 +64,10 @@ export function SendCampaignDialog({
   problems,
 }: Props) {
   const now = plan?.kind !== "schedule";
+  const needed =
+    people === undefined ? undefined : people * EMAIL_CREDIT_COST;
   const short =
-    people !== undefined && credits !== undefined && credits < people;
+    needed !== undefined && credits !== undefined && credits < needed;
   const nobody = people === 0;
   // Sending now needs people and credits now. A scheduled send checks
   // when it's due, and goes back to draft if either is still missing, so
@@ -112,11 +115,11 @@ export function SendCampaignDialog({
             {people === undefined ? "Counting…" : count(people)}
           </Row>
           <Row label="Credits">
-            {people === undefined
+            {needed === undefined
               ? "—"
               : now
-                ? count(people)
-                : `${count(people)}, taken when it sends`}
+                ? count(needed)
+                : `${count(needed)}, taken when it sends`}
             {credits !== undefined && (
               <span className="text-muted-foreground">
                 {" "}

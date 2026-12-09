@@ -2,6 +2,13 @@
 export type CreditChannel = "email" | "sms";
 export type CreditTransactionType = "topup" | "send" | "refund" | "adjustment";
 
+/**
+ * Credits one email costs: each campaign recipient and each abandoned-cart
+ * reminder. Must match EMAIL_CREDIT_COST in the backend's credits.types.ts,
+ * which is what is actually charged.
+ */
+export const EMAIL_CREDIT_COST = 4;
+
 export type CreditBalance = {
   id: string;
   companyId: string;
