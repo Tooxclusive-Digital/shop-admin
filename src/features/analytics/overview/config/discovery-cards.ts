@@ -17,6 +17,8 @@ export type FeatureDiscovery = {
   posSale: boolean;
   creditGiven: boolean;
   followUpMade: boolean;
+  /** Missing until the backend that reports it is deployed: reads as not yet. */
+  discountCreated?: boolean;
 };
 
 export type DiscoveryCard = {
@@ -32,22 +34,20 @@ export type DiscoveryCard = {
 
 export type DiscoveryInput = {
   used: FeatureDiscovery;
-  bookingsEnabled: boolean;
   plugins: { campaigns?: boolean; follow_ups?: boolean };
   /** What the plan includes (a trial includes everything). */
-  plan: { emailCampaigns: boolean; bookings: boolean; pos: boolean };
+  plan: { emailCampaigns: boolean; discountCodes: boolean; pos: boolean };
   /** False for a store that only takes bookings. */
   hasProducts: boolean;
   can: (permission: string) => boolean;
-  storeId: string;
 };
 
 const IMAGES = "https://cdn.salescenta.com/platform/home-cards/2026-12-09";
 
 export function pickDiscoveryCards(input: DiscoveryInput): DiscoveryCard[] {
   const { used, plugins, plan, can } = input;
-  // Plugins and the store's bookings switch are settings: someone who
-  // can't change settings only sees a card whose feature is already on.
+  // Plugins are settings: someone who can't change settings only sees a
+  // plugin's card once it is already on.
   const canSettings = can("settings.manage_general");
 
   const features: (DiscoveryCard | false)[] = [
@@ -64,16 +64,17 @@ export function pickDiscoveryCards(input: DiscoveryInput): DiscoveryCard[] {
           : { action: "Turn on campaigns", href: "/plugins" }),
         image: `${IMAGES}/campaigns.jpg`,
       },
-    !input.bookingsEnabled &&
-      plan.bookings &&
-      canSettings && {
-        key: "bookings",
-        label: "Bookings",
-        title: "Let customers book your services",
-        body: "Fittings, visits and appointments, paid upfront from your store.",
-        action: "Set up bookings",
-        href: `/settings/stores/${input.storeId}`,
-        image: `${IMAGES}/bookings.jpg`,
+    !used.discountCreated &&
+      input.hasProducts &&
+      plan.discountCodes &&
+      can("discounts.create") && {
+        key: "discounts",
+        label: "Discount codes",
+        title: "Run a sale with a code",
+        body: "Make a code for a sale or a first order, and see how often it's used.",
+        action: "Create a code",
+        href: "/marketing/discounts/new",
+        image: `${IMAGES}/discounts.jpg`,
       },
     !used.quoteSent &&
       input.hasProducts &&
