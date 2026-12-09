@@ -720,8 +720,7 @@ export function SalesTransactionClient() {
       // unwrapped order — without this, order.fulfillmentModel and every
       // other field read undefined (see the now-fixed empty-modal bug
       // this caused). Falls back to `created` itself in case a caller
-      // ever gets an already-unwrapped shape, same pattern used
-      // elsewhere in admin (tips-carousel.tsx) for this same hook.
+      // ever gets an already-unwrapped shape.
       const order = ((created as { data?: POSOrder })?.data ??
         created) as POSOrder;
       clearSale();
