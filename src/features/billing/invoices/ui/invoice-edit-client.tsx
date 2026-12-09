@@ -22,6 +22,7 @@ import { DownloadInvoicePdfButton } from "./download-invoice-pdf-button";
 import { ShareInvoiceLinkButton } from "./share-invoice-link-button";
 import { RecordPaymentSheet } from "./record-payment-modal";
 import { IssueInvoiceSheet } from "./issue-invoice-sheet";
+import { InvoiceNotesField } from "./invoice-notes-field";
 import { InvoicePaymentsAccordion } from "../../payments/ui/invoice-payments-accordion";
 import { BackButton } from "@/shared/ui/back-button";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -440,6 +441,16 @@ export function InvoiceEditClient({ invoiceId }: { invoiceId: string }) {
             taxes={taxes}
             isDraft={isDraft}
             canEdit={canUpdateDraft}
+          />
+        </div>
+
+        <div className="max-w-2xl pb-6">
+          <InvoiceNotesField
+            key={`${invoiceId}:${inv.meta?.notes ?? ""}`}
+            invoiceId={invoiceId}
+            initialValue={inv.meta?.notes ?? null}
+            canEdit={canUpdateDraft && inv.status !== "void"}
+            axios={axios}
           />
         </div>
       </div>
