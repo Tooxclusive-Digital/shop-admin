@@ -43,6 +43,8 @@ export type Order = {
   checkoutId?: string | null;
   /** Delivery, Pickup or In store; null until someone decides. */
   deliveryMethodType?: "shipping" | "pickup" | "in_store" | null;
+  /** Its delivery's status, on list rows: "delivered" once handed over. */
+  deliveryStatus?: string | null;
   shippingMethodLabel?: string | null;
   pickupLocationId?: string | null;
 
