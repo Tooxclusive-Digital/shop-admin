@@ -52,6 +52,7 @@ import {
 } from "../config/display-currencies";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { StoreEmailRecipients } from "./store-email-recipients";
+import Modal from "@/shared/ui/modal";
 import { StoreBookingsSwitch } from "./store-bookings-switch";
 import { StoreDirectFulfilmentSwitch } from "./store-direct-fulfilment-switch";
 
@@ -115,6 +116,8 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Asked before a live store's switch goes off: on save its website stops.
+  const [confirmOffline, setConfirmOffline] = useState(false);
 
   // watch name to (optionally) keep slug updated (only if you still store slug)
   const nameValue = useWatch({ control: form.control, name: "name" });
@@ -547,13 +550,37 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                     <FormControl>
                       <Switch
                         checked={!!field.value}
-                        onCheckedChange={field.onChange}
+                        onCheckedChange={(on) =>
+                          !on && store.isActive
+                            ? setConfirmOffline(true)
+                            : field.onChange(on)
+                        }
                       />
                     </FormControl>
                   </FormItem>
                 )}
               />
             </div>
+
+            <Modal
+              isOpen={confirmOffline}
+              onClose={() => setConfirmOffline(false)}
+              title={`Take ${store.name} offline?`}
+              confirmText="Turn off"
+              onConfirm={() => {
+                form.setValue("isActive", false, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+                setConfirmOffline(false);
+              }}
+            >
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Once you save, its website shows &ldquo;This store
+                doesn&apos;t exist&rdquo; and customers can&apos;t order
+                from it until you turn it back on.
+              </p>
+            </Modal>
 
             <StoreBookingsSwitch storeId={store.id} />
             <StoreDirectFulfilmentSwitch storeId={store.id} />
