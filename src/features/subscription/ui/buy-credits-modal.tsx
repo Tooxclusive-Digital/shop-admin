@@ -19,6 +19,7 @@ import {
   useVerifyTopup,
 } from "../hooks/use-subscriptions";
 import { usePaystackCheckout } from "../hooks/use-paystack-checkout";
+import { EMAIL_CREDIT_COST } from "@/features/marketing/credits/types/credits.types";
 
 type Props = {
   open: boolean;
@@ -68,8 +69,8 @@ export function BuyCreditsModal({ open, onClose }: Props) {
         <DialogHeader>
           <DialogTitle>Buy credits</DialogTitle>
           <DialogDescription>
-            Credits are used to send email and SMS campaigns. 1 credit = 1 email
-            or 1 SMS.
+            Credits pay for campaign emails and abandoned cart reminders.
+            Each email uses {EMAIL_CREDIT_COST} credits.
           </DialogDescription>
         </DialogHeader>
 
