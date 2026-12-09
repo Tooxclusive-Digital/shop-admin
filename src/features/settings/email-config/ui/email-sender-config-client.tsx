@@ -187,13 +187,14 @@ export function EmailSenderConfigClient() {
                       <FormLabel>From email</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="e.g. hello@serene.ng"
+                          placeholder="e.g. hello@salescenta.com"
                           type="email"
                           {...field}
                         />
                       </FormControl>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Must be a verified domain in Resend
+                        Use an address on salescenta.com, or on your own
+                        domain once SalesCenta has verified it for sending.
                       </p>
                       <FormMessage />
                     </FormItem>
