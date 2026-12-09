@@ -20,6 +20,7 @@ import { useAudienceCount, useUpdateCampaign } from "../hooks/use-campaigns";
 import type { AudienceType, Campaign } from "../types/campaign.types";
 
 import { UNTITLED_SUBJECT as UNTITLED } from "../email-builder/content";
+import { EMAIL_CREDIT_COST } from "@/features/marketing/credits/types/credits.types";
 
 /**
  * Subject, preview text and audience as they're being edited on the
@@ -154,7 +155,7 @@ export function CampaignDetailsForm({ details }: { details: CampaignDetails }) {
             ? "Counting…"
             : people === 0
               ? "Nobody yet: no subscribers or customers who agreed to marketing emails."
-              : `${people.toLocaleString()} people · ${people.toLocaleString()} credits to send`}
+              : `${people.toLocaleString()} people · ${(people * EMAIL_CREDIT_COST).toLocaleString()} credits to send`}
         </p>
       </div>
 
