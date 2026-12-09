@@ -13,7 +13,7 @@ import { greeting } from "@/shared/lib/greeting";
 import { OverviewSummaryCards } from "./overview-summary-cards";
 import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskAssistantInline } from "./ask-assistant-inline";
-import { TipsCarousel } from "./tips-carousel";
+import { DoMoreCards } from "./do-more-cards";
 import { useHomeSummary } from "../hooks/use-home-summary";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
@@ -251,8 +251,8 @@ export function WebsiteOverviewClient() {
         </div>
       </div>
 
-      <div data-tour="overview-tips">
-        <TipsCarousel />
+      <div data-tour="overview-do-more">
+        <DoMoreCards />
       </div>
     </div>
   );
