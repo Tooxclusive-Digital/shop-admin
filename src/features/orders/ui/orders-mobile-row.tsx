@@ -12,24 +12,15 @@ import {
   getOrderStatusLabel,
   getOrderStatusVariant,
 } from "@/shared/lib/status-variants";
-import { DeliveredMark, isDelivered } from "./delivered-mark";
+import { isDelivered } from "./delivered-mark";
 import { formatOrderDate } from "../lib/order-date";
 import { orderCustomerName } from "../lib/order-customer";
 
-function StatusBadge({
-  status,
-  deliveryStatus,
-}: {
-  status: OrderWithItems["status"];
-  deliveryStatus?: string | null;
-}) {
+function StatusBadge({ status }: { status: OrderWithItems["status"] }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Badge variant={getOrderStatusVariant(status)}>
-        {getOrderStatusLabel(status)}
-      </Badge>
-      {isDelivered(status, deliveryStatus) && <DeliveredMark />}
-    </span>
+    <Badge variant={getOrderStatusVariant(status)}>
+      {getOrderStatusLabel(status)}
+    </Badge>
   );
 }
 
@@ -65,7 +56,7 @@ export function OrdersMobileRow({
         </div>
 
         <div className="shrink-0">
-          <StatusBadge status={o.status} deliveryStatus={o.deliveryStatus} />
+          <StatusBadge status={o.status} />
         </div>
       </div>
 
@@ -101,6 +92,7 @@ export function OrdersMobileRow({
           <OrderDeliveryText
             order={o}
             truncate
+            delivered={isDelivered(o.status, o.deliveryStatus)}
             className="min-w-0 text-sm font-medium"
           />
         </div>
