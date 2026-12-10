@@ -324,7 +324,7 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
- * store with both. Home and Chats sit at the top with a gap under them.
+ * store with both. Home and Chats sit at the top.
  * Analytics and Finance close the day's work; below them a "Plugins ›"
  * heading holds Sales CRM, Marketing and Blog posts (Tyler, 2026-12-10).
  * There's no gap between Sales CRM and Marketing (Tyler, 2026-12-06).
@@ -352,7 +352,7 @@ export const main: readonly MenuItem[] = [
   },
   // The AI Assistant has no row here: it's opened from Ask in the top bar
   // and from Home (Tyler, 2026-12-06). Its page is still at /assistant.
-  { type: "divider", title: "", name: "home" },
+  // No gap between Chats and Point of Sale (Tyler, 2026-12-10).
 
   // Its page narrows the sidebar to the icon rail, like the AI
   // Assistant's (config/nav-rail.ts). Same "orders" permission as Orders:
