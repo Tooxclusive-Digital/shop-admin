@@ -115,12 +115,9 @@ export function arrangeBookings(
     next.findIndex((item) => !isDivider(item) && item.title === title);
 
   if (bookingsOnly) {
-    // Below the gap under Home and Chats, so they stay together at the
-    // top.
-    const gap = next.findIndex(
-      (item) => isDivider(item) && item.name === "home",
-    );
-    const at = gap === -1 ? indexOf("Home") + 1 : gap + 1;
+    // Under Home and Chats, so they stay together at the top.
+    const chats = indexOf("Chats");
+    const at = (chats === -1 ? indexOf("Home") : chats) + 1;
     next.splice(at, 0, ...rows);
     return next;
   }

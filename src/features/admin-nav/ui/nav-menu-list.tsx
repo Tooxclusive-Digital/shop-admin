@@ -96,8 +96,8 @@ export function NavMenuList({
         if (isDivider(item)) {
           const label = item.name ?? item.title;
 
-          // Untitled: a small gap between parts of the menu (under Home
-          // and Chats), no rule (2026-11-16).
+          // Untitled: a small gap between parts of the menu (Inventory
+          // and Analytics, at a store with bookings), no rule.
           if (!item.title) {
             return <div key={label} aria-hidden className="h-4" />;
           }
