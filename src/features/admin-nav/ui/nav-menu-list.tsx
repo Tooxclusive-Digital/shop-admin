@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import Link from "next/link";
-import { ChevronDown, Lock, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Lock, Plus } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
@@ -102,6 +102,30 @@ export function NavMenuList({
             return <div key={label} aria-hidden className="h-4" />;
           }
 
+          // A heading that opens a page: "Plugins ›", as Shopify's
+          // "Apps ›".
+          if (item.link) {
+            return (
+              <motion.div
+                key={label}
+                custom={index}
+                initial="hidden"
+                animate="visible"
+                variants={navItemVariants}
+                className="px-1.5 pt-5 pb-1"
+              >
+                <Link
+                  href={item.link}
+                  onClick={onNavigate}
+                  className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {item.title}
+                  <ChevronRight className="size-3.5" aria-hidden />
+                </Link>
+              </motion.div>
+            );
+          }
+
           return (
             <motion.div
               key={label}
@@ -111,7 +135,7 @@ export function NavMenuList({
               variants={navItemVariants}
               className="px-3 pt-5 pb-1 text-[12px] font-medium text-muted-foreground"
             >
-              {label}
+              {item.title}
             </motion.div>
           );
         }

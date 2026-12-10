@@ -141,7 +141,11 @@ export function arrangeBookings(
   // the Plugins heading makes its own break.)
   const after = ["Analytics", "Finance"].map(indexOf).find((i) => i !== -1);
   if (products !== -1 && after !== undefined) {
-    next.splice(after, 0, { type: "divider", title: "", name: "after-products" });
+    next.splice(after, 0, {
+      type: "divider",
+      title: "",
+      name: "after-products",
+    });
   }
   return next;
 }
@@ -165,7 +169,12 @@ export function withPluginsHeading(
     return canOpenPlugins
       ? [
           ...menu,
-          { type: "divider", title: "Plugins", name: "plugins", link: "/plugins" },
+          {
+            type: "divider",
+            title: "Plugins",
+            name: "plugins",
+            link: "/plugins",
+          },
         ]
       : menu;
   }
@@ -426,7 +435,15 @@ export function useAdminNavMenu() {
     ],
   );
 
-  const filteredMenu = companyMenu;
+  // The Plugins heading opens the Plugins page for people whose Settings
+  // list has it.
+  const canOpenPlugins = settingsMenuItems.some(
+    (item) => item.link === "/plugins" && !item.locked,
+  );
+  const filteredMenu = useMemo(
+    () => withPluginsHeading(companyMenu, canOpenPlugins),
+    [companyMenu, canOpenPlugins],
+  );
 
   // The links this person can open, in the main nav or Settings (Temi
   // included), whatever view they're in: the guided tours list only the
