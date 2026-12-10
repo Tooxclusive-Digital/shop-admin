@@ -114,6 +114,8 @@ type DividerItem = {
   type: "divider";
   title: string;
   name?: string;
+  /** A heading that opens a page ("Plugins ›"), for people who can open it. */
+  link?: string;
 };
 
 export type MenuItem = NavItem | DividerItem;
@@ -323,6 +325,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. Home and Chats sit at the top with a gap under them.
+ * Analytics and Finance close the day's work; below them a "Plugins ›"
+ * heading holds Sales CRM, Marketing and Blog posts (Tyler, 2026-12-10).
  * There's no gap between Sales CRM and Marketing (Tyler, 2026-12-06).
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
@@ -504,14 +508,76 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
-  // Sales CRM (was Deals): the work before a sale. Last in the selling
-  // block, under the screens staff open all day (Tyler, 2026-12-01: "too
-  // high, POS, orders, invoices are day to day"), and drawn as a filled
-  // panel so it's still found down here; its pages are tucked under it
-  // until you're in Sales CRM. A paid add-on, so it shows only once the
-  // company has Follow-ups on (see useAdminNavMenu), and only to roles
-  // that can see deals. The pages keep their /sales addresses, which
-  // emails and notifications link to.
+  // Analytics is for reading on screen, Reports for producing a file to
+  // send on or file away, a desk task for a finance team, which is why
+  // Reports is Enterprise. Below Enterprise it's dropped and Analytics is
+  // a plain row. The finance reports everyone wants (Profit & Loss and
+  // the expense breakdowns) are a tab on Expenses instead.
+  {
+    title: "Analytics",
+    icon: <PiChartBar size={22} />,
+    link: "/analytics",
+    permissions: ["analytics.read"],
+    planFeature: "analyticsDeep",
+    subItems: [
+      {
+        title: "Reports",
+        link: "/reports",
+        icon: <PiChartLine size={22} />,
+        // Any one side of the catalogue is enough; the page lists only
+        // the reports the person may run.
+        anyPermissions: [
+          "reports.read",
+          "reports.finance",
+          "reports.inventory",
+        ],
+        planFeature: "comprehensiveReports",
+      },
+    ],
+  },
+  // Money in one place: what customers paid (Payments), what's on its
+  // way to the bank (Payout, the Wallet page; hidden for Enterprise, which
+  // Paystack pays directly), and money out (Expenses).
+  {
+    title: "Finance",
+    icon: <PiCoins size={22} />,
+    subItems: [
+      {
+        title: "Payments",
+        link: "/sales/payments-received",
+        icon: <PiArrowCircleUp size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Payout",
+        link: "/wallet",
+        icon: <PiWallet size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+      {
+        title: "Expenses",
+        link: "/sales/expenses",
+        icon: <PiBagSimple size={22} />,
+        permissions: ["expenses.read"],
+      },
+    ],
+  },
+
+  // Plugins: the features a merchant turns on rather than works in all
+  // day, under a heading that opens the Plugins page (Tyler, 2026-12-10,
+  // after Shopify's "Apps"). The heading shows for anyone who can open
+  // that page, even with nothing turned on yet: it's how they find more
+  // (useAdminNavMenu, withPluginsHeading).
+  { type: "divider", title: "Plugins", name: "plugins", link: "/plugins" },
+
+  // Sales CRM (was Deals): the work before a sale. Under Plugins, below
+  // the screens staff open all day (Tyler, 2026-12-01: "too high, POS,
+  // orders, invoices are day to day"), and drawn as a filled panel so
+  // it's still found down here; its pages are tucked under it until
+  // you're in Sales CRM. A paid add-on, so it shows only once the company
+  // has Follow-ups on (see useAdminNavMenu), and only to roles that can
+  // see deals. The pages keep their /sales addresses, which emails and
+  // notifications link to.
   {
     title: "Sales CRM",
     icon: <PiHandshake size={22} />,
@@ -584,60 +650,6 @@ export const main: readonly MenuItem[] = [
     link: "/content/blog",
     permissions: ["blog.posts.read"],
     planFeature: "blogPosts",
-  },
-  // Analytics is for reading on screen, Reports for producing a file to
-  // send on or file away, a desk task for a finance team, which is why
-  // Reports is Enterprise. Below Enterprise it's dropped and Analytics is
-  // a plain row. The finance reports everyone wants (Profit & Loss and
-  // the expense breakdowns) are a tab on Expenses instead.
-  {
-    title: "Analytics",
-    icon: <PiChartBar size={22} />,
-    link: "/analytics",
-    permissions: ["analytics.read"],
-    planFeature: "analyticsDeep",
-    subItems: [
-      {
-        title: "Reports",
-        link: "/reports",
-        icon: <PiChartLine size={22} />,
-        // Any one side of the catalogue is enough; the page lists only
-        // the reports the person may run.
-        anyPermissions: [
-          "reports.read",
-          "reports.finance",
-          "reports.inventory",
-        ],
-        planFeature: "comprehensiveReports",
-      },
-    ],
-  },
-  // Money in one place: what customers paid (Payments), what's on its
-  // way to the bank (Payout, the Wallet page; hidden for Enterprise, which
-  // Paystack pays directly), and money out (Expenses).
-  {
-    title: "Finance",
-    icon: <PiCoins size={22} />,
-    subItems: [
-      {
-        title: "Payments",
-        link: "/sales/payments-received",
-        icon: <PiArrowCircleUp size={22} />,
-        permissions: ["billing.payments.read"],
-      },
-      {
-        title: "Payout",
-        link: "/wallet",
-        icon: <PiWallet size={22} />,
-        permissions: ["billing.payments.read"],
-      },
-      {
-        title: "Expenses",
-        link: "/sales/expenses",
-        icon: <PiBagSimple size={22} />,
-        permissions: ["expenses.read"],
-      },
-    ],
   },
 ];
 

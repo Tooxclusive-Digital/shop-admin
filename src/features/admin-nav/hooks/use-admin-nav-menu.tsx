@@ -136,12 +136,42 @@ export function arrangeBookings(
       ? []
       : [{ type: "divider" as const, title: "Products" }]),
   );
-  // Sales CRM follows Inventory: a gap keeps it from reading as part of
-  // the Products section just labelled.
-  const crm = indexOf("Sales CRM");
-  if (products !== -1 && crm !== -1) {
-    next.splice(crm, 0, { type: "divider", title: "", name: "sales-crm" });
+  // Analytics and Finance follow Inventory: a gap keeps them from
+  // reading as part of the Products section just labelled. (Below them,
+  // the Plugins heading makes its own break.)
+  const after = ["Analytics", "Finance"].map(indexOf).find((i) => i !== -1);
+  if (products !== -1 && after !== undefined) {
+    next.splice(after, 0, { type: "divider", title: "", name: "after-products" });
   }
+  return next;
+}
+
+/**
+ * The "Plugins ›" heading over the features a merchant turns on (Sales
+ * CRM, Marketing, Blog posts). It opens the Plugins page for people who
+ * can open it, and for them it shows even with nothing turned on yet,
+ * since that's where they find more, as Shopify's "Apps" does. For
+ * anyone else it's a plain label over whatever they can see, or gone
+ * when that's nothing (filterMenu has already dropped it then).
+ */
+export function withPluginsHeading(
+  menu: MenuItem[],
+  canOpenPlugins: boolean,
+): MenuItem[] {
+  const at = menu.findIndex(
+    (item) => isDivider(item) && item.name === "plugins",
+  );
+  if (at === -1) {
+    return canOpenPlugins
+      ? [
+          ...menu,
+          { type: "divider", title: "Plugins", name: "plugins", link: "/plugins" },
+        ]
+      : menu;
+  }
+  if (canOpenPlugins) return menu;
+  const next = [...menu];
+  next[at] = { ...(menu[at] as MenuItem), link: undefined } as MenuItem;
   return next;
 }
 
@@ -291,7 +321,9 @@ export function useAdminNavMenu() {
     Loyalty: "loyalty",
     "Payment Links": "payment_links",
     Campaigns: "campaigns",
-    Blog: "blog",
+    // The row's title, "Blog posts": keyed "Blog" this never matched, so
+    // the row stayed with the plugin off.
+    "Blog posts": "blog",
     Invoices: "invoicing",
     "Abandoned Carts": "abandoned_carts",
   };
