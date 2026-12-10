@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { keepAsCredit, orderEditError, paidEditQuery } from "../lib/below-paid";
+import {
+  keepAsCredit,
+  orderEditError,
+  paidEditQuery,
+  type PaidEditFlags,
+} from "../lib/below-paid";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosError, AxiosInstance } from "axios";
@@ -667,16 +672,15 @@ export function useApplyDiscount(
       orderId,
       type,
       value,
-      keepExtraAsCredit,
+      ...flags
     }: {
       orderId: string;
       type: "flat" | "percent";
       value: number;
-      keepExtraAsCredit?: boolean;
-    }) => {
+    } & PaidEditFlags) => {
       try {
         const res = await axios.post(
-          `/api/orders/${orderId}/discount${keepAsCredit(keepExtraAsCredit)}`,
+          `/api/orders/${orderId}/discount${paidEditQuery(flags)}`,
           {
             type,
             value,
@@ -701,20 +705,20 @@ export function useRemoveDiscount(
 ) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (orderId: string) => {
+    mutationFn: async ({
+      orderId,
+      ...flags
+    }: { orderId: string } & PaidEditFlags) => {
       try {
-        const res = await axios.delete(`/api/orders/${orderId}/discount`);
+        const res = await axios.delete(
+          `/api/orders/${orderId}/discount${paidEditQuery(flags)}`,
+        );
         return res.data.data;
       } catch (err) {
-        const e = err as AxiosError<any>;
-        const msg =
-          e.response?.data?.error?.message ??
-          e.response?.data?.message ??
-          e.message;
-        throw new Error(msg);
+        throw orderEditError(err);
       }
     },
-    onSuccess: (_, orderId) => {
+    onSuccess: (_, { orderId }) => {
       qc.invalidateQueries({ queryKey: ["orders", orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
     },

@@ -226,19 +226,21 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // now would desync the dispatch record from where goods are picked.
   const canChangeOriginLocation =
     !isLocked && order.status !== "awaiting_dispatch";
-  // Paid in full or with the warehouse: the backend refuses item, discount
-  // and shipping changes then (they would rewrite the invoice the payment
-  // was recorded on), so they aren't offered. Addresses can still change.
+  // Paid in full or with the warehouse: item, discount and shipping changes
+  // go through the paid-order path below, or not at all. Addresses can
+  // still change.
   const totalsLocked =
     isLocked || order.status === "paid" || order.status === "awaiting_dispatch";
-  // A paid order can still take more items (it then owes the difference),
-  // but its discount and shipping stay as they were paid.
+  // A paid order entered by hand can still change items, discount and
+  // shipping: what comes off is kept as the customer's store credit (never
+  // paid back), what goes on is owed, and either is asked first.
   const canAddToPaid =
     canUpdate &&
     order.status === "paid" &&
     (order.sourceType === "manual" || order.sourceType === "quote");
+  const canChangeTotals = !totalsLocked || canAddToPaid;
   // Delivery, Pickup or In store can still be put right after the sale;
-  // only the fee follows totalsLocked.
+  // only the fee follows canChangeTotals.
   const canEditDelivery = canUpdate && order.status !== "cancelled";
   // Only an order entered by hand can change channel: a website order or a
   // till sale says where it really happened (the backend refuses those).
@@ -288,7 +290,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             }
             hasOpenReturn={hasOpenReturn}
             leading={
-              order.channel !== "online" && (!totalsLocked || canAddToPaid) ? (
+              order.channel !== "online" && canChangeTotals ? (
                 // modal={false}: a modal menu closing as a sheet opens can
                 // leave the page unclickable.
                 <DropdownMenu modal={false}>
@@ -305,7 +307,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                         Add Item
                       </DropdownMenuItem>
                     )}
-                    {!totalsLocked && (
+                    {canChangeTotals && (
                       <>
                         <DropdownMenuItem
                           onSelect={() => setDiscountOpen(true)}
@@ -553,6 +555,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         subtotal={order.subtotal as string | number}
         currency={order.currency}
         currentDiscount={order.discountTotal}
+        hasCustomer={!!order.customerId}
       />
 
       <EditShippingFeeModal
@@ -561,6 +564,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         orderId={order.id}
         currentShipping={order.shippingTotal}
         currency={order.currency}
+        hasCustomer={!!order.customerId}
       />
 
       {channelOpen && (
@@ -574,7 +578,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         <EditOrderDeliveryModal
           onClose={() => setDeliveryOpen(false)}
           order={order}
-          feeLocked={totalsLocked}
+          feeLocked={!canChangeTotals}
+          hasCustomer={!!order.customerId}
         />
       )}
 
