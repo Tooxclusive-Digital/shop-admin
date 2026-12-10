@@ -5,6 +5,11 @@ import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { AxiosInstance, AxiosError } from "axios";
 import type { Session } from "next-auth";
 import { toast } from "sonner";
+import {
+  orderEditError,
+  paidEditQuery,
+  type PaidEditFlags,
+} from "../lib/below-paid";
 
 export type UpdateOrderCustomerShippingInput = {
   orderId: string;
@@ -69,28 +74,25 @@ export function useUpdateShippingFee(
     mutationFn: async ({
       orderId,
       amount,
+      ...flags
     }: {
       orderId: string;
       amount: number;
-    }) => {
+    } & PaidEditFlags) => {
       try {
-        const res = await axios.patch(`/api/orders/${orderId}/shipping-fee`, {
-          amount,
-        });
+        const res = await axios.patch(
+          `/api/orders/${orderId}/shipping-fee${paidEditQuery(flags)}`,
+          { amount },
+        );
         return res.data.data;
       } catch (err) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const e = err as AxiosError<any>;
-        throw new Error(
-          e.response?.data?.error?.message ??
-            e.response?.data?.message ??
-            e.message,
-        );
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }
@@ -102,7 +104,7 @@ export type SetOrderDeliveryInput = {
   pickupLocationId?: string | null;
   /** Shipping only; left out keeps the order's current fee. */
   fee?: number;
-};
+} & PaidEditFlags;
 
 export function useSetOrderDelivery(
   session: Session | null,
@@ -110,23 +112,26 @@ export function useSetOrderDelivery(
 ) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ orderId, ...body }: SetOrderDeliveryInput) => {
+    mutationFn: async ({
+      orderId,
+      keepExtraAsCredit,
+      acceptOwing,
+      ...body
+    }: SetOrderDeliveryInput) => {
       try {
-        const res = await axios.patch(`/api/orders/${orderId}/delivery`, body);
+        const res = await axios.patch(
+          `/api/orders/${orderId}/delivery${paidEditQuery({ keepExtraAsCredit, acceptOwing })}`,
+          body,
+        );
         return res.data.data;
       } catch (err) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const e = err as AxiosError<any>;
-        throw new Error(
-          e.response?.data?.error?.message ??
-            e.response?.data?.message ??
-            e.message,
-        );
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["customers", "store-credit"] });
     },
   });
 }

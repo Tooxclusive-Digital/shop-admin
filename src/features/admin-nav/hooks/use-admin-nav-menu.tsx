@@ -115,12 +115,9 @@ export function arrangeBookings(
     next.findIndex((item) => !isDivider(item) && item.title === title);
 
   if (bookingsOnly) {
-    // Below the gap under Home and Chats, so they stay together at the
-    // top.
-    const gap = next.findIndex(
-      (item) => isDivider(item) && item.name === "home",
-    );
-    const at = gap === -1 ? indexOf("Home") + 1 : gap + 1;
+    // Under Home and Chats, so they stay together at the top.
+    const chats = indexOf("Chats");
+    const at = (chats === -1 ? indexOf("Home") : chats) + 1;
     next.splice(at, 0, ...rows);
     return next;
   }
@@ -136,12 +133,51 @@ export function arrangeBookings(
       ? []
       : [{ type: "divider" as const, title: "Products" }]),
   );
-  // Sales CRM follows Inventory: a gap keeps it from reading as part of
-  // the Products section just labelled.
-  const crm = indexOf("Sales CRM");
-  if (products !== -1 && crm !== -1) {
-    next.splice(crm, 0, { type: "divider", title: "", name: "sales-crm" });
+  // Analytics and Finance follow Inventory: a gap keeps them from
+  // reading as part of the Products section just labelled. (Below them,
+  // the Plugins heading makes its own break.)
+  const after = ["Analytics", "Finance"].map(indexOf).find((i) => i !== -1);
+  if (products !== -1 && after !== undefined) {
+    next.splice(after, 0, {
+      type: "divider",
+      title: "",
+      name: "after-products",
+    });
   }
+  return next;
+}
+
+/**
+ * The "Plugins ›" heading over the features a merchant turns on (Sales
+ * CRM, Marketing, Blog posts). It opens the Plugins page for people who
+ * can open it, and for them it shows even with nothing turned on yet,
+ * since that's where they find more, as Shopify's "Apps" does. For
+ * anyone else it's a plain label over whatever they can see, or gone
+ * when that's nothing (filterMenu has already dropped it then).
+ */
+export function withPluginsHeading(
+  menu: MenuItem[],
+  canOpenPlugins: boolean,
+): MenuItem[] {
+  const at = menu.findIndex(
+    (item) => isDivider(item) && item.name === "plugins",
+  );
+  if (at === -1) {
+    return canOpenPlugins
+      ? [
+          ...menu,
+          {
+            type: "divider",
+            title: "Plugins",
+            name: "plugins",
+            link: "/plugins",
+          },
+        ]
+      : menu;
+  }
+  if (canOpenPlugins) return menu;
+  const next = [...menu];
+  next[at] = { ...(menu[at] as MenuItem), link: undefined } as MenuItem;
   return next;
 }
 
@@ -291,7 +327,9 @@ export function useAdminNavMenu() {
     Loyalty: "loyalty",
     "Payment Links": "payment_links",
     Campaigns: "campaigns",
-    Blog: "blog",
+    // The row's title, "Blog posts": keyed "Blog" this never matched, so
+    // the row stayed with the plugin off.
+    "Blog posts": "blog",
     Invoices: "invoicing",
     "Abandoned Carts": "abandoned_carts",
   };
@@ -394,7 +432,15 @@ export function useAdminNavMenu() {
     ],
   );
 
-  const filteredMenu = companyMenu;
+  // The Plugins heading opens the Plugins page for people whose Settings
+  // list has it.
+  const canOpenPlugins = settingsMenuItems.some(
+    (item) => item.link === "/plugins" && !item.locked,
+  );
+  const filteredMenu = useMemo(
+    () => withPluginsHeading(companyMenu, canOpenPlugins),
+    [companyMenu, canOpenPlugins],
+  );
 
   // The links this person can open, in the main nav or Settings (Temi
   // included), whatever view they're in: the guided tours list only the
