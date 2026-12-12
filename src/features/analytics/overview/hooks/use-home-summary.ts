@@ -31,7 +31,13 @@ export type HomeSummary = {
  * website-overview, dispatches, and quote-counts requests.
  */
 export function useHomeSummary(
-  params: { from: string; to: string; storeId: string | null },
+  params: {
+    from: string;
+    to: string;
+    storeId: string | null;
+    /** Order channels, comma-separated: narrows the sales figures only. */
+    channel?: string;
+  },
   session?: { backendTokens?: { accessToken?: string } } | null,
 ) {
   const axios = useAxiosAuth();
@@ -41,6 +47,7 @@ export function useHomeSummary(
     from: params.from,
     to: params.to,
     storeId: params.storeId ?? undefined,
+    channel: params.channel || undefined,
   };
 
   return useQuery<HomeSummary>({
