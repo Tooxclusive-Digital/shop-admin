@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Inbox, Plus, Store } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { PiArrowsLeftRight, PiChartLine } from "react-icons/pi";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
@@ -20,8 +20,7 @@ import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import type { TransferListItem } from "../types/transfer.type";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
-import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
 import { TransferReportsTab } from "./transfer-reports-tab";
 
 const NEW_TRANSFER_HREF = "/inventory/transfers/new";
@@ -66,18 +65,10 @@ const InventoryTransferClient = () => {
   const { activeStoreId, allLocations, storeLocations } = useStoreScope();
   const [view, setView] = useState<View>("all");
 
-  // The stock reports for moving stock between locations, as a tab, as
-  // on Expenses: Enterprise has them in the reports hub, everyone else
-  // reaches them here. Only for people who can run stock reports. A
-  // report's back button returns with ?tab=reports, to this tab.
-  const searchParams = useSearchParams();
-  const { data: subscription } = useGetMySubscription(session, axios);
-  const showReportsTab =
-    (permissions.includes("reports.read") ||
-      permissions.includes("reports.inventory")) &&
-    !isEnterprisePlan(subscription?.plan?.name);
-  const initialTab =
-    searchParams.get("tab") === "reports" ? "reports" : "transfers";
+  // The stock reports for moving stock between locations, as a tab.
+  const reportsTab = useReportsTab();
+  const showReportsTab = reportsTab.show;
+  const initialTab = reportsTab.startOnReports ? "reports" : "transfers";
 
   const { data: transfers = [], isLoading } = useListTransfers(
     activeStoreId,
