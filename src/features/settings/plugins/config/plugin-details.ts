@@ -128,6 +128,18 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
     whenOff:
       "Reviews and stars leave your website, review emails stop, and Reviews leaves your sidebar.",
   },
+  bought_by: {
+    tagline: "Show how many customers bought a product.",
+    about: [
+      "Shows “Bought by 120+ customers” on a product’s page, beside its rating, so shoppers can see others have bought it.",
+      "The number is real: every customer who paid for it, each counted once, rounded down. A sale at the till with no customer attached counts as one buyer. Cancelled, refunded and unpaid orders don’t count.",
+      "It only shows once a product reaches the minimum you choose below, so a product only two people have bought never looks unpopular.",
+    ],
+    adds: [
+      "“Bought by 120+ customers” on product pages that reach your minimum",
+    ],
+    whenOff: "The line leaves your product pages.",
+  },
   blog: {
     tagline: "Write posts for a blog on your website.",
     about: [

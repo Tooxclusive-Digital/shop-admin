@@ -10,6 +10,7 @@ import {
   PiShoppingCartSimple,
   PiKanban,
   PiStar,
+  PiUsersThree,
 } from "react-icons/pi";
 import type { PluginKey } from "../types/plugin.type";
 
@@ -72,6 +73,11 @@ export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
     icon: PiStar,
     group: "marketing",
     accent: "oklch(0.72 0.14 60)",
+  },
+  bought_by: {
+    icon: PiUsersThree,
+    group: "marketing",
+    accent: "oklch(0.70 0.13 150)",
   },
   blog: { icon: PiArticle, group: "marketing", accent: "var(--chart-3)" },
   barcodes: { icon: PiBarcode, group: "stock", accent: "var(--chart-1)" },

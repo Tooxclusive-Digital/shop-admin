@@ -38,6 +38,7 @@ const HERO_ORDER: PluginRow["key"][] = [
   "payment_links",
   "campaigns",
   "reviews",
+  "bought_by",
   "blog",
   "abandoned_carts",
 ];
