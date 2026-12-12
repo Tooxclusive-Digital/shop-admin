@@ -10,7 +10,8 @@ export type PluginKey =
   | "invoicing"
   | "abandoned_carts"
   | "follow_ups"
-  | "reviews";
+  | "reviews"
+  | "bought_by";
 
 export type PluginRow = {
   key: PluginKey;

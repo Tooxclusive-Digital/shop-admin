@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 import type { PluginKey, PluginRow } from "../types/plugin.type";
-import { useNavContext, NAV_CONTEXT_KEY } from "@/features/admin-nav/hooks/use-nav-context";
+import {
+  useNavContext,
+  NAV_CONTEXT_KEY,
+} from "@/features/admin-nav/hooks/use-nav-context";
 
 const PLUGINS_KEY = ["company-settings", "plugins"] as const;
 
