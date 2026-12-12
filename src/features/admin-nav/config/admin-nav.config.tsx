@@ -325,10 +325,11 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. Home and Chats sit at the top.
  * Analytics and Finance close the day's work; below them a "Plugins ›"
- * heading holds Sales CRM, Payment Links, Discounts, Loyalty,
- * Campaigns, Reviews and Blog posts, each a row of its own (Tyler,
- * 2026-12-10; Payment Links moved there from Orders, and the Marketing
- * group and Customers → Reviews broken out, 2026-12-12).
+ * heading holds Sales CRM, Payment Links, Loyalty, Campaigns, Reviews
+ * and Blog posts, each a row of its own (Tyler, 2026-12-10; Payment
+ * Links moved there from Orders, and the Marketing group and Customers →
+ * Reviews broken out, 2026-12-12). Discounts isn't a plugin: it sits
+ * above Analytics.
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
  * worked in daily, so it's a settings page, with a way in beside the
@@ -495,6 +496,16 @@ export const main: readonly MenuItem[] = [
     ],
   },
 
+  // Not a plugin, so it sits with the everyday pages rather than under
+  // Plugins (Tyler, 2026-12-12), just above Analytics as Shopify has it.
+  {
+    title: "Discounts",
+    link: "/marketing/discounts",
+    icon: <PiSealPercent size={22} />,
+    planFeature: "discountCodes",
+    permissions: ["discounts.manage_view"],
+  },
+
   // Analytics is for reading on screen, Reports for producing a file to
   // send on or file away, a desk task for a finance team, which is why
   // Reports is Enterprise. Below Enterprise it's dropped and Analytics is
@@ -617,15 +628,6 @@ export const main: readonly MenuItem[] = [
   // Each plugin is a row of its own here, not tucked under a group
   // (Tyler, 2026-12-12). Invoices, Bundles, Abandoned Carts and Barcodes
   // are plugins too but stay beside the pages they belong to.
-  // Discounts isn't a plugin; it stays here as a row of its own, where
-  // the Marketing group used to put it.
-  {
-    title: "Discounts",
-    link: "/marketing/discounts",
-    icon: <PiSealPercent size={22} />,
-    planFeature: "discountCodes",
-    permissions: ["discounts.manage_view"],
-  },
   {
     title: "Loyalty",
     link: "/loyalty",
