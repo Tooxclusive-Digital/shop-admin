@@ -294,8 +294,6 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
   return (
     <CountSheetContext.Provider value={sheet}>
       <div className="space-y-4">
-        <FilterChips value={view} onChange={chooseView} chips={chips} />
-
         <DataTable
           columns={countSheetColumns}
           data={shown}
@@ -304,6 +302,14 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
           filterKey="item"
           filterPlaceholder="Find by name, SKU or barcode..."
           mobileRow={CountSheetMobileRow}
+          toolbarLeft={
+            <FilterChips
+              value={view}
+              onChange={chooseView}
+              chips={chips}
+              scrollable
+            />
+          }
           emptyState={{
             title: view === "all" ? "Nothing at this location" : "Nothing here",
           }}

@@ -124,17 +124,22 @@ export function StockCountsClient() {
         }
       />
     ) : (
-      <>
-        <FilterChips value={view} onChange={setView} chips={chips} />
-        <DataTable
-          columns={stockCountColumns}
-          data={shown}
-          filterKey="search"
-          filterPlaceholder="Search counts by number, location, person..."
-          mobileRow={StockCountMobileRow}
-          onRowClick={(c) => router.push(`/inventory/counts/${c.id}`)}
-        />
-      </>
+      <DataTable
+        columns={stockCountColumns}
+        data={shown}
+        filterKey="search"
+        filterPlaceholder="Search counts by number, location, person..."
+        mobileRow={StockCountMobileRow}
+        onRowClick={(c) => router.push(`/inventory/counts/${c.id}`)}
+        toolbarLeft={
+          <FilterChips
+            value={view}
+            onChange={setView}
+            chips={chips}
+            scrollable
+          />
+        }
+      />
     );
 
   return (

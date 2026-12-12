@@ -177,7 +177,6 @@ const InventoryTransferClient = () => {
 
   const list = (
     <>
-      <FilterChips value={view} onChange={setView} chips={chips} />
       <DataTable
         columns={transfersColumns}
         data={shown}
@@ -185,6 +184,14 @@ const InventoryTransferClient = () => {
         filterPlaceholder="Search transfers by ID, location..."
         mobileRow={InventoryTransferMobileRow}
         onRowClick={(t) => router.push(`/inventory/transfers/${t.id}`)}
+        toolbarLeft={
+          <FilterChips
+            value={view}
+            onChange={setView}
+            chips={chips}
+            scrollable
+          />
+        }
       />
     </>
   );
