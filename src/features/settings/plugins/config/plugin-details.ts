@@ -117,6 +117,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
     about: [
       "Customers rate and review what they bought, and their reviews show on your product pages, and on service pages if you take bookings.",
       "Reviews written from a review link are marked Verified buyer and go up straight away. Anyone else can still write one on your website, but it waits for you to approve it.",
+      "With more than one store, choose below which of them take reviews.",
     ],
     adds: [
       "Reviews in the sidebar, to approve and manage them",
@@ -133,7 +134,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
     about: [
       "Shows “Bought by 120+ customers” on a product’s page, beside its rating, so shoppers can see others have bought it.",
       "The number is real: every customer who paid for it, each counted once, rounded down. A sale at the till with no customer attached counts as one buyer. Cancelled, refunded and unpaid orders don’t count.",
-      "It only shows once a product reaches the minimum you choose below, so a product only two people have bought never looks unpopular.",
+      "It only shows once a product reaches the minimum you choose for its store below, so a product only two people have bought never looks unpopular. With more than one store, choose which of them show it.",
     ],
     adds: [
       "“Bought by 120+ customers” on product pages that reach your minimum",

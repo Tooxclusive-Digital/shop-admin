@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PLUGIN_SETTINGS } from "../config/plugin-settings";
+import { PER_STORE_PLUGINS } from "../config/plugin-stores";
 import type { PluginRow } from "../types/plugin.type";
 import { DeactivatePluginDialog, PluginLockedDialog } from "./plugin-dialogs";
 import { usePluginToggle } from "./use-plugin-toggle";
@@ -22,7 +23,8 @@ export function PluginRowActions({ plugin }: { plugin: PluginRow }) {
   const pending = pendingKey === plugin.key;
   const needsAddon = plugin.requiresAddon && !plugin.available;
   const inUse = plugin.enabled && !plugin.canDisable;
-  const hasSettings = !!PLUGIN_SETTINGS[plugin.key];
+  const hasSettings =
+    !!PLUGIN_SETTINGS[plugin.key] || PER_STORE_PLUGINS.has(plugin.key);
 
   const items: React.ReactNode[] = [];
 
@@ -67,7 +69,7 @@ export function PluginRowActions({ plugin }: { plugin: PluginRow }) {
     items.push(
       <Link
         key="settings"
-        href={`/plugins/${plugin.key}#settings`}
+        href={`/plugins/${plugin.key}#${PLUGIN_SETTINGS[plugin.key] ? "settings" : "stores"}`}
         className={linkClass}
       >
         Settings

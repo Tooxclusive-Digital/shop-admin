@@ -15,25 +15,11 @@ import { useGetPlugins } from "../hooks/use-plugins";
 import { PLUGIN_DISPLAY } from "../config/plugin-display";
 import { PLUGIN_DETAILS } from "../config/plugin-details";
 import { PLUGIN_SETTINGS } from "../config/plugin-settings";
+import { PER_STORE_PLUGINS } from "../config/plugin-stores";
+import { PluginSection } from "./plugin-section";
+import { PluginStoresSection } from "./plugin-stores-section";
 import { DeactivatePluginDialog, PluginLockedDialog } from "./plugin-dialogs";
 import { usePluginToggle } from "./use-plugin-toggle";
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id?: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-24 space-y-3 py-6">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 /**
  * One plugin's page: what it is, what it adds, what it costs, its
@@ -118,32 +104,36 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
       </PageHeader>
 
       <div className="max-w-3xl divide-y border-t">
-        <Section title="About">
+        <PluginSection title="About">
           <div className="space-y-3 text-sm leading-relaxed text-foreground/90">
             {(details?.about ?? [plugin.description]).map((p, i) => (
               <p key={i}>{p}</p>
             ))}
           </div>
-        </Section>
+        </PluginSection>
 
         {details?.adds?.length ? (
-          <Section title="What it adds">
+          <PluginSection title="What it adds">
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground/90 marker:text-muted-foreground">
               {details.adds.map((a) => (
                 <li key={a}>{a}</li>
               ))}
             </ul>
-          </Section>
+          </PluginSection>
         ) : null}
 
         {details?.cost ? (
-          <Section title="Cost">
+          <PluginSection title="Cost">
             <p className="text-sm text-foreground/90">{details.cost}</p>
-          </Section>
+          </PluginSection>
+        ) : null}
+
+        {PER_STORE_PLUGINS.has(plugin.key) ? (
+          <PluginStoresSection plugin={plugin} />
         ) : null}
 
         {Settings ? (
-          <Section id="settings" title="Settings">
+          <PluginSection id="settings" title="Settings">
             {plugin.enabled ? (
               <Settings />
             ) : (
@@ -151,10 +141,10 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
                 Activate {plugin.label} to change its settings.
               </p>
             )}
-          </Section>
+          </PluginSection>
         ) : null}
 
-        <Section title="Deactivating">
+        <PluginSection title="Deactivating">
           <p className="text-sm leading-relaxed text-foreground/90">
             {details?.whenOff ? `${details.whenOff} ` : ""}
             Nothing is deleted: activate it again and everything is back.
@@ -164,7 +154,7 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
               It can&apos;t be deactivated right now. {plugin.inUseReason}
             </p>
           ) : null}
-        </Section>
+        </PluginSection>
       </div>
 
       <DeactivatePluginDialog
