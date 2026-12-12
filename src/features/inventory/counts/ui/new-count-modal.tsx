@@ -22,17 +22,25 @@ import { useStockCountActions } from "../hooks/use-stock-counts";
 export function NewCountModal({
   open,
   onClose,
+  initialLocationId,
 }: {
   open: boolean;
   onClose: () => void;
+  /** The location the Inventory page was showing, when it's one of theirs. */
+  initialLocationId?: string | null;
 }) {
   const router = useRouter();
   const { storeLocations, currentLocation } = useStoreScope();
   const actions = useStockCountActions();
-  // Where they're working, when it's here: most counts are of the shop
-  // the person is standing in.
+  // The location the Inventory page was on, else where they're working:
+  // most counts are of the shop the person is standing in.
   const [locationId, setLocationId] = useState(
-    currentLocation?.id ?? storeLocations[0]?.id ?? "",
+    (storeLocations.some((l) => l.id === initialLocationId)
+      ? initialLocationId
+      : null) ??
+      currentLocation?.id ??
+      storeLocations[0]?.id ??
+      "",
   );
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);

@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useGetInventoryOverview } from "@/features/inventory/core/hooks/use-inventory";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
-import Loading from "@/shared/ui/loading";
+import { DataTable } from "@/shared/ui/data-table";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
@@ -22,21 +20,15 @@ import {
 } from "@/shared/ui/alert-dialog";
 import { useStockCountActions } from "../hooks/use-stock-counts";
 import type { StockCountDetail } from "../types/stock-count.type";
-import { signed } from "./stock-count-columns";
+import {
+  CountSheetContext,
+  CountSheetMobileRow,
+  countSheetColumns,
+  type CountSheetState,
+  type SheetItem,
+} from "./count-sheet-columns";
 
 type View = "all" | "counted" | "not_counted" | "off";
-
-/** One item on the sheet: what the system has here, and what's counted. */
-type SheetItem = {
-  variantId: string;
-  name: string;
-  variant: string | null;
-  sku: string | null;
-  barcode: string | null;
-  onHand: number;
-  held: number;
-  notStocked: boolean;
-};
 
 /** "" clears the item; a whole number counts it; anything else is invalid. */
 function parseCount(v: string): number | null | undefined {
@@ -50,12 +42,16 @@ function variantLabel(title: string | null) {
   return title && title !== "Default Title" ? title : null;
 }
 
+function searchText(...parts: (string | null | undefined)[]) {
+  return parts.filter(Boolean).join(" ").toLowerCase();
+}
+
 /**
  * An open count: every item at the location with what the system has, and
- * a box for what's on the shelf. Figures save as they're typed (a moment
- * after the last change), so a count can be taken over hours, or by
- * several people, and picked up again. Apply sets each counted item's
- * stock to its count; items left blank aren't touched.
+ * a box for what's on the shelf, one thin row each. Figures save a moment
+ * after they're typed, so a count can be taken over hours, or by several
+ * people, and picked up again. Apply sets each counted item's stock to its
+ * count; items left blank aren't touched.
  */
 export function CountSheet({ count }: { count: StockCountDetail }) {
   const axios = useAxiosAuth();
@@ -76,55 +72,66 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
   const [view, setView] = useState<View>("all");
+  // A view's rows are fixed when it's chosen, so an item doesn't vanish
+  // from "Not counted" while its figure is being typed.
+  const [viewIds, setViewIds] = useState<Set<string> | null>(null);
   const [confirm, setConfirm] = useState<"apply" | "cancel" | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // The location's items, plus anything counted that the list doesn't
-  // have (an item archived since, say).
+  // Counted items the list doesn't have (archived since, say).
+  // Keyed by id so saving a figure doesn't rebuild the table's rows, which
+  // would send it back to its first page.
+  // Archived with nothing here: nothing to count, unless it was counted.
+  const kept = useMemo(
+    () =>
+      rows.filter((r) => !(r.productStatus === "archived" && r.onHand === 0)),
+    [rows],
+  );
+  const listed = useMemo(() => new Set(kept.map((r) => r.variantId)), [kept]);
+  const extras = count.lines.filter((l) => !listed.has(l.productVariantId));
+  const extrasKey = extras.map((l) => l.productVariantId).join(",");
+  const extrasRef = useRef(extras);
+  useEffect(() => {
+    extrasRef.current = extras;
+  });
+
   const items = useMemo<SheetItem[]>(() => {
-    const counted = new Set(count.lines.map((l) => l.productVariantId));
-    const byId = new Map<string, SheetItem>();
-    for (const r of rows) {
-      // Archived and nothing here: nothing to count, unless it was.
-      if (
-        r.productStatus === "archived" &&
-        r.onHand === 0 &&
-        !counted.has(r.variantId)
-      ) {
-        continue;
-      }
-      byId.set(r.variantId, {
+    const out: SheetItem[] = [];
+    for (const r of kept) {
+      const variant = variantLabel(r.variantTitle);
+      out.push({
         variantId: r.variantId,
         name: r.productName,
-        variant: variantLabel(r.variantTitle),
+        variant,
         sku: r.sku,
         barcode: r.barcode ?? null,
         onHand: r.onHand,
         held: r.committed,
         notStocked: !!r.notStocked,
+        search: searchText(r.productName, variant, r.sku, r.barcode),
       });
     }
-    for (const l of count.lines) {
-      if (byId.has(l.productVariantId)) continue;
-      byId.set(l.productVariantId, {
+    for (const l of extrasKey ? extrasRef.current : []) {
+      const variant = variantLabel(l.variantTitle);
+      out.push({
         variantId: l.productVariantId,
         name: l.productName ?? "Deleted product",
-        variant: variantLabel(l.variantTitle),
+        variant,
         sku: l.sku,
         barcode: null,
         onHand: l.onHand,
         held: 0,
         notStocked: false,
+        search: searchText(l.productName, variant, l.sku),
       });
     }
-    return [...byId.values()].sort(
+    return out.sort(
       (a, b) =>
         a.name.localeCompare(b.name) ||
         (a.variant ?? "").localeCompare(b.variant ?? ""),
     );
-  }, [rows, count.lines]);
+  }, [kept, extrasKey]);
 
   const saved = useMemo(
     () => new Map(count.lines.map((l) => [l.productVariantId, l.counted])),
@@ -172,14 +179,14 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
     }
   };
 
-  // Saves a moment after the last change, one save at a time.
+  // Saves a moment after the last change, one save at a time; not while
+  // applying or cancelling, which save (or drop) it themselves.
   const saveRef = useRef(save);
   const pendingRef = useRef(pending);
   useEffect(() => {
     saveRef.current = save;
     pendingRef.current = pending;
   });
-  // Not while applying or cancelling: those save (or drop) it themselves.
   useEffect(() => {
     if (!pendingKey || saving || busy) return;
     const t = setTimeout(() => {
@@ -197,8 +204,15 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  const counted = items.filter((i) => countedOf(i.variantId) != null);
-  const off = counted.filter((i) => countedOf(i.variantId) !== i.onHand);
+  const inView = (v: View, i: SheetItem) => {
+    const c = countedOf(i.variantId);
+    if (v === "counted") return c != null;
+    if (v === "not_counted") return c == null;
+    if (v === "off") return c != null && c !== i.onHand;
+    return true;
+  };
+  const counted = items.filter((i) => inView("counted", i));
+  const off = items.filter((i) => inView("off", i));
   const found = off.reduce(
     (s, i) => s + Math.max(0, (countedOf(i.variantId) ?? 0) - i.onHand),
     0,
@@ -218,19 +232,26 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
     },
     { value: "off", label: "Different", count: off.length },
   ];
+  const chooseView = (v: View) => {
+    setView(v);
+    setViewIds(
+      v === "all"
+        ? null
+        : new Set(items.filter((i) => inView(v, i)).map((i) => i.variantId)),
+    );
+  };
+  const shown = useMemo(
+    () => (viewIds ? items.filter((i) => viewIds.has(i.variantId)) : items),
+    [items, viewIds],
+  );
 
-  const q = search.trim().toLowerCase();
-  const shown = items.filter((i) => {
-    const c = countedOf(i.variantId);
-    if (view === "counted" && c == null) return false;
-    if (view === "not_counted" && c != null) return false;
-    if (view === "off" && (c == null || c === i.onHand)) return false;
-    if (!q) return true;
-    return [i.name, i.variant ?? "", i.sku ?? "", i.barcode ?? ""]
-      .join(" ")
-      .toLowerCase()
-      .includes(q);
-  });
+  const sheet: CountSheetState = {
+    valueOf,
+    setValue: (id, value) => setEdits((prev) => ({ ...prev, [id]: value })),
+    countedOf,
+    invalid: (id) => parseCount(valueOf(id)) === undefined,
+    busy,
+  };
 
   const apply = async () => {
     setBusy(true);
@@ -260,17 +281,6 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
     }
   };
 
-  // Enter moves to the next box, so a counter can go down the list on a
-  // keyboard or a scanner that ends with Enter.
-  const nextOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    const boxes = [
-      ...document.querySelectorAll<HTMLInputElement>("[data-count-box]"),
-    ];
-    boxes[boxes.indexOf(e.currentTarget) + 1]?.focus();
-  };
-
   const status = saveError
     ? `Not saved: ${saveError}`
     : invalid
@@ -282,199 +292,120 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
           : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <FilterChips value={view} onChange={setView} chips={chips} />
-        <div className="relative sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Find by name, SKU or barcode"
-            className="pl-9"
-            aria-label="Find an item"
-          />
-        </div>
-      </div>
+    <CountSheetContext.Provider value={sheet}>
+      <div className="space-y-4">
+        <FilterChips value={view} onChange={chooseView} chips={chips} />
 
-      {isLoading ? (
-        <Loading />
-      ) : (
-        <div className="divide-y rounded-lg border">
-          <div className="hidden gap-3 px-4 py-2 text-xs text-muted-foreground sm:flex">
-            <div className="flex-1">Item</div>
-            <div className="w-24 text-right">System has</div>
-            <div className="w-28 text-right">Counted</div>
-            <div className="w-16 text-right">Difference</div>
-          </div>
-          {shown.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-              {q ? "No items match your search." : "Nothing here."}
-            </p>
-          )}
-          {shown.map((i) => {
-            const c = countedOf(i.variantId);
-            const diff = c == null ? null : c - i.onHand;
-            const bad = parseCount(valueOf(i.variantId)) === undefined;
-            return (
-              <div
-                key={i.variantId}
-                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium wrap-break-word">
-                    {i.name}
-                    {i.variant ? (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        · {i.variant}
-                      </span>
-                    ) : null}
-                  </div>
-                  {(i.sku || i.held > 0) && (
-                    <div className="text-xs text-muted-foreground tabular-nums">
-                      {[
-                        i.sku,
-                        // Held for orders is still on the shelf: count it.
-                        i.held > 0 ? `${i.held} held for orders` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-24 text-sm tabular-nums sm:text-right">
-                    <span className="text-xs text-muted-foreground sm:hidden">
-                      System has{" "}
-                    </span>
-                    {i.notStocked ? (
-                      <span className="text-muted-foreground">Not stocked</span>
-                    ) : (
-                      i.onHand
-                    )}
-                  </div>
-                  <Input
-                    data-count-box
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    step={1}
-                    value={valueOf(i.variantId)}
-                    onChange={(e) =>
-                      setEdits((prev) => ({
-                        ...prev,
-                        [i.variantId]: e.target.value,
-                      }))
-                    }
-                    onKeyDown={nextOnEnter}
-                    placeholder="—"
-                    aria-label={`Counted: ${i.name}${i.variant ? ` ${i.variant}` : ""}`}
-                    aria-invalid={bad || undefined}
-                    className="w-28 text-right tabular-nums"
-                    disabled={busy}
-                  />
-                  <div className="w-16 text-right text-sm tabular-nums text-muted-foreground">
-                    {diff == null ? "" : signed(diff)}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+        <DataTable
+          columns={countSheetColumns}
+          data={shown}
+          isLoading={isLoading}
+          getRowId={(i) => i.variantId}
+          filterKey="item"
+          filterPlaceholder="Find by name, SKU or barcode..."
+          mobileRow={CountSheetMobileRow}
+          emptyState={{
+            title: view === "all" ? "Nothing at this location" : "Nothing here",
+          }}
+        />
 
-      <FormActionBar>
-        <Button
-          onClick={() => setConfirm("apply")}
-          disabled={busy || counted.length === 0 || invalid}
-        >
-          Apply count
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => setConfirm("cancel")}
-          disabled={busy}
-        >
-          Cancel count
-        </Button>
-        {status && (
-          <span
-            className={`ml-auto truncate text-xs ${saveError || invalid ? "text-destructive" : "text-muted-foreground"}`}
+        <FormActionBar>
+          <Button
+            onClick={() => setConfirm("apply")}
+            disabled={busy || counted.length === 0 || invalid}
           >
-            {status}
-          </span>
-        )}
-      </FormActionBar>
-
-      <AlertDialog
-        open={confirm === "apply"}
-        onOpenChange={(o) => !o && !busy && setConfirm(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Apply {count.reference} at {count.locationName ?? "this location"}?
-            </AlertDialogTitle>
-            <AlertDialogDescription asChild>
-              <div className="space-y-2">
-                <p>
-                  {counted.length} item{counted.length === 1 ? "" : "s"}{" "}
-                  counted.{" "}
-                  {off.length === 0
-                    ? "Every one matches the system."
-                    : `${off.length} differ${off.length === 1 ? "s" : ""}: ${found} unit${found === 1 ? "" : "s"} found, ${missing} missing.`}
-                </p>
-                <p>
-                  Each counted item&apos;s stock becomes your count, and every
-                  difference is recorded. Items you didn&apos;t count stay as
-                  they are.
-                </p>
-              </div>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep counting</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                void apply();
-              }}
-              disabled={busy}
+            Apply count
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setConfirm("cancel")}
+            disabled={busy}
+          >
+            Cancel count
+          </Button>
+          {status && (
+            <span
+              className={`ml-auto truncate text-xs ${saveError || invalid ? "text-destructive" : "text-muted-foreground"}`}
             >
-              {busy ? "Applying…" : "Apply count"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {status}
+            </span>
+          )}
+        </FormActionBar>
 
-      <AlertDialog
-        open={confirm === "cancel"}
-        onOpenChange={(o) => !o && !busy && setConfirm(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel {count.reference}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Stock isn&apos;t changed, and the count can&apos;t be picked up
-              again. Start a new count to count this location later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Keep counting</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                void cancelCount();
-              }}
-              disabled={busy}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              {busy ? "Cancelling…" : "Cancel count"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <AlertDialog
+          open={confirm === "apply"}
+          onOpenChange={(o) => !o && !busy && setConfirm(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Apply {count.reference} at{" "}
+                {count.locationName ?? "this location"}?
+              </AlertDialogTitle>
+              <AlertDialogDescription asChild>
+                <div className="space-y-2">
+                  <p>
+                    {counted.length} item{counted.length === 1 ? "" : "s"}{" "}
+                    counted.{" "}
+                    {off.length === 0
+                      ? "Every one matches the system."
+                      : `${off.length} differ${off.length === 1 ? "s" : ""}: ${found} unit${found === 1 ? "" : "s"} found, ${missing} missing.`}
+                  </p>
+                  <p>
+                    Each counted item&apos;s stock becomes your count, and every
+                    difference is recorded. Items you didn&apos;t count stay as
+                    they are.
+                  </p>
+                </div>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>
+                Keep counting
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  void apply();
+                }}
+                disabled={busy}
+              >
+                {busy ? "Applying…" : "Apply count"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog
+          open={confirm === "cancel"}
+          onOpenChange={(o) => !o && !busy && setConfirm(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Cancel {count.reference}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Stock isn&apos;t changed, and the count can&apos;t be picked up
+                again. Start a new count to count this location later.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>
+                Keep counting
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  void cancelCount();
+                }}
+                disabled={busy}
+                className="bg-destructive text-white hover:bg-destructive/90"
+              >
+                {busy ? "Cancelling…" : "Cancel count"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </CountSheetContext.Provider>
   );
 }

@@ -1,11 +1,147 @@
 "use client";
 
+import type { ColumnDef } from "@tanstack/react-table";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { StockCountDetail } from "../types/stock-count.type";
 import { signed } from "./stock-count-columns";
 
+type ResultRow = {
+  variantId: string;
+  name: string;
+  variant: string | null;
+  sku: string | null;
+  had: number;
+  counted: number;
+  diff: number;
+  /** The difference at cost, formatted; "" when it matched or has no cost. */
+  value: string;
+  search: string;
+};
+
 function variantLabel(title: string | null) {
   return title && title !== "Default Title" ? title : null;
+}
+
+const right = (title: string) => {
+  const Header = () => <div className="text-right">{title}</div>;
+  Header.displayName = `Header(${title})`;
+  return Header;
+};
+
+/** Applied: what the system had then, and the difference at cost. Open or
+ *  cancelled: what the system has now. */
+function resultColumns(applied: boolean): ColumnDef<ResultRow>[] {
+  return [
+    {
+      id: "item",
+      accessorFn: (r) => r.search,
+      header: ({ column }) => <SortableHeader column={column} title="Item" />,
+      cell: ({ row }) => {
+        const r = row.original;
+        return (
+          <div
+            className="max-w-md truncate"
+            title={r.variant ? `${r.name} · ${r.variant}` : r.name}
+          >
+            {r.name}
+            {r.variant ? (
+              <span className="font-normal text-muted-foreground">
+                {" "}
+                · {r.variant}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      id: "sku",
+      accessorFn: (r) => r.sku ?? "",
+      header: "SKU",
+      cell: ({ row }) => (
+        <span className="font-normal text-muted-foreground">
+          {row.original.sku ?? "—"}
+        </span>
+      ),
+    },
+    {
+      id: "had",
+      accessorFn: (r) => r.had,
+      header: right(applied ? "System had" : "System has"),
+      cell: ({ row }) => (
+        <div className="text-right tabular-nums">{row.original.had}</div>
+      ),
+    },
+    {
+      id: "counted",
+      accessorFn: (r) => r.counted,
+      header: right("Counted"),
+      cell: ({ row }) => (
+        <div className="text-right tabular-nums">{row.original.counted}</div>
+      ),
+    },
+    {
+      id: "diff",
+      accessorFn: (r) => r.diff,
+      header: right("Difference"),
+      cell: ({ row }) => (
+        <div
+          className={`text-right tabular-nums ${row.original.diff === 0 ? "text-muted-foreground" : ""}`}
+        >
+          {signed(row.original.diff)}
+        </div>
+      ),
+    },
+    ...(applied
+      ? [
+          {
+            id: "value",
+            header: right("At cost"),
+            cell: ({ row }) => (
+              <div className="text-right tabular-nums text-muted-foreground">
+                {row.original.value}
+              </div>
+            ),
+          } satisfies ColumnDef<ResultRow>,
+        ]
+      : []),
+  ];
+}
+
+const APPLIED_COLUMNS = resultColumns(true);
+const OPEN_COLUMNS = resultColumns(false);
+
+function ResultMobileRow({ row }: DataTableMobileRowProps<ResultRow>) {
+  const r = row.original;
+  return (
+    <div className="px-3 py-2">
+      <div className="truncate text-sm font-medium">
+        {r.name}
+        {r.variant ? (
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {r.variant}
+          </span>
+        ) : null}
+      </div>
+      <div className="text-xs text-muted-foreground tabular-nums">
+        {[
+          r.sku,
+          `Had ${r.had}`,
+          `Counted ${r.counted}`,
+          signed(r.diff),
+          r.value || null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -17,105 +153,66 @@ export function CountResult({ count }: { count: StockCountDetail }) {
   const { money } = useFormatMoney();
   const applied = count.status === "completed";
 
-  const lines = count.lines
+  const rows: ResultRow[] = count.lines
     .map((l) => {
       const had = applied ? (l.expected ?? l.counted) : l.onHand;
       const diff = l.counted - had;
+      const variant = variantLabel(l.variantTitle);
       return {
-        ...l,
+        variantId: l.productVariantId,
+        name: l.productName ?? "Deleted product",
+        variant,
+        sku: l.sku,
         had,
+        counted: l.counted,
         diff,
-        value: applied && l.unitCost != null ? diff * l.unitCost : null,
+        value:
+          applied && diff !== 0 && l.unitCost != null
+            ? money(diff * l.unitCost)
+            : "",
+        search: [l.productName, variant, l.sku]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase(),
       };
     })
     .sort(
       (a, b) =>
-        Math.abs(b.diff) - Math.abs(a.diff) ||
-        (a.productName ?? "").localeCompare(b.productName ?? ""),
+        Math.abs(b.diff) - Math.abs(a.diff) || a.name.localeCompare(b.name),
     );
 
-  const off = lines.filter((l) => l.diff !== 0);
-  const net = off.reduce((s, l) => s + l.diff, 0);
-  const value = off.reduce((s, l) => s + (l.value ?? 0), 0);
-
-  if (!lines.length) {
-    return (
-      <p className="rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
-        Nothing was counted.
-      </p>
-    );
-  }
+  const off = rows.filter((r) => r.diff !== 0);
+  const net = off.reduce((s, r) => s + r.diff, 0);
+  const value = count.lines.reduce((s, l) => {
+    if (!applied || l.unitCost == null || l.expected == null) return s;
+    return s + (l.counted - l.expected) * l.unitCost;
+  }, 0);
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground tabular-nums">
-        {lines.length} item{lines.length === 1 ? "" : "s"} counted
-        {" · "}
-        {off.length === 0
-          ? applied
-            ? "all matched"
-            : "all match so far"
-          : `${off.length} different, ${signed(net)} unit${Math.abs(net) === 1 ? "" : "s"} overall`}
-        {applied && off.length > 0 ? ` · ${money(value)} at cost` : ""}
-        {count.status === "cancelled" ? " · stock wasn't changed" : ""}
-      </p>
+      {rows.length > 0 && (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {rows.length} item{rows.length === 1 ? "" : "s"} counted
+          {" · "}
+          {off.length === 0
+            ? applied
+              ? "all matched"
+              : "all match so far"
+            : `${off.length} different, ${signed(net)} unit${Math.abs(net) === 1 ? "" : "s"} overall`}
+          {applied && off.length > 0 ? ` · ${money(value)} at cost` : ""}
+          {count.status === "cancelled" ? " · stock wasn't changed" : ""}
+        </p>
+      )}
 
-      <div className="divide-y rounded-lg border">
-        <div className="hidden gap-3 px-4 py-2 text-xs text-muted-foreground sm:flex">
-          <div className="flex-1">Item</div>
-          <div className="w-24 text-right">
-            {applied ? "System had" : "System has"}
-          </div>
-          <div className="w-20 text-right">Counted</div>
-          <div className="w-20 text-right">Difference</div>
-          {applied && <div className="w-28 text-right">At cost</div>}
-        </div>
-        {lines.map((l) => {
-          const variant = variantLabel(l.variantTitle);
-          return (
-            <div
-              key={l.productVariantId}
-              className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium wrap-break-word">
-                  {l.productName ?? "Deleted product"}
-                  {variant ? (
-                    <span className="text-muted-foreground"> · {variant}</span>
-                  ) : null}
-                </div>
-                {l.sku && (
-                  <div className="text-xs text-muted-foreground">{l.sku}</div>
-                )}
-              </div>
-              <div className="flex gap-3 text-sm tabular-nums">
-                <div className="sm:w-24 sm:text-right">
-                  <span className="text-xs text-muted-foreground sm:hidden">
-                    {applied ? "Had " : "Has "}
-                  </span>
-                  {l.had}
-                </div>
-                <div className="sm:w-20 sm:text-right">
-                  <span className="text-xs text-muted-foreground sm:hidden">
-                    Counted{" "}
-                  </span>
-                  {l.counted}
-                </div>
-                <div
-                  className={`sm:w-20 sm:text-right ${l.diff === 0 ? "text-muted-foreground" : "font-medium"}`}
-                >
-                  {signed(l.diff)}
-                </div>
-                {applied && (
-                  <div className="text-muted-foreground sm:w-28 sm:text-right">
-                    {l.value == null || l.diff === 0 ? "" : money(l.value)}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <DataTable
+        columns={applied ? APPLIED_COLUMNS : OPEN_COLUMNS}
+        data={rows}
+        getRowId={(r) => r.variantId}
+        filterKey="item"
+        filterPlaceholder="Find by name or SKU..."
+        mobileRow={ResultMobileRow}
+        emptyState={{ title: "Nothing was counted" }}
+      />
     </div>
   );
 }

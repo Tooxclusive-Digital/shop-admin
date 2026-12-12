@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, Plus, Store } from "lucide-react";
 import { PiChartLine, PiCheckSquareOffset } from "react-icons/pi";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -10,6 +10,7 @@ import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useInventoryPermissions } from "../../hooks/use-inventory-permissions";
 import { Button } from "@/shared/ui/button";
 import PageHeader from "@/shared/ui/page-header";
+import { BackButton } from "@/shared/ui/back-button";
 import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -31,9 +32,13 @@ const REPORT_KEYS = ["stock_count_variance", "stock_losses"];
 /**
  * Stock counts at the store's locations: the ones still being taken, and
  * what applied ones found. Starting a count opens it as its own page.
+ * Reached from the Inventory page's Stock count button, not the sidebar.
  */
 export function StockCountsClient() {
   const router = useRouter();
+  // The Inventory page's Stock count button passes the location it was
+  // showing, for a new count.
+  const fromLocation = useSearchParams().get("location");
   const axios = useAxiosAuth();
   const { permissions, session, status: authStatus } = useAuthPermissions();
   const { canAdjust } = useInventoryPermissions(permissions);
@@ -65,17 +70,24 @@ export function StockCountsClient() {
 
   const canStart = canAdjust && !!activeStoreId;
   const header = (
-    <PageHeader title="Stock Counts">
-      {canStart && (
-        <Button onClick={() => setStarting(true)}>
-          <Plus className="w-4 h-4 mr-2" />
-          New count
-        </Button>
-      )}
-    </PageHeader>
+    <>
+      <BackButton href="/inventory" label="Back to inventory" />
+      <PageHeader title="Stock Counts">
+        {canStart && (
+          <Button onClick={() => setStarting(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            New count
+          </Button>
+        )}
+      </PageHeader>
+    </>
   );
   const modal = starting ? (
-    <NewCountModal open onClose={() => setStarting(false)} />
+    <NewCountModal
+      open
+      onClose={() => setStarting(false)}
+      initialLocationId={fromLocation}
+    />
   ) : null;
 
   if (authStatus === "loading" || isLoading) {

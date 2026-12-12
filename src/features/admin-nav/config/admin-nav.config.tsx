@@ -11,7 +11,6 @@ import {
   PiCalendarCheck,
   PiChartBar,
   PiChartLine,
-  PiCheckSquareOffset,
   PiClipboardText,
   PiCoins,
   PiCreditCard,
@@ -472,12 +471,6 @@ export const main: readonly MenuItem[] = [
         link: "/inventory/movements",
         icon: <PiArrowsLeftRight size={22} />,
         permissions: ["inventory.adjustments.read"],
-      },
-      {
-        title: "Stock Counts",
-        link: "/inventory/counts",
-        icon: <PiCheckSquareOffset size={22} />,
-        permissions: ["inventory.read"],
       },
       // Enterprise-only (multiLocation/dispatch): filterMenu marks them
       // locked (with a tooltip) for anyone without access.
