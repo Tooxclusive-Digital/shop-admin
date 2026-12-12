@@ -4,7 +4,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Inbox, Plus, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { PiArrowsLeftRight, PiChartLine } from "react-icons/pi";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -19,9 +18,20 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import type { TransferListItem } from "../types/transfer.type";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
-import { TransferReportsTab } from "./transfer-reports-tab";
+import { ReportsButton } from "@/features/reports/ui/reports-button";
+
+/**
+ * The stock reports for moving stock between locations, in the order
+ * someone checking on transfers reads them: what's on the road, how
+ * transfers went, where stock went overall, then what to move next (each
+ * suggestion opens a transfer filled in with it).
+ */
+const TRANSFER_REPORTS = [
+  "stock_in_transit",
+  "transfer_summary",
+  "stock_period",
+  "stock_rebalance",
+];
 
 const NEW_TRANSFER_HREF = "/inventory/transfers/new";
 const REQUEST_HREF = "/inventory/transfers/request";
@@ -65,11 +75,6 @@ const InventoryTransferClient = () => {
   const { activeStoreId, allLocations, storeLocations } = useStoreScope();
   const [view, setView] = useState<View>("all");
 
-  // The stock reports for moving stock between locations, as a tab.
-  const reportsTab = useReportsTab();
-  const showReportsTab = reportsTab.show;
-  const initialTab = reportsTab.startOnReports ? "reports" : "transfers";
-
   const { data: transfers = [], isLoading } = useListTransfers(
     activeStoreId,
     session,
@@ -97,6 +102,10 @@ const InventoryTransferClient = () => {
 
   const header = (
     <PageHeader title="Transfers">
+      <ReportsButton
+        keys={TRANSFER_REPORTS}
+        backTo={{ href: "/inventory/transfers", label: "Transfers" }}
+      />
       {canRequest && (
         <Button
           variant={canCreate ? "outline" : "default"}
@@ -184,28 +193,7 @@ const InventoryTransferClient = () => {
   return (
     <section className="space-y-6">
       {header}
-      {showReportsTab ? (
-        <Tabs defaultValue={initialTab}>
-          <TabsList>
-            <TabsTrigger value="transfers" className="gap-2">
-              <PiArrowsLeftRight className="size-4" aria-hidden />
-              Transfers
-            </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-2">
-              <PiChartLine className="size-4" aria-hidden />
-              Reports
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="transfers" className="mt-4 space-y-6">
-            {list}
-          </TabsContent>
-          <TabsContent value="reports" className="mt-4">
-            <TransferReportsTab />
-          </TabsContent>
-        </Tabs>
-      ) : (
-        list
-      )}
+      {list}
     </section>
   );
 };

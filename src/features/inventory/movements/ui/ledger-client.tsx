@@ -17,61 +17,8 @@ import { ledgerColumns } from "./ledger-columns";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { LedgerMobileRow } from "./ledger-mobile-row";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { PiChartLine, PiListBullets } from "react-icons/pi";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
-import { ReportShortcuts } from "@/features/reports/ui/report-shortcuts";
 
-// Where stock went, what was lost, what sold without stock, and how long
-// what's left will last.
-const REPORT_KEYS = [
-  "stock_period",
-  "stock_losses",
-  "oversold_stock",
-  "stock_cover",
-];
-
-/**
- * Stock Movements, with a Reports tab for plans without the reports hub
- * (useReportsTab), as on Transfers.
- */
 export default function LedgerClient() {
-  const reportsTab = useReportsTab();
-  if (!reportsTab.show) return <LedgerMovements spacing="mt-10" />;
-
-  return (
-    <Tabs
-      defaultValue={reportsTab.startOnReports ? "reports" : "movements"}
-      className="mt-10"
-    >
-      <TabsList>
-        <TabsTrigger value="movements" className="gap-2">
-          <PiListBullets className="size-4" aria-hidden />
-          Movements
-        </TabsTrigger>
-        <TabsTrigger value="reports" className="gap-2">
-          <PiChartLine className="size-4" aria-hidden />
-          Reports
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="movements">
-        <LedgerMovements spacing="mt-4" />
-      </TabsContent>
-      <TabsContent value="reports" className="mt-4">
-        <ReportShortcuts
-          keys={REPORT_KEYS}
-          backTo={{
-            href: "/inventory/movements?tab=reports",
-            label: "Stock Movements",
-          }}
-        />
-      </TabsContent>
-    </Tabs>
-  );
-}
-
-/** The movements list. `spacing` is its gap above: less under the tabs. */
-function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -99,7 +46,7 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
 
   if (!activeStoreId) {
     return (
-      <section className={`space-y-4 ${spacing}`}>
+      <section className="space-y-4 mt-10">
         <EmptyState
           icon={<Store />}
           title="Select a store"
@@ -130,7 +77,7 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
 
   if ((tab === "all" || tab === "deductions") && !q.trim() && rows.length === 0) {
     return (
-      <section className={`space-y-4 ${spacing}`}>
+      <section className="space-y-4 mt-10">
         <EmptyState
           icon={<ArrowLeftRight />}
           title="No stock movements yet"
@@ -141,7 +88,7 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
   }
 
   return (
-    <section className={`space-y-4 ${spacing}`}>
+    <section className="space-y-4 mt-10">
       <DataTable
         columns={ledgerColumns()}
         data={rows}

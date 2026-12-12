@@ -5,7 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Plus, Receipt } from "lucide-react";
 import { LuImport } from "react-icons/lu";
-import { PiChartLine, PiReceipt } from "react-icons/pi";
 
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
@@ -17,14 +16,9 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useFormatMoney } from "@/shared/utils/format-money";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useSession } from "next-auth/react";
-import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
-import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+import { ReportsButton } from "@/features/reports/ui/reports-button";
 
 import { useExpenses } from "../hooks/use-expenses";
-import { ExpenseReportsTab } from "./expense-reports-tab";
 import { ExpenseBulkUploadModal } from "./expense-bulk-upload-modal";
 import type { Expense } from "../types/expense.type";
 import { expenseColumns } from "./expense-columns";
@@ -51,13 +45,6 @@ export function ExpensesClient() {
   const router = useRouter();
   const { money } = useFormatMoney();
 
-  // Enterprise has the reports hub in the sidebar, so a second door to
-  // three of its cards would be clutter. Everyone else has no hub at
-  // all — this tab is the only way they reach Profit & Loss.
-  const { data: session } = useSession();
-  const axios = useAxiosAuth();
-  const { data: subscription } = useGetMySubscription(session, axios);
-  const showReportsTab = !isEnterprisePlan(subscription?.plan?.name);
   const { activeStoreId } = useStoreScope();
   const [range] = useState(thisMonth);
   const [importOpen, setImportOpen] = useState(false);
@@ -148,6 +135,13 @@ export function ExpensesClient() {
   return (
     <div className="space-y-4">
       <PageHeader title="Expenses">
+        {/* Profit & Loss and the expense breakdowns, for plans without the
+            reports hub: the only way they reach them. Enterprise has the
+            hub in the sidebar, so it gets no button here. */}
+        <ReportsButton
+          group="expenses"
+          backTo={{ href: "/sales/expenses", label: "Expenses" }}
+        />
         {canCreate ? (
           <>
             <Button variant="outline" onClick={() => setImportOpen(true)}>
@@ -162,32 +156,7 @@ export function ExpensesClient() {
         ) : null}
       </PageHeader>
 
-      {showReportsTab ? (
-        <Tabs defaultValue="list">
-          <TabsList>
-            {/* Icons rather than labels alone: the two tabs are the same
-                data seen two ways — the ledger and the summary of it —
-                and a receipt against a chart says that faster than the
-                words do. */}
-            <TabsTrigger value="list" className="gap-2">
-              <PiReceipt className="size-4" aria-hidden />
-              Expenses
-            </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-2">
-              <PiChartLine className="size-4" aria-hidden />
-              Reports
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="list" className="mt-4 space-y-4">
-            {listBody}
-          </TabsContent>
-          <TabsContent value="reports" className="mt-4">
-            <ExpenseReportsTab />
-          </TabsContent>
-        </Tabs>
-      ) : (
-        listBody
-      )}
+      {listBody}
       <ExpenseBulkUploadModal
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}

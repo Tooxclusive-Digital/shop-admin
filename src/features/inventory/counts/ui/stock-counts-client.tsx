@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ClipboardCheck, Plus, Store } from "lucide-react";
-import { PiChartLine, PiCheckSquareOffset } from "react-icons/pi";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -15,9 +14,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
-import { ReportShortcuts } from "@/features/reports/ui/report-shortcuts";
+import { ReportsButton } from "@/features/reports/ui/reports-button";
 import { useStockCounts } from "../hooks/use-stock-counts";
 import type { StockCountStatus } from "../types/stock-count.type";
 import { stockCountColumns } from "./stock-count-columns";
@@ -46,9 +43,6 @@ export function StockCountsClient() {
   const [view, setView] = useState<View>("all");
   const [starting, setStarting] = useState(false);
 
-  const reportsTab = useReportsTab();
-  const initialTab = reportsTab.startOnReports ? "reports" : "counts";
-
   const { data: counts = [], isLoading } = useStockCounts(
     activeStoreId,
     session,
@@ -73,6 +67,10 @@ export function StockCountsClient() {
     <>
       <BackButton href="/inventory" label="Back to inventory" />
       <PageHeader title="Stock Counts">
+        <ReportsButton
+          keys={REPORT_KEYS}
+          backTo={{ href: "/inventory/counts", label: "Stock Counts" }}
+        />
         {canStart && (
           <Button onClick={() => setStarting(true)}>
             <Plus className="w-4 h-4 mr-2" />
@@ -142,34 +140,7 @@ export function StockCountsClient() {
   return (
     <section className="space-y-6">
       {header}
-      {reportsTab.show ? (
-        <Tabs defaultValue={initialTab}>
-          <TabsList>
-            <TabsTrigger value="counts" className="gap-2">
-              <PiCheckSquareOffset className="size-4" aria-hidden />
-              Counts
-            </TabsTrigger>
-            <TabsTrigger value="reports" className="gap-2">
-              <PiChartLine className="size-4" aria-hidden />
-              Reports
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="counts" className="mt-4 space-y-6">
-            {list}
-          </TabsContent>
-          <TabsContent value="reports" className="mt-4">
-            <ReportShortcuts
-              keys={REPORT_KEYS}
-              backTo={{
-                href: "/inventory/counts?tab=reports",
-                label: "Stock Counts",
-              }}
-            />
-          </TabsContent>
-        </Tabs>
-      ) : (
-        list
-      )}
+      {list}
       {modal}
     </section>
   );
