@@ -82,7 +82,17 @@ export function useCommerceGrossSalesCards(
 
 /** ✅ ONLY THIS uses preset */
 export function useCommerceSalesTimeseries(
-  params: { preset: SalesChartPreset; storeId?: string | null },
+  params: {
+    /** A named range. Dates, when given too, win (on a backend that takes
+     * them), so a caller can send both while older backends catch up. */
+    preset?: SalesChartPreset;
+    from?: string;
+    to?: string;
+    bucket?: "15m" | "day" | "month";
+    /** Order channels, comma-separated. Undefined: every channel. */
+    channel?: string;
+    storeId?: string | null;
+  },
   session?: { backendTokens?: { accessToken?: string } } | null,
 ) {
   const axios = useAxiosAuth();
@@ -90,6 +100,10 @@ export function useCommerceSalesTimeseries(
 
   const normalized = {
     preset: params.preset,
+    from: params.from,
+    to: params.to,
+    bucket: params.from && params.to ? params.bucket : undefined,
+    channel: params.channel || undefined,
     storeId: params.storeId ?? undefined,
   };
 
@@ -102,7 +116,9 @@ export function useCommerceSalesTimeseries(
       );
       return (res.data.data ?? res.data) as SalesTimeseriesPoint[];
     },
-    enabled: hasToken && !!normalized.preset,
+    enabled:
+      hasToken &&
+      (!!normalized.preset || (!!normalized.from && !!normalized.to)),
   });
 }
 

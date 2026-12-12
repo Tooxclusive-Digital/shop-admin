@@ -326,7 +326,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. Home and Chats sit at the top.
  * Analytics and Finance close the day's work; below them a "Plugins ›"
- * heading holds Sales CRM, Marketing and Blog posts (Tyler, 2026-12-10).
+ * heading holds Sales CRM, Payment Links, Marketing and Blog posts
+ * (Tyler, 2026-12-10; Payment Links moved there from Orders 2026-12-12).
  * There's no gap between Sales CRM and Marketing (Tyler, 2026-12-06).
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
@@ -379,13 +380,6 @@ export const main: readonly MenuItem[] = [
         icon: <PiShoppingCartSimple size={22} />,
         permissions: ["orders.read"],
         planFeature: "abandonedCarts",
-      },
-      {
-        title: "Payment Links",
-        link: "/sales/payment-links",
-        icon: <PiLink size={22} />,
-        permissions: ["orders.read"],
-        planFeature: "paymentLinks",
       },
     ],
   },
@@ -614,6 +608,17 @@ export const main: readonly MenuItem[] = [
         permissions: ["deals.read_all"],
       },
     ],
+  },
+
+  // Selling something ad hoc, outside the shop: turned on rather than
+  // worked in daily, so it sits with the plugins (Tyler, 2026-12-12; it
+  // was under Orders). Its page keeps its /sales address.
+  {
+    title: "Payment Links",
+    link: "/sales/payment-links",
+    icon: <PiLink size={22} />,
+    permissions: ["orders.read"],
+    planFeature: "paymentLinks",
   },
 
   // Checkout incentives and reaching out to customers: both "grow sales".

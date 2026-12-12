@@ -1,6 +1,8 @@
 "use client";
 
+import * as React from "react";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { Popover, PopoverAnchor, PopoverContent } from "@/shared/ui/popover";
 import { Sparkline } from "@/shared/ui/sparkline";
 import { MoneyFigure } from "@/shared/ui/money-figure";
 import Link from "next/link";
@@ -32,11 +34,20 @@ export type StripMetric = {
   trend?: { values: number[]; color: string };
   /** Makes the figure a link, e.g. to the page that explains it. */
   href?: string;
+  /** Shown in a card under the figure while it's hovered or focused
+   * (tapped, on a phone), with the other figures faded back. */
+  detail?: React.ReactNode;
 };
 
 /** "+12.4%" in green when it's good news, red when it isn't. No arrow:
  * the sign already says which way it went. */
-function Delta({ pct, invertGood }: { pct: number; invertGood?: boolean }) {
+export function Delta({
+  pct,
+  invertGood,
+}: {
+  pct: number;
+  invertGood?: boolean;
+}) {
   const good = invertGood ? pct < 0 : pct > 0;
   const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
   return (
@@ -76,12 +87,41 @@ export function MetricStrip({
   lead,
   metrics,
   isLoading,
+  small = false,
 }: {
   lead?: StripMetric;
   metrics: StripMetric[];
   isLoading?: boolean;
+  /** Home's glance: smaller type, and each figure's change beside it
+   * rather than on a line of its own (its card says what it's against). */
+  small?: boolean;
 }) {
   const items = lead ? [lead, ...metrics] : metrics;
+
+  // Which figure's card is open. Opening waits a beat, so sweeping the
+  // pointer across the row doesn't flash cards; once one is open, moving
+  // to the next switches straight away.
+  const [openIndex, setOpenIndex] = React.useState<number | null>(null);
+  const showTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hideTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  React.useEffect(
+    () => () => {
+      clearTimeout(showTimer.current);
+      clearTimeout(hideTimer.current);
+    },
+    [],
+  );
+  const show = (i: number) => {
+    clearTimeout(hideTimer.current);
+    clearTimeout(showTimer.current);
+    if (openIndex !== null) setOpenIndex(i);
+    else showTimer.current = setTimeout(() => setOpenIndex(i), 120);
+  };
+  const hide = () => {
+    clearTimeout(showTimer.current);
+    clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setOpenIndex(null), 80);
+  };
 
   return (
     <div className="@container/metrics">
@@ -93,11 +133,21 @@ export function MetricStrip({
       >
         {items.map((m, i) => {
           const isLead = !!lead && i === 0;
-          return (
+          const block = (
             <div
               key={m.label}
+              {...(m.detail && {
+                tabIndex: 0,
+                onMouseEnter: () => show(i),
+                onMouseLeave: hide,
+                onFocus: () => show(i),
+                onBlur: hide,
+              })}
               className={cn(
-                "flex min-w-0 flex-col",
+                "flex min-w-0 flex-col transition-opacity duration-150",
+                openIndex !== null && openIndex !== i && "opacity-40",
+                m.detail &&
+                  "cursor-default rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
                 i > 0 &&
                   (items.length === 6
                     ? // Three to a row, then six: no rule at a row's start.
@@ -107,7 +157,12 @@ export function MetricStrip({
                     : "@2xl/metrics:border-l @2xl/metrics:pl-6"),
               )}
             >
-              <dt className="flex items-center gap-1.5 text-[14px] text-muted-foreground">
+              <dt
+                className={cn(
+                  "flex items-center gap-1.5 text-muted-foreground",
+                  small ? "text-[13px]" : "text-[14px]",
+                )}
+              >
                 {m.href ? (
                   <Link
                     href={m.href}
@@ -127,29 +182,64 @@ export function MetricStrip({
               </dt>
               {isLoading ? (
                 <Skeleton
-                  className={cn("mt-2", isLead ? "h-8 w-32" : "h-6 w-20")}
+                  className={cn(
+                    "mt-2",
+                    isLead
+                      ? small
+                        ? "h-7 w-28"
+                        : "h-8 w-32"
+                      : small
+                        ? "h-5 w-16"
+                        : "h-6 w-20",
+                  )}
                 />
               ) : (
                 <>
                   <dd
                     className={cn(
                       "mt-1.5 truncate font-semibold tracking-tight tabular-nums",
-                      isLead ? "text-2xl leading-tight" : "text-lg",
+                      small && "flex items-baseline gap-2",
+                      isLead
+                        ? small
+                          ? "text-xl leading-tight"
+                          : "text-2xl leading-tight"
+                        : small
+                          ? "text-base"
+                          : "text-lg",
                       m.empty && "text-muted-foreground/50",
                     )}
-                    title={m.value}
+                    // Its card shows the figure: no tooltip over it.
+                    title={m.detail ? undefined : m.value}
                   >
                     {m.empty ? (
                       "—"
+                    ) : small ? (
+                      <>
+                        <span className="truncate">
+                          {m.money ? <MoneyFigure value={m.value} /> : m.value}
+                        </span>
+                        {m.deltaPct != null && (
+                          <span className="shrink-0 text-[13px] font-normal tracking-normal">
+                            <Delta pct={m.deltaPct} invertGood={m.invertGood} />
+                          </span>
+                        )}
+                      </>
                     ) : m.money ? (
                       <MoneyFigure value={m.value} />
                     ) : (
                       m.value
                     )}
                   </dd>
-                  {(m.deltaPct != null || m.previous || m.hint) && (
-                    <dd className="mt-1 text-[14px] text-muted-foreground">
-                      {m.deltaPct != null && !m.empty && (
+                  {(small
+                    ? m.previous || m.hint
+                    : m.deltaPct != null || m.previous || m.hint) && (
+                    <dd
+                      className={cn(
+                        "mt-1 text-muted-foreground",
+                        small ? "text-[13px]" : "text-[14px]",
+                      )}
+                    >
+                      {m.deltaPct != null && !m.empty && !small && (
                         <>
                           <Delta pct={m.deltaPct} invertGood={m.invertGood} />
                           {m.comparison && <> {m.comparison}</>}
@@ -158,7 +248,8 @@ export function MetricStrip({
                       {m.previous && <> from {m.previous}</>}
                       {m.hint && (
                         <>
-                          {(m.deltaPct != null && !m.empty) || m.previous
+                          {(m.deltaPct != null && !m.empty && !small) ||
+                          m.previous
                             ? " · "
                             : ""}
                           {m.hint}
@@ -177,6 +268,30 @@ export function MetricStrip({
                 </>
               )}
             </div>
+          );
+          if (!m.detail) return block;
+          return (
+            <Popover
+              key={m.label}
+              open={openIndex === i}
+              onOpenChange={(open) => {
+                if (!open) setOpenIndex(null);
+              }}
+            >
+              <PopoverAnchor asChild>{block}</PopoverAnchor>
+              {/* Read-only, so it never takes the pointer or the focus:
+                  moving off the figure closes it. */}
+              <PopoverContent
+                side="bottom"
+                align="center"
+                sideOffset={12}
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                onCloseAutoFocus={(e) => e.preventDefault()}
+                className="pointer-events-none w-[560px] max-w-[calc(100vw-2rem)] p-5"
+              >
+                {m.detail}
+              </PopoverContent>
+            </Popover>
           );
         })}
       </dl>

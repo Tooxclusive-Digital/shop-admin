@@ -7,10 +7,21 @@ import type { DateRange } from "react-day-picker";
 import {
   OverviewDateRangePicker,
   OverviewPresetDropdown,
+  overviewRangeLabel,
 } from "@/shared/ui/overview-date-range-picker";
-import PageHeader from "@/shared/ui/page-header";
-import { greeting } from "@/shared/lib/greeting";
-import { OverviewSummaryCards } from "./overview-summary-cards";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { CHANNEL_DISPLAY_OPTIONS } from "@/features/orders/config/channel-options";
+import {
+  OverviewSummaryCards,
+  type SummaryDetails,
+} from "./overview-summary-cards";
+import type { DetailPoint } from "./metric-detail";
 import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskAssistantInline } from "./ask-assistant-inline";
 import { DoMoreCards } from "./do-more-cards";
@@ -50,6 +61,20 @@ function comparisonLabel(preset: Preset) {
 // backend leaves out whatever the person can't see. Deeper website/traffic
 // breakdowns (top pages, funnel, traffic sources) live on the Analytics
 // tab's Website section now, not here.
+// The channel filter. A walk-in sale is a POS-till sale or one rung up
+// on the manual-order form, two channels underneath but one to a
+// merchant, as on the Orders page's labels.
+const HOME_CHANNELS = [
+  { value: "online", label: "Online" },
+  { value: "pos,manual", label: "Walk-in" },
+  ...CHANNEL_DISPLAY_OPTIONS.filter(
+    (o) => !["online", "pos", "manual"].includes(o.value),
+  ).map(({ value, label }) => ({ value, label })),
+];
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
 const SALES_PRESETS = [
   "today",
   "yesterday",
@@ -125,72 +150,195 @@ export function WebsiteOverviewClient() {
     to: range.displayTo ? new Date(range.displayTo) : undefined,
   };
 
+  // "all", or order channels comma-separated (Walk-in is two).
+  const [channel, setChannel] = React.useState("all");
+  // Narrows the sales figures only: visits, page views and visitors right
+  // now are the website's and stay on the row whatever's picked (Tyler,
+  // 2026-12-12).
+  const channelParam = channel === "all" ? undefined : channel;
+
   const { data: summary, isLoading: summaryLoading } = useHomeSummary(
-    { from: range.from, to: range.to, storeId: activeStoreId },
+    {
+      from: range.from,
+      to: range.to,
+      storeId: activeStoreId,
+      channel: channelParam,
+    },
     session,
   );
   const canSeeTraffic = canSeeAnalytics || summary?.visits !== undefined;
 
-  // The figures' trend lines. Sales come by named range only, so a
-  // custom range shows the figures without their lines.
+  // The window just before, of the same length: what the cards' dashed
+  // lines show, and what the summary's changes are measured against.
+  const previous = React.useMemo(() => {
+    const from = new Date(range.from).getTime();
+    const to = new Date(range.to).getTime();
+    return {
+      from: new Date(from - (to - from)).toISOString(),
+      to: range.from,
+      label: overviewRangeLabel({
+        from: new Date(from - (to - from)),
+        to: new Date(from - 1),
+      }),
+    };
+  }, [range.from, range.to]);
+  // A day or less reads by the time of day.
+  const intraday =
+    new Date(range.to).getTime() - new Date(range.from).getTime() <=
+    DAY_MS + HOUR_MS;
+
+  // The figures' cards' charts. Sales go by dates (and a named range
+  // too, for a backend that doesn't take dates yet).
   const salesPreset = (SALES_PRESETS as readonly string[]).includes(preset)
     ? (preset as SalesChartPreset)
-    : null;
+    : undefined;
+  const salesSession = canSeeAnalytics ? session : null;
+  const salesBucket = intraday ? "15m" : "day";
   const salesSeries = useCommerceSalesTimeseries(
-    { preset: salesPreset ?? "30d", storeId: activeStoreId },
-    canSeeAnalytics && salesPreset ? session : null,
+    {
+      preset: salesPreset,
+      from: range.from,
+      to: range.to,
+      bucket: salesBucket,
+      channel: channelParam,
+      storeId: activeStoreId,
+    },
+    salesSession,
   );
+  const prevSalesSeries = useCommerceSalesTimeseries(
+    {
+      from: previous.from,
+      to: previous.to,
+      bucket: salesBucket,
+      channel: channelParam,
+      storeId: activeStoreId,
+    },
+    salesSession,
+  );
+  const webSession = canSeeTraffic ? session : null;
+  const webBucket = intraday ? "hour" : "day";
   const webSeries = useWebTimeseries(
-    { from: range.from, to: range.to, storeId: activeStoreId },
-    canSeeTraffic ? session : null,
+    {
+      from: range.from,
+      to: range.to,
+      storeId: activeStoreId,
+      bucket: webBucket,
+    },
+    webSession,
   );
-  const trends = React.useMemo(() => {
-    const sales = salesSeries.data ?? [];
-    const web = webSeries.data ?? [];
-    return {
-      sales: sales.map((p) => Number(p.salesMinor) || 0),
-      orders: sales.map((p) => Number(p.orders) || 0),
-      // A day without orders has no average: left out, not drawn as 0.
-      aov: sales
-        .filter((p) => Number(p.orders) > 0)
-        .map((p) => Number(p.salesMinor) / Number(p.orders)),
-      visits: web.map((p) => Number(p.visits) || 0),
-      pageViews: web.map((p) => Number(p.pageViews) || 0),
+  const prevWebSeries = useWebTimeseries(
+    {
+      from: previous.from,
+      to: previous.to,
+      storeId: activeStoreId,
+      bucket: webBucket,
+    },
+    webSession,
+  );
+
+  const rangeLabel = overviewRangeLabel(resolvedRange);
+  const details = React.useMemo((): SummaryDetails => {
+    type SalesPoint = { t: string; orders: number; salesMinor: number };
+    type WebPoint = { t: string; visits: number; pageViews: number };
+    const sales = (points: SalesPoint[] = []) => ({
+      sales: points.map((p) => ({ t: p.t, value: Number(p.salesMinor) || 0 })),
+      orders: points.map((p) => ({ t: p.t, value: Number(p.orders) || 0 })),
+      // A bucket without orders has no average: a gap, not a 0.
+      aov: points.map((p): DetailPoint => ({
+        t: p.t,
+        value:
+          Number(p.orders) > 0 ? Number(p.salesMinor) / Number(p.orders) : null,
+      })),
+    });
+    const web = (points: WebPoint[] = []) => ({
+      visits: points.map((p) => ({ t: p.t, value: Number(p.visits) || 0 })),
+      pageViews: points.map((p) => ({
+        t: p.t,
+        value: Number(p.pageViews) || 0,
+      })),
+    });
+    const now = { ...sales(salesSeries.data), ...web(webSeries.data) };
+    const before = {
+      ...sales(prevSalesSeries.data),
+      ...web(prevWebSeries.data),
     };
-  }, [salesSeries.data, webSeries.data]);
+    const pair = (key: keyof typeof now) => ({
+      current: now[key],
+      previous: before[key],
+    });
+    return {
+      axis: intraday ? "time" : "date",
+      rangeLabel,
+      previousRangeLabel: previous.label,
+      series: {
+        sales: pair("sales"),
+        orders: pair("orders"),
+        aov: pair("aov"),
+        visits: pair("visits"),
+        pageViews: pair("pageViews"),
+      },
+    };
+  }, [
+    salesSeries.data,
+    prevSalesSeries.data,
+    webSeries.data,
+    prevWebSeries.data,
+    intraday,
+    previous.label,
+    rangeLabel,
+  ]);
 
   return (
     <div className="space-y-6">
-      <div
-        className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
-        data-tour="overview-header"
-      >
-        <PageHeader title={greeting(session?.user?.firstName)} />
-        {/* It only moves the figures, so it goes when there are none. */}
-        {canSeeTraffic && (
-          <div className="flex items-center gap-2">
-            <div
-              className="flex items-center gap-2"
-              data-tour="overview-date-range"
-            >
-              <OverviewPresetDropdown
-                preset={preset}
-                onPresetChange={setPreset}
-                onRequestCalendar={() => setCalendarOpen(true)}
-              />
-              <OverviewDateRangePicker
-                preset={preset}
-                onPresetChange={setPreset}
-                customRange={customRange}
-                onCustomRangeChange={setCustomRange}
-                resolvedRange={resolvedRange}
-                open={calendarOpen}
-                onOpenChange={setCalendarOpen}
-              />
-            </div>
+      {/* No greeting: the page opens on the range and the figures. */}
+      <h1 className="sr-only">Home</h1>
+      {/* It only moves the figures, so it goes when there are none. */}
+      {canSeeTraffic && (
+        <div
+          className="flex flex-wrap items-center gap-2 sm:justify-end"
+          data-tour="overview-header"
+        >
+          {/* Channels narrow the sales figures, so only for those who
+              see them. */}
+          {canSeeAnalytics && (
+            <Select value={channel} onValueChange={setChannel}>
+              <SelectTrigger
+                className="w-36 data-[size=sm]:h-8"
+                aria-label="Channel"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">All channels</SelectItem>
+                {HOME_CHANNELS.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <div
+            className="flex items-center gap-2"
+            data-tour="overview-date-range"
+          >
+            <OverviewPresetDropdown
+              preset={preset}
+              onPresetChange={setPreset}
+              onRequestCalendar={() => setCalendarOpen(true)}
+            />
+            <OverviewDateRangePicker
+              preset={preset}
+              onPresetChange={setPreset}
+              customRange={customRange}
+              onCustomRangeChange={setCustomRange}
+              resolvedRange={resolvedRange}
+              open={calendarOpen}
+              onOpenChange={setCalendarOpen}
+            />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="space-y-6">
         {/* Thin Shopify-style summary — one merged stat row (Gross sales
@@ -200,7 +348,8 @@ export function WebsiteOverviewClient() {
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
         {canSeeTraffic && (
-          <div data-tour="overview-summary">
+          // Padding, not margin: a margin would fold into the gap above.
+          <div data-tour="overview-summary" className="pt-2.5">
             <OverviewSummaryCards
               showSales={canSeeAnalytics}
               grossSalesMinor={summary?.grossSalesMinor}
@@ -217,7 +366,7 @@ export function WebsiteOverviewClient() {
               isLoading={summaryLoading}
               comparisonLabel={comparisonLabel(preset)}
               liveVisitors={showLive ? (live.data?.visitors ?? 0) : undefined}
-              trends={trends}
+              details={details}
             />
           </div>
         )}
