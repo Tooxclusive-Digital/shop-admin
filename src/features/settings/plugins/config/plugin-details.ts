@@ -80,7 +80,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
       "Write once and send to your customers by email or text: a new arrival, a sale, a holiday opening.",
       "Send now or schedule it, and see who opened it.",
     ],
-    adds: ["Campaigns under Marketing, with a drag-and-drop email builder"],
+    adds: ["Campaigns in the sidebar, with a drag-and-drop email builder"],
     open: { label: "Open Campaigns", href: "/marketing/campaigns" },
     cost: "Each email uses 4 credits. Texts use credits too.",
     whenOff: "Campaigns leaves your sidebar.",
@@ -92,7 +92,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
       "It runs by itself once it's active: no codes to hand out, just a running balance on each customer.",
     ],
     adds: [
-      "Loyalty under Marketing, to set how points are earned and spent",
+      "Loyalty in the sidebar, to set how points are earned and spent",
       "A points balance on each customer",
     ],
     open: { label: "Open Loyalty", href: "/loyalty" },
@@ -119,7 +119,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
       "Reviews written from a review link are marked Verified buyer and go up straight away. Anyone else can still write one on your website, but it waits for you to approve it.",
     ],
     adds: [
-      "Reviews under Customers, to approve and manage them",
+      "Reviews in the sidebar, to approve and manage them",
       "Stars and reviews on your product and service pages",
       "A Review link button on fulfilled orders and completed appointments",
     ],

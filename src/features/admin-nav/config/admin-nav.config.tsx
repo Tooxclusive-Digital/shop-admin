@@ -24,7 +24,6 @@ import {
   PiInvoice,
   PiLink,
   PiMapPinArea,
-  PiMegaphone,
   PiMopedFront,
   PiNewspaper,
   PiNote,
@@ -300,8 +299,8 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
     if (subs && subs.length === 1 && !isDivider(subs[0])) {
       const onlyChild = subs[0] as NavItem;
       // The row takes the child's title, so it takes the child's icon
-      // too: Marketing reduced to Discounts shows a discount icon, not
-      // Marketing's megaphone.
+      // too: Finance reduced to Payments shows a payments icon, not
+      // Finance's coins.
       return {
         ...onlyChild,
         icon: onlyChild.icon ?? item.icon,
@@ -320,15 +319,16 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * own list). No accordions: a row opens its page, and a row's other pages
  * show under it while you're in that section (NavMenuList "sections"
  * mode), the way Shopify's admin works. A row without a page of its own
- * (Sales CRM, Marketing, Finance) opens its first page.
+ * (Sales CRM, Finance) opens its first page.
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. Home and Chats sit at the top.
  * Analytics and Finance close the day's work; below them a "Plugins ›"
- * heading holds Sales CRM, Payment Links, Marketing and Blog posts
- * (Tyler, 2026-12-10; Payment Links moved there from Orders 2026-12-12).
- * There's no gap between Sales CRM and Marketing (Tyler, 2026-12-06).
+ * heading holds Sales CRM, Payment Links, Discounts, Loyalty,
+ * Campaigns, Reviews and Blog posts, each a row of its own (Tyler,
+ * 2026-12-10; Payment Links moved there from Orders, and the Marketing
+ * group and Customers → Reviews broken out, 2026-12-12).
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
  * worked in daily, so it's a settings page, with a way in beside the
@@ -402,17 +402,6 @@ export const main: readonly MenuItem[] = [
     icon: <PiUsers size={22} />,
     link: "/customers",
     permissions: ["customers.read"],
-    subItems: [
-      // What customers say about what they bought. A plugin: hidden
-      // until it's turned on (PLUGIN_TITLES in use-admin-nav-menu).
-      {
-        title: "Reviews",
-        link: "/reviews",
-        icon: <PiStar size={22} />,
-        permissions: ["reviews.read"],
-        planFeature: "productReviews",
-      },
-    ],
   },
   // Vertical-specific, gated to Starter+ to match the backend's own check
   // in booking-checkout.service.ts's assertEnabled(). Never shown as this
@@ -625,33 +614,39 @@ export const main: readonly MenuItem[] = [
     planFeature: "paymentLinks",
   },
 
-  // Checkout incentives and reaching out to customers: both "grow sales".
+  // Each plugin is a row of its own here, not tucked under a group
+  // (Tyler, 2026-12-12). Invoices, Bundles, Abandoned Carts and Barcodes
+  // are plugins too but stay beside the pages they belong to.
+  // Discounts isn't a plugin; it stays here as a row of its own, where
+  // the Marketing group used to put it.
   {
-    title: "Marketing",
-    icon: <PiMegaphone size={22} />,
-    subItems: [
-      {
-        title: "Discounts",
-        link: "/marketing/discounts",
-        icon: <PiSealPercent size={22} />,
-        planFeature: "discountCodes",
-        permissions: ["discounts.manage_view"],
-      },
-      {
-        title: "Loyalty",
-        link: "/loyalty",
-        icon: <PiGift size={22} />,
-        permissions: ["loyalty.read"],
-        planFeature: "loyaltyProgram",
-      },
-      {
-        title: "Campaigns",
-        link: "/marketing/campaigns",
-        icon: <PiEnvelopeSimple size={22} />,
-        permissions: ["campaigns.read"],
-        planFeature: "emailCampaigns",
-      },
-    ],
+    title: "Discounts",
+    link: "/marketing/discounts",
+    icon: <PiSealPercent size={22} />,
+    planFeature: "discountCodes",
+    permissions: ["discounts.manage_view"],
+  },
+  {
+    title: "Loyalty",
+    link: "/loyalty",
+    icon: <PiGift size={22} />,
+    permissions: ["loyalty.read"],
+    planFeature: "loyaltyProgram",
+  },
+  {
+    title: "Campaigns",
+    link: "/marketing/campaigns",
+    icon: <PiEnvelopeSimple size={22} />,
+    permissions: ["campaigns.read"],
+    planFeature: "emailCampaigns",
+  },
+  // What customers say about what they bought or booked.
+  {
+    title: "Reviews",
+    link: "/reviews",
+    icon: <PiStar size={22} />,
+    permissions: ["reviews.read"],
+    planFeature: "productReviews",
   },
   {
     title: "Blog posts",

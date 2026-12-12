@@ -554,8 +554,8 @@ function CodeField({ announcement: a, onChange }: FieldsProps) {
       </Select>
       <div className="text-[12px] text-muted-foreground">
         {options.length
-          ? "Shown with a Copy button. Codes are made in Marketing › Discounts."
-          : "No active codes. Make one in Marketing › Discounts."}
+          ? "Shown with a Copy button. Codes are made in Discounts."
+          : "No active codes. Make one in Discounts."}
       </div>
     </div>
   );

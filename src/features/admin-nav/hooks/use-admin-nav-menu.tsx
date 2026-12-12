@@ -149,7 +149,7 @@ export function arrangeBookings(
 
 /**
  * The "Plugins ›" heading over the features a merchant turns on (Sales
- * CRM, Payment Links, Marketing, Blog posts). It opens the Plugins page
+ * CRM, Payment Links, Loyalty, Reviews…). It opens the Plugins page
  * for people who can open it, and for them it shows even with nothing
  * turned on yet, since that's where they find more, as Shopify's "Apps"
  * does. For anyone else it's a plain label over whatever they can see,
@@ -292,9 +292,8 @@ export function useAdminNavMenu() {
     // Abandoned Carts is deliberately absent: it is a plugin now, and a
     // merchant who has not turned recovery on never accumulates carts to
     // look at, so the stock check would only ever agree with it.
-    // product_reviews.product_id is notNull — a review cannot exist
-    // without a product to attach it to.
-    "Reviews",
+    // Reviews is deliberately absent: a review can be of a booked
+    // service too, so a bookings-only store has use for it.
     // A payment link is for selling something ad hoc, where a booking is
     // paid against an appointment.
     "Payment Links",
