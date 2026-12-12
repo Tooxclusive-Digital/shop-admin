@@ -3,7 +3,8 @@
 
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Inbox, Plus, Store } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { PiArrowsLeftRight, PiChartLine } from "react-icons/pi";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useListTransfers } from "../hooks/use-transfers-list";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -18,6 +19,10 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { InventoryTransferMobileRow } from "./inventory-transfer-mobile-row";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import type { TransferListItem } from "../types/transfer.type";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
+import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
+import { TransferReportsTab } from "./transfer-reports-tab";
 
 const NEW_TRANSFER_HREF = "/inventory/transfers/new";
 const REQUEST_HREF = "/inventory/transfers/request";
@@ -60,6 +65,19 @@ const InventoryTransferClient = () => {
     useInventoryPermissions(permissions);
   const { activeStoreId, allLocations, storeLocations } = useStoreScope();
   const [view, setView] = useState<View>("all");
+
+  // The stock reports for moving stock between locations, as a tab, as
+  // on Expenses: Enterprise has them in the reports hub, everyone else
+  // reaches them here. Only for people who can run stock reports. A
+  // report's back button returns with ?tab=reports, to this tab.
+  const searchParams = useSearchParams();
+  const { data: subscription } = useGetMySubscription(session, axios);
+  const showReportsTab =
+    (permissions.includes("reports.read") ||
+      permissions.includes("reports.inventory")) &&
+    !isEnterprisePlan(subscription?.plan?.name);
+  const initialTab =
+    searchParams.get("tab") === "reports" ? "reports" : "transfers";
 
   const { data: transfers = [], isLoading } = useListTransfers(
     activeStoreId,
@@ -157,10 +175,8 @@ const InventoryTransferClient = () => {
     );
   }
 
-  // Normal render
-  return (
-    <section className="space-y-6">
-      {header}
+  const list = (
+    <>
       <FilterChips value={view} onChange={setView} chips={chips} />
       <DataTable
         columns={transfersColumns}
@@ -170,6 +186,35 @@ const InventoryTransferClient = () => {
         mobileRow={InventoryTransferMobileRow}
         onRowClick={(t) => router.push(`/inventory/transfers/${t.id}`)}
       />
+    </>
+  );
+
+  // Normal render
+  return (
+    <section className="space-y-6">
+      {header}
+      {showReportsTab ? (
+        <Tabs defaultValue={initialTab}>
+          <TabsList>
+            <TabsTrigger value="transfers" className="gap-2">
+              <PiArrowsLeftRight className="size-4" aria-hidden />
+              Transfers
+            </TabsTrigger>
+            <TabsTrigger value="reports" className="gap-2">
+              <PiChartLine className="size-4" aria-hidden />
+              Reports
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="transfers" className="mt-4 space-y-6">
+            {list}
+          </TabsContent>
+          <TabsContent value="reports" className="mt-4">
+            <TransferReportsTab />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        list
+      )}
     </section>
   );
 };
