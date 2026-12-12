@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  *
  * Positioned against the admin shell rather than the window: it starts
  * where the sidebar ends, from the same --admin-main-ml the main area and
- * top bar use (232px with the full nav, the narrow icon rail on pages
+ * top bar use (227px with the full nav, the narrow icon rail on pages
  * like Point of Sale and the AI Assistant).
  * A fixed 255px left a gap beside the rail, and was never the sidebar's
  * real width.
@@ -46,7 +46,7 @@ export function FormActionBar({
       <div
         className={cn(
           "fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur",
-          "md:left-[var(--admin-main-ml,232px)] transition-[left] duration-150",
+          "md:left-[var(--admin-main-ml,227px)] transition-[left] duration-150",
           // Mobile: clear the tab bar beneath it. Desktop: normal padding.
           "pb-20 md:pb-0",
           className,

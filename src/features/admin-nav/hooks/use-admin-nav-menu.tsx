@@ -149,11 +149,11 @@ export function arrangeBookings(
 
 /**
  * The "Plugins ›" heading over the features a merchant turns on (Sales
- * CRM, Marketing, Blog posts). It opens the Plugins page for people who
- * can open it, and for them it shows even with nothing turned on yet,
- * since that's where they find more, as Shopify's "Apps" does. For
- * anyone else it's a plain label over whatever they can see, or gone
- * when that's nothing (filterMenu has already dropped it then).
+ * CRM, Payment Links, Marketing, Blog posts). It opens the Plugins page
+ * for people who can open it, and for them it shows even with nothing
+ * turned on yet, since that's where they find more, as Shopify's "Apps"
+ * does. For anyone else it's a plain label over whatever they can see,
+ * or gone when that's nothing (filterMenu has already dropped it then).
  */
 export function withPluginsHeading(
   menu: MenuItem[],
