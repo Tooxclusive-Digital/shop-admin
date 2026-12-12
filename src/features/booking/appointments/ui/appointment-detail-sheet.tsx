@@ -59,6 +59,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { CopyReviewLinkButton } from "@/features/products/reviews/ui/copy-review-link-button";
 
 const DEPOSIT_METHODS = [
   { value: "bank_transfer", label: "Bank Transfer" },
@@ -151,6 +152,8 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     appointment.status === "pending" || appointment.status === "confirmed";
   const canComplete = appointment.status === "confirmed";
   const canNoShow = appointment.status === "confirmed";
+  // Once it's done: the link for a review.
+  const canAskForReview = appointment.status === "completed";
   const canConfirmDeposit =
     !!appointment.depositMinor &&
     appointment.paymentStatus === "pending" &&
@@ -350,6 +353,13 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         </ScrollArea>
 
         <SheetFooter className="flex-row flex-wrap justify-end gap-2 px-4 py-4 border-t shrink-0">
+          {canAskForReview && (
+            <CopyReviewLinkButton
+              appointmentId={appointment.id}
+              variant="outline"
+              size="default"
+            />
+          )}
           {canReschedule && (
             <Button
               variant="outline"

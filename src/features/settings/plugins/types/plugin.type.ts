@@ -9,7 +9,8 @@ export type PluginKey =
   | "blog"
   | "invoicing"
   | "abandoned_carts"
-  | "follow_ups";
+  | "follow_ups"
+  | "reviews";
 
 export type PluginRow = {
   key: PluginKey;

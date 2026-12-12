@@ -67,11 +67,7 @@ export function UpdateReviewModal({ open, onClose, review }: Props) {
       }}
       mode="edit"
       title="Moderate review"
-      description={
-        review
-          ? `Review by ${review.authorName} (${review.authorEmail})`
-          : "Moderate review"
-      }
+      description={review ? describe(review) : "Moderate review"}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -157,4 +153,17 @@ export function UpdateReviewModal({ open, onClose, review }: Props) {
       </Form>
     </FormModal>
   );
+}
+
+/** Who wrote it, and whether they bought it. */
+function describe(r: Review) {
+  const who = r.authorEmail
+    ? `Review by ${r.authorName} (${r.authorEmail}).`
+    : `Review by ${r.authorName}.`;
+  if (r.verified) {
+    return r.orderNumber
+      ? `${who} Verified buyer, order ${r.orderNumber}.`
+      : `${who} Verified buyer.`;
+  }
+  return `${who} Written on your site without a review link, so it isn't tied to an order. Check it before approving.`;
 }

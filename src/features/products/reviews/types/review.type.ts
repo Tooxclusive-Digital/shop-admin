@@ -1,7 +1,10 @@
 export type Review = {
   id: string;
   companyId: string;
-  productId: string;
+  /** One of the two: a product, or a booked service. */
+  productId: string | null;
+  serviceId: string | null;
+  storeId: string | null;
 
   userId: string | null;
 
@@ -10,6 +13,17 @@ export type Review = {
 
   rating: number;
   review: string;
+
+  /** From a review link sent after a real order or appointment. */
+  verified: boolean;
+  orderId: string | null;
+  appointmentId: string | null;
+
+  // Joined in by the list endpoint.
+  subjectType?: "product" | "service";
+  subjectName?: string | null;
+  productSlug?: string | null;
+  orderNumber?: string | null;
 
   isApproved: boolean;
   approvedAt: string | Date | null;

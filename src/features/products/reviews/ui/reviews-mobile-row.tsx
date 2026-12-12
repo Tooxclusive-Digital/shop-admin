@@ -6,6 +6,7 @@ import type { Review } from "../types/review.type";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { getReviewStatusVariant } from "@/shared/lib/status-variants";
+import { ReviewSubject, VerifiedMark } from "./review-subject";
 
 function StatusBadge({ approved }: { approved: boolean }) {
   return (
@@ -52,8 +53,13 @@ export function ReviewsMobileRow({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-medium truncate">{r.authorName}</div>
-          <div className="mt-1 text-xs text-muted-foreground truncate">
-            {r.authorEmail}
+          {r.authorEmail && (
+            <div className="mt-1 text-xs text-muted-foreground truncate">
+              {r.authorEmail}
+            </div>
+          )}
+          <div className="mt-1">
+            <VerifiedMark review={r} />
           </div>
         </div>
 
@@ -66,6 +72,7 @@ export function ReviewsMobileRow({
       </div>
 
       <div className="mt-3 space-y-2">
+        <ReviewSubject review={r} />
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">Rating</span>
           <span className="text-sm font-medium tabular-nums">{r.rating}</span>

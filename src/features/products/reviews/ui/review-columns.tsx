@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/button";
 import type { Review } from "../types/review.type";
 import { getReviewStatusVariant } from "@/shared/lib/status-variants";
 import { SortableHeader } from "@/shared/ui/sortable-header";
+import { ReviewSubject, VerifiedMark } from "./review-subject";
 
 export function reviewColumns(opts: {
   onModerate: (review: Review) => void;
@@ -19,10 +20,20 @@ export function reviewColumns(opts: {
         return (
           <div className="space-y-1">
             <div className="font-medium">{r.authorName}</div>
-            <div className="text-xs text-muted-foreground">{r.authorEmail}</div>
+            {r.authorEmail && (
+              <div className="text-xs text-muted-foreground">
+                {r.authorEmail}
+              </div>
+            )}
+            <VerifiedMark review={r} />
           </div>
         );
       },
+    },
+    {
+      id: "subject",
+      header: "Item",
+      cell: ({ row }) => <ReviewSubject review={row.original} />,
     },
     {
       accessorKey: "rating",
