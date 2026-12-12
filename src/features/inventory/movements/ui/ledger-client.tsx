@@ -22,8 +22,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
 import { ReportShortcuts } from "@/features/reports/ui/report-shortcuts";
 
-// Where stock went, what was lost, and what sold without stock.
-const REPORT_KEYS = ["stock_period", "stock_losses", "oversold_stock"];
+// Where stock went, what was lost, what sold without stock, and how long
+// what's left will last.
+const REPORT_KEYS = [
+  "stock_period",
+  "stock_losses",
+  "oversold_stock",
+  "stock_cover",
+];
 
 /**
  * Stock Movements, with a Reports tab for plans without the reports hub

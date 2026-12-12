@@ -80,3 +80,42 @@ export function useTransferPlaces(
     },
   });
 }
+
+export type SuggestedTransferLine = {
+  productVariantId: string;
+  quantity: number;
+  productName: string | null;
+  variantTitle: string | null;
+  sku: string | null;
+};
+
+/**
+ * What Rebalance Suggestions proposes moving from one location to
+ * another over the report's window, for a new transfer to start from.
+ */
+export function useTransferSuggestions(
+  session: Session | null,
+  axios: AxiosInstance,
+  route: {
+    fromLocationId?: string;
+    toLocationId?: string;
+    since?: string;
+    until?: string;
+    storeId?: string;
+  } | null,
+) {
+  return useQuery({
+    queryKey: ["inventory", "transfer-suggestions", route],
+    enabled:
+      !!session?.backendTokens?.accessToken &&
+      !!route?.fromLocationId &&
+      !!route?.toLocationId,
+    queryFn: async (): Promise<SuggestedTransferLine[]> => {
+      const res = await axios.get(
+        "/api/inventory/planning/transfer-suggestions",
+        { params: route },
+      );
+      return res.data.data;
+    },
+  });
+}

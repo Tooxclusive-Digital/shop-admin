@@ -98,6 +98,14 @@ export function ReportTable({
         // keeps the name from its snapshot but has nothing to link to —
         // so those stay plain text rather than becoming a dead link.
         const linkId = c.linkTo ? row.original[c.linkTo.idField] : null;
+        const fullHref = c.linkTo?.hrefField
+          ? row.original[c.linkTo.hrefField]
+          : null;
+        const href = fullHref
+          ? String(fullHref)
+          : c.linkTo && linkId
+            ? `${c.linkTo.hrefBase}/${linkId}`
+            : null;
 
         return (
           <div
@@ -105,16 +113,14 @@ export function ReportTable({
               c.align === "right" ? "text-right tabular-nums" : "text-left"
             } ${emphasised ? "font-semibold" : ""}`}
           >
-            {c.linkTo && linkId ? (
+            {href ? (
               <Link
                 href={
-                  backTo
-                    ? withBackTarget(
-                        `${c.linkTo.hrefBase}/${linkId}`,
-                        backTo.href,
-                        backTo.label,
-                      )
-                    : `${c.linkTo.hrefBase}/${linkId}`
+                  // A full link carries its own query (a new transfer's
+                  // from and to), which the back target would clash with.
+                  backTo && !fullHref
+                    ? withBackTarget(href, backTo.href, backTo.label)
+                    : href
                 }
                 className="font-medium text-primary underline-offset-4 hover:underline"
               >
