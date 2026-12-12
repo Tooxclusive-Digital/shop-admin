@@ -33,6 +33,28 @@ import { ListLocationFilter } from "@/features/location-access/list-location-fil
  * every month can link straight to it.
  */
 export function ReportDetail({ reportKey }: { reportKey: string }) {
+  const { data } = useReportCatalogue();
+  // Most reports open on this month; a sales-rate report on the last 30
+  // days. Keyed on it, so the page starts again once the catalogue says.
+  const initialPreset: Preset =
+    data?.reports.find((r) => reportSlug(r.key) === reportSlug(reportKey))
+      ?.defaultPreset ?? "thisMonth";
+  return (
+    <ReportDetailBody
+      key={initialPreset}
+      reportKey={reportKey}
+      initialPreset={initialPreset}
+    />
+  );
+}
+
+function ReportDetailBody({
+  reportKey,
+  initialPreset,
+}: {
+  reportKey: string;
+  initialPreset: Preset;
+}) {
   const { data, isLoading } = useReportCatalogue();
   // Reports are scoped to the store being viewed, not the whole company.
   // A merchant running two storefronts reads them separately, and the
@@ -41,7 +63,7 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
 
   // Same preset/custom-range state the Analytics dashboard uses, so the
   // picker behaves identically in both places.
-  const [preset, setPreset] = useState<Preset>("thisMonth");
+  const [preset, setPreset] = useState<Preset>(initialPreset);
   const [customRange, setCustomRange] = useState<DateRange | undefined>();
   const rangeIso = usePresetRange(preset, {
     from: customRange?.from,
@@ -61,7 +83,7 @@ export function ReportDetail({ reportKey }: { reportKey: string }) {
   // told what everyone wants first anyway, so the initial value is the
   // default range rather than null.
   const [applied, setApplied] = useState<ReportFilterState | null>({
-    preset: "thisMonth",
+    preset: initialPreset,
     from: rangeIso.from,
     to: rangeIso.to,
   });

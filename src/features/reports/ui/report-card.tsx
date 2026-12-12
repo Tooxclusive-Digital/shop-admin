@@ -9,12 +9,8 @@ import {
 } from "../types/report.type";
 
 /**
- * One report as a card.
- *
- * Shared by the reports hub and by the Expenses page, which offers the
- * finance reports to merchants who do not get the hub at all — the
- * report itself is the same page either way, so the card that opens it
- * should be too.
+ * One report as a card, on the reports hub. Pages below Enterprise reach
+ * their own reports through ReportsButton instead.
  */
 export function ReportCard({
   report,
@@ -23,9 +19,7 @@ export function ReportCard({
   report: ReportDefinition;
   /**
    * Where the report's own back button should return to. Omitted from
-   * the hub, where /reports is already the natural parent; set by
-   * Expenses so a merchant who opened Profit & Loss from there is not
-   * dropped onto a reports list they cannot otherwise reach.
+   * the hub, where /reports is already the natural parent.
    */
   backTo?: { href: string; label: string };
 }) {

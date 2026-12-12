@@ -34,6 +34,8 @@ export type ReportDefinition = {
   group: ReportGroup;
   kind: ReportKind;
   filters?: ReportFilter[];
+  /** The range it opens on, when this month isn't right (a sales rate). */
+  defaultPreset?: "30d";
   /** False while defined but not yet implemented. */
   available?: boolean;
 };

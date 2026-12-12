@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { Input } from "@/shared/ui/input";
 import { useDebounceCallback } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
 
@@ -17,55 +16,8 @@ import { ledgerColumns } from "./ledger-columns";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
 import { LedgerMobileRow } from "./ledger-mobile-row";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { PiChartLine, PiListBullets } from "react-icons/pi";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
-import { ReportShortcuts } from "@/features/reports/ui/report-shortcuts";
 
-// Where stock went, what was lost, and what sold without stock.
-const REPORT_KEYS = ["stock_period", "stock_losses", "oversold_stock"];
-
-/**
- * Stock Movements, with a Reports tab for plans without the reports hub
- * (useReportsTab), as on Transfers.
- */
 export default function LedgerClient() {
-  const reportsTab = useReportsTab();
-  if (!reportsTab.show) return <LedgerMovements spacing="mt-10" />;
-
-  return (
-    <Tabs
-      defaultValue={reportsTab.startOnReports ? "reports" : "movements"}
-      className="mt-10"
-    >
-      <TabsList>
-        <TabsTrigger value="movements" className="gap-2">
-          <PiListBullets className="size-4" aria-hidden />
-          Movements
-        </TabsTrigger>
-        <TabsTrigger value="reports" className="gap-2">
-          <PiChartLine className="size-4" aria-hidden />
-          Reports
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="movements">
-        <LedgerMovements spacing="mt-4" />
-      </TabsContent>
-      <TabsContent value="reports" className="mt-4">
-        <ReportShortcuts
-          keys={REPORT_KEYS}
-          backTo={{
-            href: "/inventory/movements?tab=reports",
-            label: "Stock Movements",
-          }}
-        />
-      </TabsContent>
-    </Tabs>
-  );
-}
-
-/** The movements list. `spacing` is its gap above: less under the tabs. */
-function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -93,7 +45,7 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
 
   if (!activeStoreId) {
     return (
-      <section className={`space-y-4 ${spacing}`}>
+      <section className="space-y-4 mt-10">
         <EmptyState
           icon={<Store />}
           title="Select a store"
@@ -124,7 +76,7 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
 
   if ((tab === "all" || tab === "deductions") && !q.trim() && rows.length === 0) {
     return (
-      <section className={`space-y-4 ${spacing}`}>
+      <section className="space-y-4 mt-10">
         <EmptyState
           icon={<ArrowLeftRight />}
           title="No stock movements yet"
@@ -134,14 +86,23 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
     );
   }
 
+  // Chips and search share one row under the header, as on Orders, with
+  // 20px more room under the header buttons.
   return (
-    <section className={`space-y-4 ${spacing}`}>
+    <section className="space-y-4 pt-5">
       <DataTable
         columns={ledgerColumns()}
         data={rows}
         showSearch={false}
         mobileRow={LedgerMobileRow}
-        toolbarClassName="pb-8"
+        serverSearch={{
+          value: qInput,
+          onChange: (value) => {
+            setQInput(value);
+            debounced(value);
+          },
+          placeholder: "Search note or meta...",
+        }}
         emptyState={{
           title: q.trim() ? "No results" : "No ledger movements",
           description: emptyDescription(),
@@ -153,18 +114,6 @@ function LedgerMovements({ spacing }: { spacing: "mt-4" | "mt-10" }) {
             chips={chips}
             wrap={false}
             scrollable
-          />
-        }
-        toolbarRight={
-          <Input
-            value={qInput}
-            onChange={(e) => {
-              const value = e.target.value;
-              setQInput(value);
-              debounced(value);
-            }}
-            placeholder="Search note or meta..."
-            className="w-full sm:w-72"
           />
         }
       />

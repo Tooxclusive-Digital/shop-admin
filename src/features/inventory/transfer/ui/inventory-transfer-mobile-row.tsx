@@ -46,16 +46,19 @@ export function InventoryTransferMobileRow({
             {t.toLocationName ?? "Unknown"}
             {between ? ` (${t.toStoreName})` : ""}
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+          <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
             <Badge variant={getTransferStatusVariant(t.status)}>
               {getTransferStatusLabel(t.status)}
             </Badge>
-            <span>
+            <span className="truncate">
               {t.itemsCount} item{t.itemsCount !== 1 ? "s" : ""} · {units} unit
               {units !== 1 ? "s" : ""}
             </span>
-            {created ? <span>· {created}</span> : null}
           </div>
+          {/* The date on its own line, so a wrap never starts with a dot. */}
+          {created ? (
+            <div className="mt-1 text-xs text-muted-foreground">{created}</div>
+          ) : null}
         </div>
 
         <div

@@ -33,6 +33,7 @@ import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { sortActiveLocations } from "../../core/lib/sort-locations";
 import {
   useTransferPlaces,
+  useTransferSuggestions,
   type CreateTransferPayload,
 } from "../hooks/use-transfers";
 import { TransferLineRow, type TransferLine } from "./transfer-line-row";
@@ -49,6 +50,13 @@ const TRANSFERS_HREF = "/inventory/transfers";
 type Props = {
   /** The origin to start on, e.g. the inventory tab it was opened from. */
   initialFromLocationId?: string;
+  /** The destination to start on (a Rebalance Suggestions route). */
+  initialToLocationId?: string;
+  /**
+   * Opened from a Rebalance Suggestions route: its window, so the items
+   * it suggested fill the transfer.
+   */
+  suggested?: { since?: string; until?: string; storeId?: string };
   /**
    * send: a draft leaving one of the person's locations (the default).
    * request: a Sales Lead asking for stock for one of theirs; the origin
@@ -64,6 +72,8 @@ type Props = {
  */
 export function NewTransferPage({
   initialFromLocationId,
+  initialToLocationId,
+  suggested,
   mode = "send",
 }: Props) {
   const isRequest = mode === "request";
@@ -86,7 +96,7 @@ export function NewTransferPage({
   const [fromLocationId, setFromLocationId] = useState(
     initialFromLocationId ?? "",
   );
-  const [toLocationId, setToLocationId] = useState("");
+  const [toLocationId, setToLocationId] = useState(initialToLocationId ?? "");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<TransferLine[]>([]);
@@ -137,6 +147,37 @@ export function NewTransferPage({
 
   const mySideRow = pickMine(isRequest ? toLocationId : fromLocationId);
   const mySide = mySideRow ? here(mySideRow) : undefined;
+
+  // From a Rebalance Suggestions route: its items fill the transfer once,
+  // when the origin is one the person can send from.
+  const suggestions = useTransferSuggestions(
+    session,
+    axios,
+    suggested && !isRequest
+      ? {
+          fromLocationId: initialFromLocationId,
+          toLocationId: initialToLocationId,
+          ...suggested,
+        }
+      : null,
+  );
+  const [seeded, setSeeded] = useState(false);
+  if (
+    !seeded &&
+    suggestions.data &&
+    mySide?.locationId === initialFromLocationId
+  ) {
+    setSeeded(true);
+    setLines(
+      suggestions.data.map((l) => ({
+        productVariantId: l.productVariantId,
+        quantity: String(l.quantity),
+        productName: l.productName,
+        variantTitle: l.variantTitle,
+        sku: l.sku,
+      })),
+    );
+  }
   const otherOptions: TransferPlace[] = [
     ...activeLocations
       .filter((l) => l.locationId !== mySide?.locationId)
@@ -299,9 +340,18 @@ export function NewTransferPage({
       <BackButton href={TRANSFERS_HREF} label="Back to transfers" />
 
       <div className="flex items-start justify-between gap-4">
-        <h1 className="text-xl font-semibold">
-          {isRequest ? "Request stock" : "New transfer"}
-        </h1>
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold">
+            {isRequest ? "Request stock" : "New transfer"}
+          </h1>
+          {seeded ? (
+            <p className="text-sm text-muted-foreground">
+              {suggestions.data?.length
+                ? "Filled in from Rebalance Suggestions. Change anything before you create it."
+                : "Rebalance Suggestions has nothing to move on this route now."}
+            </p>
+          ) : null}
+        </div>
 
         <Button
           type="button"

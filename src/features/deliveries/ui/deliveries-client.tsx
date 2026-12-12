@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronRight, PackageCheck } from "lucide-react";
-import { PiChartLine, PiMopedFront } from "react-icons/pi";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { useReportsTab } from "@/features/reports/hooks/use-reports-tab";
-import { ReportShortcuts } from "@/features/reports/ui/report-shortcuts";
+import { PiMopedFront } from "react-icons/pi";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -57,49 +54,12 @@ const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
   },
 };
 
-// How each delivery went, then how each rider did.
-const REPORT_KEYS = ["delivery_details", "delivery_riders"];
-
 /**
- * The Deliveries page, with a Reports tab for plans without the reports
- * hub (useReportsTab), as on Transfers. Riders don't run reports, so
- * they see the list alone.
- */
-export function DeliveriesClient() {
-  const reportsTab = useReportsTab();
-  if (!reportsTab.show) return <DeliveriesList />;
-
-  return (
-    <Tabs defaultValue={reportsTab.startOnReports ? "reports" : "deliveries"}>
-      <TabsList>
-        <TabsTrigger value="deliveries" className="gap-2">
-          <PiMopedFront className="size-4" aria-hidden />
-          Deliveries
-        </TabsTrigger>
-        <TabsTrigger value="reports" className="gap-2">
-          <PiChartLine className="size-4" aria-hidden />
-          Reports
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="deliveries" className="mt-4">
-        <DeliveriesList />
-      </TabsContent>
-      <TabsContent value="reports" className="mt-4">
-        <ReportShortcuts
-          keys={REPORT_KEYS}
-          backTo={{ href: "/deliveries?tab=reports", label: "Deliveries" }}
-        />
-      </TabsContent>
-    </Tabs>
-  );
-}
-
-/**
- * The deliveries, made for a phone: New (nobody has it), Mine, and for
+ * The Deliveries page, made for a phone: New (nobody has it), Mine, and for
  * managers With riders; Done for the last 30 days. Riders take one from
  * New right from the list.
  */
-function DeliveriesList() {
+export function DeliveriesClient() {
   const axios = useAxiosAuth();
   const router = useRouter();
   const { data: session } = useSession();
@@ -164,8 +124,9 @@ function DeliveriesList() {
       },
     );
 
+  // 20px more room under the header buttons.
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 pt-5">
       <div className="flex flex-wrap items-center gap-3">
         <FilterChips
           value={tab}

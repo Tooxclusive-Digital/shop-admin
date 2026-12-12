@@ -18,7 +18,7 @@ import type {
   InventoryOverviewQuery,
 } from "../types/inventory.type";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { ArrowRightLeft } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FaStore, FaWarehouse } from "react-icons/fa";
@@ -62,8 +62,7 @@ export function InventoryOverview() {
     locationTabs[0]?.locationId ??
     "";
   const { permissions } = useAuthPermissions();
-  const { canAdjust: mayAdjust, canCreateTransfer } =
-    useInventoryPermissions(permissions);
+  const { canAdjust: mayAdjust } = useInventoryPermissions(permissions);
   const canAdjust =
     mayAdjust && myLocations.some((l) => l.locationId === tabsValue);
 
@@ -228,21 +227,21 @@ export function InventoryOverview() {
             </>
           }
           toolbarRight={
-            // Opens the new transfer page with this tab's location as
-            // the origin.
-            canCreateTransfer ? (
-              <Button
-                onClick={() =>
-                  router.push(
-                    `/inventory/transfers/new?from=${encodeURIComponent(tabsValue)}`,
-                  )
-                }
-                disabled={!tabsValue}
-              >
-                <ArrowRightLeft className="mr-2" size={16} />
-                Transfer
-              </Button>
-            ) : undefined
+            // Stock counts live here rather than in the sidebar (Transfers
+            // has its own page). Opens the counts, with this tab's
+            // location chosen for a new one.
+            <Button
+              onClick={() =>
+                router.push(
+                  tabsValue
+                    ? `/inventory/counts?location=${encodeURIComponent(tabsValue)}`
+                    : "/inventory/counts",
+                )
+              }
+            >
+              <ClipboardCheck className="mr-2" size={16} />
+              Stock count
+            </Button>
           }
         />
       </Tabs>

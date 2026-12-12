@@ -252,6 +252,28 @@ export function getTransferStatusLabel(status: string): string {
   );
 }
 
+// Stock counts — the Stock counts list and a count's page. Open is a
+// count still being taken; completed is applied to stock.
+export const STOCK_COUNT_STATUS_VARIANT = buildMap({
+  open: "warning",
+  completed: "success",
+  cancelled: "muted",
+});
+
+const STOCK_COUNT_STATUS_LABEL: Record<string, string> = {
+  open: "In progress",
+  completed: "Applied",
+  cancelled: "Cancelled",
+};
+
+export function getStockCountStatusVariant(status: string): BadgeVariant {
+  return STOCK_COUNT_STATUS_VARIANT[status] ?? "muted";
+}
+
+export function getStockCountStatusLabel(status: string): string {
+  return STOCK_COUNT_STATUS_LABEL[status] ?? status;
+}
+
 // Stock/inventory movements — used by ledger-columns, ledger-mobile-row
 export const MOVEMENT_TYPE_VARIANT = buildMap({
   fulfill: "danger",

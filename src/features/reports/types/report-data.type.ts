@@ -19,9 +19,11 @@ export type ReportColumn = {
   /**
    * Renders the cell as a link to an admin record. `idField` names the
    * column on the row holding the id, so the cell can show a name while
-   * linking by id. Rows with no id render as plain text.
+   * linking by id. Rows with no id render as plain text. `hrefField`,
+   * when set, names a row field holding the whole link instead (a new
+   * transfer with its items filled in).
    */
-  linkTo?: { hrefBase: string; idField: string };
+  linkTo?: { hrefBase: string; idField: string; hrefField?: string };
 };
 
 export type ReportRow = Record<string, string | number | null>;
