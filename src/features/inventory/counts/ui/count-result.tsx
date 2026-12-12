@@ -45,7 +45,8 @@ function resultColumns(applied: boolean): ColumnDef<ResultRow>[] {
         const r = row.original;
         return (
           <div
-            className="max-w-md truncate"
+            // Narrower below 1280px, so the last columns stay on screen.
+            className="max-w-56 truncate xl:max-w-md"
             title={r.variant ? `${r.name} · ${r.variant}` : r.name}
           >
             {r.name}
@@ -135,7 +136,8 @@ function ResultMobileRow({ row }: DataTableMobileRowProps<ResultRow>) {
           `Had ${r.had}`,
           `Counted ${r.counted}`,
           signed(r.diff),
-          r.value || null,
+          // A missing cost's dash only makes sense in its column.
+          r.value && r.value !== "—" ? r.value : null,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -166,10 +168,13 @@ export function CountResult({ count }: { count: StockCountDetail }) {
         had,
         counted: l.counted,
         diff,
+        // No cost price on the item: a dash, not a blank.
         value:
-          applied && diff !== 0 && l.unitCost != null
-            ? money(diff * l.unitCost)
-            : "",
+          !applied || diff === 0
+            ? ""
+            : l.unitCost != null
+              ? money(diff * l.unitCost)
+              : "—",
         search: [l.productName, variant, l.sku]
           .filter(Boolean)
           .join(" ")
@@ -183,36 +188,44 @@ export function CountResult({ count }: { count: StockCountDetail }) {
 
   const off = rows.filter((r) => r.diff !== 0);
   const net = off.reduce((s, r) => s + r.diff, 0);
-  const value = count.lines.reduce((s, l) => {
-    if (!applied || l.unitCost == null || l.expected == null) return s;
-    return s + (l.counted - l.expected) * l.unitCost;
-  }, 0);
+  const costed = count.lines.filter(
+    (l) =>
+      applied &&
+      l.unitCost != null &&
+      l.expected != null &&
+      l.counted !== l.expected,
+  );
+  const value = costed.reduce(
+    (s, l) => s + (l.counted - (l.expected ?? 0)) * (l.unitCost ?? 0),
+    0,
+  );
+
+  // The summary shares the search box's row, as chips do on other lists.
+  const summary =
+    rows.length > 0 ? (
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {rows.length} item{rows.length === 1 ? "" : "s"} counted
+        {" · "}
+        {off.length === 0
+          ? applied
+            ? "all matched"
+            : "all match so far"
+          : `${off.length} different, ${signed(net)} unit${Math.abs(net) === 1 ? "" : "s"} overall`}
+        {costed.length > 0 ? ` · ${money(value)} at cost` : ""}
+        {count.status === "cancelled" ? " · stock wasn't changed" : ""}
+      </p>
+    ) : null;
 
   return (
-    <div className="space-y-3">
-      {rows.length > 0 && (
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {rows.length} item{rows.length === 1 ? "" : "s"} counted
-          {" · "}
-          {off.length === 0
-            ? applied
-              ? "all matched"
-              : "all match so far"
-            : `${off.length} different, ${signed(net)} unit${Math.abs(net) === 1 ? "" : "s"} overall`}
-          {applied && off.length > 0 ? ` · ${money(value)} at cost` : ""}
-          {count.status === "cancelled" ? " · stock wasn't changed" : ""}
-        </p>
-      )}
-
-      <DataTable
-        columns={applied ? APPLIED_COLUMNS : OPEN_COLUMNS}
-        data={rows}
-        getRowId={(r) => r.variantId}
-        filterKey="item"
-        filterPlaceholder="Find by name or SKU..."
-        mobileRow={ResultMobileRow}
-        emptyState={{ title: "Nothing was counted" }}
-      />
-    </div>
+    <DataTable
+      columns={applied ? APPLIED_COLUMNS : OPEN_COLUMNS}
+      data={rows}
+      getRowId={(r) => r.variantId}
+      filterKey="item"
+      filterPlaceholder="Find by name or SKU..."
+      toolbarLeft={summary}
+      mobileRow={ResultMobileRow}
+      emptyState={{ title: "Nothing was counted" }}
+    />
   );
 }

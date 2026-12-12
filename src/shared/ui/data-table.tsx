@@ -344,7 +344,8 @@ export function DataTable<TData, TValue>({
                   onChange={(event) =>
                     serverSearch.onChange(event.target.value)
                   }
-                  className="w-full placeholder:text-xs"
+                  // As tall as a default Button (36px), like the chips beside it.
+                  className="h-9 w-full py-1.5 placeholder:text-xs md:h-9"
                   leftIcon={<FaSearch size={15} />}
                 />
               </div>
@@ -362,7 +363,7 @@ export function DataTable<TData, TValue>({
                       .getColumn(filterKey)
                       ?.setFilterValue(event.target.value)
                   }
-                  className="w-full sm:w-72 placeholder:text-xs"
+                  className="h-9 w-full py-1.5 placeholder:text-xs sm:w-72 md:h-9"
                   leftIcon={<FaSearch size={15} />}
                 />
               )

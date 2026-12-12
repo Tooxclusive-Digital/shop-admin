@@ -223,7 +223,7 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
   );
 
   const chips: FilterChip<View>[] = [
-    { value: "all", label: "All items", count: items.length },
+    { value: "all", label: "All", count: items.length },
     { value: "counted", label: "Counted", count: counted.length },
     {
       value: "not_counted",
@@ -308,6 +308,7 @@ export function CountSheet({ count }: { count: StockCountDetail }) {
               onChange={chooseView}
               chips={chips}
               scrollable
+              compact
             />
           }
           emptyState={{

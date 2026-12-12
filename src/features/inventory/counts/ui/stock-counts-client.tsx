@@ -128,7 +128,7 @@ export function StockCountsClient() {
         columns={stockCountColumns}
         data={shown}
         filterKey="search"
-        filterPlaceholder="Search counts by number, location, person..."
+        filterPlaceholder="Search by number, location..."
         mobileRow={StockCountMobileRow}
         onRowClick={(c) => router.push(`/inventory/counts/${c.id}`)}
         toolbarLeft={

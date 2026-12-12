@@ -175,8 +175,10 @@ const InventoryTransferClient = () => {
     );
   }
 
+  // 20px more room under the header buttons, so the chips and search
+  // don't sit tight against them.
   const list = (
-    <>
+    <div className="pt-5">
       <DataTable
         columns={transfersColumns}
         data={shown}
@@ -193,7 +195,7 @@ const InventoryTransferClient = () => {
           />
         }
       />
-    </>
+    </div>
   );
 
   // Normal render

@@ -369,7 +369,7 @@ export default function OrdersClient() {
                   type="button"
                   onClick={clearCustomer}
                   aria-label="Show every customer's orders"
-                  className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-[14px] font-medium whitespace-nowrap hover:bg-muted md:h-12"
+                  className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-[14px] font-medium whitespace-nowrap hover:bg-muted"
                 >
                   {filterCustomer ? customerName(filterCustomer) : "Customer"}
                   <X className="size-3.5 text-muted-foreground" />

@@ -26,7 +26,8 @@ interface FilterChipsProps<T extends string> {
   /** Icons alone, each label in a tooltip (and read out by a screen
    *  reader). Every chip needs an icon. */
   iconOnly?: boolean;
-  /** As tall as a select beside it (38px) rather than a search input. */
+  /** Tighter side padding. Every chip is already as tall as a default
+   *  Button (36px). */
   compact?: boolean;
 
   className?: string;
@@ -138,10 +139,11 @@ export function FilterChips<T extends string>({
                   disabled={disabled}
                   onClick={() => onChange(c.value)}
                   className={cn(
-                    // As tall as the search Input beside it.
-                    "relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[14px] whitespace-nowrap transition-colors outline-none select-none md:h-12 md:px-4",
+                    // As tall as a default Button (36px), and the table
+                    // search beside it.
+                    "relative flex h-9 shrink-0 cursor-pointer items-center gap-1.5 bg-muted px-3.5 text-[14px] whitespace-nowrap transition-colors outline-none select-none md:px-4",
                     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                    compact && "h-[38px] md:h-[38px] md:px-3.5",
+                    compact && "md:px-3.5",
                     active
                       ? "font-semibold text-primary-foreground"
                       : "font-medium text-foreground/75 hover:bg-secondary hover:text-foreground",

@@ -64,7 +64,12 @@ export function ReportsButton({
         Reports
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        {/* No focus on open: Radix would ring the close button, boxed
+            tight in the corner. Tab still moves through the list. */}
+        <DialogContent
+          className="max-w-md"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>Reports</DialogTitle>
           </DialogHeader>

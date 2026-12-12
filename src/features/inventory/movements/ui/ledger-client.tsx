@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { Input } from "@/shared/ui/input";
 import { useDebounceCallback } from "@/shared/hooks/use-debounce";
 import { DataTable } from "@/shared/ui/data-table";
 
@@ -87,14 +86,23 @@ export default function LedgerClient() {
     );
   }
 
+  // Chips and search share one row under the header, as on Orders, with
+  // 20px more room under the header buttons.
   return (
-    <section className="space-y-4 mt-10">
+    <section className="space-y-4 pt-5">
       <DataTable
         columns={ledgerColumns()}
         data={rows}
         showSearch={false}
         mobileRow={LedgerMobileRow}
-        toolbarClassName="pb-8"
+        serverSearch={{
+          value: qInput,
+          onChange: (value) => {
+            setQInput(value);
+            debounced(value);
+          },
+          placeholder: "Search note or meta...",
+        }}
         emptyState={{
           title: q.trim() ? "No results" : "No ledger movements",
           description: emptyDescription(),
@@ -106,18 +114,6 @@ export default function LedgerClient() {
             chips={chips}
             wrap={false}
             scrollable
-          />
-        }
-        toolbarRight={
-          <Input
-            value={qInput}
-            onChange={(e) => {
-              const value = e.target.value;
-              setQInput(value);
-              debounced(value);
-            }}
-            placeholder="Search note or meta..."
-            className="w-full sm:w-72"
           />
         }
       />

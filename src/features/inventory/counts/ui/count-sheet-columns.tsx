@@ -108,7 +108,8 @@ function SystemHas({ item }: { item: SheetItem }) {
 function ItemName({ item }: { item: SheetItem }) {
   return (
     <div
-      className="max-w-md truncate"
+      // Narrower below 1280px, so Difference stays on screen.
+      className="max-w-56 truncate xl:max-w-md"
       title={item.variant ? `${item.name} · ${item.variant}` : item.name}
     >
       {item.name}
@@ -201,9 +202,13 @@ export function CountSheetMobileRow({
         </div>
         <div className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
           {i.sku ? <span>{i.sku} ·</span> : null}
-          <span>
-            Has <SystemHas item={i} />
-          </span>
+          {i.notStocked ? (
+            <SystemHas item={i} />
+          ) : (
+            <span>
+              Has <SystemHas item={i} />
+            </span>
+          )}
           <Difference item={i} />
         </div>
       </div>

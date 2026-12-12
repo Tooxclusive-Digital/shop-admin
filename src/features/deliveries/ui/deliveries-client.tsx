@@ -124,8 +124,9 @@ export function DeliveriesClient() {
       },
     );
 
+  // 20px more room under the header buttons.
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 pt-5">
       <div className="flex flex-wrap items-center gap-3">
         <FilterChips
           value={tab}

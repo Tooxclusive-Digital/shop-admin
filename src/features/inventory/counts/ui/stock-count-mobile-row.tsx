@@ -9,7 +9,7 @@ import {
 import type { StockCountListItem } from "../types/stock-count.type";
 import { countOutcome, formatCountDate } from "./stock-count-columns";
 
-/** A count on a phone: which and where, then status, items and result. */
+/** A count on a phone: which and where; status, items and result; date. */
 export function StockCountMobileRow({
   row,
   onRowClick,
@@ -27,15 +27,19 @@ export function StockCountMobileRow({
       <div className="font-medium truncate">
         {c.reference} · {c.locationName ?? "Unknown"}
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+      <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
         <Badge variant={getStockCountStatusVariant(c.status)}>
           {getStockCountStatusLabel(c.status)}
         </Badge>
-        <span>
-          {c.lines} item{c.lines !== 1 ? "s" : ""}
+        <span className="truncate">
+          {[`${c.lines} item${c.lines !== 1 ? "s" : ""}`, outcome]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-        {outcome ? <span>· {outcome}</span> : null}
-        <span>· {formatCountDate(c.createdAt)}</span>
+      </div>
+      {/* The date on its own line, so a wrap never starts with a dot. */}
+      <div className="mt-1 text-xs text-muted-foreground">
+        {formatCountDate(c.createdAt)}
       </div>
     </div>
   );
