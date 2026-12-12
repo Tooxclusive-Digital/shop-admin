@@ -54,7 +54,8 @@ export function ReviewEmailsSetting() {
             Two days after an order reaches the customer, or a day after an
             appointment, we email them a link to review what they bought. Each
             email uses {EMAIL_CREDIT_COST} credits. Only orders and appointments
-            from when you turn this on are emailed.
+            from when you turn this on, at stores where Reviews is on, are
+            emailed.
           </p>
         </div>
         <Switch
