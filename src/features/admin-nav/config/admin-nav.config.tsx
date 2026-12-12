@@ -402,6 +402,17 @@ export const main: readonly MenuItem[] = [
     icon: <PiUsers size={22} />,
     link: "/customers",
     permissions: ["customers.read"],
+    subItems: [
+      // What customers say about what they bought. A plugin: hidden
+      // until it's turned on (PLUGIN_TITLES in use-admin-nav-menu).
+      {
+        title: "Reviews",
+        link: "/reviews",
+        icon: <PiStar size={22} />,
+        permissions: ["reviews.read"],
+        planFeature: "productReviews",
+      },
+    ],
   },
   // Vertical-specific, gated to Starter+ to match the backend's own check
   // in booking-checkout.service.ts's assertEnabled(). Never shown as this
@@ -450,13 +461,6 @@ export const main: readonly MenuItem[] = [
         icon: <PiStack size={22} />,
         permissions: ["products.catalog.read"],
         planFeature: "bundles",
-      },
-      {
-        title: "Reviews",
-        link: "/reviews",
-        icon: <PiStar size={22} />,
-        permissions: ["reviews.read"],
-        planFeature: "productReviews",
       },
     ],
   },

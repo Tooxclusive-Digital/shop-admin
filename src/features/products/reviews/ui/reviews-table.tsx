@@ -7,7 +7,6 @@ import { useSession } from "next-auth/react";
 
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
-import { Input } from "@/shared/ui/input";
 import { useGetReviews, useReviewCounts } from "../hooks/use-reviews";
 import type { Review } from "../types/review.type";
 import { reviewColumns } from "./review-columns";
@@ -96,7 +95,7 @@ export function ReviewsTable() {
       <EmptyState
         icon={<Star />}
         title="No reviews yet"
-        description="Once customers start reviewing products they've bought, their feedback will land here for you to read, approve, and respond to before it goes live on your storefront."
+        description="Turn on Review emails to ask customers for a review after an order or appointment. Those show as Verified buyer. Reviews written on your site without a link wait here for you to approve."
       />
     );
   }
@@ -108,7 +107,7 @@ export function ReviewsTable() {
   ];
 
   return (
-    <section className="space-y-4 mt-10">
+    <section className="space-y-4 pt-5">
       <DataTable
         columns={cols}
         data={reviews}
@@ -119,7 +118,6 @@ export function ReviewsTable() {
           onPaginationChange: setPagination,
         }}
         mobileRow={ReviewsMobileRow}
-        toolbarClassName="pb-8"
         emptyState={{
           title: "No reviews match this filter",
           description: "Try a different status tab or search term.",
@@ -138,19 +136,15 @@ export function ReviewsTable() {
             setOpen(true);
           },
         }}
-        toolbarRight={
-          <Input
-            value={searchInput}
-            onChange={(e) => {
-              const value = e.target.value;
-              resetPage();
-              setSearchInput(value);
-              debouncedSearch(value);
-            }}
-            placeholder="Search name, email, or review text..."
-            className="w-full sm:w-72"
-          />
-        }
+        serverSearch={{
+          value: searchInput,
+          onChange: (value: string) => {
+            resetPage();
+            setSearchInput(value);
+            debouncedSearch(value);
+          },
+          placeholder: "Search reviewer, item, order...",
+        }}
       />
 
       <UpdateReviewModal

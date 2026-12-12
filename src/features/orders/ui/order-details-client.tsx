@@ -18,6 +18,7 @@ import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
 import { OrderActions } from "./order-actions-card";
+import { CopyReviewLinkButton } from "@/features/products/reviews/ui/copy-review-link-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -290,7 +291,10 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             }
             hasOpenReturn={hasOpenReturn}
             leading={
-              order.channel !== "online" && canChangeTotals ? (
+              order.status === "fulfilled" ? (
+                // Ask for a review: the link to send by WhatsApp or text.
+                <CopyReviewLinkButton orderId={order.id} />
+              ) : order.channel !== "online" && canChangeTotals ? (
                 // modal={false}: a modal menu closing as a sheet opens can
                 // leave the page unclickable.
                 <DropdownMenu modal={false}>
