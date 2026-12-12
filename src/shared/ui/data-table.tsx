@@ -442,7 +442,7 @@ export function DataTable<TData, TValue>({
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i}>
                     {allColumns.map((_, colIdx) => (
-                      <TableCell key={colIdx} className="py-3">
+                      <TableCell key={colIdx} className="py-2">
                         <Skeleton className="h-4 w-full max-w-40" />
                       </TableCell>
                     ))}
@@ -463,7 +463,7 @@ export function DataTable<TData, TValue>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className="py-3.5 font-medium text-[14.5px]"
+                        className="py-2.5 font-medium text-[14.5px]"
                       >
                         {cell.column.id === "actions" ||
                         cell.column.id === "select" ? (
