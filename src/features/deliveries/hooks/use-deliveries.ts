@@ -70,6 +70,9 @@ export type DeliveryListItem = {
   packed: boolean;
   paid: boolean;
   area: string | null;
+  /** The shopper's tracking number, shown 7KQ4-M9XP. */
+  trackingCode?: string | null;
+  customerName?: string | null;
   itemCount: number;
   locationName: string | null;
   rider: DeliveryRider | null;

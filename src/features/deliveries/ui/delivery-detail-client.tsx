@@ -69,7 +69,7 @@ import {
   NoCodeDialog,
   SendOutDialog,
 } from "./delivery-dialogs";
-import { CopyValue } from "./copy-value";
+import { CopyChip } from "./copy-chip";
 
 const LIST_HREF = "/deliveries";
 
@@ -268,9 +268,8 @@ export function DeliveryDetailClient({ id }: { id: string }) {
                 <Fact icon={Truck} label="Courier">
                   {d.courier.name ?? "Courier"}
                   {d.courier.ref && (
-                    <span className="block text-xs text-muted-foreground">
-                      Their number{" "}
-                      <CopyValue
+                    <span className="mt-1 block">
+                      <CopyChip
                         value={d.courier.ref}
                         label={`${d.courier.name ?? "Courier"} number`}
                       />
@@ -284,7 +283,7 @@ export function DeliveryDetailClient({ id }: { id: string }) {
               )}
               {d.trackingCode && (
                 <Fact icon={Route} label="Tracking number">
-                  <CopyValue value={d.trackingCode} label="Tracking number" />
+                  <CopyChip value={d.trackingCode} label="Tracking number" />
                 </Fact>
               )}
               <Fact icon={CalendarDays} label={timeLabel(d)}>

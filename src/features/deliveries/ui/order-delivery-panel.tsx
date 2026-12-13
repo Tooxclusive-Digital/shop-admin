@@ -31,7 +31,7 @@ import {
   useStartDelivery,
 } from "../hooks/use-deliveries";
 import { confirmedBy, formatWhen } from "../lib/delivery-format";
-import { CopyValue } from "./copy-value";
+import { CopyChip } from "./copy-chip";
 import {
   AssignDialog,
   CancelDeliveryDialog,
@@ -237,7 +237,7 @@ export function OrderDeliveryPanel({
       <dl className="space-y-1.5 text-sm">
         {d.trackingCode && (
           <Row label="Tracking number">
-            <CopyValue value={d.trackingCode} label="Tracking number" />
+            <CopyChip value={d.trackingCode} label="Tracking number" />
           </Row>
         )}
         {d.courier ? (
@@ -245,7 +245,7 @@ export function OrderDeliveryPanel({
             <Row label="Courier">{d.courier.name ?? "Courier"}</Row>
             {d.courier.ref && (
               <Row label={`${d.courier.name ?? "Their"} number`}>
-                <CopyValue
+                <CopyChip
                   value={d.courier.ref}
                   label={`${d.courier.name ?? "Courier"} number`}
                 />
