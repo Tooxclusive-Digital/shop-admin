@@ -13,6 +13,7 @@ import {
   Package,
   PackageCheck,
   Phone,
+  Route,
   ShieldAlert,
   StickyNote,
   Truck,
@@ -68,6 +69,7 @@ import {
   NoCodeDialog,
   SendOutDialog,
 } from "./delivery-dialogs";
+import { CopyChip } from "./copy-chip";
 
 const LIST_HREF = "/deliveries";
 
@@ -262,9 +264,28 @@ export function DeliveryDetailClient({ id }: { id: string }) {
                   </span>
                 )}
               </Fact>
-              <Fact icon={User} label="Rider">
-                {d.rider?.name ?? "Nobody yet"}
-              </Fact>
+              {d.courier ? (
+                <Fact icon={Truck} label="Courier">
+                  {d.courier.name ?? "Courier"}
+                  {d.courier.ref && (
+                    <span className="mt-1 block">
+                      <CopyChip
+                        value={d.courier.ref}
+                        label={`${d.courier.name ?? "Courier"} number`}
+                      />
+                    </span>
+                  )}
+                </Fact>
+              ) : (
+                <Fact icon={User} label="Rider">
+                  {d.rider?.name ?? "Nobody yet"}
+                </Fact>
+              )}
+              {d.trackingCode && (
+                <Fact icon={Route} label="Tracking number">
+                  <CopyChip value={d.trackingCode} label="Tracking number" />
+                </Fact>
+              )}
               <Fact icon={CalendarDays} label={timeLabel(d)}>
                 {formatWhen(timeOf(d))}
                 {d.status === "out" && d.hasCode && !d.codeSentAt && (

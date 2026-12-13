@@ -36,7 +36,7 @@ export function mapsUrl(address: string | null | undefined) {
 
 /** How a delivered order was confirmed, for "Checked by". */
 export function confirmedBy(d: {
-  verifiedBy: "code" | "fallback" | "photo" | "tap" | null;
+  verifiedBy: "code" | "fallback" | "photo" | "tap" | "customer" | null;
   receiverName: string | null;
 }) {
   const by = d.receiverName ? `, received by ${d.receiverName}` : "";
@@ -47,6 +47,8 @@ export function confirmedBy(d: {
       return `Photo, received by ${d.receiverName ?? "—"}`;
     case "photo":
       return `Photo${by}`;
+    case "customer":
+      return "The customer, on the store's site";
     default:
       return `Marked delivered${by}`;
   }
