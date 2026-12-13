@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Loader2, PackageCheck } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { SortableHeader } from "@/shared/ui/sortable-header";
 import {
   getDeliveryStatusLabel,
   getDeliveryStatusVariant,
@@ -22,13 +23,33 @@ export type DeliveryTableMeta = {
   takingId?: string | null;
 };
 
+/** The moment the Time column counts from: finished, out, or waiting. */
+function timeOf(d: DeliveryListItem, tab: DeliveryTab) {
+  if (tab === "done") return d.deliveredAt ?? d.updatedAt;
+  return d.status === "out" && d.outAt ? d.outAt : d.createdAt;
+}
+
 /** "waiting 4 min", "out 2 h", or when it finished. */
 export function deliveryTime(d: DeliveryListItem, tab: DeliveryTab) {
-  if (tab === "done") return formatWhen(d.deliveredAt ?? d.updatedAt);
+  if (tab === "done") return formatWhen(timeOf(d, tab));
   const out = d.status === "out" && d.outAt;
-  const since = sinceLabel(out ? d.outAt : d.createdAt);
+  const since = sinceLabel(timeOf(d, tab));
   return since ? `${out ? "Out" : "Waiting"} ${since}` : null;
 }
+
+/** Status sorts the way a delivery moves, not alphabetically. */
+const STATUS_ORDER: Record<string, number> = {
+  waiting: 0,
+  ready: 1,
+  out: 2,
+  failed: 3,
+  delivered: 4,
+  cancelled: 5,
+};
+
+/** Who has it, for sorting the With column. */
+const carrierName = (d: DeliveryListItem) =>
+  d.courier?.name ?? d.rider?.name ?? undefined;
 
 /** The badges beside the status: unpaid, a photo to check. */
 export function DeliveryFlags({ d }: { d: DeliveryListItem }) {
@@ -73,7 +94,8 @@ function Carrier({ d }: { d: DeliveryListItem }) {
 
 /**
  * The Deliveries table: which order and for whom, its tracking number
- * (click to copy), where it's going, who has it, and how long it's been.
+ * (click to copy), where it's going and from which location, who has it,
+ * and how long it's been. Every column but the tracking number sorts.
  */
 export function deliveryColumns(
   meta: DeliveryTableMeta,
@@ -81,7 +103,9 @@ export function deliveryColumns(
   return [
     {
       id: "order",
-      header: "Order",
+      accessorFn: (d) => d.orderNumber,
+      sortingFn: "alphanumeric",
+      header: ({ column }) => <SortableHeader column={column} title="Order" />,
       cell: ({ row }) => {
         const d = row.original;
         return (
@@ -98,6 +122,7 @@ export function deliveryColumns(
     },
     {
       id: "tracking",
+      enableSorting: false,
       header: "Tracking number",
       cell: ({ row }) =>
         row.original.trackingCode ? (
@@ -108,33 +133,45 @@ export function deliveryColumns(
     },
     {
       id: "to",
-      header: "Delivering to",
-      cell: ({ row }) => {
-        const d = row.original;
-        return (
-          <div className="min-w-0">
-            <div className="max-w-56 truncate">{d.area ?? "—"}</div>
-            {d.locationName && (
-              <div className="max-w-56 truncate text-xs font-normal text-muted-foreground">
-                From {d.locationName}
-              </div>
-            )}
-          </div>
-        );
-      },
+      accessorFn: (d) => d.area ?? undefined,
+      sortUndefined: "last",
+      header: ({ column }) => (
+        <SortableHeader column={column} title="Delivering to" />
+      ),
+      cell: ({ row }) => (
+        <div className="max-w-56 truncate">{row.original.area ?? "—"}</div>
+      ),
+    },
+    {
+      id: "from",
+      accessorFn: (d) => d.locationName ?? undefined,
+      sortUndefined: "last",
+      header: ({ column }) => <SortableHeader column={column} title="From" />,
+      cell: ({ row }) => (
+        <div className="max-w-48 truncate font-normal">
+          {row.original.locationName ?? (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </div>
+      ),
     },
     ...(meta.showRider
       ? [
           {
             id: "carrier",
-            header: "With",
+            accessorFn: carrierName,
+            sortUndefined: "last",
+            header: ({ column }) => (
+              <SortableHeader column={column} title="With" />
+            ),
             cell: ({ row }) => <Carrier d={row.original} />,
           } satisfies ColumnDef<DeliveryListItem>,
         ]
       : []),
     {
       id: "status",
-      header: "Status",
+      accessorFn: (d) => STATUS_ORDER[d.status] ?? 9,
+      header: ({ column }) => <SortableHeader column={column} title="Status" />,
       cell: ({ row }) => {
         const d = row.original;
         const triedBefore = d.failedReason && d.status === "ready";
@@ -157,14 +194,26 @@ export function deliveryColumns(
     },
     {
       id: "items",
-      header: () => <div className="text-right">Items</div>,
+      accessorFn: (d) => d.itemCount,
+      header: ({ column }) => (
+        <div className="flex justify-end">
+          <SortableHeader column={column} title="Items" />
+        </div>
+      ),
       cell: ({ row }) => (
         <div className="text-right tabular-nums">{row.original.itemCount}</div>
       ),
     },
     {
       id: "time",
-      header: meta.tab === "done" ? "Finished" : "Time",
+      // Oldest first: on open tabs, what's waited longest.
+      accessorFn: (d) => new Date(timeOf(d, meta.tab) ?? 0).getTime(),
+      header: ({ column }) => (
+        <SortableHeader
+          column={column}
+          title={meta.tab === "done" ? "Finished" : "Time"}
+        />
+      ),
       cell: ({ row }) => (
         <span className="font-normal whitespace-nowrap text-muted-foreground tabular-nums">
           {deliveryTime(row.original, meta.tab) ?? "—"}
@@ -175,6 +224,7 @@ export function deliveryColumns(
       ? [
           {
             id: "actions",
+            enableSorting: false,
             header: () => <span className="sr-only">Take</span>,
             cell: ({ row }) => {
               const d = row.original;
