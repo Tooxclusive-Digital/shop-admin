@@ -11,7 +11,8 @@ export type PluginKey =
   | "abandoned_carts"
   | "follow_ups"
   | "reviews"
-  | "bought_by";
+  | "bought_by"
+  | "deliveries";
 
 export type PluginRow = {
   key: PluginKey;
@@ -25,6 +26,14 @@ export type PluginRow = {
   inUseReason: string | null;
   /** Sold separately from the plan, as a paid add-on. */
   requiresAddon: boolean;
-  /** False for a paid add-on the company doesn't have: it can't be turned on. */
+  /**
+   * The plan it needs, when the company is below it (Deliveries needs
+   * Growth). Null otherwise. It can't be turned on until they upgrade.
+   */
+  requiredPlan?: string | null;
+  /**
+   * False for a paid add-on the company doesn't have, or a plugin its plan
+   * doesn't include: it can't be turned on.
+   */
   available: boolean;
 };

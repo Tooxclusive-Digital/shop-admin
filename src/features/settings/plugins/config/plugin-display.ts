@@ -11,6 +11,7 @@ import {
   PiKanban,
   PiStar,
   PiUsersThree,
+  PiMopedFront,
 } from "react-icons/pi";
 import type { PluginKey } from "../types/plugin.type";
 
@@ -48,6 +49,11 @@ export const PLUGIN_DISPLAY: Record<PluginKey, PluginDisplay> = {
     icon: PiLink,
     group: "selling",
     accent: "var(--chart-2)",
+  },
+  deliveries: {
+    icon: PiMopedFront,
+    group: "selling",
+    accent: "oklch(0.66 0.14 25)",
   },
   bundles: {
     icon: PiStack,

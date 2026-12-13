@@ -325,11 +325,11 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * bookings-only store, or in labelled Bookings and Products blocks for a
  * store with both. Home and Chats sit at the top.
  * Analytics and Finance close the day's work; below them a "Plugins ›"
- * heading holds Sales CRM, Payment Links, Loyalty, Campaigns, Reviews
- * and Blog posts, each a row of its own (Tyler, 2026-12-10; Payment
- * Links moved there from Orders, and the Marketing group and Customers →
- * Reviews broken out, 2026-12-12). Discounts isn't a plugin: it sits
- * above Analytics.
+ * heading holds Sales CRM, Payment Links, Deliveries, Loyalty, Campaigns,
+ * Reviews and Blog posts, each a row of its own (Tyler, 2026-12-10;
+ * Payment Links moved there from Orders, and the Marketing group and
+ * Customers → Reviews broken out, 2026-12-12; Deliveries from Inventory,
+ * 2026-12-13). Discounts isn't a plugin: it sits above Analytics.
  *
  * Temi, the customer-facing agent, isn't here: it's set up rather than
  * worked in daily, so it's a settings page, with a way in beside the
@@ -483,16 +483,6 @@ export const main: readonly MenuItem[] = [
         planFeature: "dispatch",
         badgeKey: "dispatchesCount",
       },
-      // Taking orders to customers. Riders (Logistics Officer) have no
-      // inventory.read, so for them Inventory becomes a group of this
-      // alone (filterMenu).
-      {
-        title: "Deliveries",
-        link: "/deliveries",
-        icon: <PiMopedFront size={22} />,
-        permissions: ["deliveries.read"],
-        planFeature: "deliveries",
-      },
     ],
   },
 
@@ -628,6 +618,17 @@ export const main: readonly MenuItem[] = [
   // Each plugin is a row of its own here, not tucked under a group
   // (Tyler, 2026-12-12). Invoices, Bundles, Abandoned Carts and Barcodes
   // are plugins too but stay beside the pages they belong to.
+
+  // Taking orders to customers: a plugin since 2026-12-13 (it was under
+  // Inventory), for stores with their own riders. For a rider (Logistics
+  // Officer) it's often the only row they have.
+  {
+    title: "Deliveries",
+    link: "/deliveries",
+    icon: <PiMopedFront size={22} />,
+    permissions: ["deliveries.read"],
+    planFeature: "deliveries",
+  },
   {
     title: "Loyalty",
     link: "/loyalty",
@@ -728,14 +729,6 @@ export const settingsMenu: readonly NavItem[] = [
     link: "/settings/shipping",
     icon: <PiTruck size={22} />,
     permissions: ["shipping.zones.read"],
-  },
-  {
-    // How riders confirm a delivery (tap, photo or the customer's code).
-    title: "Deliveries",
-    link: "/settings/deliveries",
-    icon: <PiMopedFront size={22} />,
-    permissions: ["stores.update"],
-    planFeature: "deliveries",
   },
   {
     title: "Taxes",
