@@ -139,7 +139,7 @@ export function deliveryColumns(
         <SortableHeader column={column} title="Delivering to" />
       ),
       cell: ({ row }) => (
-        <div className="max-w-56 truncate">{row.original.area ?? "—"}</div>
+        <div className="max-w-56 truncate">{row.original.area}</div>
       ),
     },
     {
@@ -149,9 +149,7 @@ export function deliveryColumns(
       header: ({ column }) => <SortableHeader column={column} title="From" />,
       cell: ({ row }) => (
         <div className="max-w-48 truncate font-normal">
-          {row.original.locationName ?? (
-            <span className="text-muted-foreground">—</span>
-          )}
+          {row.original.locationName}
         </div>
       ),
     },
