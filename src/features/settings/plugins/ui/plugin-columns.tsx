@@ -36,14 +36,19 @@ export function PluginIcon({
   );
 }
 
-/** Group, and what it costs if anything: "Marketing · Uses credits". */
+/**
+ * Group, and what it costs if anything: "Marketing · Uses credits", or
+ * the plan it needs: "Selling · Growth plan".
+ */
 export function pluginMeta(plugin: PluginRow) {
   const group = GROUP_LABEL[PLUGIN_DISPLAY[plugin.key]?.group ?? ""] ?? "Other";
   const extra = plugin.requiresAddon
     ? "Paid add-on"
-    : PLUGIN_DETAILS[plugin.key]?.cost
-      ? "Uses credits"
-      : null;
+    : plugin.requiredPlan && !plugin.available
+      ? `${plugin.requiredPlan} plan`
+      : PLUGIN_DETAILS[plugin.key]?.cost
+        ? "Uses credits"
+        : null;
   return [group, extra].filter(Boolean).join(" · ");
 }
 

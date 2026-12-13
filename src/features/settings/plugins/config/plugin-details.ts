@@ -129,6 +129,23 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
     whenOff:
       "Reviews and stars leave your website, review emails stop, and Reviews leaves your sidebar.",
   },
+  deliveries: {
+    tagline: "Your own riders take orders to customers.",
+    about: [
+      "For stores with their own riders. Every order going to an address becomes a delivery, and your Logistics Officers are told when one needs taking out.",
+      "A rider takes it, goes out, and marks it delivered with a tap, a photo, or a code the customer gives them: you choose which for each store below. The office can do the same for a rider who never opens SalesCenta.",
+      "Your customer gets an email when their order is on its way and when it's arrived.",
+    ],
+    adds: [
+      "Deliveries in your sidebar, with what's waiting, out and done",
+      "A Delivery panel on each order going to an address",
+      "Alerts to your Logistics Officers when an order needs delivering",
+      "On its way and delivered emails to your customers",
+    ],
+    open: { label: "Open Deliveries", href: "/deliveries" },
+    whenOff:
+      "New orders stop becoming deliveries, riders stop being alerted, and Deliveries leaves your sidebar. Deliveries already done stay on their orders.",
+  },
   bought_by: {
     tagline: "Show how many customers bought a product.",
     about: [

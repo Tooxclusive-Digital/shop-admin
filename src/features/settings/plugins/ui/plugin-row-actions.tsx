@@ -22,13 +22,20 @@ export function PluginRowActions({ plugin }: { plugin: PluginRow }) {
   const [lockedOpen, setLockedOpen] = useState(false);
   const pending = pendingKey === plugin.key;
   const needsAddon = plugin.requiresAddon && !plugin.available;
+  const needsPlan = !!plugin.requiredPlan && !plugin.available;
   const inUse = plugin.enabled && !plugin.canDisable;
   const hasSettings =
     !!PLUGIN_SETTINGS[plugin.key] || PER_STORE_PLUGINS.has(plugin.key);
 
   const items: React.ReactNode[] = [];
 
-  if (needsAddon) {
+  if (needsPlan) {
+    items.push(
+      <Link key="plan" href="/billing/plans" className={linkClass}>
+        Upgrade to {plugin.requiredPlan}
+      </Link>,
+    );
+  } else if (needsAddon) {
     items.push(
       <button
         key="addon"

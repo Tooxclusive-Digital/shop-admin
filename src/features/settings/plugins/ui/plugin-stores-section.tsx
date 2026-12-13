@@ -12,6 +12,7 @@ import {
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import type { PluginRow } from "../types/plugin.type";
 import { STORE_MINIMUMS, STORES_HINT } from "../config/plugin-stores";
+import { DeliveryProofSelect } from "@/features/deliveries/ui/delivery-proof-select";
 import {
   usePluginStores,
   useSetPluginStore,
@@ -20,10 +21,11 @@ import {
 import { PluginSection } from "./plugin-section";
 
 /**
- * Which stores have a plugin turned on store by store, and (Bought by)
- * each store's minimum. A store with no choice saved has it. With one
- * store there's nothing to switch: Reviews hides the section, Bought by
- * keeps it for the minimum.
+ * Which stores have a plugin turned on store by store, and each store's
+ * own choice: Bought by's minimum, Deliveries' way riders confirm. A
+ * store with no choice saved has it. With one store there's nothing to
+ * switch: Reviews hides the section, Bought by and Deliveries keep it
+ * for their choice.
  */
 export function PluginStoresSection({ plugin }: { plugin: PluginRow }) {
   const { data: stores } = usePluginStores(plugin.key, plugin.enabled);
@@ -42,7 +44,8 @@ export function PluginStoresSection({ plugin }: { plugin: PluginRow }) {
   if (!stores?.length) return null;
 
   const canSwitch = stores.length > 1;
-  if (!canSwitch && !minimum) return null;
+  const proof = plugin.key === "deliveries";
+  if (!canSwitch && !minimum && !proof) return null;
 
   const save = (
     store: PluginStore,
@@ -101,6 +104,13 @@ export function PluginStoresSection({ plugin }: { plugin: PluginRow }) {
                       ))}
                     </SelectContent>
                   </Select>
+                ) : null}
+                {proof ? (
+                  <DeliveryProofSelect
+                    storeId={store.storeId}
+                    storeName={store.name}
+                    disabled={busy || !store.enabled}
+                  />
                 ) : null}
                 {canSwitch ? (
                   <Switch

@@ -55,9 +55,14 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
   const Settings = PLUGIN_SETTINGS[plugin.key];
   const pending = pendingKey === plugin.key;
   const needsAddon = plugin.requiresAddon && !plugin.available;
+  const needsPlan = !!plugin.requiredPlan && !plugin.available;
   const inUse = plugin.enabled && !plugin.canDisable;
 
-  const action = needsAddon ? (
+  const action = needsPlan ? (
+    <Button size="sm" asChild>
+      <Link href="/billing/plans">Upgrade to {plugin.requiredPlan}</Link>
+    </Button>
+  ) : needsAddon ? (
     <Button variant="clean" size="sm" onClick={() => setLockedOpen(true)}>
       Paid add-on
     </Button>
@@ -119,6 +124,15 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
                 <li key={a}>{a}</li>
               ))}
             </ul>
+          </PluginSection>
+        ) : null}
+
+        {needsPlan ? (
+          <PluginSection title="Plan">
+            <p className="text-sm text-foreground/90">
+              Needs the {plugin.requiredPlan} plan or higher. Upgrade, then
+              activate it here.
+            </p>
           </PluginSection>
         ) : null}
 

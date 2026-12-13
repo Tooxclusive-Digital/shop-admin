@@ -9,6 +9,7 @@ import type { PluginKey } from "../types/plugin.type";
 export const PER_STORE_PLUGINS: ReadonlySet<PluginKey> = new Set([
   "reviews",
   "bought_by",
+  "deliveries",
 ]);
 
 /** A number each store picks, with how to say it. */
@@ -24,4 +25,6 @@ export const STORES_HINT: Partial<Record<PluginKey, string>> = {
     "Stores switched off don't show or take reviews, and their customers aren't emailed for one.",
   bought_by:
     "Where the line shows, and how many customers a product needs first.",
+  deliveries:
+    "Which stores deliver, and how each one's riders confirm a delivery: a tap, a photo of the order with whoever receives it, or a 4-digit code we email the customer.",
 };

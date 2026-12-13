@@ -1,10 +1,9 @@
-import { PlanGate } from "@/features/subscription/ui/plan-gate";
-import { DeliverySettings } from "@/features/deliveries/ui/delivery-settings";
+import { redirect } from "next/navigation";
 
-const page = () => (
-  <PlanGate feature="deliveries" featureName="Deliveries">
-    <DeliverySettings />
-  </PlanGate>
-);
-
-export default page;
+/**
+ * How riders confirm a delivery moved to the Deliveries plugin's page,
+ * beside each store's switch (2026-12-13). Old links land there.
+ */
+export default function DeliverySettingsMoved() {
+  redirect("/plugins/deliveries#stores");
+}

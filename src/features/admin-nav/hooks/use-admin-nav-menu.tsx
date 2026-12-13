@@ -332,6 +332,7 @@ export function useAdminNavMenu() {
     Invoices: "invoicing",
     "Abandoned Carts": "abandoned_carts",
     Reviews: "reviews",
+    Deliveries: "deliveries",
   };
 
   // Chats, once there's something to chat about: the store has an agent or

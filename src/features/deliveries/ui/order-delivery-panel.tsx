@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
+import { useNavContext } from "@/features/admin-nav/hooks/use-nav-context";
 import { AppImage } from "@/shared/ui/app-image";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -69,6 +70,10 @@ export function OrderDeliveryPanel({
   const { data: session } = useSession();
   const { permissions } = useAuthPermissions();
   const { hasAccess } = usePlanFeature("deliveries");
+  // The Deliveries plugin, for the company. A store switched off on its
+  // own is refused by the backend, with where to turn it on.
+  const { data: nav } = useNavContext(session, axios);
+  const pluginOff = nav?.plugins?.deliveries === false;
   const manager = permissions.includes("deliveries.manage");
   const forDelivery = order.deliveryMethodType === "shipping";
 
@@ -94,7 +99,9 @@ export function OrderDeliveryPanel({
   if (!hasAccess || !forDelivery || isLoading) return null;
 
   if (!d) {
-    if (!manager || !STARTABLE.includes(order.status)) return null;
+    if (!manager || pluginOff || !STARTABLE.includes(order.status)) {
+      return null;
+    }
     return (
       <div className="space-y-3 rounded-lg border p-4">
         <H3 className="text-base">Delivery</H3>
