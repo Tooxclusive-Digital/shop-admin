@@ -17,12 +17,39 @@ export type DeliveryTab = "new" | "mine" | "riders" | "done";
 export type DeliveryProof = "tap" | "photo" | "code";
 
 /** How a delivery was confirmed: the customer's code, no code (photo and
- * name, flagged), a photo, or a tap. */
-export type DeliveryVerifiedBy = "code" | "fallback" | "photo" | "tap";
+ * name, flagged), a photo, a tap, or the customer's "I've got it". */
+export type DeliveryVerifiedBy =
+  "code" | "fallback" | "photo" | "tap" | "customer";
 
 /** Who has it: a rider with an account, or someone the office named
  * (id null). */
 export type DeliveryRider = { id: string | null; name: string | null };
+
+export type CourierKey = "gig" | "fez" | "redstar" | "dhl" | "other";
+
+/** Couriers the office can send a delivery with (docs/deliveries/
+ * tracking.md). Bus-park waybills and the rest go under Other, by name. */
+export const COURIERS: { value: CourierKey; label: string }[] = [
+  { value: "gig", label: "GIG Logistics" },
+  { value: "fez", label: "Fez Delivery" },
+  { value: "redstar", label: "Red Star Express" },
+  { value: "dhl", label: "DHL" },
+  { value: "other", label: "Other" },
+];
+
+/** A courier carrying it instead of a rider, and its own number. */
+export type DeliveryCourier = {
+  key: CourierKey;
+  name: string | null;
+  ref: string | null;
+};
+
+/** The courier picked in Send out or Give to. */
+export type CourierPick = {
+  courier?: CourierKey;
+  courierName?: string | null;
+  courierRef?: string | null;
+};
 
 export type FailedReason =
   "not_home" | "wrong_address" | "refused" | "unreachable" | "other";
@@ -46,6 +73,8 @@ export type DeliveryListItem = {
   itemCount: number;
   locationName: string | null;
   rider: DeliveryRider | null;
+  /** Set when a courier has it; `rider` then holds its name. */
+  courier?: DeliveryCourier | null;
   isMine: boolean;
   failedReason: FailedReason | null;
   failedCount: number;
@@ -76,6 +105,10 @@ export type DeliveryDetail = {
   locationId: string | null;
   locationName: string | null;
   rider: DeliveryRider | null;
+  /** Set when a courier has it; `rider` then holds its name. */
+  courier?: DeliveryCourier | null;
+  /** The shopper's tracking number, shown 7KQ4-M9XP. */
+  trackingCode?: string | null;
   isMine: boolean;
   /** The store's setting, and whether this delivery has a code (it went
    * out while the store used codes). */
@@ -217,8 +250,12 @@ export function useDeliveryRiders(
 
 type Step =
   | { kind: "claim" | "release" | "resend-code" | "review" }
-  // Managers may say who's taking it: a rider, or a name.
-  | { kind: "out"; riderId?: string | null; riderName?: string | null }
+  // Managers may say who's taking it: a rider, a name, or a courier.
+  | ({
+      kind: "out";
+      riderId?: string | null;
+      riderName?: string | null;
+    } & CourierPick)
   // No code: a tap, with a photo when the store asks for one.
   | { kind: "delivered"; photoKey?: string; receiverName?: string }
   | { kind: "deliver"; code: string }
@@ -228,7 +265,11 @@ type Step =
       photoKey: string;
     }
   | { kind: "fail"; reason: FailedReason; note?: string }
-  | { kind: "assign"; riderId: string | null; riderName?: string | null }
+  | ({
+      kind: "assign";
+      riderId: string | null;
+      riderName?: string | null;
+    } & CourierPick)
   | { kind: "cancel"; note?: string };
 
 /** Every step on a delivery: one mutation, so each refreshes the same. */
@@ -255,6 +296,19 @@ export function useDeliveryStep(axios: AxiosInstance) {
     onError: () => {
       // A wrong code still counts a try.
       qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
+}
+
+/** Couriers typed under Other before, newest first, to offer again. */
+export function useTypedCouriers(enabled: boolean, axios: AxiosInstance) {
+  return useQuery({
+    queryKey: [...KEY, "couriers"],
+    enabled,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string[]> => {
+      const res = await axios.get(`/api/deliveries/couriers`);
+      return (res.data.data ?? res.data)?.typed ?? [];
     },
   });
 }
@@ -317,7 +371,10 @@ export function useDeliveryProof(
   });
 }
 
-export function useSetDeliveryProof(storeId: string | null, axios: AxiosInstance) {
+export function useSetDeliveryProof(
+  storeId: string | null,
+  axios: AxiosInstance,
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (mode: DeliveryProof) => {

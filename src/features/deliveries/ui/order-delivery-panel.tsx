@@ -31,6 +31,7 @@ import {
   useStartDelivery,
 } from "../hooks/use-deliveries";
 import { confirmedBy, formatWhen } from "../lib/delivery-format";
+import { CopyValue } from "./copy-value";
 import {
   AssignDialog,
   CancelDeliveryDialog,
@@ -234,7 +235,26 @@ export function OrderDeliveryPanel({
       </div>
 
       <dl className="space-y-1.5 text-sm">
-        <Row label="Rider">{d.rider?.name ?? "Nobody yet"}</Row>
+        {d.trackingCode && (
+          <Row label="Tracking number">
+            <CopyValue value={d.trackingCode} label="Tracking number" />
+          </Row>
+        )}
+        {d.courier ? (
+          <>
+            <Row label="Courier">{d.courier.name ?? "Courier"}</Row>
+            {d.courier.ref && (
+              <Row label={`${d.courier.name ?? "Their"} number`}>
+                <CopyValue
+                  value={d.courier.ref}
+                  label={`${d.courier.name ?? "Courier"} number`}
+                />
+              </Row>
+            )}
+          </>
+        ) : (
+          <Row label="Rider">{d.rider?.name ?? "Nobody yet"}</Row>
+        )}
         {when && <Row label={when.label}>{formatWhen(when.at)}</Row>}
         {d.status === "delivered" && (
           <Row label="Checked by">{confirmedBy(d)}</Row>
@@ -332,7 +352,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="text-right">{children}</dd>
     </div>

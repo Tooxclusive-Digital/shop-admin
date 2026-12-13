@@ -23,10 +23,13 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/native-select";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import {
+  COURIERS,
   FAILED_REASONS,
   uploadProofPhoto,
   useDeliveryRiders,
   useDeliveryStep,
+  useTypedCouriers,
+  type CourierKey,
   type DeliveryDetail,
   type FailedReason,
 } from "../hooks/use-deliveries";
@@ -406,6 +409,129 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
 
 /** The rider picker's option for someone without an account. */
 const NAMED = "__named";
+/** The rider picker's option for a courier (GIG, Fez, a bus park). */
+const COURIER = "__courier";
+
+type CourierDraft = { courier: CourierKey | ""; name: string; ref: string };
+
+const courierDraftOf = (d: DeliveryDetail): CourierDraft =>
+  d.courier
+    ? {
+        courier: d.courier.key,
+        name: d.courier.key === "other" ? (d.courier.name ?? "") : "",
+        ref: d.courier.ref ?? "",
+      }
+    : { courier: "", name: "", ref: "" };
+
+const courierReady = (c: CourierDraft) =>
+  !!c.courier && (c.courier !== "other" || !!c.name.trim());
+
+const sameCourier = (a: CourierDraft, b: CourierDraft) =>
+  a.courier === b.courier &&
+  a.name.trim() === b.name.trim() &&
+  a.ref.trim() === b.ref.trim();
+
+/** What the API takes for a courier. */
+const courierBody = (c: CourierDraft) => ({
+  courier: c.courier as CourierKey,
+  courierName: c.courier === "other" ? c.name.trim() : null,
+  courierRef: c.ref.trim() || null,
+});
+
+const courierLabelOf = (c: CourierDraft) =>
+  c.courier === "other"
+    ? c.name.trim()
+    : (COURIERS.find((x) => x.value === c.courier)?.label ?? "the courier");
+
+/**
+ * Which courier, a name for Other (with names typed before to pick
+ * again), and the courier's own number. No code with a courier: the
+ * office marks it delivered, and the customer can say "I've got it".
+ */
+function CourierFields({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: CourierDraft;
+  onChange: (next: CourierDraft) => void;
+}) {
+  const axios = useAxiosAuth();
+  const other = value.courier === "other";
+  const { data: typed = [] } = useTypedCouriers(other, axios);
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-courier`}>Courier</Label>
+        <NativeSelect
+          id={`${id}-courier`}
+          value={value.courier}
+          onChange={(e) =>
+            onChange({ ...value, courier: e.target.value as CourierKey })
+          }
+        >
+          <NativeSelectOption value="" disabled>
+            Choose a courier
+          </NativeSelectOption>
+          {COURIERS.map((c) => (
+            <NativeSelectOption key={c.value} value={c.value}>
+              {c.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {other && (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-courier-name`}>Courier&apos;s name</Label>
+          <Input
+            id={`${id}-courier-name`}
+            value={value.name}
+            onChange={(e) => onChange({ ...value, name: e.target.value })}
+            placeholder="e.g. GUO Transport"
+            maxLength={80}
+            autoFocus
+          />
+          {typed.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {typed.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onChange({ ...value, name: n })}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 text-xs hover:bg-muted",
+                    value.name.trim() === n && "border-primary text-primary",
+                  )}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {value.courier && (
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-courier-ref`}>
+            Their tracking number (optional)
+          </Label>
+          <Input
+            id={`${id}-courier-ref`}
+            value={value.ref}
+            onChange={(e) => onChange({ ...value, ref: e.target.value })}
+            placeholder="From their receipt or waybill"
+            maxLength={80}
+          />
+          <p className="text-xs text-muted-foreground">
+            The customer sees it on their tracking page.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * The office sends a delivery out: with one of its riders, or with
@@ -421,28 +547,44 @@ export function SendOutDialog({ delivery, open, onOpenChange }: DialogProps) {
   );
   const held = delivery.rider;
   const [choice, setChoice] = useState<string>(
-    held ? (held.id ?? NAMED) : "",
+    delivery.courier ? COURIER : held ? (held.id ?? NAMED) : "",
   );
-  const [name, setName] = useState(held && !held.id ? (held.name ?? "") : "");
+  const [name, setName] = useState(
+    held && !held.id && !delivery.courier ? (held.name ?? "") : "",
+  );
+  const [courier, setCourier] = useState(() => courierDraftOf(delivery));
   const named = choice === NAMED;
-  const ready = named ? !!name.trim() : !!choice;
+  const byCourier = choice === COURIER;
+  const ready = byCourier
+    ? courierReady(courier)
+    : named
+      ? !!name.trim()
+      : !!choice;
 
   const submit = () => {
     if (!ready) return;
     const riderName = named ? name.trim() : null;
-    const who = named
-      ? riderName
-      : (riders.find((r) => r.id === choice)?.name ?? held?.name ?? "the rider");
+    const who = byCourier
+      ? courierLabelOf(courier)
+      : named
+        ? riderName
+        : (riders.find((r) => r.id === choice)?.name ??
+          held?.name ??
+          "the rider");
     step.mutate(
       {
         id: delivery.id,
-        step: named
-          ? { kind: "out", riderName }
-          : { kind: "out", riderId: choice },
+        step: byCourier
+          ? { kind: "out", ...courierBody(courier) }
+          : named
+            ? { kind: "out", riderName }
+            : { kind: "out", riderId: choice },
       },
       {
         onSuccess: (res) => {
-          if (res.proof === "code" && !res.codeSent) {
+          if (byCourier) {
+            toast.success(`Sent with ${who}`);
+          } else if (res.proof === "code" && !res.codeSent) {
             toast.warning(
               `Out with ${who}, but no code reached the customer. They'll need a photo and the receiver's name at the door.`,
             );
@@ -480,7 +622,11 @@ export function SendOutDialog({ delivery, open, onOpenChange }: DialogProps) {
           <NativeSelectOption value={NAMED}>
             Someone without an account
           </NativeSelectOption>
+          <NativeSelectOption value={COURIER}>A courier</NativeSelectOption>
         </NativeSelect>
+        {byCourier && (
+          <CourierFields id="send-out" value={courier} onChange={setCourier} />
+        )}
         {named && (
           <div className="space-y-1.5">
             <Label htmlFor="send-out-name">Their name</Label>
@@ -605,21 +751,32 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
     axios,
   );
   const held = delivery.rider;
-  const initial = held ? (held.id ?? NAMED) : "";
+  const initial = delivery.courier ? COURIER : held ? (held.id ?? NAMED) : "";
   const [riderId, setRiderId] = useState<string>(initial);
-  const [name, setName] = useState(held && !held.id ? (held.name ?? "") : "");
+  const [name, setName] = useState(
+    held && !held.id && !delivery.courier ? (held.name ?? "") : "",
+  );
+  const [courier, setCourier] = useState(() => courierDraftOf(delivery));
   const named = riderId === NAMED;
+  const byCourier = riderId === COURIER;
   const unchanged =
-    riderId === initial && (!named || name.trim() === (held?.name ?? ""));
+    riderId === initial &&
+    (byCourier
+      ? sameCourier(courier, courierDraftOf(delivery))
+      : !named || name.trim() === (held?.name ?? ""));
+  const incomplete =
+    (named && !name.trim()) || (byCourier && !courierReady(courier));
 
   const submit = () => {
-    if (named && !name.trim()) return;
+    if (incomplete) return;
     step.mutate(
       {
         id: delivery.id,
-        step: named
-          ? { kind: "assign", riderId: null, riderName: name.trim() }
-          : { kind: "assign", riderId: riderId || null },
+        step: byCourier
+          ? { kind: "assign", riderId: null, ...courierBody(courier) }
+          : named
+            ? { kind: "assign", riderId: null, riderName: name.trim() }
+            : { kind: "assign", riderId: riderId || null },
       },
       {
         onSuccess: () => {
@@ -660,7 +817,11 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
           <NativeSelectOption value={NAMED}>
             Someone without an account
           </NativeSelectOption>
+          <NativeSelectOption value={COURIER}>A courier</NativeSelectOption>
         </NativeSelect>
+        {byCourier && (
+          <CourierFields id="assign" value={courier} onChange={setCourier} />
+        )}
         {named && (
           <div className="space-y-1.5">
             <Label htmlFor="assign-name">Their name</Label>
@@ -674,18 +835,18 @@ export function AssignDialog({ delivery, open, onOpenChange }: DialogProps) {
             />
           </div>
         )}
-        {!isLoading && riders.length === 0 && !named && (
+        {!isLoading && riders.length === 0 && !named && !byCourier && (
           <p className="text-sm text-muted-foreground">
-            No Logistics Officer works here yet. Give someone that role and
-            this location in Users &amp; access, or choose someone without an
-            account.
+            No Logistics Officer works here yet. Give someone that role and this
+            location in Users &amp; access, or choose someone without an account
+            or a courier.
           </p>
         )}
         <DialogFooter>
           <Button
             className="w-full"
             onClick={submit}
-            disabled={step.isPending || unchanged || (named && !name.trim())}
+            disabled={step.isPending || unchanged || incomplete}
           >
             {step.isPending && <Loader2 className="size-4 animate-spin" />}
             Save
@@ -730,7 +891,9 @@ export function CancelDeliveryDialog({
           <DialogTitle>Cancel this delivery?</DialogTitle>
           <DialogDescription>
             {delivery.status === "out"
-              ? `${delivery.rider?.name ?? "The rider"} has it now and will be told to bring it back. `
+              ? delivery.courier
+                ? `${delivery.courier.name ?? "The courier"} has it now. Get it back from them. `
+                : `${delivery.rider?.name ?? "The rider"} has it now and will be told to bring it back. `
               : ""}
             The order stays as it is.
           </DialogDescription>

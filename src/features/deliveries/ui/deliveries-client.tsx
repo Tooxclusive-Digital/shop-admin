@@ -109,7 +109,9 @@ export function DeliveriesClient() {
     manager && (tab === "riders" || tab === "done") && riders.length > 1;
   const items = (data?.items ?? []).filter(
     (d) =>
-      !showRiderFilter || !riderId || (d.rider && riderKey(d.rider) === riderId),
+      !showRiderFilter ||
+      !riderId ||
+      (d.rider && riderKey(d.rider) === riderId),
   );
 
   const take = (d: DeliveryListItem) =>
@@ -231,7 +233,12 @@ function DeliveryRow({
         </div>
         {(showRider && d.rider) || (d.failedReason && d.status === "ready") ? (
           <div className="mt-1 text-xs text-muted-foreground">
-            {showRider && d.rider ? <span>{d.rider.name}</span> : null}
+            {showRider && d.rider ? (
+              <span>
+                {d.rider.name}
+                {d.courier?.ref ? ` · ${d.courier.ref}` : ""}
+              </span>
+            ) : null}
             {d.failedReason && d.status === "ready" ? (
               <span className="text-destructive">
                 {showRider && d.rider ? " · " : ""}
