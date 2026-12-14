@@ -480,7 +480,13 @@ export function OrderActions({
     isLayBuy ||
     isPaid ||
     isAwaitingDispatch;
-  const canDelete = isDraft;
+  // An order with money on it (or a transfer waiting to be confirmed)
+  // stays: deleting it would leave the payment belonging to nothing. The
+  // backend refuses it too.
+  const hasPayment = orderPayments.some(
+    (p) => p.status === "succeeded" || p.status === "pending",
+  );
+  const canDelete = isDraft && !hasPayment;
   // Payment First holds nothing until dispatch unless someone holds it,
   // typically once a deposit is in, so it can't be sold elsewhere first.
   const canHoldStock =
