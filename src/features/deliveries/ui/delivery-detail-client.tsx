@@ -425,7 +425,8 @@ function timeOf(d: DeliveryDetail) {
  * The one thing to do next, pinned to the bottom of the screen. A rider:
  * "I'll take it" while it's being packed, "I'm taking it" once it's
  * packed (that claims it too), then "Delivered". The office can send it
- * out with anyone and finish it for them.
+ * out with anyone and finish it for them. Once packed, "Mark as
+ * delivered" skips going out, for an order already handed over.
  */
 function NextStep({
   d,
@@ -442,6 +443,17 @@ function NextStep({
 }) {
   const spinner = busy ? <Loader2 className="size-4 animate-spin" /> : null;
   const manager = d.can.assign;
+  const deliveredNow = (
+    <Button
+      variant="outline"
+      className="flex-1 sm:flex-none"
+      disabled={busy}
+      onClick={() => setOpen("delivered")}
+    >
+      <CheckCircle2 className="size-4" />
+      Mark as delivered
+    </Button>
+  );
   const takingIt = (
     <Button
       className="flex-1 sm:flex-none"
@@ -482,7 +494,12 @@ function NextStep({
   } else if (d.can.goOut) {
     const free = !d.rider;
     if (d.isMine || (free && !manager)) {
-      content = takingIt;
+      content = (
+        <>
+          {takingIt}
+          {deliveredNow}
+        </>
+      );
     } else if (free && canTake) {
       // An officer who rides too: take it, or send someone.
       content = (
@@ -496,18 +513,22 @@ function NextStep({
           >
             Someone else is taking it
           </Button>
+          {deliveredNow}
         </>
       );
     } else {
       content = (
-        <Button
-          className="flex-1 sm:flex-none"
-          disabled={busy}
-          onClick={() => setOpen("sendout")}
-        >
-          {spinner ?? <Truck className="size-4" />}
-          Out for delivery…
-        </Button>
+        <>
+          <Button
+            className="flex-1 sm:flex-none"
+            disabled={busy}
+            onClick={() => setOpen("sendout")}
+          >
+            {spinner ?? <Truck className="size-4" />}
+            Out for delivery…
+          </Button>
+          {deliveredNow}
+        </>
       );
     }
   } else if (d.can.finish) {
@@ -534,7 +555,8 @@ function NextStep({
   }
 
   if (!content) return null;
-  return <FormActionBar>{content}</FormActionBar>;
+  // Three buttons wrap on a phone rather than squeezing.
+  return <FormActionBar contentClassName="flex-wrap">{content}</FormActionBar>;
 }
 
 function ItemsList({ d }: { d: DeliveryDetail }) {
