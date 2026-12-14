@@ -166,9 +166,14 @@ export function OrderDeliveryPanel({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {manager && d.can.goOut && (
-                <DropdownMenuItem onSelect={() => setOpen("sendout")}>
-                  Mark as out for delivery…
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem onSelect={() => setOpen("sendout")}>
+                    Mark as out for delivery…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setOpen("delivered")}>
+                    Mark as delivered…
+                  </DropdownMenuItem>
+                </>
               )}
               {manager && d.can.finish && (
                 <>

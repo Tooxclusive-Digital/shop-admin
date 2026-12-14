@@ -309,7 +309,12 @@ function ProofPhotoPicker({
 /**
  * Delivered, when there's no code (the store confirms by tap or photo).
  * A tap store asks only for the confirm, with a photo and name if the
- * rider likes; a photo store needs the photo.
+ * rider likes; a photo store needs the photo. A courier's is the office's
+ * word.
+ *
+ * Also straight from packed, for an order already handed over without
+ * going out. At a store using codes none was sent, so it needs the photo
+ * and who took it, and a manager checks it.
  */
 export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
   const axios = useAxiosAuth();
@@ -318,8 +323,13 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [uploading, setUploading] = useState(false);
-  const needsPhoto = delivery.proof !== "tap";
+  const fromPacked = delivery.status === "ready";
+  const courier = !!delivery.courier;
+  const needsPhoto = !courier && delivery.proof !== "tap";
+  const needsName = fromPacked && !courier && delivery.proof === "code";
   const busy = uploading || step.isPending;
+  const missing = (needsPhoto && !file) || (needsName && !name.trim());
+  const customer = delivery.customer.name?.split(" ")[0] ?? "the customer";
 
   const reset = () => {
     setFile(null);
@@ -329,7 +339,7 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
   };
 
   const submit = async () => {
-    if ((needsPhoto && !file) || busy) return;
+    if (missing || busy) return;
     try {
       let photoKey: string | undefined;
       if (file) {
@@ -364,11 +374,15 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
     >
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Delivered?</DialogTitle>
+          <DialogTitle>
+            {fromPacked ? "Already delivered?" : "Delivered?"}
+          </DialogTitle>
           <DialogDescription>
-            {needsPhoto
-              ? "Take a photo of the order with the person receiving it."
-              : `Confirm ${delivery.customer.name?.split(" ")[0] ?? "the customer"} has their order.`}
+            {needsName
+              ? "It didn't go out, so no code went to the customer. Take a photo of the order with the person receiving it, and add their name. A manager will check it."
+              : needsPhoto
+                ? `${fromPacked ? "It didn't go out first. " : ""}Take a photo of the order with the person receiving it.`
+                : `${fromPacked ? "It didn't go out first. " : ""}Confirm ${customer} has their order.`}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -382,7 +396,9 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
             }}
           />
           <div className="space-y-1.5">
-            <Label htmlFor="delivered-receiver">Who took it (optional)</Label>
+            <Label htmlFor="delivered-receiver">
+              {needsName ? "Who took it" : "Who took it (optional)"}
+            </Label>
             <Input
               id="delivered-receiver"
               value={name}
@@ -396,7 +412,7 @@ export function DeliveredDialog({ delivery, open, onOpenChange }: DialogProps) {
           <Button
             className="w-full"
             onClick={submit}
-            disabled={(needsPhoto && !file) || busy}
+            disabled={missing || busy}
           >
             {busy && <Loader2 className="size-4 animate-spin" />}
             {uploading ? "Uploading photo…" : "Confirm delivered"}
