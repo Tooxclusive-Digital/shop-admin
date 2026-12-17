@@ -50,8 +50,8 @@ import {
 import { ChevronDown } from "lucide-react";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
-import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
-import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
+import { useGetPayments } from "@/features/finance/payments/hooks/use-payments";
+import { minorToMajor } from "@/features/finance/invoices/schema/invoice.schema";
 import { toast } from "sonner";
 import {
   keptAsCreditMinor,
@@ -60,12 +60,12 @@ import {
 import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
-import { RecordPaymentSheet } from "@/features/billing/invoices/ui/record-payment-modal";
-import { IssueInvoiceSheet } from "@/features/billing/invoices/ui/issue-invoice-sheet";
-import { useIssueInvoice } from "@/features/billing/invoices/hooks/use-invoices";
+import { useBillingPermissions } from "@/features/finance/hooks/use-billing-permissions";
+import { RecordPaymentSheet } from "@/features/finance/invoices/ui/record-payment-modal";
+import { IssueInvoiceSheet } from "@/features/finance/invoices/ui/issue-invoice-sheet";
+import { useIssueInvoice } from "@/features/finance/invoices/hooks/use-invoices";
 import { useOrderInvoice } from "../hooks/use-order-invoice";
-import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
+import { ReceivedIntoField } from "@/features/finance/payments/ui/received-into-field";
 
 // ── Record Payment modal ───────────────────────────────────────────────────────
 

@@ -6,7 +6,7 @@ import type { AxiosInstance } from "axios";
 import type {
   Invoice,
   InvoiceWithLines,
-} from "@/features/billing/invoices/types/invoice.type";
+} from "@/features/finance/invoices/types/invoice.type";
 
 /** The invoice, plus whether it's kept in Zoho (whose payments are
  * recorded there, not here). */

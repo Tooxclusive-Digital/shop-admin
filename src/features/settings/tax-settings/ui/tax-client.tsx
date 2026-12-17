@@ -19,7 +19,7 @@ import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
+import { useBillingPermissions } from "@/features/finance/hooks/use-billing-permissions";
 
 type Tab = "active" | "inactive" | "all";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { AxiosInstance } from "axios";
 import type { Session } from "next-auth";
@@ -12,18 +12,18 @@ import {
   useStoreCredit,
 } from "@/features/customers/store-credit/use-store-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
+import { minorToMajor } from "@/features/finance/invoices/schema/invoice.schema";
 import {
   useGetPayments,
   useGetPaymentEvidence,
   useFinalizePendingOrderBankTransferPayment,
-} from "@/features/billing/payments/hooks/use-payments";
-import { useGeneratePaymentReceiptPdf } from "@/features/billing/payments/hooks/use-payment-receipt";
+} from "@/features/finance/payments/hooks/use-payments";
+import { useGeneratePaymentReceiptPdf } from "@/features/finance/payments/hooks/use-payment-receipt";
 import { Button } from "@/shared/ui/button";
 import { IoMdPrint } from "react-icons/io";
 import { useState } from "react";
-import type { Payment } from "@/features/billing/payments/types/payment.type";
-import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
+import type { Payment } from "@/features/finance/payments/types/payment.type";
+import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
 import { toast } from "sonner";
 
 // ── Pending bank-transfer review (evidence + confirm) ──────────────────────

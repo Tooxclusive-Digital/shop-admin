@@ -11,8 +11,8 @@ import {
   getOrderStatusVariant,
   getPaymentStatusVariant,
 } from "@/shared/lib/status-variants";
-import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import { ChannelBadge } from "@/features/orders/ui/order-channel-badge";
 import { CHANNEL_OPTIONS_BY_VALUE } from "@/features/orders/config/channel-options";
 import type { OrderChannel } from "@/features/orders/types/order.type";

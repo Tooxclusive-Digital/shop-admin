@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/shared/ui/select";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
-import { LocalPayouts } from "@/features/billing/payouts/ui/local-payouts";
+import { LocalPayouts } from "@/features/finance/payouts/ui/local-payouts";
 import { useGetWallet } from "../hooks/use-wallet";
 import { RANGE_LABEL, rangeFor, type RangeDays } from "../config/wallet-range";
 import { PayoutAccountCard } from "./payout-account-card";

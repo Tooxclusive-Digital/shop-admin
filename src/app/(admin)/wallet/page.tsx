@@ -1,4 +1,4 @@
-import { WalletClient } from "@/features/billing/wallet/ui/wallet-client";
+import { WalletClient } from "@/features/finance/wallet/ui/wallet-client";
 
 const page = () => {
   return <WalletClient />;

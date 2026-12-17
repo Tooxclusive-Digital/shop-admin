@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { FormModal } from "@/shared/ui/form-modal";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
+import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
 import { cn } from "@/lib/utils";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 import { useStoreCredit, type StoreCreditEntry } from "./use-store-credit";

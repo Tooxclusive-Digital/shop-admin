@@ -9,7 +9,7 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { useGeneratePaymentReceiptPdf } from "@/features/billing/payments/hooks/use-payment-receipt";
+import { useGeneratePaymentReceiptPdf } from "@/features/finance/payments/hooks/use-payment-receipt";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { PiCheckCircleFill, PiPrinterFill } from "react-icons/pi";
 import type { POSOrder } from "../types/pos.type";

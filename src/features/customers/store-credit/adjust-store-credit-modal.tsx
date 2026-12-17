@@ -20,7 +20,7 @@ import {
   useAdjustStoreCredit,
   type AdjustStoreCreditInput,
 } from "./use-store-credit";
-import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
+import { ReceivedIntoField } from "@/features/finance/payments/ui/received-into-field";
 
 type Method = NonNullable<AdjustStoreCreditInput["moneyReceived"]>["method"];
 

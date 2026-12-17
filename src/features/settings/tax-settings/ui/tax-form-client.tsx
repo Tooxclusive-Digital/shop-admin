@@ -25,7 +25,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
+import { useBillingPermissions } from "@/features/finance/hooks/use-billing-permissions";
 
 import type { Tax } from "../types/tax.type";
 import {

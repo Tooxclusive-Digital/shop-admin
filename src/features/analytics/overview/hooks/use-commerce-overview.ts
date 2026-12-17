@@ -13,7 +13,7 @@ import type {
   LatestPaymentRow,
   VatSummary,
   AccountsReceivable,
-} from "../../overview/types/commerce-analytics.type";
+} from "../types/commerce-analytics.type";
 
 /** ✅ only for Sales over time */
 export type SalesChartPreset =

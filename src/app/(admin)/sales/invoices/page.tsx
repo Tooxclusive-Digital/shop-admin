@@ -1,4 +1,4 @@
-import { InvoiceClient } from "@/features/billing/invoices/ui/invoice-client";
+import { InvoiceClient } from "@/features/finance/invoices/ui/invoice-client";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 
 export default function Page() {

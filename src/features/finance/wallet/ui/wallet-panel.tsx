@@ -10,11 +10,11 @@ import type {
   WalletOverview,
   WalletPayout,
 } from "../types/wallet.type";
-import { PayoutFigure } from "@/features/billing/payouts/ui/payout-figure";
+import { PayoutFigure } from "@/features/finance/payouts/ui/payout-figure";
 import {
   formatPayoutDate,
   PayoutStatusBadge,
-} from "@/features/billing/payouts/ui/payout-columns";
+} from "@/features/finance/payouts/ui/payout-columns";
 
 type FromMinor = (minor: unknown, currency?: string | null) => string;
 

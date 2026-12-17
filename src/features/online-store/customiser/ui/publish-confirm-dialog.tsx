@@ -20,7 +20,7 @@ import { useSession } from "next-auth/react";
 import { usePublishDraftOverride } from "../../core/hooks/use-storefront-overrides";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductCountsForTabs } from "@/features/products/core/hooks/use-product-counts";
-import { useGetStorePaymentMethods } from "@/features/billing/payments/hooks/use-store-payment-methods";
+import { useGetStorePaymentMethods } from "@/features/finance/payments/hooks/use-store-payment-methods";
 
 export function PublishConfirmDialog({
   storeId,
