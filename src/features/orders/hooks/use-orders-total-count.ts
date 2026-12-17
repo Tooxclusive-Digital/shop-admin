@@ -3,6 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
 
+/**
+ * The Orders badge: paid orders still to be fulfilled, the work the team
+ * can do now (Shopify's badge counts the same). Paid, plus those sent to
+ * the warehouse and waiting on dispatch. Orders still waiting on the
+ * customer to pay aren't counted: they're in the On hold tab.
+ */
+const STATUSES_TO_FULFIL = ["paid", "awaiting_dispatch"];
+
 export function useOrdersTotalCount(
   session: Session | null,
   axios: AxiosInstance,
@@ -13,14 +21,12 @@ export function useOrdersTotalCount(
   locationId?: string,
 ) {
   return useQuery({
-    queryKey: ["orders", "count", "total", storeId, locationId ?? "all"],
+    queryKey: ["orders", "count", "to-fulfil", storeId, locationId ?? "all"],
     enabled:
       !!session?.backendTokens?.accessToken && !!storeId && enabledOverride,
     queryFn: async (): Promise<number> => {
-      const statuses = ["pending_payment"];
-
       const results = await Promise.all(
-        statuses.map((status) =>
+        STATUSES_TO_FULFIL.map((status) =>
           axios
             .get("/api/orders", {
               params: { limit: 1, offset: 0, status, storeId, locationId },
