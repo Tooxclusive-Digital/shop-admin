@@ -18,7 +18,11 @@ import {
   useGetPaymentEvidence,
   useFinalizePendingOrderBankTransferPayment,
 } from "@/features/finance/payments/hooks/use-payments";
-import { useGeneratePaymentReceiptPdf } from "@/features/finance/payments/hooks/use-payment-receipt";
+import {
+  useGenerateOrderGiftReceiptPdf,
+  useGeneratePaymentReceiptPdf,
+} from "@/features/finance/payments/hooks/use-payment-receipt";
+import { PiGift } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
 import { IoMdPrint } from "react-icons/io";
 import { useState } from "react";
@@ -131,6 +135,7 @@ export function OrderPaymentsCard({
 }) {
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const receiptPdf = useGeneratePaymentReceiptPdf(axios);
+  const giftReceipt = useGenerateOrderGiftReceiptPdf(axios);
   const { money } = useFormatMoney();
   const { data: credit } = useStoreCredit(customerId);
   // Paid on this order but moved to the customer's store credit: an item
@@ -241,6 +246,20 @@ export function OrderPaymentsCard({
           <span>Outstanding</span>
           <span>{money(remaining, currency)}</span>
         </div>
+      )}
+      {succeeded.length > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 -ml-2 px-2 text-muted-foreground"
+          onClick={() => giftReceipt.mutate(orderId)}
+          disabled={giftReceipt.isPending}
+          isLoading={giftReceipt.isPending}
+        >
+          <PiGift className="mr-1.5 h-3.5 w-3.5" />
+          Gift receipt
+        </Button>
       )}
     </div>
   );

@@ -9,9 +9,12 @@ import {
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { useGeneratePaymentReceiptPdf } from "@/features/finance/payments/hooks/use-payment-receipt";
+import {
+  useGenerateGiftReceiptPdf,
+  useGeneratePaymentReceiptPdf,
+} from "@/features/finance/payments/hooks/use-payment-receipt";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { PiCheckCircleFill, PiPrinterFill } from "react-icons/pi";
+import { PiCheckCircleFill, PiGift, PiPrinterFill } from "react-icons/pi";
 import type { POSOrder } from "../types/pos.type";
 
 type Props = {
@@ -35,6 +38,8 @@ export function SaleCompleteModal({ open, onClose, order }: Props) {
   const axios = useAxiosAuth();
   const { mutate: printReceipt, isPending: isPrinting } =
     useGeneratePaymentReceiptPdf(axios);
+  const { mutate: printGiftReceipt, isPending: isPrintingGift } =
+    useGenerateGiftReceiptPdf(axios);
 
   if (!order) return null;
   const paymentFirst = order.fulfillmentModel === "payment_first";
@@ -110,6 +115,20 @@ export function SaleCompleteModal({ open, onClose, order }: Props) {
             >
               <PiPrinterFill size={18} className="mr-1.5" />
               {isPrinting ? "Opening receipt…" : "Print receipt"}
+            </Button>
+          )}
+          {order.paymentId && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full text-muted-foreground"
+              onClick={() => printGiftReceipt(order.paymentId!)}
+              disabled={isPrintingGift}
+              isLoading={isPrintingGift}
+            >
+              <PiGift size={16} className="mr-1.5" />
+              Gift receipt (no prices)
             </Button>
           )}
           {paymentFirst && order.invoiceId && (
