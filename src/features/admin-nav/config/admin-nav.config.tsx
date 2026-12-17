@@ -416,38 +416,8 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  {
-    title: "Customers",
-    icon: <PiUsers size={22} />,
-    link: "/customers",
-    permissions: ["customers.read"],
-  },
-  // Vertical-specific, gated to Starter+ to match the backend's own check
-  // in booking-checkout.service.ts's assertEnabled(). Never shown as this
-  // group: arrangeBookings lifts Schedule and Services into rows of their
-  // own, placed by whether the store also sells products.
-  {
-    title: "Bookings",
-    icon: <PiCalendarCheck size={22} />,
-    planFeature: "bookings",
-    subItems: [
-      {
-        // The calendar and the filterable appointments list live here
-        // (a view toggle on the page). First: it's the screen a bookings
-        // business opens every morning.
-        title: "Schedule",
-        link: "/bookings/schedule",
-        icon: <PiCalendarBlank size={22} />,
-        permissions: ["bookings.availability.read"],
-      },
-      {
-        title: "Services",
-        link: "/bookings/services",
-        icon: <PiSparkle size={22} />,
-        permissions: ["bookings.services.read"],
-      },
-    ],
-  },
+  // Products and Inventory above Customers, as Shopify has them (Tyler,
+  // 2026-12-17).
   {
     title: "Products",
     icon: <PiPackage size={22} />,
@@ -503,7 +473,38 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-
+  {
+    title: "Customers",
+    icon: <PiUsers size={22} />,
+    link: "/customers",
+    permissions: ["customers.read"],
+  },
+  // Vertical-specific, gated to Starter+ to match the backend's own check
+  // in booking-checkout.service.ts's assertEnabled(). Never shown as this
+  // group: arrangeBookings lifts Schedule and Services into rows of their
+  // own, placed by whether the store also sells products.
+  {
+    title: "Bookings",
+    icon: <PiCalendarCheck size={22} />,
+    planFeature: "bookings",
+    subItems: [
+      {
+        // The calendar and the filterable appointments list live here
+        // (a view toggle on the page). First: it's the screen a bookings
+        // business opens every morning.
+        title: "Schedule",
+        link: "/bookings/schedule",
+        icon: <PiCalendarBlank size={22} />,
+        permissions: ["bookings.availability.read"],
+      },
+      {
+        title: "Services",
+        link: "/bookings/services",
+        icon: <PiSparkle size={22} />,
+        permissions: ["bookings.services.read"],
+      },
+    ],
+  },
   // Not a plugin, so it sits with the everyday pages rather than under
   // Plugins (Tyler, 2026-12-12), just above Analytics as Shopify has it.
   {
