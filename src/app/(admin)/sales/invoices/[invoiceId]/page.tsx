@@ -1,4 +1,4 @@
-import { InvoiceEditClient } from "@/features/billing/invoices/ui/invoice-edit-client";
+import { InvoiceEditClient } from "@/features/finance/invoices/ui/invoice-edit-client";
 
 type PageParams = { invoiceId: string };
 type PageProps = {

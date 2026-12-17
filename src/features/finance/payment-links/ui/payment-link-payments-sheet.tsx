@@ -1,6 +1,6 @@
 "use client";
 
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import {
   Sheet,
   SheetContent,
@@ -17,7 +17,7 @@ import {
 } from "../hooks/use-payment-link-payments";
 import type { PaymentLink } from "../hooks/use-payment-links";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
+import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
 
 function statusVariant(status: PaymentLinkPayment["status"]) {
   if (status === "succeeded") return "success" as const;

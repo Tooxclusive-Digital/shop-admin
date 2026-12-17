@@ -10,7 +10,7 @@ import PageHeader from "@/shared/ui/page-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { usePaymentMethodPermissions } from "@/features/billing/payments/hooks/use-payment-method-permissions";
+import { usePaymentMethodPermissions } from "@/features/finance/payments/hooks/use-payment-method-permissions";
 import {
   type BankAccount,
   useListBankAccounts,

@@ -32,7 +32,7 @@ import {
 import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 import { OverpaymentCredit } from "@/features/customers/store-credit/overpayment-credit";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
+import { ReceivedIntoField } from "@/features/finance/payments/ui/received-into-field";
 
 type Props = {
   open: boolean;

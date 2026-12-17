@@ -1,4 +1,4 @@
-import { PaymentMethodsClient } from "@/features/billing/payments/ui/payment-methods.client";
+import { PaymentMethodsClient } from "@/features/finance/payments/ui/payment-methods.client";
 
 const page = () => {
   return <PaymentMethodsClient />;

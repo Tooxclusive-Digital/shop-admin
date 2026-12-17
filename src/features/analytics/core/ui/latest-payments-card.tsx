@@ -2,11 +2,11 @@
 "use client";
 
 import { Wallet } from "lucide-react";
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import { paymentMethodLabel } from "@/features/billing/payments/config/payment-method-label";
+import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
 
 type PaymentRow = {
   id: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
 import { Badge } from "@/shared/ui/badge";

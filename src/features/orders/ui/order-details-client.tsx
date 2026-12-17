@@ -55,7 +55,7 @@ import { OrderPaymentsCard } from "./order-payments-card";
 import { OrderReturnsCard } from "./order-returns-card";
 import { StartReturnSheet } from "./start-return-sheet";
 import { useGetReturns, useGetOrderRefunds } from "../hooks/use-returns";
-import { minorToMajor } from "@/features/billing/invoices/schema/invoice.schema";
+import { minorToMajor } from "@/features/finance/invoices/schema/invoice.schema";
 import { LoyaltyOrderCard } from "./loyalty-order-card";
 import { ChannelBadge } from "./order-channel-badge";
 import {

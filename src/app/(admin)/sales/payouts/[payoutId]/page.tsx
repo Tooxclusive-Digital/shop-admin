@@ -1,4 +1,4 @@
-import { PayoutDetailClient } from "@/features/billing/payouts/ui/payout-detail-client";
+import { PayoutDetailClient } from "@/features/finance/payouts/ui/payout-detail-client";
 
 type PageParams = { payoutId: string };
 type PageProps = {

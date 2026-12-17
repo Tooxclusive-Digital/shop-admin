@@ -19,7 +19,7 @@ import { PayoutTransactionMobileRow } from "./payout-transaction-mobile-row";
 import { PayoutsMobileRow } from "./payouts-mobile-row";
 import { PayoutsUnavailableState } from "./payouts-unavailable-state";
 import { PayoutFigure as Figure } from "./payout-figure";
-import type { DateRange } from "@/features/billing/wallet/config/wallet-range";
+import type { DateRange } from "@/features/finance/wallet/config/wallet-range";
 
 type Tab = "payouts" | "awaiting";
 

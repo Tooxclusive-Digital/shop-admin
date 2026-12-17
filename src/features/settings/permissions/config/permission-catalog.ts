@@ -273,7 +273,7 @@ export const PERMISSION_CATALOG: PermissionModuleCatalog[] = [
 
   {
     moduleKey: "billing",
-    label: "Billing",
+    label: "Invoices & payments",
     levels: {
       view: [
         "billing.invoiceTemplates.read",

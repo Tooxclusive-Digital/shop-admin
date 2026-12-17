@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PaymentMethodIcon } from "@/features/billing/payments/ui/payment-method-icon";
+import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import Link from "next/link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Payment, PaymentStatus } from "../types/payment.type";
