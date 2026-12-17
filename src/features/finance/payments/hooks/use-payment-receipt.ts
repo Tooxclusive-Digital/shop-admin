@@ -8,11 +8,39 @@ import { toast } from "sonner";
 type ReceiptPdfResponse = { pdfUrl: string; storageKey?: string };
 
 export function useGeneratePaymentReceiptPdf(axios: AxiosInstance) {
+  return useOpenReceiptPdf(
+    axios,
+    (paymentId) => `/api/payments/admin/${paymentId}/receipt/pdf`,
+    "Receipt",
+  );
+}
+
+/** The sale's receipt without prices, to go in with a present. */
+export function useGenerateGiftReceiptPdf(axios: AxiosInstance) {
+  return useOpenReceiptPdf(
+    axios,
+    (paymentId) => `/api/payments/admin/${paymentId}/receipt/gift/pdf`,
+    "Gift receipt",
+  );
+}
+
+/** As above, for an order: no need to pick one of its payments. */
+export function useGenerateOrderGiftReceiptPdf(axios: AxiosInstance) {
+  return useOpenReceiptPdf(
+    axios,
+    (orderId) => `/api/payments/admin/order/${orderId}/receipt/gift/pdf`,
+    "Gift receipt",
+  );
+}
+
+function useOpenReceiptPdf(
+  axios: AxiosInstance,
+  path: (id: string) => string,
+  label: string,
+) {
   return useMutation({
-    mutationFn: async (paymentId: string): Promise<ReceiptPdfResponse> => {
-      const res = await axios.post(
-        `/api/payments/admin/${paymentId}/receipt/pdf`,
-      );
+    mutationFn: async (id: string): Promise<ReceiptPdfResponse> => {
+      const res = await axios.post(path(id));
 
       const payload = res.data as any;
       const data: ReceiptPdfResponse | undefined = payload?.pdfUrl
@@ -28,14 +56,14 @@ export function useGeneratePaymentReceiptPdf(axios: AxiosInstance) {
 
     onSuccess: ({ pdfUrl }) => {
       window.open(pdfUrl, "_blank", "noopener,noreferrer");
-      toast.success("Receipt opened in new tab");
+      toast.success(`${label} opened in new tab`);
     },
 
     onError: (error: any) => {
       const message =
         error?.response?.data?.message ??
         error?.message ??
-        "Failed to generate payment receipt";
+        `Failed to open ${label.toLowerCase()}`;
       toast.error(message);
     },
   });
