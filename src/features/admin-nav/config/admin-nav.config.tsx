@@ -319,7 +319,7 @@ export function flattenSingleSubMenus(menu: MenuItem[]): MenuItem[] {
  * own list). No accordions: a row opens its page, and a row's other pages
  * show under it while you're in that section (NavMenuList "sections"
  * mode), the way Shopify's admin works. A row without a page of its own
- * (Sales CRM, Finance) opens its first page.
+ * (Sales, Sales CRM, Finance) opens its first page.
  *
  * Bookings is reshaped at render time (arrangeBookings): first for a
  * bookings-only store, or in labelled Bookings and Products blocks for a
@@ -384,19 +384,37 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
+  // A sale's paperwork and money, in the order a sale meets them: quote,
+  // invoice, payment (Tyler, 2026-12-17; the help articles already say
+  // "Sales → Invoices"). No page of its own, so it opens the first one
+  // the person can see; folded, it carries the quotes count. Invoices
+  // goes when the invoicing plugin is off (PLUGIN_TITLES), and a group
+  // left with one page becomes that page's row.
   {
-    title: "Quotes",
-    link: "/sales/rfqs",
-    icon: <PiFileText size={22} />,
-    permissions: ["quotes.read"],
-    badgeKey: "quotesCount",
-  },
-  {
-    title: "Invoices",
-    link: "/sales/invoices",
-    icon: <PiNote size={22} />,
-    permissions: ["billing.invoices.read"],
-    planFeature: "invoicing",
+    title: "Sales",
+    icon: <PiInvoice size={22} />,
+    subItems: [
+      {
+        title: "Quotes",
+        link: "/sales/rfqs",
+        icon: <PiFileText size={22} />,
+        permissions: ["quotes.read"],
+        badgeKey: "quotesCount",
+      },
+      {
+        title: "Invoices",
+        link: "/sales/invoices",
+        icon: <PiNote size={22} />,
+        permissions: ["billing.invoices.read"],
+        planFeature: "invoicing",
+      },
+      {
+        title: "Payments",
+        link: "/sales/payments-received",
+        icon: <PiArrowCircleUp size={22} />,
+        permissions: ["billing.payments.read"],
+      },
+    ],
   },
   {
     title: "Customers",
@@ -523,19 +541,14 @@ export const main: readonly MenuItem[] = [
       },
     ],
   },
-  // Money in one place: what customers paid (Payments), what's on its
-  // way to the bank (Payout, the Wallet page; hidden for Enterprise, which
-  // Paystack pays directly), and money out (Expenses).
+  // The business's money after the sale: what's on its way to the bank
+  // (Payout, the Wallet page; hidden for Enterprise, which Paystack pays
+  // directly) and money out (Expenses). What customers paid is under
+  // Sales → Payments.
   {
     title: "Finance",
     icon: <PiCoins size={22} />,
     subItems: [
-      {
-        title: "Payments",
-        link: "/sales/payments-received",
-        icon: <PiArrowCircleUp size={22} />,
-        permissions: ["billing.payments.read"],
-      },
       {
         title: "Payout",
         link: "/wallet",
