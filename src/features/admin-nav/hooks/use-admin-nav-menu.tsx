@@ -133,10 +133,12 @@ export function arrangeBookings(
       ? []
       : [{ type: "divider" as const, title: "Products" }]),
   );
-  // Analytics and Finance follow Inventory: a gap keeps them from
-  // reading as part of the Products section just labelled. (Below them,
-  // the Plugins heading makes its own break.)
-  const after = ["Analytics", "Finance"].map(indexOf).find((i) => i !== -1);
+  // A gap after the Products block (Products and Inventory) keeps what
+  // follows, Customers first, from reading as part of the section just
+  // labelled. (Further down, the Plugins heading makes its own break.)
+  const after = ["Customers", "Discounts", "Analytics", "Finance"]
+    .map(indexOf)
+    .find((i) => i > products);
   if (products !== -1 && after !== undefined) {
     next.splice(after, 0, {
       type: "divider",
