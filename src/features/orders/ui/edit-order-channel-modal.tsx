@@ -22,15 +22,26 @@ import { AppImage } from "@/shared/ui/app-image";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSetOrderChannel } from "../hooks/use-update-order-customer-shipping";
 import {
-  MANUAL_ORDER_CHANNEL_OPTIONS as CHANNEL_OPTIONS,
+  CHANNEL_OPTIONS_BY_VALUE,
+  MANUAL_ORDER_CHANNEL_OPTIONS,
   type ChannelOption,
 } from "../config/channel-options";
 import type { Order } from "../types/order.type";
 
 type Props = {
   onClose: () => void;
-  order: Pick<Order, "id" | "channel">;
+  order: Pick<Order, "id" | "channel" | "soldAtTill">;
 };
+
+/** The choices for this order. A till sale's own channel ('pos') reads
+ *  "Walk-in" like a hand-entered walk-in, so it takes that one's place
+ *  rather than showing two: picking it puts the sale back on the till. */
+function channelChoices(soldAtTill: boolean): ChannelOption[] {
+  if (!soldAtTill) return MANUAL_ORDER_CHANNEL_OPTIONS;
+  return MANUAL_ORDER_CHANNEL_OPTIONS.map((opt) =>
+    opt.value === "manual" ? CHANNEL_OPTIONS_BY_VALUE.pos : opt,
+  );
+}
 
 const channelIcon = (opt: ChannelOption) =>
   opt.type === "icon" ? (
@@ -46,9 +57,9 @@ const channelIcon = (opt: ChannelOption) =>
   );
 
 /**
- * Where a hand-entered order was sold, put right after the sale. The same
- * choices as the New order form. Mounted only while open, so it starts
- * from the order as it is now.
+ * Where an order entered by hand or rung up at the till was sold, put
+ * right after the sale. The same choices as the New order form. Mounted
+ * only while open, so it starts from the order as it is now.
  */
 export function EditOrderChannelModal({ onClose, order }: Props) {
   const { data: session } = useSession();
@@ -56,6 +67,8 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
   const setChannel = useSetOrderChannel(session, axios);
   const [channel, setValue] = useState(order.channel);
   const [error, setError] = useState<string | null>(null);
+  const soldAtTill = !!order.soldAtTill;
+  const choices = channelChoices(soldAtTill);
 
   const handleSubmit = async () => {
     if (channel === order.channel) {
@@ -97,7 +110,7 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CHANNEL_OPTIONS.map((opt) => (
+                {choices.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     <span className="flex items-center gap-2">
                       {channelIcon(opt)}
@@ -109,7 +122,8 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
             </Select>
             <p className="text-xs text-muted-foreground">
               Reports count the order under this channel. Nothing else on the
-              order changes.
+              order changes
+              {soldAtTill ? ", and the till's takings still include it" : ""}.
             </p>
           </div>
 
