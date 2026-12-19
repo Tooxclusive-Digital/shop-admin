@@ -243,14 +243,17 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
   // Delivery, Pickup or In store can still be put right after the sale;
   // only the fee follows canChangeTotals.
   const canEditDelivery = canUpdate && order.status !== "cancelled";
-  // Only an order entered by hand can change channel: a website order or a
-  // till sale says where it really happened (the backend refuses those).
+  // An order entered by hand or a till sale can change channel, fulfilled
+  // or not: a WhatsApp customer rung up at the till still counts at the
+  // till. A website order says where it really happened (the backend
+  // refuses those).
   const canEditChannel =
     canUpdate &&
     order.status !== "cancelled" &&
-    !order.checkoutId &&
-    order.channel !== "online" &&
-    order.channel !== "pos";
+    (!!order.soldAtTill ||
+      (!order.checkoutId &&
+        order.channel !== "online" &&
+        order.channel !== "pos"));
 
   const handleCreateManualPayment = () => {
     try {

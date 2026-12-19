@@ -37,6 +37,9 @@ export type Order = {
   customerId?: string | null;
   status: OrderStatus;
   channel: OrderChannel;
+  /** Rung up at a till. Stays when the channel is put right later (a
+   *  WhatsApp customer sold at the till). */
+  soldAtTill?: boolean;
   currency: string;
   sourceType: string;
   /** Set on orders a checkout made (the website, WhatsApp checkout). */
