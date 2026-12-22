@@ -1,7 +1,10 @@
 // src/features/analytics/extended/ui/sell-through-table.tsx
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Boxes } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { opensRow } from "@/shared/lib/row-click";
 import type { SellThroughRow } from "../types/extended-analytics.type";
 import { PanelEmpty } from "@/features/analytics/core/ui/analytics-panel";
 
@@ -32,6 +35,7 @@ export function SellThroughTable({
   data?: SellThroughRow[];
   isLoading: boolean;
 }) {
+  const router = useRouter();
   if (isLoading) {
     return (
       <div className="space-y-2 py-2">
@@ -75,7 +79,18 @@ export function SellThroughTable({
         </thead>
         <tbody className="divide-y">
           {data.map((r, i) => (
-            <tr key={`${r.variantId}-${i}`} className="hover:bg-muted/20">
+            <tr
+              key={`${r.variantId}-${i}`}
+              className={cn(
+                "hover:bg-muted/20",
+                r.productId && "cursor-pointer",
+              )}
+              onClick={(e) =>
+                r.productId &&
+                opensRow(e) &&
+                router.push(`/products/${r.productId}`)
+              }
+            >
               <td className="px-3 py-2.5 first:pl-0 last:pr-0">
                 <div className="font-medium truncate max-w-[180px]">
                   {r.productName ?? "—"}

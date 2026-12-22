@@ -5,8 +5,19 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+function Select({
+  onValueChange,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  return (
+    <SelectPrimitive.Root
+      data-slot="select"
+      // In a form that fills in after loading, Radix reports a blank choice
+      // nobody made, which would wipe the saved one. No option is blank.
+      onValueChange={(value) => value !== "" && onValueChange?.(value)}
+      {...props}
+    />
+  );
 }
 
 function SelectGroup(

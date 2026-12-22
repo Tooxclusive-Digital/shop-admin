@@ -139,6 +139,7 @@ export function PaymentLinksClient() {
           columns={columns}
           data={links}
           mobileRow={PaymentLinkMobileRow}
+          onRowClick={handlers.onViewPayments}
           tableMeta={handlers}
           filterKey="title"
           filterPlaceholder="Search links..."

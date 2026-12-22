@@ -14,6 +14,7 @@ function maskAccountNumber(value: string) {
 export function BankAccountMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<BankAccount>) {
   const a = row.original;
 
@@ -33,6 +34,7 @@ export function BankAccountMobileRow({
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(a))}
       title={a.label}
       lines={[
         a.accountName,

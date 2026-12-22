@@ -15,6 +15,7 @@ import {
 export function PayoutTransactionMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<PayoutTransaction>) {
   const t = row.original;
   const { fromMinor } = useFormatMoney();
@@ -23,6 +24,7 @@ export function PayoutTransactionMobileRow({
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(t))}
       title={<PayoutOrderLink t={t} />}
       lines={[
         facts(paidAtLabel(t.paidAt), channelLabel(t.channel)),

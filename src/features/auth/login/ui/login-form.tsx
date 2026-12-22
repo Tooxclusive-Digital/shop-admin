@@ -128,6 +128,8 @@ function LoginForm() {
                   variant="link"
                   size="default"
                   className="px-0 text-sm font-bold text-buttonPrimary"
+                  // Without this, Return in the form opens this link.
+                  type="button"
                 >
                   Forgot password?
                 </Button>
@@ -139,7 +141,7 @@ function LoginForm() {
                 type="submit"
                 size="default"
                 isLoading={form.formState.isSubmitting}
-                className="h-12 w-full text-base"
+                className="h-10 w-full"
               >
                 Log In
               </Button>

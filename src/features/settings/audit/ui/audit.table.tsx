@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ScrollText } from "lucide-react";
 import type { PaginationState } from "@tanstack/react-table";
 import { DataTable } from "@/shared/ui/data-table"; // adjust path if needed
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { auditColumns } from "./audit-columns";
+import { AuditLogDetailsSheet } from "./audit-details-sheet";
 import { AuditMobileRow } from "./audit-mobile-row";
 import { useAuditLogs } from "../api/use-audit-logs";
 import Loading from "@/shared/ui/loading";
@@ -31,12 +32,20 @@ const header = <PageHeader title="Audit logs" />;
  */
 export function AuditTable({ data }: { data?: AuditLog[] }) {
   const serverMode = data === undefined;
+  // Kept while the panel slides shut, so it doesn't empty on the way.
+  const [viewing, setViewing] = useState<AuditLog | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const view = useCallback((log: AuditLog) => {
+    setViewing(log);
+    setDetailsOpen(true);
+  }, []);
   const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: PAGE_SIZES[0],
   });
   const debouncedSearch = useDebounceValue(search, 400);
+  const columns = useMemo(() => auditColumns(view), [view]);
 
   const { logs, total, isLoading, status } = useAuditLogs({
     limit: pagination.pageSize,
@@ -66,8 +75,9 @@ export function AuditTable({ data }: { data?: AuditLog[] }) {
     <section>
       {serverMode && header}
       <DataTable
-        columns={auditColumns}
+        columns={columns}
         mobileRow={AuditMobileRow}
+        onRowClick={view}
         data={serverMode ? logs : (data ?? [])}
         filterKey="action"
         filterPlaceholder="Search by action..."
@@ -108,6 +118,11 @@ export function AuditTable({ data }: { data?: AuditLog[] }) {
                   "Sign-ins and other security events will appear here.",
               }
         }
+      />
+      <AuditLogDetailsSheet
+        log={viewing}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
       />
     </section>
   );

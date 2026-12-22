@@ -3,6 +3,7 @@
 import { Wallet } from "lucide-react";
 import { useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -32,6 +33,7 @@ import { PendingOrderPaymentsReviewClient } from "./pending-order-payments-revie
 type PaymentsTab = "all" | "pending-review";
 
 export function PaymentsClient() {
+  const router = useRouter();
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
@@ -205,6 +207,15 @@ export function PaymentsClient() {
                   "Try a different order #, invoice #, reference or name.",
               }}
               mobileRow={PaymentsMobileRow}
+              // What it paid for: the order, else the invoice.
+              onRowClick={(p) =>
+                router.push(
+                  p.orderId
+                    ? `/sales/orders/${p.orderId}`
+                    : `/sales/invoices/${p.invoiceId}`,
+                )
+              }
+              canClickRow={(p) => !!(p.orderId || p.invoiceId)}
               tableMeta={{
                 onReceipt,
                 receiptLoadingId,

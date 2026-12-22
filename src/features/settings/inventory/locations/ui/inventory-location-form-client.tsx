@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { MapPin } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { Form } from "@/shared/ui/form";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import FormError from "@/shared/ui/form-error";
@@ -50,7 +52,7 @@ export function InventoryLocationFormClient({
   const isEdit = !!locationId;
   const { activeStoreId } = useStoreScope();
 
-  const { locations, createLocation } = useInventoryLocations();
+  const { locations, isPending, createLocation } = useInventoryLocations();
   const existing = useMemo(
     () => (isEdit ? locations.find((l) => l.id === locationId) : undefined),
     [locations, locationId, isEdit],
@@ -151,12 +153,25 @@ export function InventoryLocationFormClient({
     );
   };
 
-  // `isLoading` is false for a *disabled* query, and the locations query
-  // waits for activeStoreId — so on a fresh page load it reports "not
-  // loading" while there is still nothing to load from. Rendering the form
-  // then leaves it on empty defaults, the reset never runs, and Type
-  // validates as unset. Wait for the record itself, not just the flag.
-  if (isEdit && !existing) return <Loading />;
+  // `isPending`, not `isLoading`: the locations query waits for
+  // activeStoreId, and `isLoading` is false for a query that hasn't
+  // started, so a fresh page load would look like a missing location.
+  if (isEdit && isPending) return <Loading />;
+
+  // A stale link, or a location that belongs to another store.
+  if (isEdit && !existing) {
+    return (
+      <EmptyState
+        icon={<MapPin />}
+        title="Location not found"
+        description="It may have been deleted, or it belongs to a different store."
+        primaryAction={{
+          label: "Back to locations",
+          href: "/settings/locations",
+        }}
+      />
+    );
+  }
 
   return (
     <div className={SETTINGS_WIDTH}>

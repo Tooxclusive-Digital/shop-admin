@@ -20,6 +20,7 @@ export function useInventoryLocations() {
   const {
     data: locations,
     isLoading,
+    isPending,
     isError,
     error,
   } = useQuery<InventoryLocation[]>({
@@ -42,6 +43,7 @@ export function useInventoryLocations() {
     sessionStatus: status,
     locations: locations ?? [],
     isLoading,
+    isPending,
     isError,
     fetchError,
     createLocation,

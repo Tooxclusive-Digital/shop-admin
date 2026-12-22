@@ -2,6 +2,7 @@
 
 import { ArrowLeftRight, Store } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -11,6 +12,7 @@ import { DataTable } from "@/shared/ui/data-table";
 
 import { LedgerQueryParams, useGetLedger } from "../hooks/use-ledger";
 import type { LedgerTab } from "../constants/ledger-tabs";
+import { movementHref } from "../lib/movement-href";
 import { ledgerColumns } from "./ledger-columns";
 
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
@@ -18,6 +20,7 @@ import { LedgerMobileRow } from "./ledger-mobile-row";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 export default function LedgerClient() {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -95,6 +98,11 @@ export default function LedgerClient() {
         data={rows}
         showSearch={false}
         mobileRow={LedgerMobileRow}
+        onRowClick={(r) => {
+          const href = movementHref(r);
+          if (href) router.push(href);
+        }}
+        canClickRow={(r) => !!movementHref(r)}
         serverSearch={{
           value: qInput,
           onChange: (value) => {

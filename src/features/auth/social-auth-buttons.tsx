@@ -34,7 +34,7 @@ export function SocialAuthButtons({
         /* Google's script renders a fixed-size tree its own width option
            caps at 400px, so .google-btn-fill stretches it to fill the
            cell (see globals.css). */
-        <div className="google-btn-fill h-12 w-full overflow-hidden">
+        <div className="google-btn-fill h-10 w-full overflow-hidden">
           <GoogleAuthButton context={context} />
         </div>
       )}

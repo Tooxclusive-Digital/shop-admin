@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PiUsersThree } from "react-icons/pi";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import {
@@ -79,7 +79,16 @@ export function CentahrIntegrationPanel() {
   return (
     <>
       <FeatureCard>
-        <FeatureCardHeader icon={<PiUsersThree />} />
+        <FeatureCardHeader
+          icon={
+            <Image
+              src="/images/centahr-icon.png"
+              alt=""
+              width={24}
+              height={24}
+            />
+          }
+        />
         <FeatureCardTitle>CentaHR</FeatureCardTitle>
         <FeatureCardDescription>
           {connection

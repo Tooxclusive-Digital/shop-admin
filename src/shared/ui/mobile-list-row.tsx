@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { opensRow } from "@/shared/lib/row-click";
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
@@ -43,7 +44,7 @@ export function MobileListRow({
         onClick && "cursor-pointer active:bg-muted/40",
         className,
       )}
-      onClick={onClick}
+      onClick={onClick && ((e) => opensRow(e) && onClick())}
     >
       <div className="flex items-start gap-3">
         {media && <div className="shrink-0">{media}</div>}
@@ -85,16 +86,7 @@ export function MobileListRow({
         )}
       </div>
 
-      {footer && (
-        <div
-          className="mt-2.5"
-          onClick={stop}
-          onPointerDown={stop}
-          onKeyDown={stop}
-        >
-          {footer}
-        </div>
-      )}
+      {footer && <div className="mt-2.5">{footer}</div>}
     </div>
   );
 }

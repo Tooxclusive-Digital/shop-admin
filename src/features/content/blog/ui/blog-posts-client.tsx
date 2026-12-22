@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { DataTable } from "@/shared/ui/data-table";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useGetBlogPosts } from "../hooks/use-blog-post";
 import { blogPostColumns } from "./blog-posts-column";
@@ -25,6 +26,7 @@ import { useBlogPermissions } from "../hooks/use-blog-permissions";
 type StatusTab = "all" | "published" | "draft";
 
 export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const { activeStoreId } = useStoreScope();
   const axios = useAxiosAuth();
@@ -116,6 +118,11 @@ export function BlogPostClient({ data = [] }: { data?: BlogPostListRow[] }) {
           pageSizeOptions={[10, 20, 50, 100]}
           allowCustomPageSize
           mobileRow={BlogPostsMobileRow}
+          onRowClick={
+            canUpdate
+              ? (post) => router.push(`/content/blog/edit/${post.id}`)
+              : undefined
+          }
           tableMeta={{ canUpdate, canDelete }}
           emptyState={{
             title: "No posts in this view",

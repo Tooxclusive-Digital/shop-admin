@@ -67,6 +67,111 @@ type PaidEditAsk = {
 
 type EditCall = (flags: PaidEditFlags) => Promise<unknown>;
 
+/** Units brought back on a return, or refunded, under an item's name. */
+function BackNote({
+  returned,
+  refunded,
+}: {
+  returned: number;
+  refunded: number;
+}) {
+  if (returned <= 0 && refunded <= 0) return null;
+  return (
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <Undo2 className="size-3.5 shrink-0" aria-hidden />
+      {[
+        returned > 0 && `${returned} returned`,
+        refunded > 0 && `${refunded} refunded`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </div>
+  );
+}
+
+function CustomTag() {
+  return (
+    <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5">
+      Custom
+    </span>
+  );
+}
+
+/**
+ * An item on an order that can't change any more: quantity first, one line,
+ * so a long order stays short. More than one is in bold, and only then is
+ * the price of one shown, since otherwise it repeats the total.
+ */
+function SettledItemRow({
+  item,
+  currency,
+  qtyWidth,
+}: {
+  item: Item;
+  currency?: string;
+  /** The same on every row, so the names line up. */
+  qtyWidth: string;
+}) {
+  const { money } = useFormatMoney();
+  const qty = Number(item.quantity ?? 0);
+  const returned = Number(item.returnedQuantity ?? 0);
+  const refunded = Number(item.refundedQuantity ?? 0);
+  const allBack = qty > 0 && Math.max(returned, refunded) >= qty;
+  const unitPrice = money(item.unitPrice, currency);
+  const total = money(item.lineTotal, currency);
+
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 px-5 py-1.5 text-[14.5px]",
+        allBack && "opacity-60",
+      )}
+    >
+      <div
+        className={cn(
+          "shrink-0 whitespace-nowrap leading-6 tabular-nums",
+          qty > 1 ? "font-semibold" : "text-muted-foreground",
+        )}
+        style={{ width: qtyWidth }}
+      >
+        <span className="sr-only">Quantity </span>
+        {qty} <span aria-hidden>×</span>
+      </div>
+
+      <div className="size-6 shrink-0 overflow-hidden rounded-[5px] border bg-muted">
+        {item.imageUrl && (
+          <AppImage
+            width={24}
+            height={24}
+            src={item.imageUrl}
+            alt=""
+            className="h-full w-full object-cover"
+          />
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1 space-y-0.5 py-0.5">
+        <div className="font-medium leading-5 wrap-break-word capitalize">
+          {item.name}
+          {item.isCustom && <CustomTag />}
+        </div>
+        <BundlePicks metadata={item.metadata} />
+        <BackNote returned={returned} refunded={refunded} />
+      </div>
+
+      {(qty > 1 || unitPrice !== total) && (
+        <div className="hidden shrink-0 text-[13px] leading-6 tabular-nums text-muted-foreground whitespace-nowrap sm:block">
+          {unitPrice}
+          {qty > 1 && " each"}
+        </div>
+      )}
+      <div className="shrink-0 text-right font-semibold leading-6 tabular-nums whitespace-nowrap sm:w-28">
+        {total}
+      </div>
+    </div>
+  );
+}
+
 export function OrderItemsCard({
   orderId,
   currency,
@@ -216,6 +321,12 @@ export function OrderItemsCard({
 
   const unit = (it: Item) => Number(it.unitPrice ?? 0);
 
+  // Room for the longest quantity on the order, plus " ×".
+  const qtyDigits = Math.max(
+    1,
+    ...(items ?? []).map((it) => String(Number(it.quantity ?? 0)).length),
+  );
+
   const handleQtyChange = async (it: Item, newQty: number) => {
     if (newQty <= 0) return;
     const qty = Number(it.quantity ?? 0);
@@ -316,6 +427,15 @@ export function OrderItemsCard({
           <div className="px-5 py-4 text-sm text-muted-foreground">
             No items found for this order.
           </div>
+        ) : qtyLocked ? (
+          items.map((it) => (
+            <SettledItemRow
+              key={it.id}
+              item={it}
+              currency={currency}
+              qtyWidth={`${qtyDigits + 2}ch`}
+            />
+          ))
         ) : (
           items.map((it) => {
             const qty = Number(it.quantity ?? 0);
@@ -356,11 +476,7 @@ export function OrderItemsCard({
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_84px_24px_100px]">
                     <div className="text-[14.5px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
                       {it.name}
-                      {it.isCustom && (
-                        <span className="ml-2 align-middle text-[11px] font-medium text-muted-foreground border rounded px-1 py-0.5">
-                          Custom
-                        </span>
-                      )}
+                      {it.isCustom && <CustomTag />}
                     </div>
                     <div className="hidden text-right text-[14.5px] tabular-nums text-muted-foreground whitespace-nowrap sm:block">
                       {money(it.unitPrice, currency)}
@@ -373,24 +489,10 @@ export function OrderItemsCard({
 
                   <BundlePicks metadata={it.metadata} />
 
-                  {(returned > 0 || refunded > 0) && (
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Undo2 className="size-3.5 shrink-0" aria-hidden />
-                      {[
-                        returned > 0 && `${returned} returned`,
-                        refunded > 0 && `${refunded} refunded`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  )}
+                  <BackNote returned={returned} refunded={refunded} />
 
                   {/* Quantity controls, straight under the name */}
-                  {qtyLocked ? (
-                    <div className="text-[13px] text-muted-foreground">
-                      Quantity {qty}
-                    </div>
-                  ) : it.isCustom ? (
+                  {it.isCustom ? (
                     <div className="flex items-center gap-1">
                       <Button
                         size="icon"

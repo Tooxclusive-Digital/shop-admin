@@ -17,6 +17,7 @@ function isGroupRow(r: RowType): r is InventoryGroupRow {
 export function InventoryMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<RowType>) {
   const r = row.original;
 
@@ -52,6 +53,7 @@ export function InventoryMobileRow({
     return (
       <MobileListRow
         className="bg-muted/20 pl-11"
+        onClick={onRowClick && (() => onRowClick(r))}
         title={r.variantTitle ?? "Default"}
         lines={[r.sku, held]}
         amount={inStock}

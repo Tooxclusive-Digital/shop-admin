@@ -54,13 +54,18 @@ export default function TwoFaForm() {
         <Input
           type="text"
           placeholder="Enter 6-digit code"
-          className="h-12 text-lg"
+          className="text-lg"
           {...register("code", { required: true, minLength: 6, maxLength: 6 })}
         />
 
         {verifyError && <p className="text-red-500 text-sm">{verifyError}</p>}
 
-        <Button type="submit" size="default" disabled={isSubmitting} className="w-full">
+        <Button
+          type="submit"
+          size="default"
+          disabled={isSubmitting}
+          className="h-10 w-full"
+        >
           {isSubmitting ? "Verifying..." : "Verify Code"}
         </Button>
       </form>

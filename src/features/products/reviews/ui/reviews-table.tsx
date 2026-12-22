@@ -1,7 +1,7 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useSession } from "next-auth/react";
 
@@ -76,15 +76,16 @@ export function ReviewsTable() {
   const reviews = data?.items ?? [];
   const totalCount = data?.total ?? 0;
 
+  const moderate = useCallback((r: Review) => {
+    setSelected(r);
+    setOpen(true);
+  }, []);
   const cols = useMemo(
     () =>
       reviewColumns({
-        onModerate: (r) => {
-          setSelected(r);
-          setOpen(true);
-        },
+        onModerate: moderate,
       }),
-    [],
+    [moderate],
   );
 
   if (authStatus === "loading" || isLoading) return <Loading />;
@@ -118,6 +119,7 @@ export function ReviewsTable() {
           onPaginationChange: setPagination,
         }}
         mobileRow={ReviewsMobileRow}
+        onRowClick={moderate}
         emptyState={{
           title: "No reviews match this filter",
           description: "Try a different status tab or search term.",
@@ -131,10 +133,7 @@ export function ReviewsTable() {
           />
         }
         tableMeta={{
-          onModerate: (r: Review) => {
-            setSelected(r);
-            setOpen(true);
-          },
+          onModerate: moderate,
         }}
         serverSearch={{
           value: searchInput,

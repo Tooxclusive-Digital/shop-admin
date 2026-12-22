@@ -284,7 +284,7 @@ export function ConvertQuoteToOrderModal({
                     <p className="text-sm text-muted-foreground">
                       This store has no pickup locations yet.{" "}
                       <Link
-                        href="/pickup-locations"
+                        href="/settings/shipping/pickup/new"
                         className="text-primary hover:underline"
                       >
                         Add one

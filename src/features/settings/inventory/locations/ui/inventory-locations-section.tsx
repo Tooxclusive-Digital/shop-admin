@@ -69,6 +69,7 @@ export default function InventoryLocationsSection() {
           )}
           data={locations}
           mobileRow={InventoryLocationMobileRow}
+          onRowClick={canUpdateLocation ? openEdit : undefined}
           tableMeta={{
             onEdit: openEdit,
             canEdit: canUpdateLocation,

@@ -3,12 +3,32 @@
 import { ROW_LINK } from "@/shared/config/link-styles";
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { withBackTarget } from "@/shared/lib/back-target";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@/shared/ui/data-table";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { useFormatMoney } from "@/shared/utils/format-money";
-import type { ReportData, ReportRow } from "../types/report-data.type";
+import type {
+  ReportColumn,
+  ReportData,
+  ReportRow,
+} from "../types/report-data.type";
+
+type BackTarget = { href: string; label: string };
+
+/** The record a cell links to, if its row has one. */
+function cellHref(c: ReportColumn, row: ReportRow, backTo?: BackTarget) {
+  if (!c.linkTo) return null;
+  // A full link carries its own query (a new transfer's from and to),
+  // which the back target would clash with.
+  const fullHref = c.linkTo.hrefField ? row[c.linkTo.hrefField] : null;
+  if (fullHref) return String(fullHref);
+  const id = row[c.linkTo.idField];
+  if (!id) return null;
+  const href = `${c.linkTo.hrefBase}/${id}`;
+  return backTo ? withBackTarget(href, backTo.href, backTo.label) : href;
+}
 
 /** Shared so the footer knows whether the table is actually paging. */
 const PAGE_SIZE = 25;
@@ -36,9 +56,10 @@ export function ReportTable({
    * following a customer link and pressing back returns to this report
    * rather than the customer list.
    */
-  backTo?: { href: string; label: string };
+  backTo?: BackTarget;
 }) {
   const { money } = useFormatMoney();
+  const router = useRouter();
 
   // A statement (Profit & Loss) is an ordered argument, not a data set:
   // rows marked with `emphasis` are its subtotals and only make sense in
@@ -98,15 +119,7 @@ export function ReportTable({
         // Not every row has one — an invoice whose customer was deleted
         // keeps the name from its snapshot but has nothing to link to —
         // so those stay plain text rather than becoming a dead link.
-        const linkId = c.linkTo ? row.original[c.linkTo.idField] : null;
-        const fullHref = c.linkTo?.hrefField
-          ? row.original[c.linkTo.hrefField]
-          : null;
-        const href = fullHref
-          ? String(fullHref)
-          : c.linkTo && linkId
-            ? `${c.linkTo.hrefBase}/${linkId}`
-            : null;
+        const href = cellHref(c, row.original, backTo);
 
         return (
           <div
@@ -115,16 +128,7 @@ export function ReportTable({
             } ${emphasised ? "font-semibold" : ""}`}
           >
             {href ? (
-              <Link
-                href={
-                  // A full link carries its own query (a new transfer's
-                  // from and to), which the back target would clash with.
-                  backTo && !fullHref
-                    ? withBackTarget(href, backTo.href, backTo.label)
-                    : href
-                }
-                className={ROW_LINK}
-              >
+              <Link href={href} className={ROW_LINK}>
                 {display}
               </Link>
             ) : (
@@ -138,6 +142,15 @@ export function ReportTable({
       sortingFn: c.money || c.align === "right" ? "basic" : "auto",
     }));
   }, [data, money, backTo, isStatement]);
+
+  // A row opens the first record it links to. A full link starts something
+  // new (a transfer), so that takes a click on the link itself.
+  const rowHref = (row: ReportRow) =>
+    (data?.columns ?? []).reduce<string | null>(
+      (found, c) =>
+        found ?? (c.linkTo?.hrefField ? null : cellHref(c, row, backTo)),
+      null,
+    );
 
   const rows = useMemo(() => data?.rows ?? [], [data]);
   const rowCount = rows.length;
@@ -201,6 +214,11 @@ export function ReportTable({
           description: data.emptyMessage ?? "Try a wider date range.",
         }}
         footerRow={footerRow}
+        onRowClick={(row) => {
+          const href = rowHref(row);
+          if (href) router.push(href);
+        }}
+        canClickRow={(row) => !!rowHref(row)}
       />
     </div>
   );

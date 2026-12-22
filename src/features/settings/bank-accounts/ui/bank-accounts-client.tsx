@@ -83,6 +83,7 @@ export function BankAccountsClient() {
         columns={cols}
         data={accounts}
         mobileRow={BankAccountMobileRow}
+        onRowClick={canWrite ? goToEdit : undefined}
         tableMeta={{
           onEdit: goToEdit,
           canEdit: canWrite,

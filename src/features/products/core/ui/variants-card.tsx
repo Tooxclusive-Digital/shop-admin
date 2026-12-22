@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { opensRow } from "@/shared/lib/row-click";
 import { ProductVariant } from "../api/product-variants.api";
 import { useProductVariants } from "../hooks/use-product-variants";
 import { useProductOptions } from "../hooks/use-product-options";
@@ -403,7 +404,13 @@ export function VariantsCard({
                         </button>
                       </td>
 
-                      <td className="p-2">
+                      {/* The name opens the variant's details. Not the
+                          whole row: its prices and stock are edited in
+                          place, and a click beside one saves it. */}
+                      <td
+                        className="cursor-pointer p-2"
+                        onClick={(e) => opensRow(e) && setEditing(v)}
+                      >
                         <div className="font-medium">
                           {variantLabel(v, groupOptionIndex)}
                         </div>

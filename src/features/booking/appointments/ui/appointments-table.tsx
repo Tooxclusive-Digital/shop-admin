@@ -81,6 +81,7 @@ export function AppointmentsTable() {
           columns={cols}
           data={appointments}
           mobileRow={AppointmentMobileRow}
+          onRowClick={actions.onView}
           tableMeta={actions}
           showSearch={false}
           toolbarLeft={

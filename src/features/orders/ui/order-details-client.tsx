@@ -486,7 +486,8 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
           {canRefund && (
             <OrderReturnsCard orderId={order.id} returns={returns} />
           )}
-          {!isLocked && order.customerId && (
+          {/* Points come off what's still to pay, so not once it's paid. */}
+          {!totalsLocked && order.customerId && (
             <LoyaltyOrderCard
               orderId={order.id}
               customerId={order.customerId}
