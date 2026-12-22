@@ -1,5 +1,6 @@
 "use client";
 
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { format, parseISO } from "date-fns";
@@ -35,7 +36,7 @@ export function PayoutOrderLink({ t }: { t: PayoutTransaction }) {
   return (
     <Link
       href={`/sales/orders/${t.orderId}`}
-      className="font-medium text-primary hover:underline"
+      className={RELATED_LINK}
       onClick={(e) => e.stopPropagation()}
     >
       {t.orderNumber ?? t.reference}

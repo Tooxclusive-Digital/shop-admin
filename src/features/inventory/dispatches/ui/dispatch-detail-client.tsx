@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { EDGE } from "@/shared/config/section-edges";
 import {
   Ban,
   Banknote,
@@ -202,7 +201,6 @@ export function DispatchDetailClient({ orderId }: { orderId: string }) {
             />
           )}
           <OrderAddressCard
-            className={EDGE.delivery}
             title="Shipping address"
             address={hasAddress(address) ? address : null}
             contact={

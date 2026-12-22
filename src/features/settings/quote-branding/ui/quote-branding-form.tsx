@@ -8,8 +8,13 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { Card } from "@/shared/ui/card";
-import { Label } from "@/shared/ui/label";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import {
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SettingsHint,
+  SettingsLabel,
+} from "@/shared/ui/settings-group";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { toast } from "sonner";
@@ -90,77 +95,83 @@ function QuoteBrandingFormInner({
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Quote branding"
-      />
+    <div className={SETTINGS_WIDTH}>
+      <PageHeader title="Quote branding" />
 
-      <Card className="p-4 space-y-4 md:max-w-2xl">
-        <p className="text-sm text-muted-foreground">
-          Your logo, business details and brand colour come from{" "}
-          <Link
-            href="/settings/invoice-template"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Invoice template → Branding
-          </Link>
-          , and print on your quotes too.
-        </p>
+      <div className="mt-6 space-y-9 pb-6">
+        <SettingsGroup
+          title="Banner"
+          description="A wide picture across the top of the quote, in place of your small logo."
+        >
+          <div className="col-span-full grid gap-2">
+            <CampaignImageUpload
+              value={bannerUrl}
+              onChange={setBannerUrl}
+              label="Upload banner"
+              aspectRatio="hero"
+            />
+            <SettingsHint>
+              Leave it empty to use your invoice logo. Your logo, business
+              details and brand colour come from{" "}
+              <Link
+                href="/settings/invoice-template"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Invoice template
+              </Link>
+              , and print on quotes too.
+            </SettingsHint>
+          </div>
+        </SettingsGroup>
 
-        <div className="space-y-2">
-          <Label>Banner image</Label>
-          <p className="text-xs text-muted-foreground">
-            Replaces the small logo at the top of the quote PDF with a wide
-            hero banner. Leave empty to use your invoice logo instead.
-          </p>
-          <CampaignImageUpload
-            value={bannerUrl}
-            onChange={setBannerUrl}
-            label="Upload banner"
-            aspectRatio="hero"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label>Secondary payment method (optional)</Label>
-          <p className="text-xs text-muted-foreground">
-            E.g. PayPal, international transfer — shown alongside your bank
-            details on the quote PDF.
-          </p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <SettingsGroup
+          title="Another way to pay"
+          description="Optional. Shown beside your bank details, such as PayPal or an international transfer."
+        >
+          <div className="grid gap-2">
+            <SettingsLabel htmlFor="alt-label">Name</SettingsLabel>
             <Input
-              placeholder="Label, e.g. International payment"
+              id="alt-label"
+              placeholder="International payment"
               value={altLabel}
               onChange={(e) => setAltLabel(e.target.value)}
             />
+          </div>
+          <div className="grid gap-2">
+            <SettingsLabel htmlFor="alt-value">Details</SettingsLabel>
             <Input
-              placeholder="Value, e.g. yourstore (PayPal)"
+              id="alt-value"
+              placeholder="yourstore (PayPal)"
               value={altValue}
               onChange={(e) => setAltValue(e.target.value)}
             />
           </div>
-        </div>
+        </SettingsGroup>
 
-        <div className="space-y-2">
-          <Label>Footer note (optional)</Label>
-          <p className="text-xs text-muted-foreground">
-            Shown at the bottom of the quote PDF, e.g. a tax disclaimer.
-            Leave empty to use your invoice footer note instead.
-          </p>
-          <Textarea
-            placeholder="e.g. Note: This is exclusive of all applicable taxes."
-            value={footerNote}
-            onChange={(e) => setFooterNote(e.target.value)}
-            rows={3}
-          />
-        </div>
+        <SettingsGroup
+          title="Footer note"
+          description="Optional. The last lines of the quote, such as a note about tax."
+        >
+          <div className="col-span-full grid gap-2">
+            <Textarea
+              aria-label="Footer note"
+              placeholder="Prices don't include tax."
+              value={footerNote}
+              onChange={(e) => setFooterNote(e.target.value)}
+              rows={3}
+            />
+            <SettingsHint>
+              Leave it empty to use your invoice footer note.
+            </SettingsHint>
+          </div>
+        </SettingsGroup>
+      </div>
 
-        <div className="flex justify-end">
-          <Button onClick={handleSave} disabled={upsert.isPending}>
-            {upsert.isPending ? "Saving..." : "Save changes"}
-          </Button>
-        </div>
-      </Card>
+      <FormActionBar>
+        <Button onClick={handleSave} isLoading={upsert.isPending}>
+          Save changes
+        </Button>
+      </FormActionBar>
     </div>
   );
 }

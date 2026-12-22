@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
 import { SortableHeader } from "@/shared/ui/sortable-header";
@@ -70,7 +71,7 @@ export const mediaColumns: ColumnDef<MediaRow>[] = [
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-primary hover:underline truncate block max-w-[220px]"
+            className={`block max-w-[220px] truncate ${ROW_LINK}`}
           >
             {fileName ?? "—"}
           </a>

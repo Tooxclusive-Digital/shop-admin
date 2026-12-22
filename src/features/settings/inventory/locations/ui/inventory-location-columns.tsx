@@ -31,9 +31,7 @@ export const inventoryLocationColumns = (
     accessorKey: "type",
     header: ({ column }) => <SortableHeader column={column} title="Type" />,
     cell: ({ row }) => (
-      <Badge variant="outline" className="capitalize">
-        {row.getValue("type")}
-      </Badge>
+      <span className="capitalize">{row.getValue<string>("type")}</span>
     ),
   },
   {
@@ -43,9 +41,9 @@ export const inventoryLocationColumns = (
     ),
     cell: ({ row }) =>
       row.original.fulfillsOnlineOrders ? (
-        <span className="text-sm">Ships</span>
+        "Sent from here"
       ) : (
-        <span className="text-sm text-muted-foreground">No</span>
+        <span className="text-muted-foreground">No</span>
       ),
   },
   {
@@ -62,7 +60,6 @@ export const inventoryLocationColumns = (
   },
   {
     id: "actions",
-    header: () => <div>Actions</div>,
     cell: ({ row }) => (
       <div className="flex items-center w-full gap-4">
         <RowActions

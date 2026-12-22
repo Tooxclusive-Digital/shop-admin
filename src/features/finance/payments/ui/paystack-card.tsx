@@ -164,12 +164,7 @@ function PayoutAccountPicker({
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="clean"
-          size="sm"
-          onClick={() => setOpen(true)}
-        >
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
           {selected ? "Change" : "Choose"}
         </Button>
       </div>
@@ -178,7 +173,7 @@ function PayoutAccountPicker({
           destination — Paystack has no subaccount for it, so cards stay
           hidden at checkout. Saying nothing there would be a lie. */}
       {needsAttention && accounts.length > 0 && (
-        <p className="text-xs text-amber-700">
+        <p className="text-[13px] text-foreground">
           Card payments stay hidden at checkout until you choose an account
           Paystack can pay into.
         </p>

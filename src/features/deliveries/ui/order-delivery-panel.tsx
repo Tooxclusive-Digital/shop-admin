@@ -104,7 +104,7 @@ export function OrderDeliveryPanel({
       return null;
     }
     return (
-      <div className="space-y-3 rounded-lg border p-4">
+      <div className="space-y-3 rounded-xl border px-5 py-4">
         <H3 className="text-base">Delivery</H3>
         <p className="text-sm text-muted-foreground">
           No rider has been asked to take this order yet.
@@ -135,7 +135,7 @@ export function OrderDeliveryPanel({
         : null;
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
+    <div className="space-y-3 rounded-xl border px-5 py-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <H3 className="text-base">Delivery</H3>

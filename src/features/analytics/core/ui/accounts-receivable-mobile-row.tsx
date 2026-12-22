@@ -1,6 +1,7 @@
 "use client";
 
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { AccountsReceivableRow } from "../../overview/types/commerce-analytics.type";
@@ -41,45 +42,28 @@ export function AccountsReceivableMobileRow({
           : "text-foreground";
 
   return (
-    <div
-      className={[
-        "px-4 py-4",
-        onRowClick ? "cursor-pointer active:bg-muted/40" : "",
-      ].join(" ")}
-      onClick={() => onRowClick?.(r)}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate text-sm font-medium" title={r.customerName}>
-            <CustomerLink customerId={r.customerId}>
-              {r.customerName}
-            </CustomerLink>
-          </div>
-          <div className="mt-0.5 text-[12px] text-muted-foreground">
-            {r.invoiceCount} invoice{r.invoiceCount === 1 ? "" : "s"}
-          </div>
-        </div>
-
-        <div className="shrink-0 text-right">
-          <div className="text-sm font-semibold tabular-nums">
-            {fromMinor(r.outstandingMinor)}
-          </div>
-          <div className="text-[11px] text-muted-foreground">owing</div>
-        </div>
-      </div>
-
-      {buckets.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-          {buckets.map((b) => (
-            <div key={b.label} className="text-[12px]">
-              <span className="text-muted-foreground">{b.label}: </span>
-              <span className={`tabular-nums ${toneCls(b.tone)}`}>
-                {fromMinor(b.minor)}
+    <MobileListRow
+      onClick={onRowClick && (() => onRowClick(r))}
+      title={
+        <CustomerLink customerId={r.customerId}>{r.customerName}</CustomerLink>
+      }
+      lines={[`${r.invoiceCount} invoice${r.invoiceCount === 1 ? "" : "s"}`]}
+      amount={fromMinor(r.outstandingMinor)}
+      status={<span className="text-[13px] text-muted-foreground">owing</span>}
+      footer={
+        buckets.length > 0 ? (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+            {buckets.map((b) => (
+              <span key={b.label} className="text-muted-foreground">
+                {b.label}{" "}
+                <span className={`tabular-nums ${toneCls(b.tone)}`}>
+                  {fromMinor(b.minor)}
+                </span>
               </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+            ))}
+          </div>
+        ) : null
+      }
+    />
   );
 }

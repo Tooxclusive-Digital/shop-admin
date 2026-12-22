@@ -42,7 +42,7 @@ const SECTIONS: FilterChip<AnalyticsSection>[] = [
   { value: "website", label: "Website" },
   { value: "products", label: "Products" },
   { value: "customers", label: "Customers" },
-  { value: "fulfillment", label: "Fulfillment" },
+  { value: "fulfillment", label: "Fulfilment" },
 ];
 
 export function AnalyticsClient() {
@@ -91,15 +91,17 @@ export function AnalyticsClient() {
   const fulfillment = useFulfillmentStats(baseParams, session);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader title="Analytics">
-        <Button asChild variant="outline">
+        <Button asChild variant="clean">
           <Link href="/analytics/live">
             <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
             Live view
           </Link>
         </Button>
+        {/* The date picker has the same presets: one is enough on a phone. */}
         <OverviewPresetDropdown
+          className="hidden sm:flex"
           preset={preset}
           onPresetChange={setPreset}
           onRequestCalendar={() => setCalendarOpen(true)}

@@ -108,7 +108,7 @@ function FormLabel({
       {...props}
     >
       {props.children}
-      {required && <span className="ml-1 text-red-500">*</span>}
+      {required && <span className="text-destructive">*</span>}
     </Label>
   );
 }

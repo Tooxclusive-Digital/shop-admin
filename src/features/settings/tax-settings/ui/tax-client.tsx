@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
-import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
+import { FilterChips } from "@/shared/ui/filter-chips";
 import type { Tax } from "../types/tax.type";
 import { taxColumns } from "./tax-columns";
 import { useGetTaxes, useSetDefaultTax } from "../hooks/use-taxes";
@@ -15,58 +15,17 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { TaxMobileRow } from "./tax-mobile-row";
-import { Badge } from "@/shared/ui/badge";
-import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useBillingPermissions } from "@/features/finance/hooks/use-billing-permissions";
 
 type Tab = "active" | "inactive" | "all";
 
-const TAB_CHIPS: { value: Tab; label: string }[] = [
+const TABS: { value: Tab; label: string }[] = [
+  { value: "all", label: "All" },
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
-  { value: "all", label: "All" },
 ];
-
-function MobileTabChips({
-  value,
-  onChange,
-}: {
-  value: Tab;
-  onChange: (v: Tab) => void;
-}) {
-  return (
-    <div className="sm:hidden">
-      <div className="flex flex-wrap gap-2">
-        {TAB_CHIPS.map((t) => {
-          const active = value === t.value;
-          return (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => onChange(t.value)}
-              className="active:scale-[0.98]"
-            >
-              <Badge
-                variant="secondary"
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs cursor-pointer select-none",
-                  "bg-transparent border",
-                  active
-                    ? "font-semibold text-primary border-primary/40"
-                    : "text-muted-foreground",
-                )}
-              >
-                {t.label}
-              </Badge>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 export function TaxClient() {
   const router = useRouter();
@@ -103,16 +62,17 @@ export function TaxClient() {
     [router, setDefault, canUpdateTax, canDeleteTax],
   );
 
-  if (isLoading) return <Loading />;
+  // The filter keeps its place while its own list loads.
+  if (isLoading && tab === "all") return <Loading />;
 
   if (tab === "all" && taxes.length === 0) {
     return (
-      <div className="space-y-4">
-        <PageHeader title="Tax Settings" />
+      <div>
+        <PageHeader title="Taxes" />
         <EmptyState
           icon={<Percent />}
           title="No tax rates yet"
-          description="Add a tax rate and it'll be applied automatically to invoices and checkout — mark one as default to have it apply everywhere by default."
+          description="Add a rate, such as VAT, and choose whether it's charged on your website, in Point of Sale, or both."
           primaryAction={
             canCreateTax
               ? {
@@ -127,8 +87,8 @@ export function TaxClient() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Tax Settings">
+    <div>
+      <PageHeader title="Taxes">
         {canCreateTax && (
           <Button onClick={() => router.push("/settings/tax-settings/new")}>
             Add tax
@@ -136,42 +96,26 @@ export function TaxClient() {
         )}
       </PageHeader>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-        {/* Mobile chips */}
-        <MobileTabChips value={tab} onChange={setTab} />
-
-        {/* Desktop tabs */}
-        <TabsList className="hidden sm:inline-flex">
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="inactive">Inactive</TabsTrigger>
-          <TabsTrigger value="all">All</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      <div className="mt-4">
-        <DataTable
-          columns={cols}
-          data={taxes}
-          mobileRow={TaxMobileRow}
-          emptyState={{
-            title:
-              tab === "active"
-                ? "No active tax rates"
-                : "No inactive tax rates",
-            description: "Switch tabs or add a new tax rate.",
-          }}
-          tableMeta={{
-            onEdit: (row: Tax) =>
-              router.push(`/settings/tax-settings/${row.id}`),
-            onSetDefault: async (row: Tax) => {
-              await setDefault.mutateAsync(row.id);
-            },
-            refetchKey: ["billing", "taxes", "list", "all"],
-            canEdit: canUpdateTax,
-            canDelete: canDeleteTax,
-          }}
-        />
-      </div>
+      <DataTable
+        columns={cols}
+        data={taxes}
+        isLoading={isLoading}
+        showSearch={false}
+        mobileRow={TaxMobileRow}
+        toolbarLeft={<FilterChips value={tab} onChange={setTab} chips={TABS} />}
+        emptyState={{
+          title: tab === "active" ? "No active taxes" : "No inactive taxes",
+        }}
+        tableMeta={{
+          onEdit: (row: Tax) => router.push(`/settings/tax-settings/${row.id}`),
+          onSetDefault: async (row: Tax) => {
+            await setDefault.mutateAsync(row.id);
+          },
+          refetchKey: ["billing", "taxes", "list", "all"],
+          canEdit: canUpdateTax,
+          canDelete: canDeleteTax,
+        }}
+      />
     </div>
   );
 }

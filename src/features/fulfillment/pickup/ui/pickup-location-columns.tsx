@@ -14,7 +14,11 @@ export const pickupLocationColumns = ({
   onEdit: (row: PickupLocation) => void;
   canEdit?: boolean;
 }): ColumnDef<PickupLocation>[] => [
-  { accessorKey: "name", header: "Name" },
+  {
+    accessorKey: "name",
+    header: "Name",
+    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+  },
   {
     accessorKey: "state",
     header: "State",
@@ -31,12 +35,11 @@ export const pickupLocationColumns = ({
   },
   {
     accessorKey: "inventoryLocationId",
-    header: "Inventory Origin",
+    header: "Stock comes from",
     cell: ({ row }) => row.original.inventoryName ?? "—",
   },
   {
     id: "actions",
-    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => (
       <RowActions
         row={row.original}

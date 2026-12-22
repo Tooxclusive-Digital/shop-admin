@@ -39,11 +39,10 @@ import {
 } from "@/shared/ui/dialog";
 
 import { FiSettings } from "react-icons/fi";
-import { MdErrorOutline } from "react-icons/md";
-import { FaCreditCard, FaMoneyBillWave, FaUniversity } from "react-icons/fa";
-import { FaWhatsapp } from "react-icons/fa6";
-import { SiStripe } from "react-icons/si";
-import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
+import { CreditCard } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
+import Loading from "@/shared/ui/loading";
+import PageHeader from "@/shared/ui/page-header";
 import {
   FeatureCard,
   FeatureCardDescription,
@@ -211,13 +210,8 @@ function PaymentMethodCard(props: {
             }
           >
             <DialogTrigger asChild>
-              <Button
-                type="button"
-                variant="clean"
-                size="sm"
-                className="inline-flex items-center gap-2"
-              >
-                <FiSettings className="h-4 w-4" />
+              <Button type="button" variant="outline">
+                <FiSettings />
                 Settings
               </Button>
             </DialogTrigger>
@@ -227,7 +221,7 @@ function PaymentMethodCard(props: {
                 <DialogTitle>{cfg.title} settings</DialogTitle>
                 <DialogDescription>
                   {cfg.settingsDescription ??
-                    "Add the required configuration for this payment method."}
+                    "What this payment method needs to work."}
                 </DialogDescription>
               </DialogHeader>
 
@@ -239,7 +233,7 @@ function PaymentMethodCard(props: {
                   const isSelect = f.type === "select";
 
                   return (
-                    <div key={f.key} className="space-y-1">
+                    <div key={f.key} className="space-y-2">
                       <Label className="text-sm font-medium">
                         {f.label}
                         {f.required ? " *" : ""}
@@ -250,7 +244,7 @@ function PaymentMethodCard(props: {
                           value={v}
                           onValueChange={(next) => setField(key, f.key, next)}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger size="default" className="w-full">
                             <SelectValue placeholder={f.placeholder} />
                           </SelectTrigger>
                           <SelectContent>
@@ -279,11 +273,11 @@ function PaymentMethodCard(props: {
                       )}
 
                       {isPhone && v && !isValidPhoneNumber(v) ? (
-                        <div className="text-xs text-red-600">
+                        <div className="text-[13px] text-destructive">
                           Enter a valid phone number, including country code.
                         </div>
                       ) : f.help ? (
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-[13px] text-muted-foreground">
                           {f.help}
                         </div>
                       ) : null}
@@ -297,14 +291,13 @@ function PaymentMethodCard(props: {
                   <Button
                     type="button"
                     onClick={() => save(key)}
-                    disabled={savePending}
-                    variant="clean"
+                    isLoading={savePending}
                   >
-                    {savePending ? "Saving…" : "Save"}
+                    Save changes
                   </Button>
 
                   {cfg.testAction?.(row) ? (
-                    <Button type="button" variant="clean" size="sm" asChild>
+                    <Button type="button" variant="outline" asChild>
                       <a
                         href={cfg.testAction(row)!.href}
                         target="_blank"
@@ -321,9 +314,7 @@ function PaymentMethodCard(props: {
         ) : comingSoon ? (
           <div className="text-xs text-muted-foreground">Not available yet</div>
         ) : (
-          <div className="text-xs text-muted-foreground">
-            No settings required
-          </div>
+          <div className="text-xs text-muted-foreground">Nothing to set up</div>
         )}
 
         <FeatureCardStatus tone={!comingSoon && isConnected ? "on" : "off"}>
@@ -332,55 +323,11 @@ function PaymentMethodCard(props: {
       </FeatureCardFooter>
 
       {row?.lastError ? (
-        <div className="mt-2 text-xs text-red-600">{row.lastError}</div>
+        <div className="mt-3 text-[13px] text-destructive">{row.lastError}</div>
       ) : null}
 
       {footer}
     </FeatureCard>
-  );
-}
-
-// -----------------------------
-// hero
-// -----------------------------
-
-/**
- * Same header as Plugins and Integrations: this page asks the same
- * question — which ways can customers pay me, and is it safe to switch
- * them on — so it gets the same explainer. Icons dim until a method is on.
- */
-function PaymentMethodsHero({
-  enabledByKey,
-  internationalOn,
-}: {
-  enabledByKey: Record<string, boolean>;
-  internationalOn: boolean;
-}) {
-  // Stripe is SalesCenta's international payments, on when the store
-  // offers other currencies — not a merchant account to switch on.
-  const isActive = (key: string) =>
-    key === "gateway:stripe" ? internationalOn : !!enabledByKey[key];
-
-  // No Paystack mark in react-icons, so a card in Paystack's blue.
-  const icons: HeroIconSpec[] = [
-    { key: "bank_transfer", icon: FaUniversity, accent: "#2563EB" },
-    { key: "cash", icon: FaMoneyBillWave, accent: "#16A34A" },
-    { key: "whatsapp", icon: FaWhatsapp, accent: "#25D366" },
-    { key: "gateway:stripe", icon: SiStripe, accent: "#635BFF" },
-    { key: "gateway:paystack", icon: FaCreditCard, accent: "#0BA4DB" },
-  ].map((spec) => ({ ...spec, active: isActive(spec.key) }));
-
-  return (
-    <SettingsHero
-      title="Payment methods"
-      tagline="Choose how customers pay you."
-      icons={icons}
-    >
-      <p className="text-sm leading-relaxed text-foreground/80">
-        Bank transfer, WhatsApp and cash need nothing but your details — start
-        selling today. Add card payments whenever you&apos;re ready.
-      </p>
-    </SettingsHero>
   );
 }
 
@@ -535,49 +482,46 @@ export function PaymentMethodsClient() {
   // ---------------- UI states
   if (!activeStoreId) {
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-yellow-700">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">No active store selected</span>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Select a store to manage payment methods.
-        </p>
-      </div>
+      <>
+        <PageHeader title="Payment methods" />
+        <EmptyState
+          icon={<CreditCard />}
+          title="Choose a store"
+          description="Each store has its own payment methods. Pick one in the store switcher."
+        />
+      </>
     );
   }
 
   if (!accessToken) {
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-yellow-700">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">Not authenticated</span>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Please sign in again to manage payment methods.
-        </p>
-      </div>
+      <>
+        <PageHeader title="Payment methods" />
+        <EmptyState
+          icon={<CreditCard />}
+          title="You've been signed out"
+          description="Sign in again to change your payment methods."
+        />
+      </>
     );
   }
 
-  if (methodsQuery.isLoading) {
-    return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
-  }
+  if (methodsQuery.isLoading) return <Loading />;
 
   if (methodsQuery.isError) {
     const msg =
       (methodsQuery.error as any)?.response?.data?.message ??
       (methodsQuery.error as any)?.message ??
-      "Failed to load";
+      "Refresh the page to try again.";
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-red-600">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">Error</span>
-        </div>
-        <p className="mt-2 text-sm">{String(msg)}</p>
-      </div>
+      <>
+        <PageHeader title="Payment methods" />
+        <EmptyState
+          icon={<CreditCard />}
+          title="Payment methods didn't load"
+          description={String(msg)}
+        />
+      </>
     );
   }
 
@@ -658,28 +602,28 @@ export function PaymentMethodsClient() {
   };
 
   return (
-    <div className="mx-auto space-y-6 ">
-      <PaymentMethodsHero
-        enabledByKey={enabledByKey}
-        internationalOn={internationalCurrencies.length > 0}
-      />
+    <div>
+      <PageHeader title="Payment methods" />
 
       {/* Manual leads: it needs only a bank account or phone number, so a
           merchant can trade the same day. Tabs match the mobile app's
           payment-methods screen, which splits the same two categories. */}
       <div>
-        <Tabs defaultValue="manual" className="space-y-6">
-          <TabsList className="flex justify-start">
-            <TabsTrigger value="manual">
-              <TabLabel label="Manual" count={manual.length} />
-            </TabsTrigger>
-            <TabsTrigger value="online">
-              <TabLabel label="Online" count={online.length} />
-            </TabsTrigger>
-            <TabsTrigger value="international">
-              <TabLabel label="International" count={international.length} />
-            </TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="manual" className="mt-0 gap-5">
+          {/* Scrolls sideways on a phone, where all three don't fit. */}
+          <div className="no-scrollbar overflow-x-auto">
+            <TabsList>
+              <TabsTrigger value="manual">
+                <TabLabel label="Manual" count={manual.length} />
+              </TabsTrigger>
+              <TabsTrigger value="online">
+                <TabLabel label="Online" count={online.length} />
+              </TabsTrigger>
+              <TabsTrigger value="international">
+                <TabLabel label="International" count={international.length} />
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="manual">
             <div

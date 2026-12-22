@@ -7,7 +7,13 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useSearchParams } from "next/navigation";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
-import { DataTable } from "@/shared/ui/data-table";
+import { MetricStrip } from "@/features/analytics/core/ui/metric-strip";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
+import { formatOrderDate } from "@/features/orders/lib/order-date";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -50,14 +56,9 @@ const transactionColumns: ColumnDef<CreditTransaction>[] = [
     header: "Amount",
     cell: ({ row }) => {
       const amount = row.original.amount;
-      const isPositive = amount > 0;
       return (
-        <span
-          className={`text-sm font-medium ${
-            isPositive ? "text-green-600" : "text-red-600"
-          }`}
-        >
-          {isPositive ? "+" : ""}
+        <span className="text-sm font-medium tabular-nums">
+          {amount > 0 ? "+" : ""}
           {amount.toLocaleString()} credits
         </span>
       );
@@ -90,12 +91,37 @@ const transactionColumns: ColumnDef<CreditTransaction>[] = [
       const date = parseISO(iso);
       return (
         <span className="text-sm">
-          {isValid(date) ? format(date, "MMM d, yyyy · h:mm a") : iso}
+          {isValid(date) ? format(date, "MMM d, yyyy, h:mm a") : iso}
         </span>
       );
     },
   },
 ];
+
+/** Credits in or out on a phone: why and when, how many and what's left. */
+function CreditMobileRow({ row }: DataTableMobileRowProps<CreditTransaction>) {
+  const t = row.original;
+  return (
+    <MobileListRow
+      title={
+        t.note ??
+        t.referenceType ??
+        t.type.charAt(0).toUpperCase() + t.type.slice(1)
+      }
+      lines={[
+        t.channel === "sms" ? "SMS" : "Email",
+        t.createdAt && formatOrderDate(t.createdAt),
+        `${t.balanceAfter.toLocaleString()} left after`,
+      ]}
+      amount={`${t.amount > 0 ? "+" : ""}${t.amount.toLocaleString()}`}
+      status={
+        <Badge variant={getCreditTransactionVariant(t.type)}>
+          {t.type.charAt(0).toUpperCase() + t.type.slice(1)}
+        </Badge>
+      }
+    />
+  );
+}
 
 export default function CreditsClient() {
   const { data: session, status: authStatus } = useSession();
@@ -173,30 +199,31 @@ export default function CreditsClient() {
         {owner && <Button onClick={() => setBuyOpen(true)}>Buy credits</Button>}
       </PageHeader>
 
-      {/* ── Balance cards ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <BalanceCard
-          label="Available balance"
-          value={balance?.balance ?? 0}
-          loading={balanceLoading}
-          highlight
-        />
-        <BalanceCard
-          label="Lifetime credits"
-          value={balance?.lifetimeCredits ?? 0}
-          loading={balanceLoading}
-        />
-        <BalanceCard
-          label="Total used"
-          value={(balance?.lifetimeCredits ?? 0) - (balance?.balance ?? 0)}
-          loading={balanceLoading}
-        />
-      </div>
+      <MetricStrip
+        isLoading={balanceLoading}
+        lead={{
+          label: "Credits left",
+          value: (balance?.balance ?? 0).toLocaleString(),
+        }}
+        metrics={[
+          {
+            label: "Credits so far",
+            value: (balance?.lifetimeCredits ?? 0).toLocaleString(),
+          },
+          {
+            label: "Used",
+            value: (
+              (balance?.lifetimeCredits ?? 0) - (balance?.balance ?? 0)
+            ).toLocaleString(),
+          },
+        ]}
+      />
 
       {/* ── Transaction history ── */}
       <DataTable
         columns={transactionColumns}
         data={txLoading ? [] : rows}
+        mobileRow={CreditMobileRow}
         filterKey="note"
         filterPlaceholder="Search transactions..."
         emptyState={{
@@ -219,41 +246,5 @@ export default function CreditsClient() {
 
       <BuyCreditsModal open={buyOpen} onClose={() => setBuyOpen(false)} />
     </section>
-  );
-}
-
-// ── Balance card ──────────────────────────────────────────────
-function BalanceCard({
-  label,
-  value,
-  loading,
-  highlight,
-}: {
-  label: string;
-  value: number;
-  loading: boolean;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-lg border p-5 space-y-1 ${
-        highlight ? "bg-primary text-primary-foreground" : "bg-card"
-      }`}
-    >
-      <p
-        className={`text-sm ${
-          highlight ? "text-primary-foreground/70" : "text-muted-foreground"
-        }`}
-      >
-        {label}
-      </p>
-      {loading ? (
-        <div className="h-8 w-24 animate-pulse rounded bg-muted" />
-      ) : (
-        <p className="text-3xl font-semibold tracking-tight">
-          {value.toLocaleString()}
-        </p>
-      )}
-    </div>
   );
 }

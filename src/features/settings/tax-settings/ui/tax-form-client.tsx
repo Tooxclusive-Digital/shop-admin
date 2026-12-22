@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSession } from "next-auth/react";
+import { Percent } from "lucide-react";
 import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -20,7 +21,15 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
-import { Switch } from "@/shared/ui/switch";
+import { BackButton } from "@/shared/ui/back-button";
+import { EmptyState } from "@/shared/ui/empty-state";
+import FormError from "@/shared/ui/form-error";
+import {
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -36,6 +45,8 @@ import {
 } from "../schema/tax.schema";
 import { useCreateTax, useGetTaxes, useUpdateTax } from "../hooks/use-taxes";
 
+const LIST_HREF = "/settings/tax-settings";
+
 const EMPTY: TaxValues = {
   name: "",
   code: null,
@@ -49,34 +60,6 @@ const EMPTY: TaxValues = {
   applyToWebsite: false,
   applyToPos: true,
 };
-
-/** A labelled switch row — the same shape the modal used, kept so the
- *  page reads as the same form a merchant already knows. */
-function SwitchRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <FormItem className="flex items-center justify-between gap-4 rounded-md border px-4 py-3">
-      <div className="space-y-0.5">
-        <FormLabel className="mb-0">{label}</FormLabel>
-        {description ? (
-          <p className="text-xs text-muted-foreground">{description}</p>
-        ) : null}
-      </div>
-      <FormControl>
-        <Switch checked={checked} onCheckedChange={onChange} />
-      </FormControl>
-    </FormItem>
-  );
-}
 
 export function TaxFormClient({ taxId }: { taxId?: string }) {
   const router = useRouter();
@@ -157,7 +140,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
         await createTax.mutateAsync(payload);
         toast.success("Tax created");
       }
-      router.push("/settings/tax-settings");
+      router.push(LIST_HREF);
     } catch (err: any) {
       // The backend's message, not err.message: the axios interceptor
       // rejects the raw error, so err.message is only "Request failed
@@ -178,169 +161,169 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
   // that would silently create a second tax on submit.
   if (isEdit && !isLoading && !existing) {
     return (
-      <div className="space-y-4">
-        <PageHeader title="Tax not found" />
-        <p className="text-sm text-muted-foreground">
-          This tax no longer exists, or it belongs to a different store.
-        </p>
-        <Button
-          variant="outline"
-          onClick={() => router.push("/settings/tax-settings")}
-        >
-          Back to Tax Settings
-        </Button>
-      </div>
+      <EmptyState
+        icon={<Percent />}
+        title="Tax not found"
+        description="This tax no longer exists, or it belongs to a different store."
+        primaryAction={{ label: "Back to taxes", href: LIST_HREF }}
+      />
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className={SETTINGS_WIDTH}>
+      <BackButton href={LIST_HREF} label="Back to taxes" />
       <PageHeader title={isEdit ? "Edit tax" : "Add tax"} />
 
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="max-w-2xl space-y-4"
+          className="mt-6 space-y-9 pb-6"
           noValidate
         >
-          <FormField
-            name="name"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tax name</FormLabel>
-                <FormControl>
-                  <Input className="h-14" placeholder="VAT" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            name="code"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Code (optional)</FormLabel>
-                <FormControl>
-                  <Input
-                    className="h-14"
-                    placeholder="VAT_NG"
-                    value={field.value ?? ""}
-                    onChange={(e) =>
-                      field.onChange(e.target.value ? e.target.value : null)
-                    }
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            name="ratePercent"
-            control={form.control}
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tax percentage</FormLabel>
-                <FormControl>
-                  <Input
-                    className="h-14"
-                    type="number"
-                    inputMode="decimal"
-                    placeholder="7.5"
-                    value={Number.isFinite(field.value) ? field.value : 0}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.value === "" ? 0 : Number(e.target.value),
-                      )
-                    }
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Grouped and labelled: these three are one decision — where
-              this tax applies — rather than three unrelated toggles, and
-              a merchant can have a second tax with different answers. */}
-          <div className="space-y-3 pt-2">
-            <div className="space-y-0.5">
-              <h3 className="text-sm font-semibold">Where this tax applies</h3>
-              <p className="text-xs text-muted-foreground">
-                A tax can apply to some channels and not others. Invoices and
-                quotes aren&apos;t listed — you pick a tax per line there.
-              </p>
-            </div>
-
+          <SettingsGroup
+            title="The tax"
+            description="The name customers see beside the amount."
+          >
             <FormField
-              name="applyToWebsite"
+              name="name"
               control={form.control}
               render={({ field }) => (
-                <SwitchRow
-                  label="Website checkout"
-                  description="Orders your customers place on your storefront."
-                  checked={!!field.value}
-                  onChange={field.onChange}
-                />
+                <FormItem>
+                  <FormLabel required>Tax name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="VAT" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
 
             <FormField
-              name="applyToPos"
+              name="ratePercent"
               control={form.control}
               render={({ field }) => (
-                <SwitchRow
-                  label="POS checkout"
-                  description="Sales rung up at the till."
-                  checked={!!field.value}
-                  onChange={field.onChange}
-                />
+                <FormItem>
+                  <FormLabel required>Rate (%)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="7.5"
+                      value={Number.isFinite(field.value) ? field.value : 0}
+                      onChange={(e) =>
+                        field.onChange(
+                          e.target.value === "" ? 0 : Number(e.target.value),
+                        )
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
             />
-          </div>
 
-          <FormField
-            name="isInclusive"
-            control={form.control}
-            render={({ field }) => (
-              <SwitchRow
-                label="Inclusive tax"
-                description="Prices already include this tax, rather than it being added at checkout."
-                checked={!!field.value}
-                onChange={field.onChange}
+            <FormField
+              name="code"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Code (optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="VAT_NG"
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? e.target.value : null)
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsGroup>
+
+          {/* Grouped and labelled: these are one decision — where this tax
+              applies — rather than unrelated toggles, and a merchant can
+              have a second tax with different answers. */}
+          <SettingsGroup
+            title="Where it applies"
+            description="On invoices and quotes you pick a tax for each line instead."
+          >
+            <SwitchRows>
+              <FormField
+                name="applyToWebsite"
+                control={form.control}
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Website checkout"
+                    description="Orders your customers place on your website."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
               />
-            )}
-          />
-
-          <FormField
-            name="isDefault"
-            control={form.control}
-            render={({ field }) => (
-              <SwitchRow
-                label="Default tax"
-                description="Applied automatically where a tax isn't chosen explicitly."
-                checked={!!field.value}
-                onChange={field.onChange}
+              <FormField
+                name="applyToPos"
+                control={form.control}
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Point of Sale"
+                    description="Sales rung up at the till."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
               />
-            )}
-          />
+            </SwitchRows>
+          </SettingsGroup>
 
-          <FormField
-            name="isActive"
-            control={form.control}
-            render={({ field }) => (
-              <SwitchRow
-                label="Active"
-                checked={!!field.value}
-                onChange={field.onChange}
+          <SettingsGroup
+            title="How it works"
+            description="Whether it's added on top, and when it's used."
+          >
+            <SwitchRows>
+              <FormField
+                name="isInclusive"
+                control={form.control}
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Prices already include it"
+                    description="Off, the tax is added at checkout."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
               />
-            )}
-          />
+              <FormField
+                name="isDefault"
+                control={form.control}
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Default tax"
+                    description="Used wherever you haven't chosen a tax."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+              <FormField
+                name="isActive"
+                control={form.control}
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Active"
+                    description="Off, it isn't charged on new orders."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </SwitchRows>
+          </SettingsGroup>
 
-          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
+          <FormError message={submitError ?? undefined} />
 
           <FormActionBar>
             <Button
@@ -353,7 +336,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.push("/settings/tax-settings")}
+              onClick={() => router.push(LIST_HREF)}
               disabled={isSubmitting}
             >
               Cancel

@@ -134,7 +134,7 @@ export default function AdminCustomerDetailClient({ customerId }: Props) {
         )}
       </CustomerPageTitle>
 
-      {/* The top row: the only cards on the page with a coloured edge. */}
+      {/* The top row: contact, money, and the deal when there is one. */}
       <div
         className={`grid gap-6 ${deal ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-2"}`}
       >

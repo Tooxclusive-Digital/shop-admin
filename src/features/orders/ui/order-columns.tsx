@@ -1,5 +1,6 @@
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { Badge } from "@/shared/ui/badge";
@@ -38,7 +39,7 @@ export function orderColumns(
       return (
         <Link
           href={`/sales/orders/${order.id}`}
-          className="text-primary hover:underline font-medium"
+          className={ROW_LINK}
         >
           {order.orderNumber}
         </Link>
@@ -91,7 +92,7 @@ export function orderColumns(
       const o = row.original;
       const amt = o.total ?? "0";
       return (
-        <div className="text-right">{money(amt, o.currency)}</div>
+        <div className="text-right font-medium">{money(amt, o.currency)}</div>
       );
     },
   },

@@ -8,13 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
-import {
-  CalendarCheck,
-  ImageIcon,
-  ShoppingBag,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { CalendarCheck, ImagePlus, ShoppingBag, Trash2 } from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -27,13 +21,15 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
+import FormError from "@/shared/ui/form-error";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+  OptionField,
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SettingsHint,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
@@ -200,26 +196,26 @@ export function CreateStoreClient() {
   };
 
   return (
-    <div className="mx-auto space-y-6">
+    <div className={SETTINGS_WIDTH}>
       <BackButton href={LIST_HREF} label="Back to store settings" />
       <PageHeader title="New store" />
 
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-6 md:max-w-2xl"
+          className="mt-6 space-y-9 pb-6"
         >
           {/* Asked first and as two described choices: a checkbox lower
               down was easy to miss, and the answer shapes the whole store
               (Bookings in its sidebar, a booking theme for its site). */}
-          <div className="space-y-2">
-            <div className="text-sm font-medium">
-              What&apos;s this store for?
-            </div>
+          <SettingsGroup
+            title="What it's for"
+            description="This decides what the store starts with."
+          >
             <div
               role="radiogroup"
               aria-label="What's this store for?"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              className="col-span-full grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
               <ProductChoiceTile
                 selected={!takesBookings}
@@ -236,9 +232,12 @@ export function CreateStoreClient() {
                 body="Appointments for services, like a salon or studio. It can sell products too."
               />
             </div>
-          </div>
+          </SettingsGroup>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <SettingsGroup
+            title="Store details"
+            description="What customers see on receipts, emails and your website."
+          >
             <FormField
               control={form.control}
               name="name"
@@ -273,223 +272,189 @@ export function CreateStoreClient() {
                 </FormItem>
               )}
             />
-          </div>
 
-          <FormField
-            control={form.control}
-            name="subdomain"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel required>Store URL</FormLabel>
-                <FormControl>
-                  <div className="flex items-stretch overflow-hidden rounded-lg border">
-                    <Input
-                      value={field.value ?? ""}
-                      placeholder="yourstore"
-                      className="rounded-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                      onChange={(e) => {
-                        setSubdomainEdited(true);
-                        field.onChange(toSubdomain(e.target.value));
-                      }}
-                      onBlur={field.onBlur}
-                    />
-                    <div className="flex shrink-0 items-center border-l bg-muted px-3 text-sm font-medium text-muted-foreground">
+            <FormField
+              control={form.control}
+              name="subdomain"
+              render={({ field }) => (
+                <FormItem className="col-span-full">
+                  <FormLabel required>Website address</FormLabel>
+                  <div className="flex items-stretch overflow-hidden rounded-md border border-input shadow-xs">
+                    <FormControl>
+                      <Input
+                        value={field.value ?? ""}
+                        placeholder="yourstore"
+                        className="rounded-none border-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                        onChange={(e) => {
+                          setSubdomainEdited(true);
+                          field.onChange(toSubdomain(e.target.value));
+                        }}
+                        onBlur={field.onBlur}
+                      />
+                    </FormControl>
+                    <div className="flex shrink-0 items-center border-l bg-muted px-3 text-sm text-muted-foreground">
                       .{STORE_ROOT_DOMAIN}
                     </div>
                   </div>
-                </FormControl>
-                <div className="text-xs text-muted-foreground">
-                  Where shoppers find this store. You can connect your own
-                  domain later.
-                </div>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                  <SettingsHint>
+                    Where shoppers find this store. You can connect your own
+                    domain later.
+                  </SettingsHint>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <SwitchRows>
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Store is active"
+                    description="Customers can't reach a store that's off."
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </SwitchRows>
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Currency and language"
+            description="Choose the currency carefully. It can't be changed once the store is made."
+          >
             <FormField
               control={form.control}
               name="defaultCurrency"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Default currency</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select currency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {currencyOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
+                <OptionField
+                  label="Currency"
+                  field={field}
+                  options={currencyOptions}
+                />
               )}
             />
             <FormField
               control={form.control}
               name="defaultLocale"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel required>Default locale</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select locale" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {defaultLocaleOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
+                <OptionField
+                  label="Language"
+                  field={field}
+                  options={defaultLocaleOptions}
+                />
               )}
             />
-          </div>
 
-          <FormField
-            control={form.control}
-            name="supportedCurrencies"
-            render={({ field }) => {
-              const options: SupportedCurrency[] = ["GBP", "USD", "CAD"];
-              const current = (
-                Array.isArray(field.value) ? field.value : []
-              ) as SupportedCurrency[];
-              const toggle = (code: SupportedCurrency, checked: boolean) =>
-                field.onChange(
-                  checked
-                    ? Array.from(new Set([...current, code]))
-                    : current.filter((x) => x !== code),
-                );
+            <FormField
+              control={form.control}
+              name="supportedCurrencies"
+              render={({ field }) => {
+                const options: SupportedCurrency[] = ["GBP", "USD", "CAD"];
+                const current = (
+                  Array.isArray(field.value) ? field.value : []
+                ) as SupportedCurrency[];
+                const toggle = (code: SupportedCurrency, checked: boolean) =>
+                  field.onChange(
+                    checked
+                      ? Array.from(new Set([...current, code]))
+                      : current.filter((x) => x !== code),
+                  );
 
-              return (
-                <FormItem className="space-y-2">
-                  <div>
-                    <FormLabel>Additional currencies</FormLabel>
-                    <div className="text-xs text-muted-foreground">
-                      Optional. Shoppers can see prices in these too.
+                return (
+                  <FormItem className="col-span-full gap-3">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">Other currencies</p>
+                      <SettingsHint>
+                        Optional. Shoppers can see prices in these too.
+                      </SettingsHint>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {options.map((code) => {
-                      const meta = currencyMeta[code];
-                      const checked = current.includes(code);
-                      return (
-                        <label
-                          key={code}
-                          className={cn(
-                            "flex cursor-pointer select-none items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/40",
-                            checked && "border-primary ring-1 ring-primary/30",
-                          )}
-                        >
-                          <span className="flex items-center gap-2">
-                            <span aria-hidden="true">{meta.flag}</span>
-                            <span className="font-medium">{meta.label}</span>
-                            <span className="text-muted-foreground">
-                              {meta.symbol}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {options.map((code) => {
+                        const meta = currencyMeta[code];
+                        const checked = current.includes(code);
+                        return (
+                          <label
+                            key={code}
+                            className={cn(
+                              "flex h-10 cursor-pointer items-center justify-between rounded-md border border-input px-3 text-sm transition-colors select-none hover:border-foreground/30",
+                              checked && "border-primary hover:border-primary",
+                            )}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span aria-hidden="true">{meta.flag}</span>
+                              <span className="font-medium">{meta.label}</span>
+                              <span className="text-muted-foreground">
+                                {meta.symbol}
+                              </span>
                             </span>
-                          </span>
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => toggle(code, !!v)}
-                            aria-label={`Toggle ${meta.label}`}
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-                </FormItem>
-              );
-            }}
-          />
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(v) => toggle(code, !!v)}
+                              aria-label={`Toggle ${meta.label}`}
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </FormItem>
+                );
+              }}
+            />
+          </SettingsGroup>
 
-          <FormField
-            control={form.control}
-            name="isActive"
-            render={({ field }) => (
-              <FormItem className="flex items-center justify-between rounded-lg border px-3 py-2.5">
-                <div>
-                  <FormLabel className="font-medium">Store is active</FormLabel>
-                  <div className="text-xs text-muted-foreground">
-                    Inactive stores are not reachable by customers.
-                  </div>
-                </div>
-                <FormControl>
-                  <Checkbox
-                    checked={!!field.value}
-                    onCheckedChange={(v) => field.onChange(!!v)}
-                    aria-label="Store is active"
+          <SettingsGroup
+            title="Store image"
+            description="Optional. A logo or cover picture for this store."
+          >
+            <div className="col-span-full space-y-3">
+              <div
+                {...getRootProps()}
+                className={cn(
+                  "flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input p-6 text-center transition-colors hover:border-primary",
+                  isDragActive && "border-primary",
+                )}
+              >
+                <input {...getInputProps()} />
+                {previewImage ? (
+                  <Image
+                    src={previewImage}
+                    alt="Store image"
+                    className="rounded-md object-contain"
+                    style={{ height: 96, width: "auto" }}
+                    width={192}
+                    height={96}
                   />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-medium">Cover image</div>
-                <div className="text-xs text-muted-foreground">
-                  Optional. A logo or cover for the store.
-                </div>
+                ) : (
+                  <ImagePlus
+                    className="size-6 text-muted-foreground"
+                    aria-hidden
+                  />
+                )}
+                <p className="text-sm text-muted-foreground">
+                  {isDragActive
+                    ? "Drop the picture here"
+                    : previewImage
+                      ? "Drag a new picture here, or click to choose one"
+                      : "Drag a picture here, or click to choose one"}
+                </p>
               </div>
               {previewImage ? (
                 <button
                   type="button"
                   onClick={clearImage}
-                  className="inline-flex items-center gap-1.5 text-xs text-destructive hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-destructive hover:underline"
                 >
                   <Trash2 className="size-3.5" />
-                  Remove
+                  Remove image
                 </button>
               ) : null}
             </div>
-            <div
-              {...getRootProps()}
-              className={cn(
-                "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-6 hover:border-primary",
-                isDragActive && "border-primary",
-              )}
-            >
-              <input {...getInputProps()} />
-              {previewImage ? (
-                <Image
-                  src={previewImage}
-                  alt="Store cover"
-                  className="rounded-lg object-cover"
-                  width={120}
-                  height={72}
-                />
-              ) : (
-                <ImageIcon className="size-8 text-muted-foreground" />
-              )}
-              <div className="mt-3 flex flex-col items-center gap-1 text-sm text-muted-foreground">
-                {isDragActive ? (
-                  <p className="text-primary">Drop the file here…</p>
-                ) : (
-                  <>
-                    <UploadCloud className="size-4" />
-                    <p>Drag & drop or click to upload</p>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
+          </SettingsGroup>
 
-          {submitError && (
-            <p className="text-sm text-destructive">{submitError}</p>
-          )}
+          <FormError message={submitError ?? undefined} />
 
           <FormActionBar>
             <Button type="submit" isLoading={form.formState.isSubmitting}>

@@ -9,16 +9,21 @@ import {
   PiInstagramLogo,
   PiWhatsappLogo,
 } from "react-icons/pi";
+import type { IconType } from "react-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
-import { SectionHeading } from "@/shared/ui/section-heading";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Switch } from "@/shared/ui/switch";
+import {
+  OptionField,
+  SettingsGroup,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
 import {
   Form,
   FormControl,
@@ -27,13 +32,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
 import { agentPaths } from "../agent-paths";
 import { useSaveAgentSettings } from "../hooks/use-agent-settings";
 import type { AgentPersona, AgentSelling, AgentSettings } from "../types/agent";
@@ -135,6 +133,28 @@ const LATER_CHANNELS = [
   },
 ] as const;
 
+const OWNER_OPTIONS = [
+  { value: "the team", label: "The team" },
+  { value: "my boss", label: "My boss" },
+  { value: "the owner", label: "The owner" },
+  { value: "name", label: "By name" },
+];
+
+function ChannelName({
+  Icon,
+  children,
+}: {
+  Icon: IconType;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="flex items-center gap-2">
+      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
 const PERSONAS: Array<{ value: AgentPersona; label: string }> = [
   { value: "woman", label: "A woman" },
   { value: "man", label: "A man" },
@@ -190,18 +210,17 @@ export function AgentSettingsForm({
       control={form.control}
       name={key}
       render={({ field }) => (
-        <FormItem className="flex items-start justify-between gap-4 py-3.5">
-          <div className="space-y-0.5">
-            <FormLabel className="mb-0">{label}</FormLabel>
-            <p className="text-xs text-muted-foreground">
+        <SwitchRow
+          label={label}
+          description={
+            <>
               {description}
               {starts && <span className="block">{starts}</span>}
-            </p>
-          </div>
-          <FormControl>
-            <Switch checked={!!field.value} onCheckedChange={field.onChange} />
-          </FormControl>
-        </FormItem>
+            </>
+          }
+          checked={!!field.value}
+          onCheckedChange={field.onChange}
+        />
       )}
     />
   );
@@ -236,15 +255,17 @@ export function AgentSettingsForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={submit} className="space-y-6">
-        <div className="space-y-5 rounded-lg border p-4">
-          <SectionHeading>Who {name} is</SectionHeading>
-
+      <form onSubmit={submit} className="space-y-9 pb-6">
+        <SettingsGroup
+          stacked
+          title={`Who ${name} is`}
+          className="border-t-0 pt-0"
+        >
           <FormField
             control={form.control}
             name="name"
             render={({ field }) => (
-              <FormItem className="sm:max-w-xs">
+              <FormItem>
                 <FormLabel required>Name</FormLabel>
                 <FormControl>
                   <Input placeholder="Temi" {...field} />
@@ -258,7 +279,7 @@ export function AgentSettingsForm({
             control={form.control}
             name="persona"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-full">
                 <FormLabel required>{name} is</FormLabel>
                 <FormControl>
                   <RadioGroup
@@ -299,7 +320,7 @@ export function AgentSettingsForm({
             control={form.control}
             name="tone"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-full">
                 <FormLabel>Tone</FormLabel>
                 <FormControl>
                   <RadioGroup
@@ -323,7 +344,7 @@ export function AgentSettingsForm({
             control={form.control}
             name="voice"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-full">
                 <FormLabel>How {name} talks</FormLabel>
                 <FormControl>
                   <Textarea
@@ -341,7 +362,7 @@ export function AgentSettingsForm({
             control={form.control}
             name="greetingMode"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="col-span-full">
                 <FormLabel>Greeting</FormLabel>
                 <FormControl>
                   <RadioGroup
@@ -365,7 +386,7 @@ export function AgentSettingsForm({
               control={form.control}
               name="greeting"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="col-span-full">
                   <FormControl>
                     <Textarea
                       rows={2}
@@ -379,89 +400,66 @@ export function AgentSettingsForm({
             />
           )}
 
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="owner"
+            render={({ field }) => (
+              <OptionField
+                label={`How ${name} refers to you`}
+                required={false}
+                field={field}
+                options={OWNER_OPTIONS}
+              />
+            )}
+          />
+          {owner === "name" && (
             <FormField
               control={form.control}
-              name="owner"
+              name="ownerName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>How {name} refers to you</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="the team">The team</SelectItem>
-                      <SelectItem value="my boss">My boss</SelectItem>
-                      <SelectItem value="the owner">The owner</SelectItem>
-                      <SelectItem value="name">By name</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ada" {...field} />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
-            {owner === "name" && (
-              <FormField
-                control={form.control}
-                name="ownerName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ada" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-          </div>
-        </div>
+          )}
+        </SettingsGroup>
 
-        <div className="rounded-lg border p-4">
-          <SectionHeading>Where {name} sells</SectionHeading>
-          <div className="divide-y">
+        <SettingsGroup stacked title={`Where ${name} sells`}>
+          <SwitchRows>
             <FormField
               control={form.control}
               name="web"
               render={({ field }) => (
-                <FormItem className="flex items-start gap-3 py-3.5">
-                  <PiGlobe className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                  <div className="flex-1 space-y-0.5">
-                    <FormLabel className="mb-0">Website</FormLabel>
-                    <p className="text-xs text-muted-foreground">
-                      A chat on your website, with {name} answering customers.
-                      Try {name} first; switch this on when you&apos;re happy
-                      with the answers.
-                    </p>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={!!field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
+                <SwitchRow
+                  label={<ChannelName Icon={PiGlobe}>Website</ChannelName>}
+                  description={`A chat on your website, with ${name} answering customers. Try ${name} first, then switch this on when you're happy with the answers.`}
+                  checked={!!field.value}
+                  onCheckedChange={field.onChange}
+                />
               )}
             />
             {LATER_CHANNELS.map(({ label, description, Icon }) => (
-              <div key={label} className="flex items-start gap-3 py-3.5">
-                <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-                <div className="flex-1 space-y-0.5">
-                  <p className="text-sm leading-none font-medium">{label}</p>
-                  <p className="text-xs text-muted-foreground">{description}</p>
-                </div>
-                <span className="text-xs text-muted-foreground">Later</span>
-              </div>
+              <SwitchRow
+                key={label}
+                label={<ChannelName Icon={Icon}>{label}</ChannelName>}
+                description={description}
+                control={
+                  <span className="text-[13px] text-muted-foreground">
+                    Later
+                  </span>
+                }
+              />
             ))}
-          </div>
-        </div>
+          </SwitchRows>
+        </SettingsGroup>
 
-        <div className="rounded-lg border p-4">
-          <SectionHeading>How {name} sells</SectionHeading>
-          <div className="divide-y">
+        <SettingsGroup stacked title={`How ${name} sells`}>
+          <SwitchRows>
             {switchRow(
               "checkoutLinks",
               "Checkout links",
@@ -494,7 +492,7 @@ export function AgentSettingsForm({
                 control={form.control}
                 name="negotiateFloorPercent"
                 render={({ field }) => (
-                  <FormItem className="py-3.5 sm:max-w-[200px]">
+                  <FormItem className="sm:max-w-[200px]">
                     <FormLabel>Most off the price (%)</FormLabel>
                     <FormControl>
                       <Input
@@ -514,8 +512,8 @@ export function AgentSettingsForm({
                 )}
               />
             )}
-          </div>
-        </div>
+          </SwitchRows>
+        </SettingsGroup>
 
         <FormActionBar>
           <Button
@@ -525,7 +523,7 @@ export function AgentSettingsForm({
               (!!settings && !form.formState.isDirty)
             }
           >
-            {settings ? "Save" : `Set up ${name}`}
+            {settings ? "Save changes" : `Set up ${name}`}
           </Button>
           {settings && form.formState.isDirty && (
             <Button

@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { FiCheck, FiAlertCircle } from "react-icons/fi";
 
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
@@ -16,10 +16,15 @@ import {
   FormLabel,
   FormControl,
   FormMessage,
-  FormDescription,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
-import { Switch } from "@/shared/ui/switch";
+import {
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SettingsHint,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
 import { Textarea } from "@/shared/ui/textarea";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
@@ -232,7 +237,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
   if (isEdit && isLoading) return <Loading />;
 
   return (
-    <div className="mx-auto space-y-6">
+    <div className={SETTINGS_WIDTH}>
       <BackButton
         href="/settings/bank-accounts"
         label="Back to bank accounts"
@@ -242,305 +247,293 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="md:max-w-2xl space-y-6"
+          className="mt-6 space-y-9 pb-6"
         >
-          <FormField
-            control={form.control}
-            name="label"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Label</FormLabel>
-                <FormControl>
-                  <Input placeholder="Main account" {...field} />
-                </FormControl>
-                <FormDescription>
-                  Only you see this. It helps tell accounts apart.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Bank: a list where Paystack covers the currency, free text
-              where it doesn't. */}
-          {canVerify ? (
+          <SettingsGroup
+            title="The account"
+            description="Customers are shown exactly what you enter here."
+          >
             <FormField
               control={form.control}
-              name="bankCode"
+              name="label"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Bank</FormLabel>
+                  <FormLabel required>Label</FormLabel>
                   <FormControl>
-                    <BankCombobox
-                      banks={banks}
-                      value={field.value ?? null}
-                      isLoading={loadingBanks}
-                      onChange={(bank) => {
-                        field.onChange(bank.code);
-                        // The name is what appears on invoices and in
-                        // deposit emails, so it's stored alongside the code
-                        // rather than looked up again at render time.
-                        form.setValue("bankName", bank.name);
-                      }}
-                    />
+                    <Input placeholder="Main account" {...field} />
                   </FormControl>
+                  <SettingsHint>
+                    Only you see this. It helps tell accounts apart.
+                  </SettingsHint>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          ) : (
-            <FormField
-              control={form.control}
-              name="bankName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bank</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Monzo, Barclays" {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    The bank, not the account holder. We can only check these
-                    automatically for Nigerian banks, so please double-check
-                    them — customers are shown exactly what you enter.
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
 
-          <FormField
-            control={form.control}
-            name="accountNumber"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Account number</FormLabel>
-                <FormControl>
-                  <Input
-                    inputMode="numeric"
-                    placeholder="0123456789"
-                    {...field}
-                    onChange={(e) =>
-                      field.onChange(
-                        canVerify
-                          ? e.target.value.replace(/\D/g, "")
-                          : e.target.value,
-                      )
-                    }
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
+            {/* Bank: a list where Paystack covers the currency, free text
+                where it doesn't. */}
+            {canVerify ? (
+              <FormField
+                control={form.control}
+                name="bankCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Bank</FormLabel>
+                    <FormControl>
+                      <BankCombobox
+                        banks={banks}
+                        value={field.value ?? null}
+                        isLoading={loadingBanks}
+                        onChange={(bank) => {
+                          field.onChange(bank.code);
+                          // The name is what appears on invoices and in
+                          // deposit emails, so it's stored alongside the code
+                          // rather than looked up again at render time.
+                          form.setValue("bankName", bank.name);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <FormField
+                control={form.control}
+                name="bankName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Bank</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Monzo, Barclays" {...field} />
+                    </FormControl>
+                    <SettingsHint>
+                      We can only check Nigerian banks, so please double-check
+                      these details.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
-          />
 
-          {/* Sort code, only where Paystack verification isn't available.
-              A Nigerian NUBAN needs no equivalent, but a UK customer can't
-              make a transfer without one — and this is what appears in a
-              booking deposit email. */}
-          {!canVerify && (
             <FormField
               control={form.control}
-              name="sortCode"
+              name="accountNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Sort code</FormLabel>
+                  <FormLabel required>Account number</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="00-00-00"
+                      inputMode="numeric"
+                      placeholder="0123456789"
                       {...field}
-                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          canVerify
+                            ? e.target.value.replace(/\D/g, "")
+                            : e.target.value,
+                        )
+                      }
                     />
                   </FormControl>
-                  <FormDescription>
-                    Shown to customers paying by transfer.
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          )}
 
-          {/* Resolved name, or the typed one where verification isn't
-              available. */}
-          {canVerify ? (
-            <div className="space-y-1.5">
-              <FormLabel>Account name</FormLabel>
-              {resolveMut.isPending && (
-                <p className="text-sm text-muted-foreground">
-                  Checking account…
+            {/* Sort code, only where Paystack verification isn't available.
+                A Nigerian NUBAN needs no equivalent, but a UK customer can't
+                make a transfer without one — and this is what appears in a
+                booking deposit email. */}
+            {!canVerify && (
+              <FormField
+                control={form.control}
+                name="sortCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sort code</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="00-00-00"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                    </FormControl>
+                    <SettingsHint>
+                      Shown to customers paying by transfer.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {/* Resolved name, or the typed one where verification isn't
+                available. */}
+            {canVerify ? (
+              <div className="grid gap-2">
+                <p className="mt-2 mb-1.5 text-sm leading-none font-medium">
+                  Account name
                 </p>
-              )}
-              {!resolveMut.isPending && verified && accountName && (
-                <div className="flex items-center gap-2 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">
-                  <FiCheck className="h-4 w-4 shrink-0" />
-                  <span className="font-medium">{accountName}</span>
-                </div>
-              )}
-              {!resolveMut.isPending && !verified && resolveError && (
-                <div className="flex items-start gap-2 text-sm text-red-600">
-                  <FiAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{resolveError}</span>
-                </div>
-              )}
-              {!resolveMut.isPending && !verified && !resolveError && (
-                <p className="text-sm text-muted-foreground">
-                  Pick a bank and enter the account number to check the name.
-                </p>
-              )}
-            </div>
-          ) : (
+                {resolveMut.isPending ? (
+                  <p className="flex min-h-10 items-center text-sm text-muted-foreground">
+                    Checking the account…
+                  </p>
+                ) : verified && accountName ? (
+                  <div className="flex min-h-10 items-center justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                    <span className="font-medium">{accountName}</span>
+                    <Badge variant="success">Verified</Badge>
+                  </div>
+                ) : resolveError ? (
+                  <p className="flex min-h-10 items-center text-sm text-destructive">
+                    {resolveError}
+                  </p>
+                ) : (
+                  <p className="flex min-h-10 items-center text-sm text-muted-foreground">
+                    Pick a bank and enter the account number to see the name.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <FormField
+                control={form.control}
+                name="accountName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Account name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="The name on the account" {...field} />
+                    </FormControl>
+                    <SettingsHint>
+                      The person or business the account belongs to.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
             <FormField
               control={form.control}
-              name="accountName"
+              name="tin"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Account name</FormLabel>
+                  <FormLabel>Tax ID (optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="The name on the account" {...field} />
+                    <Input {...field} value={field.value ?? ""} />
                   </FormControl>
-                  <FormDescription>
-                    The person or business the account belongs to.
-                  </FormDescription>
+                  <SettingsHint>Printed on invoices.</SettingsHint>
                   <FormMessage />
                 </FormItem>
               )}
             />
-          )}
+          </SettingsGroup>
 
-          <FormField
-            control={form.control}
-            name="tin"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tax ID (optional)</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Printed on invoices"
-                    {...field}
-                    value={field.value ?? ""}
+          <SettingsGroup
+            title="Where it's used"
+            description="Checkout and card payments each go to one account at a time."
+          >
+            <SwitchRows>
+              <FormField
+                control={form.control}
+                name="usableForInvoice"
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Invoices and quotes"
+                    description="You can pick it when you send an invoice."
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
                   />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+                )}
+              />
 
-          <div className="space-y-4 rounded-lg border p-4">
-            <div className="text-sm font-medium">
-              Where this account is used
-            </div>
+              <FormField
+                control={form.control}
+                name="usableForCheckout"
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Checkout and bookings"
+                    description={
+                      <>
+                        Shown to customers paying by bank transfer.
+                        {/* The toggle reads like an independent setting, but
+                            only one account can hold this — so say what
+                            turning it on actually does rather than letting a
+                            merchant discover their other account went
+                            quiet. */}
+                        {currentCheckoutAccount &&
+                          currentCheckoutAccount.id !== existing?.id && (
+                            <>
+                              {" "}
+                              Turning this on moves it from{" "}
+                              <span className="font-medium text-foreground">
+                                {currentCheckoutAccount.label}
+                              </span>
+                              .
+                            </>
+                          )}
+                      </>
+                    }
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  >
+                    {/* Turning the only checkout account off doesn't leave
+                        checkout with nothing — another account takes over —
+                        but a merchant shouldn't have to find that out by
+                        testing it. */}
+                    {existing?.usableForCheckout && !field.value && (
+                      <SettingsHint className="mt-2 text-foreground">
+                        {nextCheckoutAccount
+                          ? `Bank transfer will move to ${nextCheckoutAccount.label}.`
+                          : "This is your only account, so it will stay in use for checkout."}
+                      </SettingsHint>
+                    )}
+                  </SwitchRow>
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="usableForInvoice"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between gap-4">
-                  <div>
-                    <FormLabel>Invoices &amp; quotes</FormLabel>
-                    <FormDescription>
-                      Available to pick when issuing an invoice.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="usableForCheckout"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between gap-4">
-                  <div>
-                    <FormLabel>Checkout &amp; bookings</FormLabel>
-                    <FormDescription>
-                      Shown to customers paying by bank transfer.
-                      {/* The toggle reads like an independent setting, but
-                          only one account can hold this — so say what
-                          turning it on actually does rather than letting a
-                          merchant discover their other account went quiet. */}
-                      {currentCheckoutAccount &&
-                        currentCheckoutAccount.id !== existing?.id && (
-                          <>
-                            {" "}
-                            Turning this on moves it from{" "}
-                            <span className="font-medium text-foreground">
-                              {currentCheckoutAccount.label}
-                            </span>
-                            .
-                          </>
-                        )}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            {/* Turning the only checkout account off doesn't leave checkout
-                with nothing — another account takes over — but a merchant
-                shouldn't have to find that out by testing it. */}
-            {existing?.usableForCheckout &&
-              !form.watch("usableForCheckout") && (
-                <p className="text-xs text-muted-foreground">
-                  {nextCheckoutAccount
-                    ? `Bank transfer will move to ${nextCheckoutAccount.label}.`
-                    : "This is your only account, so it will stay in use for checkout."}
-                </p>
-              )}
-
-            <FormField
-              control={form.control}
-              name="defaultForCard"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between gap-4">
-                  <div>
-                    <FormLabel>Card payments</FormLabel>
-                    <FormDescription>
-                      Card payments taken on your POS machine are recorded as
-                      paid into this account.
-                      {currentCardAccount &&
-                        currentCardAccount.id !== existing?.id && (
-                          <>
-                            {" "}
-                            Turning this on moves it from{" "}
-                            <span className="font-medium text-foreground">
-                              {currentCardAccount.label}
-                            </span>
-                            .
-                          </>
-                        )}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
+              <FormField
+                control={form.control}
+                name="defaultForCard"
+                render={({ field }) => (
+                  <SwitchRow
+                    label="Card payments"
+                    description={
+                      <>
+                        Card payments taken on your POS machine are recorded as
+                        paid into this account.
+                        {currentCardAccount &&
+                          currentCardAccount.id !== existing?.id && (
+                            <>
+                              {" "}
+                              Turning this on moves it from{" "}
+                              <span className="font-medium text-foreground">
+                                {currentCardAccount.label}
+                              </span>
+                              .
+                            </>
+                          )}
+                      </>
+                    }
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </SwitchRows>
+          </SettingsGroup>
 
           {form.watch("usableForCheckout") && (
-            <div className="space-y-4 rounded-lg border p-4">
+            <SettingsGroup
+              title="Paying by transfer"
+              description="What customers see and do when they choose bank transfer."
+            >
               <FormField
                 control={form.control}
                 name="instructions"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="col-span-full">
                     <FormLabel>Instructions (optional)</FormLabel>
                     <FormControl>
                       <Textarea
@@ -555,27 +548,21 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="requireProof"
-                render={({ field }) => (
-                  <FormItem className="flex items-center justify-between gap-4">
-                    <div>
-                      <FormLabel>Ask for proof of payment</FormLabel>
-                      <FormDescription>
-                        Customers upload a receipt after transferring.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
+              <SwitchRows>
+                <FormField
+                  control={form.control}
+                  name="requireProof"
+                  render={({ field }) => (
+                    <SwitchRow
+                      label="Ask for proof of payment"
+                      description="Customers upload a receipt after transferring."
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+              </SwitchRows>
+            </SettingsGroup>
           )}
 
           <FormActionBar>

@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { FaSearch } from "react-icons/fa";
+import { Search } from "lucide-react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { useAssistantPanel } from "@/features/assistant/panel/assistant-panel-provider";
 import {
@@ -327,15 +327,15 @@ export function DataTable<TData, TValue>({
           <div className="flex min-w-0 items-center gap-2">{toolbarLeft}</div>
 
           {/* A server search takes the row's spare room, from 288px up to
-              512px; the filter chips beside it give way first. */}
+              320px; the filter chips beside it give way first. */}
           <div
             className={cn(
-              "flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2",
+              "flex flex-wrap items-center gap-2 sm:flex-nowrap",
               serverSearch && "sm:flex-1 sm:justify-end",
             )}
           >
             {serverSearch ? (
-              <div className="w-full sm:min-w-72 sm:max-w-128">
+              <div className="min-w-48 flex-1 sm:min-w-72 sm:max-w-80">
                 <Input
                   placeholder={
                     serverSearch.placeholder ?? filterPlaceholder ?? "Search..."
@@ -346,7 +346,7 @@ export function DataTable<TData, TValue>({
                   }
                   // As tall as a default Button (36px), like the chips beside it.
                   className="h-9 w-full py-1.5 placeholder:text-xs md:h-9"
-                  leftIcon={<FaSearch size={15} />}
+                  leftIcon={<Search size={15} />}
                 />
               </div>
             ) : (
@@ -364,7 +364,7 @@ export function DataTable<TData, TValue>({
                       ?.setFilterValue(event.target.value)
                   }
                   className="h-9 w-full py-1.5 placeholder:text-xs sm:w-72 md:h-9"
-                  leftIcon={<FaSearch size={15} />}
+                  leftIcon={<Search size={15} />}
                 />
               )
             )}
@@ -464,7 +464,7 @@ export function DataTable<TData, TValue>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className="py-2.5 font-medium text-[14.5px]"
+                        className="py-2.5 text-[14px] tabular-nums"
                       >
                         {cell.column.id === "actions" ||
                         cell.column.id === "select" ? (
@@ -608,7 +608,7 @@ export function DataTable<TData, TValue>({
                 server's count is the total. */}
             {serverPagination?.rowCount ??
               table.getFilteredRowModel().rows.length}{" "}
-            total record(s)
+            in total
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">

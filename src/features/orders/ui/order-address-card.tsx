@@ -1,9 +1,8 @@
 "use client";
 
 import { H3 } from "@/shared/ui/typography";
-import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { FaRegEdit } from "react-icons/fa";
+import type { OrderAddress } from "../types/order.type";
 
 type Address = {
   customerAddressId?: string;
@@ -101,6 +100,28 @@ function hasContact(a?: Address | null): a is Address {
   return !!(fullName(a) || line(a?.email) || line(a?.phone));
 }
 
+/** Whether two addresses are one and the same, so a page can show it once. */
+export function isSameAddress(
+  a: OrderAddress | null | undefined,
+  b: OrderAddress | null | undefined,
+) {
+  const key = (x: OrderAddress | null | undefined) =>
+    [
+      x?.firstName,
+      x?.lastName,
+      x?.phone,
+      x?.address1,
+      x?.address2,
+      x?.city,
+      x?.state,
+      x?.postalCode,
+      x?.country,
+    ]
+      .map((v) => v?.trim().toLowerCase() ?? "")
+      .join("|");
+  return key(a) === key(b);
+}
+
 /** Compact like the Payments card beside it: a shadcn Card's padding
  * made even an empty address card tall. */
 export function OrderAddressCard({
@@ -111,7 +132,7 @@ export function OrderAddressCard({
   editable = false,
   onEdit,
   canUpdate = false,
-  className,
+  note,
 }: {
   title: string;
   address: Address | null | undefined;
@@ -122,11 +143,11 @@ export function OrderAddressCard({
   editable?: boolean;
   onEdit?: () => void;
   canUpdate?: boolean;
-  /** E.g. its top edge, where it heads a page (a dispatch). */
-  className?: string;
+  /** One line under the address: "Billing address is the same". */
+  note?: string;
 }) {
   return (
-    <div className={cn("border rounded-lg p-4 space-y-3", className)}>
+    <div className="space-y-3 rounded-xl border px-5 py-4">
       <div className="flex items-center justify-between gap-4">
         <H3 className="text-base">{title}</H3>
 
@@ -135,10 +156,9 @@ export function OrderAddressCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="-my-1 h-7 px-2"
+            className="-my-1 -mr-2 h-7 px-2 text-[13px] text-muted-foreground"
             onClick={onEdit}
           >
-            <FaRegEdit className="h-3.5 w-3.5" />
             Edit
           </Button>
         ) : null}
@@ -150,6 +170,12 @@ export function OrderAddressCard({
         <AddressBlock a={contact} noAddressText={emptyText} />
       ) : (
         <div className="text-sm text-muted-foreground">{emptyText}</div>
+      )}
+
+      {address && note && (
+        <div className="border-t pt-3 text-[13px] text-muted-foreground">
+          {note}
+        </div>
       )}
     </div>
   );

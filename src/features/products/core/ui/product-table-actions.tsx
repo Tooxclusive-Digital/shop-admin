@@ -60,13 +60,13 @@ export function ProductTableActions() {
     <>
       <Link href="/products/new?tab=products" data-tour="products-add">
         <Button>
-          <FaPlus /> Add Product
+          <FaPlus /> Add product
         </Button>
       </Link>
 
       {/* Import (once, on migration) and Barcodes (a catch-up after an
           import or after turning the plugin on) are both occasional, so
-          they share one menu after Add Product rather than each holding a
+          they share one menu after Add product rather than each holding a
           button on a page visited every day. */}
       {activeStoreId && (
         <DropdownMenu>

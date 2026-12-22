@@ -11,6 +11,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useResources } from "../hooks/use-resources";
 import { resourceColumns } from "./resource-columns";
+import { ResourceMobileRow } from "./resource-mobile-row";
 
 export function ResourcesTable() {
   const router = useRouter();
@@ -49,6 +50,7 @@ export function ResourcesTable() {
         <DataTable
           columns={cols}
           data={resources}
+          mobileRow={ResourceMobileRow}
           onRowClick={(r) => router.push(`/bookings/services/staff/${r.id}`)}
           showSearch={false}
           emptyState={{

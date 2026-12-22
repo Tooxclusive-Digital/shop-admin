@@ -2,6 +2,7 @@
 
 import { ShoppingBag } from "lucide-react";
 import Link from "next/link";
+import { formatOrderDate } from "@/features/orders/lib/order-date";
 import Image from "next/image";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
@@ -17,7 +18,7 @@ function StatusBadge({ status }: { status: string }) {
     s === "paid" || s === "completed"
       ? "Paid"
       : s === "fulfilled"
-        ? "Shipped"
+        ? "Fulfilled"
         : s === "cancelled" || s === "canceled"
           ? "Cancelled"
           : s === "pending_payment" || s === "pending"
@@ -40,8 +41,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function fmtWhen(row: RecentOrderRow) {
   const iso = row.paidAt ?? row.createdAt;
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString();
+  return formatOrderDate(iso);
 }
 
 export function RecentOrdersCard({

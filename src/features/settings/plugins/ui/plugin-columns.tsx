@@ -14,7 +14,7 @@ const GROUP_LABEL = Object.fromEntries(
   PLUGIN_GROUPS.map((g) => [g.key, g.label]),
 ) as Record<string, string>;
 
-/** The plugin's icon: brand blue while it's active. */
+/** The plugin's icon: darker while it's active. */
 export function PluginIcon({
   plugin,
   className,
@@ -27,7 +27,7 @@ export function PluginIcon({
     <span
       className={cn(
         "flex size-10 shrink-0 items-center justify-center rounded-lg border text-muted-foreground [&_svg]:size-5",
-        plugin.enabled && "text-primary",
+        plugin.enabled && "text-foreground",
         className,
       )}
     >

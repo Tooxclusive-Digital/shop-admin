@@ -105,7 +105,10 @@ export function NavIconRail({
           >
             {panel ? (item.panelIcon ?? item.icon) : item.icon}
             {badge ? (
-              <Badge className="absolute -right-1 -top-1 h-4 min-w-4 justify-center rounded-full px-1 text-[10px]">
+              <Badge
+                variant="count"
+                className="absolute -right-1 -top-1 h-4 min-w-4 px-1 text-[10px]"
+              >
                 {badge}
               </Badge>
             ) : null}

@@ -43,8 +43,8 @@ export function ViewLiveProductButton({
           {/* disabled buttons don't fire hover events, so the
             tooltip trigger needs to live on a wrapping span */}
           <span className="inline-block cursor-not-allowed">
-            <Button variant="outline" disabled className="pointer-events-none">
-              <ExternalLink className="mr-1.5 h-4 w-4" />
+            <Button variant="clean" disabled className="pointer-events-none">
+              <ExternalLink className="size-4" />
               View live product
             </Button>
           </span>
@@ -55,13 +55,13 @@ export function ViewLiveProductButton({
   }
 
   return (
-    <Button variant="outline" asChild>
+    <Button variant="clean" asChild>
       <a
         href={`${liveStoreUrl}/products/${product.slug}`}
         target="_blank"
         rel="noopener noreferrer"
       >
-        <ExternalLink className="mr-1.5 h-4 w-4" />
+        <ExternalLink className="size-4" />
         View live product
       </a>
     </Button>

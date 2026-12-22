@@ -55,7 +55,7 @@ export function BankCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between font-normal"
+          className="h-10 w-full justify-between px-4 font-normal"
           disabled={disabled || isLoading}
         >
           <span

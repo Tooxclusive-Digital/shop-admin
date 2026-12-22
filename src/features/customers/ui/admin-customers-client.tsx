@@ -18,6 +18,7 @@ import {
 } from "../hooks/use-admin-customers";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { adminCustomersColumns } from "./admin-customers-columns";
+import { CustomersMobileRow } from "./customers-mobile-row";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { FaPlus } from "react-icons/fa6";
 import { Button } from "@/shared/ui/button";
@@ -159,6 +160,7 @@ export default function AdminCustomersClient() {
       <section className="mt-10">
         <DataTable
           columns={adminCustomersColumns(money)}
+          mobileRow={CustomersMobileRow}
           data={rows}
           onRowClick={(customer) => {
             if (customer.entityType === "subscriber") return;

@@ -2,7 +2,11 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { Globe } from "lucide-react";
-import { DataTable } from "@/shared/ui/data-table";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { facts, MobileListRow } from "@/shared/ui/mobile-list-row";
 import { Badge } from "@/shared/ui/badge";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type {
@@ -188,6 +192,46 @@ function payoutColumns(fromMinor: FromMinor): ColumnDef<WalletPayout>[] {
   ];
 }
 
+/** A sale on a phone: its order and what was taken off; what you get. */
+function SaleMobileRow({ row }: DataTableMobileRowProps<SaleRow>) {
+  const r = row.original;
+  const { fromMinor } = useFormatMoney();
+  const s = STATUS[r.status];
+  return (
+    <MobileListRow
+      title={r.orderNumber ? `#${r.orderNumber}` : r.label}
+      lines={[
+        formatPayoutDate(r.createdAt),
+        r.commissionMinor
+          ? facts(
+              `Sale ${fromMinor(r.saleMinor, r.currency)}`,
+              `Commission ${fromMinor(r.commissionMinor, r.currency)}`,
+            )
+          : null,
+      ]}
+      amount={fromMinor(r.netMinor, r.currency)}
+      status={<Badge variant={s.variant}>{s.label}</Badge>}
+    />
+  );
+}
+
+/** A payout on a phone: when, for how many sales, and what reached the bank. */
+function WalletPayoutMobileRow({ row }: DataTableMobileRowProps<WalletPayout>) {
+  const p = row.original;
+  const { fromMinor } = useFormatMoney();
+  return (
+    <MobileListRow
+      title={formatPayoutDate(p.paidAt ?? p.createdAt)}
+      lines={[
+        `${p.itemCount} sale${p.itemCount === 1 ? "" : "s"}`,
+        `Commission ${fromMinor(p.commissionMinor, p.currency)}`,
+      ]}
+      amount={fromMinor(p.paidOutMinor, p.currency)}
+      status={<PayoutStatusBadge status={p.status} />}
+    />
+  );
+}
+
 /**
  * The Wallet page's figures and lists: sales SalesCenta made for this
  * merchant as the seller (shoppers who paid in their own currency), what
@@ -240,6 +284,7 @@ export function WalletPanel({
       <DataTable
         columns={saleColumns(fromMinor)}
         data={rows}
+        mobileRow={SaleMobileRow}
         emptyState={{
           icon: <Globe />,
           title: "No international sales in this period",
@@ -251,7 +296,11 @@ export function WalletPanel({
       {wallet.payouts.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold">Payouts from SalesCenta</h2>
-          <DataTable columns={payoutColumns(fromMinor)} data={wallet.payouts} />
+          <DataTable
+            columns={payoutColumns(fromMinor)}
+            data={wallet.payouts}
+            mobileRow={WalletPayoutMobileRow}
+          />
         </div>
       )}
     </div>

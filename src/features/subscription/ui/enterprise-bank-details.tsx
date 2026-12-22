@@ -8,14 +8,14 @@ export function EnterpriseBankDetails({
   const rows: [string, string][] = [
     ["Bank", ENTERPRISE_BANK_DETAILS.bank],
     ["Branch", ENTERPRISE_BANK_DETAILS.branch],
-    ["Account Name", ENTERPRISE_BANK_DETAILS.accountName],
-    ["Account No", ENTERPRISE_BANK_DETAILS.accountNumber],
+    ["Account name", ENTERPRISE_BANK_DETAILS.accountName],
+    ["Account number", ENTERPRISE_BANK_DETAILS.accountNumber],
     ["TIN", ENTERPRISE_BANK_DETAILS.tin],
   ];
 
   return (
-    <div className="rounded-lg border border-green-200 bg-green-50 p-4 space-y-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
+    <div className="space-y-3 rounded-lg border p-4">
+      <p className="text-sm font-semibold">
         Pay by bank transfer
       </p>
       <dl className="space-y-1.5">
@@ -26,7 +26,7 @@ export function EnterpriseBankDetails({
           </div>
         ))}
       </dl>
-      <p className="text-xs text-green-800">
+      <p className="text-[13px] text-muted-foreground">
         Use {companyName ? `"${companyName}"` : "your company name"} as the
         payment narration, then email your receipt to{" "}
         <a href="mailto:billing@salescenta.com" className="underline">

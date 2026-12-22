@@ -87,7 +87,7 @@ export function LoyaltyOrderCard({ orderId, customerId, currency }: Props) {
 
   return (
     <>
-      <div className="p-4 space-y-3 border rounded-lg">
+      <div className="space-y-3 rounded-xl border px-5 py-4">
         <div className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Gift size={14} className="text-primary" />

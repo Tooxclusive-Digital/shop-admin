@@ -30,7 +30,7 @@ export const shippingOptionColumns = ({
   },
   {
     id: "coverage",
-    header: "Coverage",
+    header: "Delivers to",
     cell: ({ row }) => (
       <span className="text-muted-foreground">
         {shippingCoverageLabel(row.original)}
@@ -55,7 +55,6 @@ export const shippingOptionColumns = ({
   },
   {
     id: "actions",
-    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => (
       <div className="flex items-center justify-end pr-4">
         <ShippingOptionActions

@@ -17,14 +17,8 @@ import {
   FormMessage,
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
-import { Switch } from "@/shared/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+import FormError from "@/shared/ui/form-error";
+import { OptionField, SwitchRow } from "@/shared/ui/settings-group";
 import type { PickupLocation } from "../types/pickup-location.type";
 import {
   PickupLocationSchema,
@@ -142,148 +136,122 @@ export function PickupLocationFormModal({
     <FormModal
       open={open}
       title={
-        mode === "edit" ? "Edit Pickup Location" : "Create Pickup Location"
+        mode === "edit" ? "Edit pickup location" : "Create pickup location"
       }
-      submitLabel={mode === "edit" ? "Save Changes" : "Create"}
+      submitLabel={mode === "edit" ? "Save changes" : "Create"}
       onClose={onClose}
       onSubmit={form.handleSubmit(handleSubmit)}
       isSubmitting={isSubmitting}
     >
       <Form {...form}>
-        <div className="space-y-4">
-          {/* Top row: Name + Inventory origin */}
-
-          {/* Top row: Name + Inventory origin */}
-          <div className="grid grid-cols-2 gap-3">
-            <FormField
-              name="name"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem className="col-span-1">
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Lekki" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              name="inventoryLocationId"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem className="col-span-1">
-                  <FormLabel>Origin</FormLabel>
-                  <FormControl>
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {locationOptions.map((l: any) => (
-                          <SelectItem key={l.locationId} value={l.locationId}>
-                            {l.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {/* Address card */}
-          <div className="rounded-lg border p-4">
-            <div className="mb-3">
-              <p className="text-sm font-semibold">Pickup Address</p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <FormField
-                name="address1"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem className="md:col-span-3">
-                    <FormLabel>Address line 1</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Full pickup address (store, street, landmark, etc.)"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                name="address2"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem className="md:col-span-2">
-                    <FormLabel>Address line 2 (optional)</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Suite, floor, additional directions"
-                        value={field.value ?? ""}
-                        onChange={(e) =>
-                          field.onChange(e.target.value ? e.target.value : null)
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                name="state"
-                control={form.control}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>State</FormLabel>
-                    {/* Pickup locations have no country field yet (backend
-                        column doesn't exist) — free-text input instead of
-                        a hardcoded Nigeria-only dropdown, until a country
-                        field lands and this can become a real
-                        StatesSelector like the other location forms. */}
-                    <RegionsInput
-                      value={field.value ? [field.value] : []}
-                      onChange={(v) => field.onChange(v[0] ?? "")}
-                      singleSelect
-                      placeholder="e.g. Lagos"
-                    />
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Active */}
+        <div className="grid items-start gap-5 sm:grid-cols-2">
           <FormField
-            name="isActive"
+            name="name"
             control={form.control}
             render={({ field }) => (
-              <FormItem className="flex h-14 items-center justify-between rounded-md border px-4">
-                <FormLabel className="mb-0">Active</FormLabel>
+              <FormItem>
+                <FormLabel required>Name</FormLabel>
                 <FormControl>
-                  <Switch
-                    checked={!!field.value}
-                    onCheckedChange={field.onChange}
-                  />
+                  <Input placeholder="Lekki" {...field} />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
 
-          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
+          <FormField
+            name="inventoryLocationId"
+            control={form.control}
+            render={({ field }) => (
+              <OptionField
+                label="Stock comes from"
+                required={false}
+                field={field}
+                options={locationOptions.map((l: any) => ({
+                  value: l.locationId,
+                  label: l.name,
+                }))}
+              />
+            )}
+          />
+
+          <FormField
+            name="address1"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem className="col-span-full">
+                <FormLabel required>Address</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Shop, street and nearest landmark"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="address2"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Address line 2</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Suite, floor or directions"
+                    value={field.value ?? ""}
+                    onChange={(e) =>
+                      field.onChange(e.target.value ? e.target.value : null)
+                    }
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="state"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel required>State</FormLabel>
+                {/* Pickup locations have no country field yet (backend
+                    column doesn't exist) — free-text input instead of
+                    a hardcoded Nigeria-only dropdown, until a country
+                    field lands and this can become a real
+                    StatesSelector like the other location forms. */}
+                <RegionsInput
+                  value={field.value ? [field.value] : []}
+                  onChange={(v) => field.onChange(v[0] ?? "")}
+                  singleSelect
+                  placeholder="e.g. Lagos"
+                />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="isActive"
+            control={form.control}
+            render={({ field }) => (
+              <div className="col-span-full border-t pt-5">
+                <SwitchRow
+                  label="Active"
+                  description="Off, customers can't choose it at checkout."
+                  checked={!!field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </div>
+            )}
+          />
+
+          <div className="col-span-full empty:hidden">
+            <FormError message={submitError ?? undefined} />
+          </div>
         </div>
       </Form>
     </FormModal>

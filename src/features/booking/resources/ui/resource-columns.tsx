@@ -6,6 +6,7 @@ import { personTone } from "@/shared/utils/person-tone";
 import { ColumnDef } from "@tanstack/react-table";
 import { RowActions } from "@/shared/ui/row-actions";
 import { Badge } from "@/shared/ui/badge";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { BookingResource } from "../types/resource.type";
 
@@ -18,34 +19,45 @@ function initials(name: string) {
     .join("");
 }
 
+export function ResourceAvatar({ r }: { r: BookingResource }) {
+  return (
+    <div
+      className={cn(
+        "relative flex size-10 items-center justify-center overflow-hidden rounded-md border text-xs font-medium",
+        personTone(r.name),
+      )}
+    >
+      {r.avatarUrl ? (
+        <Image src={r.avatarUrl} alt={r.name} fill className="object-cover" />
+      ) : (
+        initials(r.name)
+      )}
+    </div>
+  );
+}
+
+export function ResourceActions({ r }: { r: BookingResource }) {
+  return (
+    <RowActions
+      row={r}
+      editHref={`/bookings/services/staff/${r.id}`}
+      deleteEndpoint={`/api/booking/resources/${r.id}`}
+      refetchKey={["booking-resources"]}
+      deleteLabel="Remove"
+      deleteTitle="Remove this staff member?"
+      deleteDescription={`${r.name} will no longer be bookable. Existing appointments are not affected.`}
+      successMessage="Staff member removed"
+    />
+  );
+}
+
 /** The row opens the staff member (see ResourcesTable), as services' rows do. */
 export function resourceColumns(): ColumnDef<BookingResource>[] {
   return [
     {
       accessorKey: "avatarUrl",
       header: () => <div className="w-10 text-center">#</div>,
-      cell: ({ row }) => {
-        const url = row.original.avatarUrl;
-        return (
-          <div
-            className={cn(
-              "relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border text-xs font-medium",
-              personTone(row.original.name),
-            )}
-          >
-            {url ? (
-              <Image
-                src={url}
-                alt={row.original.name}
-                fill
-                className="object-cover"
-              />
-            ) : (
-              initials(row.original.name)
-            )}
-          </div>
-        );
-      },
+      cell: ({ row }) => <ResourceAvatar r={row.original} />,
       enableSorting: false,
     },
     {
@@ -71,7 +83,7 @@ export function resourceColumns(): ColumnDef<BookingResource>[] {
       accessorKey: "isActive",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? "default" : "secondary"}>
+        <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
@@ -79,18 +91,7 @@ export function resourceColumns(): ColumnDef<BookingResource>[] {
     {
       id: "actions",
       header: () => <p className="ml-auto pr-4 text-right">Actions</p>,
-      cell: ({ row }) => (
-        <RowActions
-          row={row.original}
-          editHref={`/bookings/services/staff/${row.original.id}`}
-          deleteEndpoint={`/api/booking/resources/${row.original.id}`}
-          refetchKey={["booking-resources"]}
-          deleteLabel="Remove"
-          deleteTitle="Remove this staff member?"
-          deleteDescription={`${row.original.name} will no longer be bookable. Existing appointments are not affected.`}
-          successMessage="Staff member removed"
-        />
-      ),
+      cell: ({ row }) => <ResourceActions r={row.original} />,
       enableSorting: false,
     },
   ];

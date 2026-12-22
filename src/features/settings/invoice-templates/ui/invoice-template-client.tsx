@@ -6,12 +6,10 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Switch } from "@/shared/ui/switch";
+import { cn } from "@/lib/utils";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import { SwitchRow } from "@/shared/ui/settings-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import Link from "next/link";
-import { FiArrowRight } from "react-icons/fi";
-import { Separator } from "@/shared/ui/separator";
 import { toast } from "sonner";
 import { TemplatePicker } from "./template-picker";
 import { BrandingForm } from "./branding-form";
@@ -28,7 +26,6 @@ import {
   useSetInvoicingEnabled,
 } from "../hooks/use-invoicing-enabled";
 import PageHeader from "@/shared/ui/page-header";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import InvoiceTemplateLogoUploader from "./invoice-template-logo-uploader";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
@@ -105,131 +102,88 @@ export function InvoiceTemplateClient() {
 
   return (
     <section>
-      <PageHeader
-        title="Invoice Template"
-      >
-        {!subscriptionLoading && !isEnterprise && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">Enable invoicing</span>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="relative">
-                  <Switch
-                    checked={invoicingEnabled}
-                    disabled={
-                      invoicingLoading || setInvoicingEnabled.isPending
-                    }
-                    onCheckedChange={(checked) =>
-                      setInvoicingEnabled.mutate(checked)
-                    }
-                  />
-                  {!invoicingEnabled && (
-                    <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
-                  )}
-                </div>
-              </TooltipTrigger>
-              <TooltipContent className="w-72" side="bottom">
-                Orders currently use simple &quot;Record payment&quot; with
-                no invoice created. Turn this on to generate a real invoice
-                for every order — useful if you want to share proper
-                invoices with clients.
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        )}
-      </PageHeader>
+      <PageHeader title="Invoice template" />
+
+      {!subscriptionLoading && !isEnterprise && (
+        <div className="mt-6 mb-9 border-t pt-5">
+          <SwitchRow
+            label="Make an invoice for every order"
+            description={
+              <>
+                Off, orders use a simple &ldquo;Record payment&rdquo; and no
+                invoice is made. Turn it on if you share invoices with
+                customers.
+              </>
+            }
+            checked={invoicingEnabled}
+            disabled={invoicingLoading || setInvoicingEnabled.isPending}
+            onCheckedChange={(checked) => setInvoicingEnabled.mutate(checked)}
+          />
+        </div>
+      )}
 
       <div
-        className={`grid grid-cols-1 gap-6 lg:grid-cols-2 ${
-          invoicingActive ? "" : "pointer-events-none opacity-50"
-        }`}
+        className={cn(
+          "grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-2",
+          !invoicingActive && "pointer-events-none opacity-50",
+        )}
       >
         {/* LEFT: settings */}
-        <div className="space-y-4">
-          <Card className="p-4">
-            <Tabs defaultValue="template">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="template">Template</TabsTrigger>
-                <TabsTrigger value="branding">Branding</TabsTrigger>
-              </TabsList>
+        <Tabs defaultValue="template" className="mt-0 min-w-0 gap-6">
+          <TabsList>
+            <TabsTrigger value="template">Template</TabsTrigger>
+            <TabsTrigger value="branding">Branding</TabsTrigger>
+          </TabsList>
 
-              <TabsContent value="template" className="mt-4 space-y-4">
-                <TemplatePicker
-                  templates={templates}
-                  loading={templatesLoading}
-                  value={selectedTemplateId}
-                  onChange={setSelectedTemplateId}
-                />
+          <TabsContent value="template">
+            <TemplatePicker
+              templates={templates}
+              loading={templatesLoading}
+              value={selectedTemplateId}
+              onChange={setSelectedTemplateId}
+            />
 
-                <Separator />
+            {templateUnsaved && (
+              <FormActionBar>
+                <Button onClick={saveTemplate} isLoading={upsert.isPending}>
+                  Save template
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  Save to use this template on your invoices.
+                </span>
+              </FormActionBar>
+            )}
+          </TabsContent>
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-sm text-muted-foreground">
-                    {templateUnsaved
-                      ? "Save to use this template on your invoices."
-                      : "Preview updates automatically."}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => previewQuery.refetch()}
-                      disabled={previewQuery.isFetching}
-                    >
-                      Refresh preview
-                    </Button>
-                    {templateUnsaved && (
-                      <Button
-                        onClick={saveTemplate}
-                        disabled={upsert.isPending}
-                      >
-                        {upsert.isPending ? "Saving..." : "Save template"}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="branding" className="mt-4 space-y-8">
-                <BrandingForm
-                  loading={brandingLoading}
-                  initial={branding}
-                  onSubmit={async (values) => {
-                    await upsert.mutateAsync({
-                      ...values,
-                      templateId: selectedTemplateId,
-                    });
-                  }}
-                  isSubmitting={upsert.isPending}
-                />
-                <InvoiceTemplateLogoUploader storeId={activeStoreId} />
-                <Separator />
-                {/* Bank accounts moved to their own settings page: they are
-                    no longer an invoice concern — checkout, quotes, booking
-                    deposits and Paystack payouts all read the same accounts. */}
-                <div className="rounded-lg border p-4">
-                  <div className="text-sm font-medium">Bank accounts</div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    The accounts customers pay into are managed in one place,
-                    and used across invoices, checkout and bookings.
-                  </p>
-                  <Link
-                    href="/settings/bank-accounts"
-                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                  >
-                    Manage bank accounts
-                    <FiArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </Card>
-        </div>
+          <TabsContent value="branding" className="space-y-9">
+            <BrandingForm
+              loading={brandingLoading}
+              initial={branding}
+              onSubmit={async (values) => {
+                await upsert.mutateAsync({
+                  ...values,
+                  templateId: selectedTemplateId,
+                });
+              }}
+              isSubmitting={upsert.isPending}
+            />
+            {/* Below the form, which it isn't part of: it saves by itself.
+                The space under it clears the form's own save bar. */}
+            <div className="pb-20 md:pb-16">
+              <InvoiceTemplateLogoUploader
+                storeId={activeStoreId}
+                initialLogoUrl={branding?.logoUrl ?? undefined}
+              />
+            </div>
+          </TabsContent>
+        </Tabs>
 
         {/* RIGHT: preview */}
         <InvoicePreviewPane
           html={previewQuery.data?.html ?? ""}
           loading={previewQuery.isLoading || previewQuery.isFetching}
           error={previewQuery.error?.message ?? null}
+          onRefresh={() => previewQuery.refetch()}
           onDownloadPdf={async () => {
             const data = await previewPdf.mutateAsync();
             window.open(data.pdfUrl, "_blank");

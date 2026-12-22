@@ -4,6 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
+import { facts, MobileListRow } from "@/shared/ui/mobile-list-row";
 import type { ContactEmailRow } from "../types/contact-email.type";
 import {
   format,
@@ -43,7 +44,11 @@ function snippet(s?: string | null) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  return <Badge className="capitalize">{status}</Badge>;
+  return (
+    <Badge variant={status === "new" ? "info" : "muted"} className="capitalize">
+      {status}
+    </Badge>
+  );
 }
 
 export function ContactEmailsMobileRow({
@@ -53,40 +58,15 @@ export function ContactEmailsMobileRow({
   const m = row.original;
 
   return (
-    <div
-      className={[
-        "px-4 py-4",
-        onRowClick ? "cursor-pointer active:bg-muted/40" : "",
-      ].join(" ")}
-      onClick={() => onRowClick?.(m)}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="text-sm font-semibold truncate">
-              {m.name ?? "—"}
-            </div>
-            <span className="text-xs text-muted-foreground shrink-0">
-              • {fmtReceived(m.createdAt)}
-            </span>
-          </div>
-
-          <div className="mt-0.5 text-xs text-muted-foreground truncate">
-            {m.email ?? "—"}
-          </div>
-        </div>
-
-        <div className="shrink-0">
-          <StatusBadge status={m.status} />
-        </div>
-      </div>
-
-      <div className="mt-3 min-w-0">
-        <div className="text-sm font-medium truncate">{m.subject ?? "—"}</div>
-        <div className="mt-1 text-xs text-muted-foreground truncate">
-          {snippet(m.message)}
-        </div>
-      </div>
-    </div>
+    <MobileListRow
+      onClick={onRowClick && (() => onRowClick(m))}
+      title={m.name ?? m.email ?? "—"}
+      lines={[
+        m.subject && <span className="text-foreground">{m.subject}</span>,
+        snippet(m.message),
+        facts(m.name && m.email, fmtReceived(m.createdAt)),
+      ]}
+      status={<StatusBadge status={m.status} />}
+    />
   );
 }

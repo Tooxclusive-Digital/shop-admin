@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { SectionHeading } from "@/shared/ui/section-heading";
+import { SwitchRow } from "@/shared/ui/settings-group";
 import { Switch } from "@/shared/ui/switch";
 import Modal from "@/shared/ui/modal";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
@@ -71,59 +71,47 @@ export function StoreBookingsSwitch({ storeId }: { storeId: string }) {
   const locked = enabled && data?.canDisable === false;
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <SectionHeading>Bookings</SectionHeading>
-
-      <div className="flex items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium">This store takes bookings</p>
-          <p className="text-xs text-muted-foreground">
-            Adds Bookings to the sidebar for this store, booking themes, and
-            online booking on its website.
-          </p>
-        </div>
-        {locked ? (
+    <SwitchRow
+      label="This store takes bookings"
+      description="Adds Bookings to the menu for this store, booking themes, and online booking on its website."
+      checked={enabled}
+      disabled={!data || isPending}
+      onCheckedChange={(v) => mutate(v)}
+      control={
+        locked ? (
           <button
             type="button"
             onClick={() => setReasonOpen(true)}
             aria-label="Why bookings can't be turned off"
-            className="cursor-pointer"
+            className="mt-0.5 cursor-pointer"
           >
             <Switch checked disabled className="pointer-events-none" />
           </button>
-        ) : (
-          <Switch
-            checked={enabled}
-            disabled={!data || isPending}
-            onCheckedChange={(v) => mutate(v)}
-            aria-label={`Turn bookings ${enabled ? "off" : "on"} for this store`}
-          />
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       {locked ? (
-        <button
-          type="button"
-          onClick={() => setReasonOpen(true)}
-          className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <Lock className="size-3" aria-hidden />
-          Upcoming appointments, so it can&apos;t be turned off
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={() => setReasonOpen(true)}
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+          >
+            <Lock className="size-3" aria-hidden />
+            Upcoming appointments, so it can&apos;t be turned off
+          </button>
+          <Modal
+            isOpen={reasonOpen}
+            onClose={() => setReasonOpen(false)}
+            title="Bookings can't be turned off"
+            cancelText="Got it"
+          >
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {data?.inUseReason}
+            </p>
+          </Modal>
+        </>
       ) : null}
-
-      {locked ? (
-        <Modal
-          isOpen={reasonOpen}
-          onClose={() => setReasonOpen(false)}
-          title="Bookings can't be turned off"
-          cancelText="Got it"
-        >
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {data?.inUseReason}
-          </p>
-        </Modal>
-      ) : null}
-    </div>
+    </SwitchRow>
   );
 }

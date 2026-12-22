@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { format } from "date-fns";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
@@ -17,7 +18,12 @@ import {
 } from "@/shared/ui/form";
 import FormError from "@/shared/ui/form-error";
 import Loading from "@/shared/ui/loading";
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
+import {
+  OptionField,
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SettingsHint,
+} from "@/shared/ui/settings-group";
 
 import { CompanyAccount } from "../types/company-account.type";
 import { useCompanyAccount } from "../hooks/use-company-settings";
@@ -106,17 +112,19 @@ export default function CompanyAccountSection() {
   }
 
   return (
-    <section>
-      <div className="w-full max-w-2xl space-y-6">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            {/* Identity */}
+    <section className={SETTINGS_WIDTH}>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-9 pb-6">
+          <SettingsGroup
+            title="Your business"
+            description="Who you are on invoices and tax forms."
+          >
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Name</FormLabel>
+                  <FormLabel>Business name</FormLabel>
                   <FormControl>
                     <Input type="text" {...field} disabled />
                   </FormControl>
@@ -130,13 +138,13 @@ export default function CompanyAccountSection() {
               name="slug"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required>Company Slug</FormLabel>
+                  <FormLabel required>Short name</FormLabel>
                   <FormControl>
                     <Input type="text" {...field} />
                   </FormControl>
-                  <p className="text-sm text-muted-foreground">
-                    Used in URLs and internal references. Must be unique.
-                  </p>
+                  <SettingsHint>
+                    Used in links. No other business can have it.
+                  </SettingsHint>
                   <FormMessage />
                 </FormItem>
               )}
@@ -147,14 +155,11 @@ export default function CompanyAccountSection() {
               name="legalName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Legal Name</FormLabel>
+                  <FormLabel>Registered name</FormLabel>
                   <FormControl>
                     <Input type="text" {...field} value={field.value ?? ""} />
                   </FormControl>
-                  <p className="text-sm text-muted-foreground">
-                    Registered legal entity name, used on invoices and tax
-                    forms.
-                  </p>
+                  <SettingsHint>Used on invoices and tax forms</SettingsHint>
                   <FormMessage />
                 </FormItem>
               )}
@@ -185,180 +190,112 @@ export default function CompanyAccountSection() {
               name="vatNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tax / VAT Number</FormLabel>
+                  <FormLabel>Tax or VAT number</FormLabel>
                   <FormControl>
                     <Input type="text" {...field} value={field.value ?? ""} />
                   </FormControl>
-                  <p className="text-sm text-muted-foreground">
-                    VAT, TIN or other tax registration number if applicable.
-                  </p>
+                  <SettingsHint>VAT or TIN, if you have one</SettingsHint>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Currency and region"
+            description="How money, dates and times are written."
+          >
+            <FormField
+              control={form.control}
+              name="defaultCurrency"
+              render={({ field }) => (
+                <OptionField
+                  label="Currency"
+                  field={field}
+                  options={currencyOptions}
+                />
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="timezone"
+              render={({ field }) => (
+                <OptionField
+                  label="Time zone"
+                  field={field}
+                  options={timezoneOptions}
+                />
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="defaultLocale"
+              render={({ field }) => (
+                <OptionField
+                  label="Language"
+                  field={field}
+                  options={defaultLocaleOptions}
+                />
+              )}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Billing"
+            description="Your SalesCenta plan and where its receipts go."
+          >
+            <FormField
+              control={form.control}
+              name="billingEmail"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Billing email</FormLabel>
+                  <FormControl>
+                    <Input type="email" {...field} />
+                  </FormControl>
+                  <SettingsHint>
+                    Where your invoices and receipts are sent
+                  </SettingsHint>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            {/* Localization */}
-            <div className="space-y-6">
-              <h2 className="text-lg font-semibold">Localization</h2>
-
-              {/* Currency radio group */}
-              <FormField
-                control={form.control}
-                name="defaultCurrency"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel required>Default Currency</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="flex flex-col space-y-2"
-                      >
-                        {currencyOptions.map((option) => (
-                          <FormItem
-                            key={option.value}
-                            className="flex items-center space-x-3 space-y-0"
-                          >
-                            <FormControl>
-                              <RadioGroupItem value={option.value} />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              {option.label}
-                            </FormLabel>
-                          </FormItem>
-                        ))}
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Timezone radio group */}
-              <FormField
-                control={form.control}
-                name="timezone"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel required>Timezone</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="flex flex-col space-y-2"
-                      >
-                        {timezoneOptions.map((option) => (
-                          <FormItem
-                            key={option.value}
-                            className="flex items-center space-x-3 space-y-0"
-                          >
-                            <FormControl>
-                              <RadioGroupItem value={option.value} />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              {option.label}
-                            </FormLabel>
-                          </FormItem>
-                        ))}
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Default locale radio group */}
-              <FormField
-                control={form.control}
-                name="defaultLocale"
-                render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel required>Default Locale</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        className="flex flex-col space-y-2"
-                      >
-                        {defaultLocaleOptions.map((option) => (
-                          <FormItem
-                            key={option.value}
-                            className="flex items-center space-x-3 space-y-0"
-                          >
-                            <FormControl>
-                              <RadioGroupItem value={option.value} />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              {option.label}
-                            </FormLabel>
-                          </FormItem>
-                        ))}
-                      </RadioGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            {/* Billing */}
-            <div className="space-y-4">
-              <h2 className="text-lg font-semibold">Billing</h2>
-
-              <FormField
-                control={form.control}
-                name="billingEmail"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Billing Email</FormLabel>
-                    <FormControl>
-                      <Input type="email" {...field} />
-                    </FormControl>
-                    <p className="text-sm text-muted-foreground">
-                      Invoices and receipts will be sent to this email.
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="plan"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Plan</FormLabel>
-                    <FormControl>
-                      <Input type="text" {...field} disabled />
-                    </FormControl>
-                    <p className="text-sm text-muted-foreground">
-                      Plan changes are managed from the billing page.
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {company?.trialEndsAt && (
-                <p className="text-xs text-muted-foreground">
-                  Trial ends:{" "}
-                  {new Date(company.trialEndsAt).toLocaleDateString()}
-                </p>
+            <FormField
+              control={form.control}
+              name="plan"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Plan</FormLabel>
+                  <FormControl>
+                    <Input type="text" {...field} disabled />
+                  </FormControl>
+                  <SettingsHint>Change it in Plan &amp; billing</SettingsHint>
+                  <FormMessage />
+                </FormItem>
               )}
-            </div>
+            />
 
-            {(submitError || fetchError) && (
-              <FormError message={submitError ?? String(fetchError)} />
+            {company?.trialEndsAt && (
+              <p className="text-[13px] text-muted-foreground">
+                Trial ends {format(new Date(company.trialEndsAt), "d MMM yyyy")}
+              </p>
             )}
+          </SettingsGroup>
 
-            <FormActionBar>
-              <Button type="submit" isLoading={form.formState.isSubmitting}>
-                Save changes
-              </Button>
-            </FormActionBar>
-          </form>
-        </Form>
-      </div>
+          {(submitError || fetchError) && (
+            <FormError message={submitError ?? String(fetchError)} />
+          )}
+
+          <FormActionBar>
+            <Button type="submit" isLoading={form.formState.isSubmitting}>
+              Save changes
+            </Button>
+          </FormActionBar>
+        </form>
+      </Form>
     </section>
   );
 }

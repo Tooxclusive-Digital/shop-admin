@@ -308,7 +308,7 @@ function PipelineRow({
         <button
           type="button"
           aria-label={`Move ${p.name}`}
-          className="inline-flex h-8 w-7 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+          className="inline-flex h-8 w-7 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -558,7 +558,7 @@ function StageRow({
         <button
           type="button"
           aria-label={`Move ${stage.name}`}
-          className="inline-flex h-8 w-7 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+          className="inline-flex h-8 w-7 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >

@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border px-4 py-1 text-[11px] font-bold w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] transition-[color,box-shadow] overflow-hidden",
+  "inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[12px] font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
@@ -53,6 +53,10 @@ const badgeVariants = cva(
         // Grey #c4c4c4 — neutral, draft, on hold, unknown, inactive
         muted:
           "bg-[#c4c4c4]/20 text-gray-600 border-[#c4c4c4]/40 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700",
+
+        // Brand blue — how many are waiting, never a status
+        count:
+          "h-5 min-w-5 border-transparent bg-primary px-1.5 py-1 text-[11px] font-bold text-primary-foreground tabular-nums",
 
         // keep old names as aliases so nothing breaks
         pending:

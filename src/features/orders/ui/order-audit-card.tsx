@@ -1,33 +1,43 @@
 "use client";
 
 import { useState } from "react";
-import { Badge } from "@/shared/ui/badge";
-import { Separator } from "@/shared/ui/separator";
 import { Button } from "@/shared/ui/button";
 import type { OrderEvent } from "../types/order.type";
 import { H3 } from "@/shared/ui/typography";
-import { getOrderStatusVariant } from "@/shared/lib/status-variants";
+import {
+  type BadgeVariant,
+  getOrderStatusLabel,
+  getOrderStatusVariant,
+} from "@/shared/lib/status-variants";
+import { cn } from "@/lib/utils";
+import { formatOrderDate } from "../lib/order-date";
 
 const DEFAULT_VISIBLE = 3;
 
-/** The steps of a delivery by the store's own riders. */
-const DELIVERY_EVENTS: Record<string, string> = {
-  delivery_created: "Delivery started",
-  delivery_ready: "Ready for delivery",
-  delivery_claimed: "Delivery taken",
-  delivery_released: "Delivery put back",
-  delivery_assigned: "Delivery given to a rider",
-  delivery_out: "Out for delivery",
-  delivery_code_resent: "Delivery code sent again",
-  delivery_code_wrong: "Wrong delivery code",
-  delivery_delivered: "Delivered",
-  delivery_failed: "Couldn't deliver",
-  delivery_cancelled: "Delivery cancelled",
-  delivery_reviewed: "Delivery checked",
+/**
+ * Delivery entries: what each reads, and its colour. They carry no order
+ * status to take one from, so it's the delivery's own, as on Deliveries:
+ * blue while it's being arranged, amber on the road, then green or red.
+ */
+const DELIVERY_EVENTS: Record<string, { label: string; tone: BadgeVariant }> = {
+  delivery_created: { label: "Delivery started", tone: "info" },
+  delivery_updated: { label: "Delivery updated", tone: "info" },
+  shipping_updated: { label: "Shipping updated", tone: "info" },
+  delivery_ready: { label: "Ready for delivery", tone: "info" },
+  delivery_claimed: { label: "Delivery taken", tone: "info" },
+  delivery_released: { label: "Delivery put back", tone: "info" },
+  delivery_assigned: { label: "Delivery given to a rider", tone: "info" },
+  delivery_out: { label: "Out for delivery", tone: "warning" },
+  delivery_code_resent: { label: "Delivery code sent again", tone: "warning" },
+  delivery_code_wrong: { label: "Wrong delivery code", tone: "danger" },
+  delivery_delivered: { label: "Delivered", tone: "success" },
+  delivery_failed: { label: "Couldn't deliver", tone: "danger" },
+  delivery_cancelled: { label: "Delivery cancelled", tone: "danger" },
+  delivery_reviewed: { label: "Delivery checked", tone: "success" },
 };
 
 function formatEventType(type: string) {
-  if (DELIVERY_EVENTS[type]) return DELIVERY_EVENTS[type];
+  if (DELIVERY_EVENTS[type]) return DELIVERY_EVENTS[type].label;
   switch (type) {
     case "created":
       return "Created";
@@ -47,17 +57,37 @@ function formatEventType(type: string) {
     case "exchange_credit_failed":
       return "Exchange credit not applied";
     default:
-      return type.replaceAll("_", " ");
+      // "status_changed" reads "Status changed".
+      return getOrderStatusLabel(type);
   }
 }
 
-function when(ts?: string) {
-  if (!ts) return "—";
-  try {
-    return new Date(ts).toLocaleString();
-  } catch {
-    return ts;
+/** The dot beside an event, in the colour of the status it led to. */
+function dotColor(event: OrderEvent) {
+  const tone =
+    DELIVERY_EVENTS[event.type]?.tone ??
+    (event.toStatus && getOrderStatusVariant(event.toStatus));
+  switch (tone) {
+    case "info":
+      return "bg-sky-500";
+    case "success":
+      return "bg-emerald-500";
+    case "warning":
+      return "bg-amber-500";
+    case "danger":
+      return "bg-destructive";
+    default:
+      return "bg-muted-foreground/40";
   }
+}
+
+/** Who did it and what it says, or the change of status when it says nothing. */
+function eventDetail(event: OrderEvent) {
+  const change =
+    event.fromStatus && event.toStatus && event.fromStatus !== event.toStatus
+      ? `${getOrderStatusLabel(event.fromStatus)} to ${getOrderStatusLabel(event.toStatus)}`
+      : null;
+  return [event.actorName, event.message || change].filter(Boolean).join(" · ");
 }
 
 export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
@@ -68,70 +98,58 @@ export function OrderAuditCard({ events }: { events?: OrderEvent[] }) {
   const remaining = list.length - DEFAULT_VISIBLE;
 
   return (
-    <div className="border rounded-lg p-2">
-      <H3 className="text-base mb-2 px-4">Audit</H3>
+    <div className="rounded-xl border">
+      <H3 className="px-5 pt-4 text-base">History</H3>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 px-5 py-4">
         {list.length === 0 ? (
           <div className="text-sm text-muted-foreground">
-            No audit events yet.
+            Nothing has happened on this order yet.
           </div>
         ) : (
           <>
-            <div className="space-y-5">
-              {visible.map((e, idx) => (
-                <div key={e.id} className="space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium">
-                        {formatEventType(e.type)}
-                      </div>
-
-                      <div className="text-xs text-muted-foreground">
-                        {e.actorName ? `${e.actorName} · ` : null}
-                        {when(e.createdAt)}
-                        {e.ipAddress ? (
-                          <>
-                            {" "}
-                            · <span className="font-mono">{e.ipAddress}</span>
-                          </>
-                        ) : null}
-                      </div>
-
-                      {e.message ? (
-                        <div className="text-xs text-muted-foreground mt-1">
-                          {e.message}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    {e.toStatus ? (
-                      <Badge variant={getOrderStatusVariant(e.toStatus)}>
-                        {e.toStatus}
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  {(e.fromStatus || e.toStatus) && (
-                    <div className="text-xs text-muted-foreground">
-                      {e.fromStatus ? (
-                        <span className="font-mono">{e.fromStatus}</span>
-                      ) : (
-                        <span className="font-mono">—</span>
-                      )}{" "}
-                      →{" "}
-                      {e.toStatus ? (
-                        <span className="font-mono">{e.toStatus}</span>
-                      ) : (
-                        <span className="font-mono">—</span>
+            <ol>
+              {visible.map((e, idx) => {
+                const last = idx === visible.length - 1;
+                const detail = eventDetail(e);
+                return (
+                  <li
+                    key={e.id}
+                    className={cn("relative pl-6", !last && "pb-5")}
+                  >
+                    {!last && (
+                      <span
+                        aria-hidden
+                        className="absolute top-3 -bottom-1.5 left-1 w-px bg-border"
+                      />
+                    )}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute top-1.5 left-0 size-[9px] rounded-full ring-4 ring-background",
+                        dotColor(e),
                       )}
+                    />
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-sm font-medium">
+                        {formatEventType(e.type)}
+                      </span>
+                      <span
+                        className="shrink-0 text-[13px] text-muted-foreground tabular-nums"
+                        title={e.ipAddress ? `From ${e.ipAddress}` : undefined}
+                      >
+                        {formatOrderDate(e.createdAt)}
+                      </span>
                     </div>
-                  )}
-
-                  {idx !== visible.length - 1 ? <Separator /> : null}
-                </div>
-              ))}
-            </div>
+                    {detail && (
+                      <div className="mt-0.5 text-[13px] wrap-break-word text-muted-foreground">
+                        {detail}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
 
             {list.length > DEFAULT_VISIBLE && (
               <Button

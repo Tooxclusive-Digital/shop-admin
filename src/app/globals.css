@@ -19,9 +19,16 @@
 }
 
 @theme inline {
+  /* The "Centa" in the logo, shared with CentaHR. It marks the page you're
+     on and what's new. Never buttons or messages: --destructive is
+     close enough to it to be mistaken for an error. */
+  --color-coral: #fe4b60;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-figtree);
+  --font-display:
+    var(--font-naira), var(--font-bricolage), var(--font-figtree),
+    ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -72,13 +79,13 @@
      ────────────────────────────────────────────────────── */
 
   --background: #ffffff;
-  --foreground: #30313d;
+  --foreground: #1b2333;
 
   --card: #ffffff;
-  --card-foreground: #30313d;
+  --card-foreground: #1b2333;
 
   --popover: #ffffff;
-  --popover-foreground: #30313d;
+  --popover-foreground: #1b2333;
 
   /* Primary */
   --primary: #0050a3;
@@ -87,11 +94,11 @@
 
   /* Secondary */
   --secondary: #f6f9fc;
-  --secondary-foreground: #30313d;
+  --secondary-foreground: #1b2333;
 
   /* Muted */
   --muted: #f6f9fc;
-  --muted-foreground: #6b7c93;
+  --muted-foreground: #56657a;
 
   /* Accent — light blue tint bg, brand-colored text (not a solid fill) */
   --accent: #f1f4f7;
@@ -260,6 +267,17 @@
   body {
     @apply font-sans bg-background text-foreground;
     font-size: 16px;
+  }
+
+  /* Headings and the titles of cards, dialogs and side sheets. What a
+     merchant writes in the editor keeps the plain font. */
+  :where(h1, h2, h3, [data-slot$="-title"]) {
+    @apply font-display;
+    letter-spacing: -0.01em;
+  }
+  :where(.ProseMirror) :where(h1, h2, h3) {
+    font-family: inherit;
+    letter-spacing: normal;
   }
 
   /* 16px stops iPhones zooming in when a field is tapped; a size class on
@@ -510,8 +528,9 @@
 
 /* Previews of things that look the same whatever admin's theme — the
    storefront in the customiser, emails, invoice templates. Inside, the
-   theme tokens read the light palette (copied from :root, so any
-   token-based component renders as it will for the shopper/recipient).
+   theme tokens read the light palette, so any token-based component
+   renders as it will for the shopper/recipient. The text greys are not
+   :root's: those are darker, for reading admin's lists all day.
    Inline vars on the same element (the storefront's brand colours) still
    win, being more specific. */
 .light-scope {
@@ -683,61 +702,6 @@
   .assistant-mark-glint-fast,
   .assistant-mark-orbit,
   .assistant-shimmer {
-    animation: none;
-  }
-}
-
-/* AI Assistant composer: an edge in a spectrum that starts at the brand
-   blue and runs through violet, pink and amber to teal, with a soft glow
-   of the same behind it. While an answer is on its way, the colours
-   slowly turn. --assistant-edge is registered so it can animate. */
-@property --assistant-edge {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-.assistant-edge-wrap {
-  --assistant-spectrum:
-    #2b80d9, #4f6bff, #8b5cf6, #d946ef, #f472b6, #fb923c, #fbbf24, #2dd4bf,
-    #2b80d9;
-}
-.assistant-edge {
-  border: 1.5px solid transparent;
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    conic-gradient(from var(--assistant-edge), var(--assistant-spectrum))
-      border-box;
-}
-.assistant-edge-glow {
-  background: conic-gradient(
-    from var(--assistant-edge),
-    var(--assistant-spectrum)
-  );
-  filter: blur(24px);
-  opacity: 0.3;
-  transition: opacity 0.3s ease;
-}
-.dark .assistant-edge-glow {
-  opacity: 0.38;
-}
-.assistant-edge-wrap:focus-within .assistant-edge-glow {
-  opacity: 0.45;
-}
-.dark .assistant-edge-wrap:focus-within .assistant-edge-glow {
-  opacity: 0.55;
-}
-@keyframes assistant-edge-turn {
-  to {
-    --assistant-edge: 360deg;
-  }
-}
-.assistant-edge-wrap[data-busy="true"] .assistant-edge,
-.assistant-edge-wrap[data-busy="true"] .assistant-edge-glow {
-  animation: assistant-edge-turn 3.2s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .assistant-edge-wrap[data-busy="true"] .assistant-edge,
-  .assistant-edge-wrap[data-busy="true"] .assistant-edge-glow {
     animation: none;
   }
 }

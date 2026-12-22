@@ -5,18 +5,16 @@ import { CustomerLink } from "@/features/customers/ui/customer-link";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { SortableHeader } from "@/shared/ui/sortable-header";
+import type { BadgeVariant } from "@/shared/lib/status-variants";
 import type { Appointment, AppointmentStatus } from "../types/appointment.type";
 import { currencySymbol } from "@/features/booking/services/config/currency-options";
 
-const STATUS_VARIANT: Record<
-  AppointmentStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  pending: "outline",
-  confirmed: "default",
-  cancelled: "destructive",
-  completed: "secondary",
-  no_show: "destructive",
+const STATUS_VARIANT: Record<AppointmentStatus, BadgeVariant> = {
+  pending: "warning",
+  confirmed: "info",
+  cancelled: "danger",
+  completed: "success",
+  no_show: "danger",
 };
 
 const STATUS_LABEL: Record<AppointmentStatus, string> = {
@@ -27,7 +25,24 @@ const STATUS_LABEL: Record<AppointmentStatus, string> = {
   no_show: "No-show",
 };
 
-function formatDateTime(iso: string) {
+export function AppointmentStatusBadge({ a }: { a: Appointment }) {
+  return (
+    <Badge variant={STATUS_VARIANT[a.status]}>
+      {a.status === "pending" && a.requiresApproval
+        ? "Awaiting approval"
+        : STATUS_LABEL[a.status]}
+    </Badge>
+  );
+}
+
+/** "₦20,000", or null when the price wasn't set. */
+export function appointmentPrice(a: Appointment, minor: number | null) {
+  return minor === null
+    ? null
+    : `${currencySymbol(a.currency)}${(minor / 100).toLocaleString()}`;
+}
+
+export function formatDateTime(iso: string) {
   const date = new Date(iso);
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -73,15 +88,12 @@ export function appointmentColumns(opts: {
       cell: ({ row }) => {
         const a = row.original;
         if (a.priceMinor === null) return "—";
-        const symbol = currencySymbol(a.currency);
         return (
           <div className="tabular-nums text-sm">
-            {symbol}
-            {(a.priceMinor / 100).toLocaleString()}
+            {appointmentPrice(a, a.priceMinor)}
             {a.depositMinor ? (
               <div className="text-xs text-muted-foreground">
-                Deposit: {symbol}
-                {(a.depositMinor / 100).toLocaleString()}
+                Deposit: {appointmentPrice(a, a.depositMinor)}
               </div>
             ) : null}
           </div>
@@ -91,13 +103,7 @@ export function appointmentColumns(opts: {
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => (
-        <Badge variant={STATUS_VARIANT[row.original.status]}>
-          {row.original.status === "pending" && row.original.requiresApproval
-            ? "Awaiting approval"
-            : STATUS_LABEL[row.original.status]}
-        </Badge>
-      ),
+      cell: ({ row }) => <AppointmentStatusBadge a={row.original} />,
     },
     {
       accessorKey: "source",

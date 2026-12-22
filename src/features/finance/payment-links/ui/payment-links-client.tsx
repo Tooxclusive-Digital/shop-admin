@@ -13,7 +13,11 @@ import {
 } from "../hooks/use-payment-links";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { DataTable } from "@/shared/ui/data-table";
-import { paymentLinkColumns } from "./payment-link-columns";
+import {
+  paymentLinkColumns,
+  type PaymentLinkHandlers,
+} from "./payment-link-columns";
+import { PaymentLinkMobileRow } from "./payment-link-mobile-row";
 import { PaymentLinkPaymentsSheet } from "./payment-link-payments-sheet";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { FormModal } from "@/shared/ui/form-modal";
@@ -108,12 +112,13 @@ export function PaymentLinksClient() {
     }
   };
 
-  const columns = paymentLinkColumns({
+  // The desktop columns and the phone rows share these.
+  const handlers: PaymentLinkHandlers = {
     onToggle: handleToggle,
     onDelete: (link) => setDeleteTarget(link),
     onViewPayments: (link) => setPaymentsTarget(link),
-    fromMinor,
-  });
+  };
+  const columns = paymentLinkColumns({ ...handlers, fromMinor });
 
   return (
     <div className="space-y-4">
@@ -133,6 +138,8 @@ export function PaymentLinksClient() {
         <DataTable
           columns={columns}
           data={links}
+          mobileRow={PaymentLinkMobileRow}
+          tableMeta={handlers}
           filterKey="title"
           filterPlaceholder="Search links..."
           defaultPageSize={20}

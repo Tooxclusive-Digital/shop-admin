@@ -19,6 +19,14 @@ import {
 } from "@/shared/ui/feature-card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import { SettingsHint } from "@/shared/ui/settings-group";
 
 import {
   Dialog,
@@ -31,9 +39,18 @@ import {
 } from "@/shared/ui/dialog";
 
 import { FiSettings } from "react-icons/fi";
-import { MdCheckCircle } from "react-icons/md";
 import { SiZoho } from "react-icons/si";
 import { ZohoRegion, ZohoRow } from "../types/types";
+
+const REGIONS: { value: ZohoRegion; label: string }[] = [
+  { value: "com", label: "Global (.com)" },
+  { value: "eu", label: "Europe (.eu)" },
+  { value: "in", label: "India (.in)" },
+  { value: "com.au", label: "Australia (.com.au)" },
+  { value: "jp", label: "Japan (.jp)" },
+  { value: "ca", label: "Canada (.ca)" },
+  { value: "sa", label: "Saudi Arabia (.sa)" },
+];
 
 export function ZohoIntegrationPanel(props: {
   row: ZohoRow | null;
@@ -158,181 +175,151 @@ export function ZohoIntegrationPanel(props: {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold">Zoho Books integration</h2>
-        <p className="text-sm text-muted-foreground">
-          Connect Zoho Books to create quotes and convert them to orders.
-        </p>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <FeatureCard>
-          <FeatureCardHeader
-            icon={<SiZoho />}
-            // A wide wordmark rather than a square glyph, so it needs
-            // more of the tile than the 20px icons beside it.
-            iconClassName="[&_svg]:size-8"
-            iconStyle={{ color: "#E42527" }}
-            action={
-              <Switch
-                checked={connected ? localEnabled : false}
-                onCheckedChange={toggleEnabled}
-                disabled={!connected || setEnabledMutation.isPending}
-                aria-label="Turn Zoho Books sync on or off"
-              />
-            }
+    <FeatureCard>
+      <FeatureCardHeader
+        icon={<SiZoho />}
+        // A wide wordmark rather than a square glyph, so it needs
+        // more of the tile than the 20px icons beside it.
+        iconClassName="[&_svg]:size-8"
+        iconStyle={{ color: "#E42527" }}
+        action={
+          <Switch
+            checked={connected ? localEnabled : false}
+            onCheckedChange={toggleEnabled}
+            disabled={!connected || setEnabledMutation.isPending}
+            aria-label="Turn Zoho Books sync on or off"
           />
-          <FeatureCardTitle>Zoho Books</FeatureCardTitle>
-          <FeatureCardDescription>
-            Sync quotes (estimates), convert to sales orders, and request
-            payment.
-          </FeatureCardDescription>
+        }
+      />
+      <FeatureCardTitle>Zoho Books</FeatureCardTitle>
+      <FeatureCardDescription>
+        Send your quotes to Zoho Books, turn them into sales orders and ask for
+        payment.
+      </FeatureCardDescription>
 
-          {/* Which organisation it's connected to, and the last sync error
+      {/* Which organisation it's connected to, and the last sync error
               if there was one; the connection itself is the status below. */}
-          {connected &&
-          (row?.zohoOrganizationName ||
-            row?.zohoOrganizationId ||
-            row?.lastError) ? (
-            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-              {row?.zohoOrganizationName ? (
-                <div>Org: {row.zohoOrganizationName}</div>
-              ) : row?.zohoOrganizationId ? (
-                <div>Org ID: {String(row.zohoOrganizationId)}</div>
-              ) : null}
-              {row?.lastError ? (
-                <div className="text-red-600">Last error: {row.lastError}</div>
-              ) : null}
-            </div>
+      {connected &&
+      (row?.zohoOrganizationName ||
+        row?.zohoOrganizationId ||
+        row?.lastError) ? (
+        <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+          {row?.zohoOrganizationName ? (
+            <div>Organisation: {row.zohoOrganizationName}</div>
+          ) : row?.zohoOrganizationId ? (
+            <div>Organisation ID: {String(row.zohoOrganizationId)}</div>
           ) : null}
+          {row?.lastError ? (
+            <div className="text-destructive">Last error: {row.lastError}</div>
+          ) : null}
+        </div>
+      ) : null}
 
-          <FeatureCardFooter>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="clean"
-                size="sm"
-                onClick={() => connectMutation.mutate()}
-                disabled={connectMutation.isPending}
-              >
-                {connectMutation.isPending
-                  ? "Redirecting…"
-                  : connected
-                    ? "Reconnect"
-                    : "Connect"}
+      <FeatureCardFooter>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => connectMutation.mutate()}
+            disabled={connectMutation.isPending}
+          >
+            {connectMutation.isPending
+              ? "Redirecting…"
+              : connected
+                ? "Reconnect"
+                : "Connect"}
+          </Button>
+
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button type="button" variant="outline" disabled={!connected}>
+                <FiSettings />
+                Settings
               </Button>
+            </DialogTrigger>
 
-              <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="clean"
-                    size="sm"
-                    className="inline-flex items-center gap-2"
-                    disabled={!connected}
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Zoho Books settings</DialogTitle>
+                <DialogDescription>
+                  Which Zoho account your quotes go to.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="zoho-region">Region</Label>
+                  <Select
+                    value={region}
+                    onValueChange={(v) => v && setRegion(v as ZohoRegion)}
                   >
-                    <FiSettings className="h-4 w-4" />
-                    Settings
-                  </Button>
-                </DialogTrigger>
+                    <SelectTrigger
+                      id="zoho-region"
+                      size="default"
+                      className="w-full"
+                    >
+                      <SelectValue placeholder="Choose" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REGIONS.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <SettingsHint>
+                    The ending of the web address you sign in to Zoho with.
+                  </SettingsHint>
+                </div>
 
-                <DialogContent className="sm:max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>Zoho Books settings</DialogTitle>
-                    <DialogDescription>
-                      Configure region and (optionally) organization mapping.
-                    </DialogDescription>
-                  </DialogHeader>
+                <div className="space-y-2">
+                  <Label htmlFor="zoho-org-id">Organisation ID</Label>
+                  <Input
+                    id="zoho-org-id"
+                    value={orgId}
+                    onChange={(e) => setOrgId(e.target.value)}
+                  />
+                  <SettingsHint>
+                    Optional. You can leave this until after you connect.
+                  </SettingsHint>
+                </div>
 
-                  <div className="space-y-4">
-                    <div className="space-y-1">
-                      <Label className="text-sm font-medium">Region</Label>
-                      <Input
-                        value={region}
-                        placeholder="com | eu | in | com.au | jp | ca | sa"
-                        onChange={(e) =>
-                          setRegion(e.target.value as ZohoRegion)
-                        }
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Match your Zoho account region (affects OAuth and API
-                        host).
-                      </p>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor="zoho-org-name">Organisation name</Label>
+                  <Input
+                    id="zoho-org-name"
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                  />
+                </div>
+              </div>
 
-                    <div className="space-y-1">
-                      <Label className="text-sm font-medium">
-                        Organization ID
-                      </Label>
-                      <Input
-                        value={orgId}
-                        placeholder="Zoho Books organization_id"
-                        onChange={(e) => setOrgId(e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Optional. If empty, you can select org after OAuth or
-                        later.
-                      </p>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label className="text-sm font-medium">
-                        Organization Name
-                      </Label>
-                      <Input
-                        value={orgName}
-                        placeholder="Company Books Org name"
-                        onChange={(e) => setOrgName(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <DialogFooter className="flex items-center justify-between gap-3">
-                    <div className="text-xs">
-                      {connected ? (
-                        <span className="inline-flex items-center gap-1 text-green-600">
-                          <MdCheckCircle className="h-4 w-4" />
-                          Saved
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground">
-                          Not connected
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        onClick={() => disconnectMutation.mutate()}
-                        disabled={disconnectMutation.isPending}
-                      >
-                        {disconnectMutation.isPending
-                          ? "Disconnecting…"
-                          : "Disconnect"}
-                      </Button>
-
-                      <Button
-                        type="button"
-                        onClick={save}
-                        disabled={updateMutation.isPending}
-                        variant="clean"
-                      >
-                        {updateMutation.isPending ? "Saving…" : "Save"}
-                      </Button>
-                    </div>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
-            <FeatureCardStatus tone={connected ? "on" : "off"}>
-              {connected ? "Connected" : "Not connected"}
-            </FeatureCardStatus>
-          </FeatureCardFooter>
-        </FeatureCard>
-      </div>
-    </div>
+              <DialogFooter className="gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => disconnectMutation.mutate()}
+                  isLoading={disconnectMutation.isPending}
+                >
+                  Disconnect
+                </Button>
+                <Button
+                  type="button"
+                  onClick={save}
+                  isLoading={updateMutation.isPending}
+                >
+                  Save changes
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+        <FeatureCardStatus tone={connected ? "on" : "off"}>
+          {connected ? "Connected" : "Not connected"}
+        </FeatureCardStatus>
+      </FeatureCardFooter>
+    </FeatureCard>
   );
 }

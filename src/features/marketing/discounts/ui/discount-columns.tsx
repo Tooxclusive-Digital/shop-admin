@@ -13,7 +13,7 @@ const TYPE_LABEL: Record<DiscountCode["type"], string> = {
   free_shipping: "Free shipping",
 };
 
-function formatValue(row: DiscountCode) {
+export function formatValue(row: DiscountCode) {
   if (row.type === "free_shipping") return "Free shipping";
   if (row.type === "percentage") return `${Number(row.value ?? 0)}%`;
   return `₦${Number(row.value ?? 0).toLocaleString()}`;
@@ -21,6 +21,20 @@ function formatValue(row: DiscountCode) {
 
 function isExpired(row: DiscountCode) {
   return !!row.endsAt && new Date(row.endsAt) < new Date();
+}
+
+export function DiscountStatusBadge({ r }: { r: DiscountCode }) {
+  const expired = isExpired(r);
+  return (
+    <Badge
+      variant={getDiscountStatusVariant({
+        isActive: r.isActive,
+        isExpired: expired,
+      })}
+    >
+      {expired ? "Expired" : r.isActive ? "Active" : "Inactive"}
+    </Badge>
+  );
 }
 
 export const discountColumns = ({
@@ -88,16 +102,7 @@ export const discountColumns = ({
   {
     id: "status",
     header: "Status",
-    cell: ({ row }) => {
-      const r = row.original;
-      const expired = isExpired(r);
-      const variant = getDiscountStatusVariant({
-        isActive: r.isActive,
-        isExpired: expired,
-      });
-      const label = expired ? "Expired" : r.isActive ? "Active" : "Inactive";
-      return <Badge variant={variant}>{label}</Badge>;
-    },
+    cell: ({ row }) => <DiscountStatusBadge r={row.original} />,
   },
   {
     id: "actions",

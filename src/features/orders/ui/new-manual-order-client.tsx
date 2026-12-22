@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -287,7 +286,7 @@ export function NewManualOrderPage() {
           <div className="min-w-0 space-y-6">
             <section
               data-tour="new-order-items"
-              className={`rounded-lg border bg-card ${EDGE.stock}`}
+              className="rounded-lg border bg-card"
             >
               <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
                 <h3 className="text-sm font-semibold sm:text-base">
@@ -421,7 +420,7 @@ export function NewManualOrderPage() {
               </div>
             )}
 
-            <section className={`space-y-3 rounded-lg border bg-card p-4 ${EDGE.money}`}>
+            <section className="space-y-3 rounded-lg border bg-card p-4">
               <H3 className="text-base">Summary</H3>
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">

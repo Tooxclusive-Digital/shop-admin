@@ -1,5 +1,6 @@
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import Image from "next/image";
 import { type ColumnDef, type Row } from "@tanstack/react-table";
 import { SortableHeader } from "@/shared/ui/sortable-header";
@@ -7,6 +8,7 @@ import { Badge } from "@/shared/ui/badge";
 import type { ProductListRow } from "../types/product.type";
 import Link from "next/link";
 import { ProductRowActions } from "./product-row-actions";
+import { dropZeroDecimals } from "@/shared/utils/format-money";
 import { getProductStatusVariant } from "@/shared/lib/status-variants";
 
 export function productColumns({
@@ -23,7 +25,7 @@ export function productColumns({
   return [
     {
       accessorKey: "imageUrl",
-      header: () => <div className="w-10 text-center">#</div>,
+      header: () => <span className="sr-only">Photo</span>,
       cell: ({ row }) => {
         const url = row.original.imageUrl;
         return (
@@ -55,7 +57,7 @@ export function productColumns({
         return (
           <div className="font-medium">
             {canUpdate ? (
-              <Link href={href} className="text-primary font-bold">
+              <Link href={href} className={ROW_LINK}>
                 {name}
                 <span className="font-bold">
                   {status === "draft" && " - Draft"}
@@ -79,20 +81,24 @@ export function productColumns({
       cell: ({ row }) => {
         const type = row.original.productType;
         return (
-          <Badge variant={type === "bundle" ? "info" : "muted"}>
+          <span>
             {type === "bundle"
               ? "Bundle"
               : type === "variable"
                 ? "Variable"
                 : "Simple"}
-          </Badge>
+          </span>
         );
       },
       enableSorting: false,
     },
     {
       accessorKey: "price_html",
-      header: ({ column }) => <SortableHeader column={column} title="Price" />,
+      header: ({ column }) => (
+        <div className="flex justify-end">
+          <SortableHeader column={column} title="Price" />
+        </div>
+      ),
       cell: ({ row }) => {
         const priceHtml = row.original.price_html;
 
@@ -100,14 +106,14 @@ export function productColumns({
           if (row.original.productType === "bundle") {
             return (
               <div
-                className="text-xs text-muted-foreground"
+                className="text-right text-muted-foreground"
                 title="A bundle's price is calculated from whatever variants the customer picks for each component, minus its discount — not a fixed price, so there's nothing to show here."
               >
                 Priced per component
               </div>
             );
           }
-          return <div className="text-muted-foreground">—</div>;
+          return <div className="text-right text-muted-foreground">—</div>;
         }
 
         // price_html is already a fully-formatted currency string/range
@@ -118,13 +124,17 @@ export function productColumns({
         if (priceHtml.includes("<")) {
           return (
             <div
-              className="tabular-nums [&_del]:text-muted-foreground [&_del]:mr-2 [&_del]:line-through [&_ins]:font-semibold [&_ins]:text-green-600"
-              dangerouslySetInnerHTML={{ __html: priceHtml }}
+              className="text-right font-medium [&_del]:font-normal [&_del]:text-muted-foreground [&_del]:mr-2 [&_del]:line-through [&_ins]:font-semibold [&_ins]:text-green-600"
+              dangerouslySetInnerHTML={{ __html: dropZeroDecimals(priceHtml) }}
             />
           );
         }
 
-        return <div className="tabular-nums">{priceHtml}</div>;
+        return (
+          <div className="text-right font-medium">
+            {dropZeroDecimals(priceHtml)}
+          </div>
+        );
       },
     },
     {
@@ -145,30 +155,30 @@ export function productColumns({
     {
       accessorKey: "stock",
       header: ({ column }) => (
-        <SortableHeader column={column} title="In Stock" />
+        <div className="flex justify-end">
+          <SortableHeader column={column} title="In stock" />
+        </div>
       ),
       cell: ({ row }) => (
-        <div className="tabular-nums text-center">
-          {row.original.stock ?? 0}
-        </div>
+        <div className="text-right">{row.original.stock ?? 0}</div>
       ),
     },
     {
       accessorKey: "variantCount",
       header: ({ column }) => (
-        <SortableHeader column={column} title="Variants" />
+        <div className="flex justify-end">
+          <SortableHeader column={column} title="Variants" />
+        </div>
       ),
       cell: ({ row }) => (
-        <div className="tabular-nums text-center">
-          {row.original.variantCount}
-        </div>
+        <div className="text-right">{row.original.variantCount}</div>
       ),
     },
     // Printing labels needs no delete permission, so the column shows
     // for anyone who can do *something* — not just deleters, as before.
     {
       accessorKey: "actions",
-      header: () => <div className="text-center">Action</div>,
+      header: () => <span className="sr-only">Actions</span>,
       cell: ({ row }: { row: Row<ProductListRow> }) => (
         <ProductRowActions
           productId={row.original.id}

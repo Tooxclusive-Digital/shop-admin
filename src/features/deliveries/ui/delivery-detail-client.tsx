@@ -24,7 +24,6 @@ import { PiMopedFront } from "react-icons/pi";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { EDGE } from "@/shared/config/section-edges";
 import { AppImage } from "@/shared/ui/app-image";
 import { BackButton } from "@/shared/ui/back-button";
 import { Badge } from "@/shared/ui/badge";
@@ -618,7 +617,7 @@ function ItemsList({ d }: { d: DeliveryDetail }) {
 function CustomerCard({ d }: { d: DeliveryDetail }) {
   const map = mapsUrl(d.address.oneLine);
   return (
-    <section className={`rounded-lg border bg-card ${EDGE.delivery}`}>
+    <section className="rounded-lg border bg-card">
       <h3 className="border-b px-4 py-3 text-sm font-semibold sm:text-base">
         Deliver to
       </h3>

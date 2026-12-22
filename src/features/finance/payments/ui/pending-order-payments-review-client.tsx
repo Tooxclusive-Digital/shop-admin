@@ -5,14 +5,46 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
 import { Button } from "@/shared/ui/button";
-import { DataTable } from "@/shared/ui/data-table";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
 import { EmptyState } from "@/shared/ui/empty-state";
 import Link from "next/link";
-import { useGetPendingOrderPaymentsForReview } from "../hooks/use-payments";
+import { useFormatMoney } from "@/shared/utils/format-money";
+import { formatOrderDate } from "@/features/orders/lib/order-date";
+import {
+  useGetPendingOrderPaymentsForReview,
+  type PendingOrderPaymentReviewItem,
+} from "../hooks/use-payments";
+
+/** A bank transfer to check, on a phone: its order, reference and amount. */
+function PendingPaymentMobileRow({
+  row,
+}: DataTableMobileRowProps<PendingOrderPaymentReviewItem>) {
+  const p = row.original;
+  const { fromMinor } = useFormatMoney();
+  return (
+    <MobileListRow
+      title={p.orderNumber ?? "No order"}
+      lines={[p.reference, p.createdAt && formatOrderDate(p.createdAt)]}
+      amount={fromMinor(p.amountMinor, p.currency)}
+      footer={
+        p.orderId ? (
+          <Button asChild variant="outline" size="sm" className="h-8">
+            <Link href={`/sales/orders/${p.orderId}`}>Review on order</Link>
+          </Button>
+        ) : null
+      }
+    />
+  );
+}
 
 export function PendingOrderPaymentsReviewClient() {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
+  const { fromMinor } = useFormatMoney();
 
   const { data: rows = [], isLoading } = useGetPendingOrderPaymentsForReview(
     session,
@@ -44,7 +76,7 @@ export function PendingOrderPaymentsReviewClient() {
               accessorKey: "amountMinor",
               header: "Amount",
               cell: ({ row }) =>
-                `${row.original.amountMinor} ${row.original.currency}`,
+                fromMinor(row.original.amountMinor, row.original.currency),
             },
             {
               accessorKey: "reference",
@@ -80,6 +112,7 @@ export function PendingOrderPaymentsReviewClient() {
             },
           ]}
           data={rows}
+          mobileRow={PendingPaymentMobileRow}
         />
       </div>
     </div>

@@ -176,7 +176,7 @@ export function OptionsBuilderCard({ productId }: { productId: string }) {
     // space-y; wrapping keeps the card and the option list spaced as one
     // block regardless of what renders around them.
     <div className="space-y-4">
-      <div className="space-y-4 rounded-lg border p-4">
+      <div className="space-y-4 rounded-xl border p-5">
         {/* Create option + values */}
         <Form {...form}>
           <form

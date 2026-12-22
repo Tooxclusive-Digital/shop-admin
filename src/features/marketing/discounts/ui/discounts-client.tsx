@@ -12,6 +12,7 @@ import { Plus, TicketPercent } from "lucide-react";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { discountColumns } from "./discount-columns";
+import { DiscountMobileRow } from "./discount-mobile-row";
 import { DiscountRedemptionsSheet } from "./discount-redemptions-sheet";
 import type { DiscountCode } from "../types/discount.type";
 import { useGetDiscountCodes } from "../hooks/use-discounts";
@@ -38,19 +39,21 @@ export default function DiscountsClient() {
   const [redemptionsTarget, setRedemptionsTarget] =
     useState<DiscountCode | null>(null);
 
-  const cols = useMemo(
-    () =>
-      discountColumns({
-        onEdit: (row) => router.push(`/marketing/discounts/${row.id}`),
-        onViewRedemptions: (row) => {
-          setRedemptionsTarget(row);
-          setRedemptionsOpen(true);
-        },
-        canEdit: canUpdate,
-        canDelete,
-      }),
+  // The desktop columns and the phone rows share these.
+  const actions = useMemo(
+    () => ({
+      onEdit: (row: DiscountCode) =>
+        router.push(`/marketing/discounts/${row.id}`),
+      onViewRedemptions: (row: DiscountCode) => {
+        setRedemptionsTarget(row);
+        setRedemptionsOpen(true);
+      },
+      canEdit: canUpdate,
+      canDelete,
+    }),
     [canUpdate, canDelete, router],
   );
+  const cols = useMemo(() => discountColumns(actions), [actions]);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -96,6 +99,8 @@ export default function DiscountsClient() {
       <DataTable
         columns={cols}
         data={discounts}
+        mobileRow={DiscountMobileRow}
+        tableMeta={actions}
         filterKey="code"
         filterPlaceholder="Search discount codes..."
         emptyState={{

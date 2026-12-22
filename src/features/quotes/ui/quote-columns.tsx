@@ -1,6 +1,7 @@
 // features/quotes/components/quote-columns.tsx
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export function quoteColumns(
       return (
         <Link
           href={`/sales/rfqs/${q.id}`}
-          className="text-primary hover:underline font-medium"
+          className={ROW_LINK}
           onClick={(e) => e.stopPropagation()}
         >
           {q.quoteNumber ?? q.id.slice(0, 8)}

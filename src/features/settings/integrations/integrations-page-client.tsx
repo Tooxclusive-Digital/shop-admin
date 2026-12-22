@@ -6,9 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { MdErrorOutline, MdBarChart } from "react-icons/md";
-import { FaFacebook } from "react-icons/fa";
-import { SiGooglecalendar, SiZoho } from "react-icons/si";
+import { Plug } from "lucide-react";
 import { IntegrationRow } from "./analytics/types/analytics.types";
 import { ZohoRow } from "./zoho/types/types";
 import { GoogleCalendarRow } from "./google-calendar/types/types";
@@ -16,83 +14,11 @@ import { AnalyticsIntegrationsPanel } from "./analytics/ui/analytics-integration
 import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
 import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
 import { CentahrIntegrationPanel } from "./centahr/ui/centahr-integration-panel";
-import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
+import { EmptyState } from "@/shared/ui/empty-state";
+import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { PlanGate } from "@/features/subscription/ui/plan-gate";
 import { usePlanFeature } from "@/features/subscription/hooks/use-plan-feature";
-
-/**
- * Why this page exists, before the list of connections — the same job
- * PluginsHero does for Plugins, since the two pages answer the same
- * underlying question. Reproduced as its own icon spec here rather than
- * pulled from INTEGRATIONS (which only covers the two analytics
- * providers): Google Calendar and Zoho are configured through their own
- * panels below, not that config array, so their icons/brand colours are
- * listed directly.
- */
-function IntegrationsHero({
-  analyticsRows,
-  googleCalendarConnected,
-  zohoConnected,
-  hasZohoAccess,
-}: {
-  analyticsRows: IntegrationRow[];
-  googleCalendarConnected: boolean;
-  zohoConnected: boolean;
-  /** Zoho is Enterprise-only — omitted from the cluster entirely for a
-   * self-serve plan rather than shown dimmed, matching how the panel
-   * itself is hidden below (see the PlanGate around ZohoIntegrationPanel). */
-  hasZohoAccess: boolean;
-}) {
-  const isProviderEnabled = (provider: string) =>
-    analyticsRows.some((r) => r.provider === provider && r.enabled);
-
-  const icons: HeroIconSpec[] = [
-    {
-      key: "ga4",
-      icon: MdBarChart,
-      accent: "#F9AB00",
-      active: isProviderEnabled("ga4"),
-    },
-    {
-      key: "meta_pixel",
-      icon: FaFacebook,
-      accent: "#1877F2",
-      active: isProviderEnabled("meta_pixel"),
-    },
-    {
-      key: "google_calendar",
-      icon: SiGooglecalendar,
-      accent: "#4285F4",
-      active: googleCalendarConnected,
-    },
-    ...(hasZohoAccess
-      ? [
-          {
-            key: "zoho",
-            icon: SiZoho,
-            accent: "#C8202F",
-            active: zohoConnected,
-          } satisfies HeroIconSpec,
-        ]
-      : []),
-  ];
-
-  return (
-    <SettingsHero
-      title="Integrations"
-      tagline="Connect the tools you already use."
-      icons={icons}
-    >
-      <p className="text-sm leading-relaxed text-foreground/80">
-        Send storefront traffic to the analytics you already read, sync bookings
-        to a calendar your team checks, or connect Zoho Books — each one is
-        opt-in, and nothing here changes how your store works until you turn it
-        on.
-      </p>
-    </SettingsHero>
-  );
-}
 
 export function IntegrationsPageClient() {
   const axios = useAxiosAuth();
@@ -176,29 +102,27 @@ export function IntegrationsPageClient() {
   // ---------- shared page gates ----------
   if (!activeStoreId) {
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-yellow-700">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">No active store selected</span>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Select a store to manage integrations.
-        </p>
-      </div>
+      <>
+        <PageHeader title="Integrations" />
+        <EmptyState
+          icon={<Plug />}
+          title="Choose a store"
+          description="Each store has its own integrations. Pick one in the store switcher."
+        />
+      </>
     );
   }
 
   if (!accessToken) {
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-yellow-700">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">Not authenticated</span>
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Please sign in again to manage integrations.
-        </p>
-      </div>
+      <>
+        <PageHeader title="Integrations" />
+        <EmptyState
+          icon={<Plug />}
+          title="You've been signed out"
+          description="Sign in again to change your integrations."
+        />
+      </>
     );
   }
 
@@ -261,64 +185,58 @@ export function IntegrationsPageClient() {
     }
 
     return (
-      <div className="p-8">
-        <div className="flex items-center gap-2 text-red-600">
-          <MdErrorOutline size={20} />
-          <span className="font-medium">Error</span>
-        </div>
-        <div className="mt-2 space-y-1 text-sm">
-          {lines.map((l, i) => (
-            <p key={i}>{l}</p>
-          ))}
-        </div>
-      </div>
+      <>
+        <PageHeader title="Integrations" />
+        <EmptyState
+          icon={<Plug />}
+          title="Integrations didn't load"
+          description={lines.join(" ")}
+        />
+      </>
     );
   }
 
   return (
-    <div className="mx-auto space-y-10">
-      <IntegrationsHero
-        analyticsRows={analyticsQuery.data ?? []}
-        googleCalendarConnected={
-          !googleCalendarIsNotConnected && !!googleCalendarQuery.data?.isActive
-        }
-        zohoConnected={!zohoIsNotConnected && !!zohoQuery.data?.isActive}
-        hasZohoAccess={hasZohoAccess}
-      />
-      <AnalyticsIntegrationsPanel
-        rows={analyticsQuery.data ?? []}
-        activeStoreId={activeStoreId}
-        accessToken={accessToken}
-        queryKey={analyticsQueryKey as unknown as any[]}
-      />
+    <>
+      <PageHeader title="Integrations" />
 
-      <GoogleCalendarIntegrationPanel
-        row={
-          googleCalendarIsNotConnected
-            ? null
-            : (googleCalendarQuery.data ?? null)
-        }
-        activeStoreId={activeStoreId}
-        accessToken={accessToken}
-        queryKey={googleCalendarQueryKey as unknown as any[]}
-      />
+      {/* One grid: each panel is its own cards. */}
+      <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <AnalyticsIntegrationsPanel
+          rows={analyticsQuery.data ?? []}
+          activeStoreId={activeStoreId}
+          accessToken={accessToken}
+          queryKey={analyticsQueryKey as unknown as any[]}
+        />
 
-      {/* Company-wide, not per store: staff access across every store. */}
-      <CentahrIntegrationPanel />
+        <GoogleCalendarIntegrationPanel
+          row={
+            googleCalendarIsNotConnected
+              ? null
+              : (googleCalendarQuery.data ?? null)
+          }
+          activeStoreId={activeStoreId}
+          accessToken={accessToken}
+          queryKey={googleCalendarQueryKey as unknown as any[]}
+        />
 
-      {/* zohoIntegration is Enterprise-only — the backend now 403s every
+        {/* Company-wide, not per store: staff access across every store. */}
+        <CentahrIntegrationPanel />
+
+        {/* zohoIntegration is Enterprise-only — the backend now 403s every
           Zoho route for a self-serve plan. Hidden outright rather than
           shown as a locked upgrade card: Zoho is a negotiated Enterprise
           integration, not something a self-serve merchant would ever be
           expected to want or upgrade for. */}
-      <PlanGate feature="zohoIntegration" mode="hide">
-        <ZohoIntegrationPanel
-          row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
-          activeStoreId={activeStoreId}
-          accessToken={accessToken}
-          queryKey={zohoQueryKey as unknown as any[]}
-        />
-      </PlanGate>
-    </div>
+        <PlanGate feature="zohoIntegration" mode="hide">
+          <ZohoIntegrationPanel
+            row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
+            activeStoreId={activeStoreId}
+            accessToken={accessToken}
+            queryKey={zohoQueryKey as unknown as any[]}
+          />
+        </PlanGate>
+      </div>
+    </>
   );
 }

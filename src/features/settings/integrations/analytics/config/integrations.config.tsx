@@ -5,9 +5,9 @@ import { IntegrationCardConfig } from "../types/analytics.types";
 export const INTEGRATIONS: readonly IntegrationCardConfig[] = [
   {
     provider: "ga4",
-    title: "Google Analytics 4 (GA4)",
+    title: "Google Analytics",
     description:
-      "Track page views and ecommerce events with GA4 Measurement ID.",
+      "See who visits your website, what they look at and what they buy, in your own Google Analytics.",
     icon: <MdBarChart />,
     brandColor: "#F9AB00",
     docsLabel: "Needs: Measurement ID (G-XXXXXXXXXX)",
@@ -18,8 +18,8 @@ export const INTEGRATIONS: readonly IntegrationCardConfig[] = [
         placeholder: "G-XXXXXXXXXX",
         required: true,
         type: "text",
-        help: "Found in GA4 → Admin → Data streams → Web → Measurement ID.",
-        patternHint: "Starts with G-",
+        help: "In Google Analytics, go to Admin → Data streams → Web.",
+        patternHint: "It starts with G-.",
       },
       {
         key: "requiresConsent",
@@ -38,8 +38,9 @@ export const INTEGRATIONS: readonly IntegrationCardConfig[] = [
 
   {
     provider: "meta_pixel",
-    title: "Meta Pixel (Facebook)",
-    description: "Track conversions and retargeting with Meta Pixel ID.",
+    title: "Facebook Pixel",
+    description:
+      "See which Facebook and Instagram ads bring sales, and show ads to people who visited.",
     brandColor: "#1877F2",
     icon: <FaFacebook />,
     docsLabel: "Needs: Pixel ID (numbers)",
@@ -50,8 +51,8 @@ export const INTEGRATIONS: readonly IntegrationCardConfig[] = [
         placeholder: "123456789012345",
         required: true,
         type: "text",
-        help: "Found in Meta Events Manager → Data Sources → Pixel ID.",
-        patternHint: "Numbers only",
+        help: "In Meta Events Manager, go to Data sources.",
+        patternHint: "It's numbers only.",
       },
       {
         key: "requiresConsent",

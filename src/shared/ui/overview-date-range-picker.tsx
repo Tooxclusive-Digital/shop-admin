@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react";
-import { format } from "date-fns";
+import { format, isSameDay, isSameYear } from "date-fns";
 import { CalendarIcon, ChevronDown } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { cn } from "@/lib/utils";
@@ -25,10 +25,17 @@ export function overviewPresetLabel(preset: Preset) {
   return PRESET_OPTIONS.find((o) => o.value === preset)?.label ?? "Select range";
 }
 
+/** "23 Nov – 22 Dec 2026": the first date's year shows only if it differs. */
+function rangeLabel(from: Date, to: Date) {
+  const end = format(to, "d MMM yyyy");
+  if (isSameDay(from, to)) return end;
+  return `${format(from, isSameYear(from, to) ? "d MMM" : "d MMM yyyy")} – ${end}`;
+}
+
 /** Always show the actual resolved dates on the trigger, not the preset name. */
 export function overviewRangeLabel(range?: DateRange) {
   if (range?.from && range?.to) {
-    return `${format(range.from, "dd.MM.yyyy")} - ${format(range.to, "dd.MM.yyyy")}`;
+    return rangeLabel(range.from, range.to);
   }
   return "Select range";
 }
@@ -63,7 +70,7 @@ export function OverviewPresetDropdown({
           className={cn(
             "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
-            "flex items-center gap-1.5 px-3 h-8 text-sm whitespace-nowrap",
+            "flex items-center gap-1.5 px-3 h-9 text-sm whitespace-nowrap",
             "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:border-ring",
             className,
           )}
@@ -155,7 +162,7 @@ export function OverviewDateRangePicker({
           className={cn(
             "bg-background text-foreground",
             "border border-input rounded-md shadow-xs",
-            "flex items-center gap-2 px-3 h-8 text-sm whitespace-nowrap",
+            "flex items-center gap-2 px-3 h-9 text-sm whitespace-nowrap",
             "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20 focus-visible:border-ring",
             "transition-[color,box-shadow]",
             className,
@@ -210,8 +217,8 @@ export function OverviewDateRangePicker({
               <span className="text-xs text-muted-foreground">
                 {draftRange?.from
                   ? draftRange.to
-                    ? `${format(draftRange.from, "dd.MM.yyyy")} - ${format(draftRange.to, "dd.MM.yyyy")}`
-                    : format(draftRange.from, "dd.MM.yyyy")
+                    ? rangeLabel(draftRange.from, draftRange.to)
+                    : format(draftRange.from, "d MMM yyyy")
                   : "Pick a date range"}
               </span>
               <div className="flex gap-2">

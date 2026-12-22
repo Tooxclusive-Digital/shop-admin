@@ -7,6 +7,10 @@ import { Button } from "@/shared/ui/button";
 import type { Tax } from "../types/tax.type";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 
+/** 750 basis points is "7.5%", not "7.50%". */
+export const formatRate = (rateBps: number) =>
+  `${Number((rateBps / 100).toFixed(2))}%`;
+
 export const taxColumns = ({
   onEdit,
   onSetDefault,
@@ -18,11 +22,17 @@ export const taxColumns = ({
   canEdit?: boolean;
   canDelete?: boolean;
 }): ColumnDef<Tax>[] => [
-  { accessorKey: "name", header: "Name" },
+  {
+    accessorKey: "name",
+    header: "Name",
+    cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+  },
   {
     accessorKey: "rateBps",
     header: "Rate",
-    cell: ({ row }) => `${(row.original.rateBps / 100).toFixed(2)}%`,
+    cell: ({ row }) => (
+      <span className="tabular-nums">{formatRate(row.original.rateBps)}</span>
+    ),
   },
 
   {
@@ -52,17 +62,9 @@ export const taxColumns = ({
   },
   {
     id: "type",
-    header: "Type",
-    cell: ({ row }) => (
-      <div className="flex gap-2">
-        {row.original.isInclusive ? (
-          <Badge variant="outline">Inclusive</Badge>
-        ) : (
-          <Badge variant="secondary">Exclusive</Badge>
-        )}
-        {row.original.isDefault ? <Badge>Default</Badge> : null}
-      </div>
-    ),
+    header: "Prices",
+    cell: ({ row }) =>
+      row.original.isInclusive ? "Tax included" : "Tax added on top",
   },
 
   {
@@ -75,28 +77,19 @@ export const taxColumns = ({
       const t = row.original;
       const channels = [
         (t.applyToWebsite ?? false) ? "Website" : null,
-        (t.applyToPos ?? true) ? "POS" : null,
+        (t.applyToPos ?? true) ? "Point of Sale" : null,
       ].filter(Boolean) as string[];
 
       if (!channels.length) {
-        return <span className="text-xs text-muted-foreground">None</span>;
+        return <span className="text-muted-foreground">Nowhere</span>;
       }
 
-      return (
-        <div className="flex flex-wrap gap-1.5">
-          {channels.map((c) => (
-            <Badge key={c} variant="secondary">
-              {c}
-            </Badge>
-          ))}
-        </div>
-      );
+      return channels.join(", ");
     },
   },
 
   {
     id: "actions",
-    header: () => <p className="text-right ml-auto pr-4">Actions</p>,
     cell: ({ row }) => (
       <RowActions
         row={row.original}

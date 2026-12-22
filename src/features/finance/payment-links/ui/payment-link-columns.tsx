@@ -1,5 +1,6 @@
 "use client";
 
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { MoreVertical } from "lucide-react";
@@ -24,7 +25,7 @@ import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import type { PaymentLink } from "../hooks/use-payment-links";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 
-function CopyLinkButton({ url }: { url: string }) {
+export function CopyLinkButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
   const onCopy = async (e: React.MouseEvent) => {
@@ -52,15 +53,61 @@ function CopyLinkButton({ url }: { url: string }) {
   );
 }
 
+export type PaymentLinkHandlers = {
+  onToggle: (row: PaymentLink) => void;
+  onDelete: (row: PaymentLink) => void;
+  onViewPayments: (row: PaymentLink) => void;
+};
+
+export function PaymentLinkMenu({
+  link,
+  onToggle,
+  onDelete,
+  onViewPayments,
+}: PaymentLinkHandlers & { link: PaymentLink }) {
+  const isActive = link.status === "active";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground"
+        >
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44 bg-card">
+        <DropdownMenuItem onClick={() => onViewPayments(link)}>
+          <FiCreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
+          View payments
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onToggle(link)}>
+          {isActive ? (
+            <FiToggleLeft className="h-4 w-4 mr-2 text-muted-foreground" />
+          ) : (
+            <FiToggleRight className="h-4 w-4 mr-2 text-green-600" />
+          )}
+          {isActive ? "Deactivate" : "Activate"}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => onDelete(link)}
+          className="text-destructive focus:text-destructive"
+        >
+          <FiTrash2 className="h-4 w-4 mr-2" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function paymentLinkColumns({
   onToggle,
   onDelete,
   onViewPayments,
   fromMinor,
-}: {
-  onToggle: (row: PaymentLink) => void;
-  onDelete: (row: PaymentLink) => void;
-  onViewPayments: (row: PaymentLink) => void;
+}: PaymentLinkHandlers & {
   fromMinor: (value: unknown, currency?: string | null) => string;
 }): ColumnDef<PaymentLink>[] {
   return [
@@ -126,7 +173,7 @@ export function paymentLinkColumns({
               e.stopPropagation();
               onViewPayments(link);
             }}
-            className="text-sm text-primary hover:underline tabular-nums"
+            className={`text-sm tabular-nums ${RELATED_LINK}`}
           >
             {label}
           </button>
@@ -186,44 +233,17 @@ export function paymentLinkColumns({
       header: () => <p className="text-right ml-auto pr-4">Actions</p>,
       cell: ({ row }) => {
         const link = row.original;
-        const isActive = link.status === "active";
         return (
           <div
             className="flex items-center justify-end pr-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                >
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 bg-card">
-                <DropdownMenuItem onClick={() => onViewPayments(link)}>
-                  <FiCreditCard className="h-4 w-4 mr-2 text-muted-foreground" />
-                  View payments
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onToggle(link)}>
-                  {isActive ? (
-                    <FiToggleLeft className="h-4 w-4 mr-2 text-muted-foreground" />
-                  ) : (
-                    <FiToggleRight className="h-4 w-4 mr-2 text-green-600" />
-                  )}
-                  {isActive ? "Deactivate" : "Activate"}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onDelete(link)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <FiTrash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <PaymentLinkMenu
+              link={link}
+              onToggle={onToggle}
+              onDelete={onDelete}
+              onViewPayments={onViewPayments}
+            />
           </div>
         );
       },

@@ -2,12 +2,12 @@
 import { z } from "zod";
 
 export const EmailSenderConfigSchema = z.object({
-  fromEmail: z.string().email("Must be a valid email"),
-  fromName: z.string().min(1, "Display name is required"),
+  fromEmail: z.string().email("Enter a valid email address"),
+  fromName: z.string().min(1, "Enter a sender name"),
   logoUrl: z.string().optional().nullable(),
   brandColor: z
     .string()
-    .regex(/^#([0-9A-Fa-f]{6})$/, "Must be a valid hex colour e.g. #D4A017")
+    .regex(/^#([0-9A-Fa-f]{6})$/, "Enter a colour like #D4A017")
     .optional()
     .nullable(),
   companyAddress: z.string().optional().nullable(),

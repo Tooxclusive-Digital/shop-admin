@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/recent-orders-columns.tsx
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import Image from "next/image";
@@ -36,7 +37,7 @@ export function recentOrdersColumns(
       return (
         <Link
           href={`/sales/orders/${o.id}`}
-          className="font-medium text-primary hover:underline"
+          className={ROW_LINK}
         >
           {o.orderNumber}
         </Link>

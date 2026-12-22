@@ -5,7 +5,8 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
-import { Button } from "@/shared/ui/button";
+import { CreditCard } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { BackButton } from "@/shared/ui/back-button";
 import { isEnterprisePlan } from "../config/plan-tier";
 import { useGetMySubscription } from "../hooks/use-subscriptions";
@@ -27,24 +28,19 @@ export default function PlansClient() {
   if (isEnterpriseUser) {
     return (
       <div className="space-y-8">
-        <BackButton href="/billing" label="Back to billing" />
-        <div className="rounded-2xl border p-10 text-center space-y-2 max-w-md mx-auto">
-          <p className="text-lg font-bold">You&apos;re on Enterprise</p>
-          <p className="text-sm text-muted-foreground">
-            Your plan is managed directly — talk to your account manager for
-            changes.
-          </p>
-          <Button asChild className="mt-2">
-            <a href="/billing">Back to billing</a>
-          </Button>
-        </div>
+        <BackButton href="/billing" label="Back to plan & billing" />
+        <EmptyState
+          icon={<CreditCard />}
+          title="You're on Enterprise"
+          description="We look after this plan with you. Talk to your account manager to change it."
+        />
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      <BackButton href="/billing" label="Back to billing" />
+      <BackButton href="/billing" label="Back to plan & billing" />
 
       <PageHeader title="Choose your plan" />
 

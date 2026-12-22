@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -9,11 +10,11 @@ import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
-import { Card } from "@/shared/ui/card";
+import FormError from "@/shared/ui/form-error";
+import { SettingsGroup, SettingsHint } from "@/shared/ui/settings-group";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -94,61 +95,23 @@ export function BrandingForm({
 
   return (
     <Form {...form}>
-      <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
-        <Card className="p-4 space-y-4">
-          <p className="text-sm font-semibold">Branding</p>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField
-              name="supplierName"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Supplier name</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={(e) => field.onChange(e.target.value || null)}
-                      placeholder="Your Company Ltd"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              name="supplierEmail"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Billing email</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={(e) => field.onChange(e.target.value || null)}
-                      placeholder="billing@yourco.com"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
+      <form className="space-y-9" onSubmit={form.handleSubmit(handleSubmit)}>
+        <SettingsGroup
+          stacked
+          title="Your business"
+          description="How you appear at the top of an invoice."
+        >
           <FormField
-            name="supplierAddress"
+            name="supplierName"
             control={form.control}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Supplier address</FormLabel>
+                <FormLabel>Business name</FormLabel>
                 <FormControl>
-                  <Textarea
+                  <Input
                     value={field.value ?? ""}
                     onChange={(e) => field.onChange(e.target.value || null)}
-                    placeholder="Company Address"
+                    placeholder="Your Company Ltd"
                   />
                 </FormControl>
                 <FormMessage />
@@ -156,45 +119,77 @@ export function BrandingForm({
             )}
           />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField
-              name="supplierPhone"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={(e) => field.onChange(e.target.value || null)}
-                      placeholder="+234..."
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <FormField
+            name="supplierEmail"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Billing email</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value || null)}
+                    placeholder="billing@yourco.com"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <FormField
-              name="supplierTaxId"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Tax ID</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={(e) => field.onChange(e.target.value || null)}
-                      placeholder="TIN/VAT-ID"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          <FormField
+            name="supplierPhone"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Phone</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value || null)}
+                    placeholder="+234..."
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="supplierTaxId"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tax ID</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value || null)}
+                    placeholder="TIN or VAT number"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="supplierAddress"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem className="col-span-full">
+                <FormLabel>Address</FormLabel>
+                <FormControl>
+                  <Textarea
+                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(e.target.value || null)}
+                    placeholder="Company address"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <FormField
             name="primaryColor"
@@ -203,9 +198,9 @@ export function BrandingForm({
               const hex = field.value ?? "";
               const complete = /^#[0-9a-fA-F]{6}$/.test(hex);
               return (
-                <FormItem>
+                <FormItem className="col-span-full">
                   <FormLabel>Brand colour</FormLabel>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
                     {/* Native on purpose, like the product colour picker: the
                         OS picker is better than anything hand-rolled. */}
                     <input
@@ -214,27 +209,27 @@ export function BrandingForm({
                       onChange={(e) =>
                         field.onChange(e.target.value.toUpperCase())
                       }
-                      className="size-12 shrink-0 cursor-pointer rounded-md border border-border bg-background p-1"
+                      className="size-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
                       aria-label="Pick a brand colour"
                     />
                     <div className="w-44 shrink-0">
                       <FormControl>
-                      <Input
-                        className="h-12 font-mono uppercase"
-                        value={hex}
-                        onChange={(e) => {
-                          const next = e.target.value.trim();
-                          field.onChange(
-                            !next || next === "#"
-                              ? null
-                              : next.startsWith("#")
-                                ? next
-                                : `#${next}`,
-                          );
-                        }}
-                        placeholder={DEFAULT_BRAND_COLOUR}
-                        spellCheck={false}
-                      />
+                        <Input
+                          className="uppercase"
+                          value={hex}
+                          onChange={(e) => {
+                            const next = e.target.value.trim();
+                            field.onChange(
+                              !next || next === "#"
+                                ? null
+                                : next.startsWith("#")
+                                  ? next
+                                  : `#${next}`,
+                            );
+                          }}
+                          placeholder={DEFAULT_BRAND_COLOUR}
+                          spellCheck={false}
+                        />
                       </FormControl>
                     </div>
                     {hex && (
@@ -248,73 +243,95 @@ export function BrandingForm({
                       </Button>
                     )}
                   </div>
-                  <FormDescription>
+                  <SettingsHint>
                     Colours the item table header and the total on your quote
                     PDF. Leave it empty to keep the dark grey.
-                  </FormDescription>
+                  </SettingsHint>
                   <FormMessage />
                 </FormItem>
               );
             }}
           />
+        </SettingsGroup>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <FormField
-              name="bankDetails.bankName"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bank name</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              name="bankDetails.accountName"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Account name</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FormField
-              name="bankDetails.accountNumber"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Account number</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-12"
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </div>
+        <SettingsGroup
+          stacked
+          title="Bank details"
+          description={
+            <>
+              Accounts for checkout, bookings and choosing on an invoice are in{" "}
+              <Link
+                href="/settings/bank-accounts"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                Bank accounts
+              </Link>
+              .
+            </>
+          }
+        >
+          <FormField
+            name="bankDetails.bankName"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Bank name</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
+          <FormField
+            name="bankDetails.accountNumber"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Account number</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            name="bankDetails.accountName"
+            control={form.control}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Account name</FormLabel>
+                <FormControl>
+                  <Input
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsGroup>
+
+        <SettingsGroup
+          stacked
+          title="Footer note"
+          description="The last lines of every invoice."
+        >
           <FormField
             name="footerNote"
             control={form.control}
             render={({ field }) => (
-              <FormItem>
-                <FormLabel>Footer note</FormLabel>
+              <FormItem className="col-span-full">
                 <FormControl>
                   <TiptapSimple
                     value={field.value ?? ""}
@@ -325,13 +342,13 @@ export function BrandingForm({
               </FormItem>
             )}
           />
+        </SettingsGroup>
 
-          {submitError && <p className="text-sm text-red-600">{submitError}</p>}
-        </Card>
+        <FormError message={submitError ?? undefined} />
 
-        <FormActionBar>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Save changes"}
+        <FormActionBar spacerClassName="hidden">
+          <Button type="submit" isLoading={isSubmitting}>
+            Save changes
           </Button>
         </FormActionBar>
       </form>

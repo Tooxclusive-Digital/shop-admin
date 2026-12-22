@@ -10,7 +10,7 @@ const FormError: React.FC<FormErrorProps> = ({ message, className }) => {
   if (!message) return null;
 
   return (
-    <p className={cn("mx-1 text-sm font-semibold text-red-600", className)}>
+    <p className={cn("text-sm font-medium text-destructive", className)}>
       {message}
     </p>
   );

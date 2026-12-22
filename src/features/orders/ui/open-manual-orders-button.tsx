@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/button";
 export function CreateManualOrderButton() {
   return (
     <Button className="btn" asChild>
-      <Link href="/sales/orders/new">Create Manual Order</Link>
+      <Link href="/sales/orders/new">Create order</Link>
     </Button>
   );
 }

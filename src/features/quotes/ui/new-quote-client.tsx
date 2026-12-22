@@ -35,6 +35,7 @@ import {
 } from "@/shared/ui/custom-item-modal";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
+import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import { useCreateQuote } from "../hooks/use-quotes";
 import {
   type CreateQuoteFormValues,
@@ -425,7 +426,10 @@ export function NewQuotePage() {
                                   type="button"
                                   size="icon"
                                   variant="ghost"
-                                  className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+                                  className={cn(
+                                    "size-5 shrink-0 text-muted-foreground hover:text-destructive any-pointer-coarse:size-8",
+                                    REVEAL_ON_HOVER,
+                                  )}
                                   onClick={() => remove(r.key)}
                                   aria-label={`Remove ${r.name}`}
                                 >

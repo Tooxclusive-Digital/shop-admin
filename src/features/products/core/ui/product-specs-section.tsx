@@ -234,14 +234,13 @@ export function ProductSpecsSection({
                     value={row.group}
                     onChange={(e) => patch(row.rowId, "group", e.target.value)}
                     placeholder="Group name"
-                    className="h-12"
                     autoFocus
                   />
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-12 shrink-0"
+                    className="size-10 shrink-0"
                     onClick={() => patch(row.rowId, "group", "")}
                     aria-label="Choose a standard group instead"
                   >
@@ -265,7 +264,7 @@ export function ProductSpecsSection({
                   {/* The trigger sizes itself from data-[size] selectors,
                       which outrank a plain height class — hence the
                       important. */}
-                  <SelectTrigger className="h-12! px-3">
+                  <SelectTrigger className="h-10! px-3">
                     <SelectValue placeholder="Group" />
                   </SelectTrigger>
                   <SelectContent>
@@ -282,19 +281,16 @@ export function ProductSpecsSection({
                 value={row.label}
                 onChange={(e) => patch(row.rowId, "label", e.target.value)}
                 placeholder="Width"
-                className="h-12"
               />
               <Input
                 value={row.value}
                 onChange={(e) => patch(row.rowId, "value", e.target.value)}
                 placeholder="150"
-                className="h-12"
               />
               <Input
                 value={row.unit}
                 onChange={(e) => patch(row.rowId, "unit", e.target.value)}
                 placeholder="cm"
-                className="h-12"
               />
 
               <div className="flex items-center gap-1">
@@ -302,7 +298,7 @@ export function ProductSpecsSection({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-12"
+                  className="size-10"
                   onClick={() => move(index, -1)}
                   disabled={index === 0}
                   aria-label="Move up"
@@ -313,7 +309,7 @@ export function ProductSpecsSection({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-12"
+                  className="size-10"
                   onClick={() => move(index, 1)}
                   disabled={index === list.length - 1}
                   aria-label="Move down"
@@ -324,7 +320,7 @@ export function ProductSpecsSection({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-12"
+                  className="size-10"
                   onClick={() =>
                     setRows((prev) => prev.filter((r) => r.rowId !== row.rowId))
                   }

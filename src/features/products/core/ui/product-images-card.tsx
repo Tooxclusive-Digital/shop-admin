@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { EDGE } from "@/shared/config/section-edges";
 import { useDropzone } from "react-dropzone";
 import { Image as ImageIcon, UploadCloud, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -43,7 +42,7 @@ export function ProductImagesCard({
   });
 
   return (
-    <div className={`rounded-lg border p-4 space-y-4 ${EDGE.media}`}>
+    <div className="rounded-xl border p-5 space-y-4">
       <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
       <Button

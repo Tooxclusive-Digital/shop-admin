@@ -1,9 +1,11 @@
 // features/inventory/ledger/ui/ledger-mobile-row.tsx
 "use client";
 
-import * as React from "react";
+import { cn } from "@/lib/utils";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import { Badge } from "@/shared/ui/badge";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
+import { formatOrderDate } from "@/features/orders/lib/order-date";
 import type { InventoryLedgerRow } from "../types/ledger.type";
 import {
   getMovementTypeLabel,
@@ -18,12 +20,21 @@ function TypeBadge({ type }: { type: string }) {
   );
 }
 
-function Delta({ n }: { n: number }) {
-  const isNeg = Number(n) < 0;
+/** "+5 available", in its direction's colour. Nothing when it didn't move. */
+function Delta({ n, of }: { n: number; of: string }) {
+  if (!n) return null;
   return (
-    <span className={isNeg ? "text-red-600" : "text-green-600"}>
-      {n > 0 ? `+${n}` : `${n}`}
-    </span>
+    <div className="text-[13px] font-normal text-muted-foreground">
+      <span
+        className={cn(
+          "text-[15px] font-semibold",
+          n < 0 ? "text-red-600" : "text-green-600",
+        )}
+      >
+        {n > 0 ? `+${n}` : n}
+      </span>{" "}
+      {of}
+    </div>
   );
 }
 
@@ -32,46 +43,27 @@ export function LedgerMobileRow({
   onRowClick,
 }: DataTableMobileRowProps<InventoryLedgerRow>) {
   const r = row.original;
-
-  const time = r.createdAt ? new Date(r.createdAt).toLocaleString() : "—";
+  const available = Number(r.deltaAvailable ?? 0);
+  const reserved = Number(r.deltaReserved ?? 0);
 
   return (
-    <div
-      className={[
-        "p-4",
-        onRowClick ? "cursor-pointer active:bg-muted/40" : "",
-      ].join(" ")}
-      onClick={() => onRowClick?.(r)}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-medium truncate">
-            {r.variantName ?? "Unknown variant"}
+    <MobileListRow
+      onClick={onRowClick && (() => onRowClick(r))}
+      title={r.variantName ?? "Unknown variant"}
+      lines={[
+        r.locationName ?? "Unknown location",
+        r.createdAt && formatOrderDate(r.createdAt),
+        r.note,
+      ]}
+      amount={
+        available || reserved ? (
+          <div className="text-right">
+            <Delta n={available} of="available" />
+            <Delta n={reserved} of="reserved" />
           </div>
-          <div className="mt-1 text-xs text-muted-foreground truncate">
-            {r.locationName ?? "Unknown location"}
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground">{time}</div>
-        </div>
-
-        <div className="shrink-0 flex flex-col items-end gap-2">
-          <TypeBadge type={r.type} />
-          <div className="text-xs text-muted-foreground">
-            Available / Reserved
-          </div>
-          <div className="text-sm font-medium tabular-nums">
-            <Delta n={Number(r.deltaAvailable ?? 0)} />{" "}
-            <span className="text-muted-foreground">/</span>{" "}
-            <Delta n={Number(r.deltaReserved ?? 0)} />
-          </div>
-        </div>
-      </div>
-
-      {r.note ? (
-        <div className="mt-3 text-sm text-muted-foreground line-clamp-2">
-          {r.note}
-        </div>
-      ) : null}
-    </div>
+        ) : null
+      }
+      status={<TypeBadge type={r.type} />}
+    />
   );
 }

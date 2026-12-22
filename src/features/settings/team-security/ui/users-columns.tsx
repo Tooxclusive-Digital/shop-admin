@@ -22,6 +22,24 @@ type UsersColumnsOptions = {
   currentUserId?: string;
 };
 
+const ROLE_LABELS: Record<string, string> = {
+  owner: "Owner",
+  manager: "Manager",
+  staff: "Staff",
+  support: "Support",
+  inventory_manager: "Inventory Manager",
+  warehouse_staff: "Warehouse Staff",
+  logistics_officer: "Logistics Officer",
+  sales: "Sales",
+  sales_lead: "Sales Lead",
+  marketing: "Marketing",
+  accountant: "Accountant",
+};
+
+/** A role's name; one the business made itself shows as it was named. */
+export const roleLabel = (role?: string | null) =>
+  role ? (ROLE_LABELS[role] ?? role.replace(/_/g, " ")) : "No role";
+
 export const usersColumns = ({
   onEdit,
   onRemove,
@@ -36,14 +54,14 @@ export const usersColumns = ({
       const u = row.original;
       return (
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
             {u.avatar ? (
               <Image
                 alt={`${u.first_name} ${u.last_name} avatar`}
                 src={u.avatar}
                 className="rounded-full object-cover"
-                width={40}
-                height={40}
+                width={36}
+                height={36}
               />
             ) : (
               <UserIcon className="h-5 w-5 text-muted-foreground" />
@@ -65,25 +83,7 @@ export const usersColumns = ({
     id: "role",
     accessorKey: "role",
     header: ({ column }) => <SortableHeader column={column} title="Role" />,
-    cell: ({ row }) => {
-      const roleLabels: Record<string, string> = {
-        owner: "Owner",
-        manager: "Manager",
-        staff: "Staff",
-        support: "Support",
-        inventory_manager: "Inventory Manager",
-        warehouse_staff: "Warehouse Staff",
-        logistics_officer: "Logistics Officer",
-        sales: "Sales",
-        sales_lead: "Sales Lead",
-        marketing: "Marketing",
-        accountant: "Accountant",
-      };
-
-      const label = roleLabels[row.original.role] ?? "Unknown";
-
-      return <Badge variant="outline">{label}</Badge>;
-    },
+    cell: ({ row }) => roleLabel(row.original.role),
   },
   {
     id: "status",
@@ -102,7 +102,7 @@ export const usersColumns = ({
     id: "lastLogin",
     accessorFn: (row) => row.lastLogin ?? "",
     header: ({ column }) => (
-      <SortableHeader column={column} title="Last Login" />
+      <SortableHeader column={column} title="Last sign in" />
     ),
     cell: ({ row }) => {
       const lastLogin = row.original.lastLogin;
@@ -117,7 +117,6 @@ export const usersColumns = ({
   },
   {
     id: "actions",
-    header: "Action",
     cell: ({ row }) => {
       const u = row.original;
       const isSelf = currentUserId != null && u.id === currentUserId;

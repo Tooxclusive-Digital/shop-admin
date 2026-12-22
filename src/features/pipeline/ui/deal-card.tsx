@@ -6,6 +6,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { CalendarDays, Clock, Flag, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import type { DealCard as Deal } from "../types/pipeline.type";
 import { onHoldLabel } from "../config/pipeline-labels";
 import { DealMenu, type DealActions } from "./deal-actions";
@@ -80,7 +81,10 @@ export function DealCard({
           deal={deal}
           actions={actions}
           archived={archived}
-          className="absolute top-1.5 right-1.5 bg-card opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-100 dark:bg-muted"
+          className={cn(
+            "absolute top-1.5 right-1.5 bg-card group-focus-within:opacity-100 dark:bg-muted",
+            REVEAL_ON_HOVER,
+          )}
         />
       )}
     </div>

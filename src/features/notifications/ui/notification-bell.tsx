@@ -144,7 +144,7 @@ export function NotificationBell({
         {count + newMessages > 0 && (
           <span
             aria-hidden
-            className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-white"
+            className="absolute top-1.5 right-1.5 size-2 rounded-full bg-coral ring-2 ring-white"
           />
         )}
       </button>
@@ -219,7 +219,7 @@ export function NotificationBell({
                   >
                     <div className="flex items-center gap-2">
                       {!n.readAt && (
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-600" />
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-coral" />
                       )}
                       <span className="truncate text-sm font-medium text-foreground">
                         {n.title}

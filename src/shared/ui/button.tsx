@@ -10,11 +10,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow hover:bg-primary-hover",
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 font-semibold",
         outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground font-semibold",
+          "border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 border border-border",
         ghost: "bg-transparent hover:bg-muted hover:text-accent-foreground",
@@ -24,7 +24,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-[46px] px-6 py-2",
-        sm: "h-9 rounded-md px-3 text-xs",
+        sm: "h-9 rounded-md px-3 text-sm",
         lg: "h-[38px] rounded-md px-8",
         icon: "h-[34px] w-[34px]",
       },

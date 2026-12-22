@@ -90,23 +90,13 @@ export const AssistantComposer = forwardRef<
   const canSend = Boolean(value.trim()) && !busy;
 
   return (
-    // The edge and its glow are a spectrum from the brand blue
-    // (globals.css, .assistant-edge); they turn while an answer is on
-    // its way.
-    <div
-      data-busy={busy}
-      className={cn("assistant-edge-wrap relative", className)}
-    >
-      <div
-        aria-hidden
-        className="assistant-edge-glow pointer-events-none absolute inset-x-6 -bottom-2 top-2 rounded-[28px]"
-      />
+    <div className={className}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (canSend) onSubmit();
         }}
-        className="assistant-edge relative flex items-end gap-3 rounded-[24px] py-2 pl-5 pr-2 shadow-[0_1px_2px_rgba(16,24,40,0.05)]"
+        className="flex items-end gap-3 rounded-[24px] border border-input bg-card py-2 pr-2 pl-5 shadow-xs transition-colors focus-within:border-primary"
       >
         {/* Level with the first line however tall the text grows. */}
         {leading ?? <AssistantMark size={20} className="mt-2 self-start" />}
