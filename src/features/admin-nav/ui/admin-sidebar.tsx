@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, PanelLeftClose } from "lucide-react";
+import { SalesCentaLogo } from "@/shared/ui/salescenta-logo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { isRailPath } from "../config/nav-rail";
 import { setRailExpanded } from "../hooks/rail-expanded";
@@ -165,25 +165,7 @@ export function AdminSidebarView({
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
-                {/* The wordmark is near-black, so dark mode swaps in the
-                    light version (CSS only — no flash, no hydration
-                    mismatch). */}
-                <Image
-                  src="/images/salescenta-logo.png"
-                  alt="SalesCenta"
-                  width={140}
-                  height={28}
-                  priority
-                  className="h-[26px] w-auto dark:hidden"
-                />
-                <Image
-                  src="/images/salescenta-logo-light.png"
-                  alt="SalesCenta"
-                  width={140}
-                  height={28}
-                  priority
-                  className="hidden h-[26px] w-auto dark:block"
-                />
+                <SalesCentaLogo className="h-[18px] w-auto text-foreground" />
               </Link>
               {expandedOverRail && (
                 <Tooltip>
