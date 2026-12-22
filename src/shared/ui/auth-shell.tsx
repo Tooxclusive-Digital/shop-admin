@@ -23,7 +23,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
             not — it would clip the overflow above the viewport. */}
         <div className="my-auto w-full max-w-xl py-8">
           <Link href="/" className="mb-8 flex justify-center">
-            <SalesCentaLogo className="h-[26px] w-auto text-foreground" />
+            <SalesCentaLogo className="h-5.5 w-auto text-foreground" />
           </Link>
           {children}
         </div>

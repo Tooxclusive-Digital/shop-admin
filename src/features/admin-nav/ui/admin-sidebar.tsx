@@ -165,7 +165,7 @@ export function AdminSidebarView({
           ) : (
             <>
               <Link href="/dashboard" className="flex items-center gap-2">
-                <SalesCentaLogo className="h-[18px] w-auto text-foreground" />
+                <SalesCentaLogo className="h-3.5 w-auto text-foreground" />
               </Link>
               {expandedOverRail && (
                 <Tooltip>
