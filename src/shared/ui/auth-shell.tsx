@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { AuthMotionPanel } from "./auth-motion-panel";
+import { SalesCentaLogo } from "./salescenta-logo";
 
 const SITE_URL = "https://www.salescenta.com";
 
@@ -23,22 +23,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
             not — it would clip the overflow above the viewport. */}
         <div className="my-auto w-full max-w-xl py-8">
           <Link href="/" className="mb-8 flex justify-center">
-            <Image
-              src="/images/salescenta-logo.png"
-              alt="SalesCenta"
-              width={174}
-              height={33}
-              priority
-              className="dark:hidden"
-            />
-            <Image
-              src="/images/salescenta-logo-light.png"
-              alt="SalesCenta"
-              width={174}
-              height={33}
-              priority
-              className="hidden dark:block"
-            />
+            <SalesCentaLogo className="h-[26px] w-auto text-foreground" />
           </Link>
           {children}
         </div>
