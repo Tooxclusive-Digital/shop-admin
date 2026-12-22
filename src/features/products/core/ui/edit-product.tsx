@@ -2,7 +2,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { useQueryClient } from "@tanstack/react-query";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,7 +30,6 @@ import { CategoryCheckboxPicker } from "@/features/products/categories/ui/catego
 import { ProductUpsellCrossSellLinks } from "./product-upsell-cross-sell-link";
 import Loading from "@/shared/ui/loading";
 import { useGetProduct } from "../hooks/use-product";
-import PageHeader from "@/shared/ui/page-header";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { ProductStatusSelect } from "./product-status-select";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
@@ -56,7 +54,6 @@ import {
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { useGenerateProductContent } from "../hooks/use-generate-product-content";
 import { GenerateProductContentButton } from "./generate-product-content-button";
-import { ViewLiveProductButton } from "./view-live-product-button";
 import { GenerateSeoButton } from "@/features/seo/ui/generate-seo-button";
 import { toast } from "sonner";
 import { ProductVideoField } from "./product-video-field";
@@ -704,12 +701,6 @@ export function EditProduct({ productId }: Props) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Edit product">
-        <div className="flex items-center gap-2">
-          <ViewLiveProductButton storeId={activeStoreId} product={product} />
-        </div>
-      </PageHeader>
-
       <Form {...form}>
         <form
           id="edit-product-form"
@@ -719,7 +710,7 @@ export function EditProduct({ productId }: Props) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-7 space-y-6">
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
+              <div className="rounded-xl border p-5 space-y-4">
                 <SectionHeading>Basic information</SectionHeading>
 
                 <FormField
@@ -759,7 +750,7 @@ export function EditProduct({ productId }: Props) {
                 <SimpleProductFields form={form} />
               ) : null}
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className="rounded-xl border p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>Product details</SectionHeading>
                   <GenerateProductContentButton
@@ -826,11 +817,11 @@ export function EditProduct({ productId }: Props) {
               {/* Specs save to their own endpoint, not through this form:
                   the merchant edits a table and saves it, and the create
                   page has no product id to hang them on yet. */}
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className="rounded-xl border p-5 space-y-4">
                 <ProductSpecsSection productId={productId} />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className="rounded-xl border p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>SEO</SectionHeading>
                   <GenerateSeoButton
@@ -880,11 +871,10 @@ export function EditProduct({ productId }: Props) {
             <div className="lg:col-span-5 space-y-6">
               <ProductTypeCard />
 
-              <div className="rounded-lg border p-4 space-y-4">
+              <div className="rounded-xl border p-5 space-y-4">
                 <SectionHeading>Sales channels</SectionHeading>
-                <p className="text-xs text-muted-foreground -mt-2">
-                  Where this product is sellable. Turn a channel off to hide it
-                  there without affecting other channels.
+                <p className="-mt-2 text-[13px] text-muted-foreground">
+                  Where customers can buy this product.
                 </p>
                 <FormField
                   control={form.control}
@@ -919,32 +909,42 @@ export function EditProduct({ productId }: Props) {
                     );
                   }}
                 />
-              </div>
 
-              <div>
-                <FormField
-                  control={form.control}
-                  name="moq"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>MOQ</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="border-t pt-4">
+                  <FormField
+                    control={form.control}
+                    name="moq"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between gap-6">
+                          <div>
+                            <FormLabel>Minimum order</FormLabel>
+                            <p className="mt-1 text-[13px] text-muted-foreground">
+                              The fewest a customer can buy at once
+                            </p>
+                          </div>
+                          <div className="w-20 shrink-0">
+                            <FormControl>
+                              <Input
+                                type="number"
+                                className="text-right"
+                                value={field.value ?? ""}
+                                onChange={field.onChange}
+                              />
+                            </FormControl>
+                          </div>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
 
               {/* Images */}
               <div
                 data-tour="product-media"
-                className="rounded-lg border p-4 space-y-4"
+                className="rounded-xl border p-5 space-y-4"
               >
                 <SectionHeading>{`Images (up to ${maxImages})`}</SectionHeading>
 
@@ -1100,7 +1100,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className="rounded-xl border p-5 space-y-2">
                 <SectionHeading>Collections</SectionHeading>
                 <CategoryCheckboxPicker
                   name="categoryIds"
@@ -1110,7 +1110,7 @@ export function EditProduct({ productId }: Props) {
                 />
               </div>
 
-              <div className="rounded-lg border p-4 space-y-2">
+              <div className="rounded-xl border p-5 space-y-2">
                 <SectionHeading>Linked products</SectionHeading>
                 <ProductUpsellCrossSellLinks />
               </div>

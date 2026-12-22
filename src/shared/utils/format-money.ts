@@ -60,11 +60,14 @@ function formatMoney(value: unknown, currency: string): string {
   const numberValue = Number(value);
   if (Number.isNaN(numberValue)) return "—";
 
+  // ₦22,500, but ₦22,500.50: decimals show only when there are some.
+  const whole = Math.round(numberValue * 100) % 100 === 0;
+
   return new Intl.NumberFormat(localeFor(currency), {
     style: "currency",
     currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
   }).format(numberValue);
 }
 
@@ -117,6 +120,11 @@ function wholeFromMinor(minor: unknown, currency: string): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(Math.round(n / 100));
+}
+
+/** "₦22,500.00" as "₦22,500", in price text the backend already formatted. */
+export function dropZeroDecimals(price: string): string {
+  return price.replace(/\.00(?!\d)/g, "");
 }
 
 /**

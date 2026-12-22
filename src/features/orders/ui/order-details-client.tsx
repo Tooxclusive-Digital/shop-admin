@@ -8,12 +8,15 @@ import { FaBoxOpen } from "react-icons/fa";
 import PageHeader from "@/shared/ui/page-header";
 import { Badge } from "@/shared/ui/badge";
 import { Fact, FactList } from "@/shared/ui/fact-list";
-import { FaRegEdit } from "react-icons/fa";
 import type { OrderWithItems } from "../types/order.type";
 import { useGetOrder } from "../hooks/use-orders";
 import { OrderItemsCard } from "./order-items-card";
 import { OrderGatherCard } from "./order-gather-card";
-import { OrderAddressCard, customerContact } from "./order-address-card";
+import {
+  OrderAddressCard,
+  customerContact,
+  isSameAddress,
+} from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { OrderCustomerContactCard } from "./order-customer-contact-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
@@ -29,9 +32,11 @@ import {
   CalendarDays,
   ChevronDown,
   MapPin,
+  Pencil,
   ShoppingBag,
   Truck,
 } from "lucide-react";
+import { format } from "date-fns";
 import { OrderAuditCard } from "./order-audit-card";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { Button } from "@/shared/ui/button";
@@ -98,7 +103,7 @@ function EditIconButton({
       className="text-muted-foreground hover:text-foreground"
       aria-label={label}
     >
-      <FaRegEdit className="h-3.5 w-3.5" />
+      <Pencil className="size-3.5" />
     </button>
   );
 }
@@ -208,6 +213,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
 
   const order = data;
   const billingOrShipping = order.billingAddress ?? order.shippingAddress;
+  const sameAddress = isSameAddress(order.shippingAddress, billingOrShipping);
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
 
@@ -344,15 +350,15 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
         )}
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           {/* Its top edge in the channel's colour, as in the orders list. */}
           <section
-            className="rounded-lg border border-t-[3px] bg-card"
+            className="overflow-hidden rounded-xl border border-t-[3px] bg-card"
             style={{ borderTopColor: channelColor(order.channel) }}
             data-tour="order-facts"
           >
-            <FactList stacked className="px-4 py-3">
+            <FactList stacked className="grid-cols-2 px-5 py-4 lg:grid-cols-4">
               <Fact icon={ShoppingBag} label="Channel">
                 <span className="inline-flex items-center gap-2">
                   <ChannelBadge channel={order.channel} />
@@ -377,7 +383,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               </Fact>
               <Fact icon={CalendarDays} label="Created">
                 {order.createdAt
-                  ? new Date(order.createdAt).toLocaleString()
+                  ? format(new Date(order.createdAt), "d MMM yyyy, h:mm aaa")
                   : "—"}
               </Fact>
               <Fact icon={MapPin} label="Fulfils from">
@@ -393,8 +399,17 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
               </Fact>
             </FactList>
 
-            <div className="space-y-2 border-t px-4 py-3">
-              <div className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            <OrderItemsCard
+              currency={order.currency}
+              items={order.items ?? []}
+              orderId={order.id}
+              isLocked={totalsLocked}
+              paid={canUpdate && order.status === "paid"}
+              hasCustomer={!!order.customerId}
+            />
+
+            <div className="border-t px-5 py-4">
+              <div className="space-y-2 sm:ml-auto sm:w-72">
                 <MoneyRow label="Subtotal">
                   {money(order.subtotal, order.currency)}
                 </MoneyRow>
@@ -409,9 +424,9 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                 </MoneyRow>
               </div>
 
-              <div className="flex items-center justify-between border-t pt-2">
-                <span className="text-sm font-medium">Total</span>
-                <span className="text-base font-semibold tabular-nums">
+              <div className="mt-3 flex items-center justify-between border-t pt-3 sm:ml-auto sm:w-72">
+                <span className="text-[15px] font-semibold">Total</span>
+                <span className="text-lg font-semibold tabular-nums">
                   {money(order.total, order.currency)}
                 </span>
               </div>
@@ -443,15 +458,6 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
           <OrderGatherCard
             gather={order.gather}
             shipsFrom={order.originLocationName}
-          />
-
-          <OrderItemsCard
-            currency={order.currency}
-            items={order.items ?? []}
-            orderId={order.id}
-            isLocked={totalsLocked}
-            paid={canUpdate && order.status === "paid"}
-            hasCustomer={!!order.customerId}
           />
 
           <OrderAuditCard events={order.events ?? []} />
@@ -515,6 +521,7 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1">
               <OrderAddressCard
                 title="Shipping address"
+                note={sameAddress ? "Billing address is the same" : undefined}
                 address={order.shippingAddress}
                 contact={customerContact(order.customer)}
                 editable
@@ -522,14 +529,16 @@ export default function OrderDetailsClient({ orderId }: { orderId: string }) {
                 canUpdate={canUpdate && !isLocked}
               />
 
-              <OrderAddressCard
-                title="Billing address"
-                address={billingOrShipping}
-                contact={customerContact(order.customer)}
-                editable
-                onEdit={() => setEditCustomerShippingOpen(true)}
-                canUpdate={canUpdate && !isLocked}
-              />
+              {!sameAddress && (
+                <OrderAddressCard
+                  title="Billing address"
+                  address={billingOrShipping}
+                  contact={customerContact(order.customer)}
+                  editable
+                  onEdit={() => setEditCustomerShippingOpen(true)}
+                  canUpdate={canUpdate && !isLocked}
+                />
+              )}
             </div>
           )}
         </div>

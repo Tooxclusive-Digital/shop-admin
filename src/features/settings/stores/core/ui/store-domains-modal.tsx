@@ -51,7 +51,7 @@ const DomainSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["primarySubdomain"],
-          message: "Subdomain is required",
+          message: "Choose a name for your address",
         });
       } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(sub)) {
         ctx.addIssue({
@@ -66,7 +66,7 @@ const DomainSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["primaryCustomDomain"],
-          message: "Domain is required",
+          message: "Enter your domain",
         });
       } else if (!HOST_REGEX.test(normalizeDomain(custom))) {
         ctx.addIssue({
@@ -215,7 +215,7 @@ export function StoreDomainsModal({
 
     // final safety: primary must be a valid host per HOST_REGEX
     if (!primary || !HOST_REGEX.test(primary)) {
-      setSubmitError("Enter a valid primary domain.");
+      setSubmitError("Enter a valid domain.");
       return;
     }
 
@@ -243,11 +243,11 @@ export function StoreDomainsModal({
     <FormModal
       open={open}
       mode={"edit"}
-      title={store ? `Domains — ${store.name}` : "Domains"}
+      title={store ? `Web address for ${store.name}` : "Web address"}
       onClose={handleClose}
       onSubmit={form.handleSubmit(onSubmit)}
       isSubmitting={isSaving}
-      submitLabel={isSaving ? "Saving..." : "Save domains"}
+      submitLabel="Save changes"
     >
       <Form {...form}>
         <div className="space-y-5">
@@ -265,7 +265,7 @@ export function StoreDomainsModal({
             name="primaryType"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>Primary domain</FormLabel>
+                <FormLabel required>Which address?</FormLabel>
                 <FormControl>
                   <RadioGroup
                     value={field.value}
@@ -284,7 +284,7 @@ export function StoreDomainsModal({
                         value="subdomain"
                         id="primary-type-subdomain"
                       />
-                      Free subdomain
+                      A free SalesCenta address
                     </Label>
                     <Label
                       htmlFor="primary-type-custom"
@@ -295,7 +295,7 @@ export function StoreDomainsModal({
                       )}
                     >
                       <RadioGroupItem value="custom" id="primary-type-custom" />
-                      Custom domain
+                      A domain you own
                     </Label>
                   </RadioGroup>
                 </FormControl>
@@ -310,7 +310,7 @@ export function StoreDomainsModal({
               render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <div className="flex items-stretch rounded-lg border bg-muted/20 overflow-hidden">
+                    <div className="flex items-stretch overflow-hidden rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20">
                       <Input
                         placeholder="e.g. mybrand"
                         value={field.value ?? ""}
@@ -320,15 +320,11 @@ export function StoreDomainsModal({
                         }
                         onBlur={() => field.onBlur()}
                       />
-                      <div className="flex items-center px-3 text-sm text-muted-foreground border-l bg-background">
+                      <div className="flex items-center px-3 text-sm text-muted-foreground border-l bg-muted/40">
                         .{BASE_DOMAIN}
                       </div>
                     </div>
                   </FormControl>
-                  <P className="text-sm text-muted-foreground mt-1">
-                    Your storefront will resolve at{" "}
-                    <span className="font-medium">subdomain.{BASE_DOMAIN}</span>.
-                  </P>
                   <FormMessage />
                 </FormItem>
               )}
@@ -348,9 +344,8 @@ export function StoreDomainsModal({
                     />
                   </FormControl>
                   <P className="text-sm text-muted-foreground mt-1">
-                    Use a domain you already own — it doesn&apos;t need to go
-                    through {BASE_DOMAIN}. Our team will follow up with the
-                    DNS records to point it at your storefront.
+                    Use one you already have. Our team will send you the DNS
+                    records that point it at your store.
                   </P>
                   <FormMessage />
                 </FormItem>
@@ -358,16 +353,12 @@ export function StoreDomainsModal({
             />
           )}
 
-          {/* Live preview */}
-          <div className="rounded-lg border bg-muted/30 p-3 text-xs">
-            <div className="font-semibold mb-1">What will be saved</div>
-            <div>
-              <span className="text-muted-foreground">Primary:</span>{" "}
-              <span className="font-medium">
-                {primaryPreview || "—"}
-              </span>
-            </div>
-          </div>
+          <P className="text-sm text-muted-foreground">
+            Customers will visit{" "}
+            <span className="font-medium text-foreground">
+              {primaryPreview || "…"}
+            </span>
+          </P>
 
           {(saveError || submitError) && (
             <P className="text-sm text-destructive">

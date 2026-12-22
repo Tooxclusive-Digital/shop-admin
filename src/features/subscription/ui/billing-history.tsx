@@ -4,7 +4,11 @@
 import { useState } from "react";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { Badge } from "@/shared/ui/badge";
-import { DataTable } from "@/shared/ui/data-table";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
 import { Button } from "@/shared/ui/button";
 import { PiDownloadSimple } from "react-icons/pi";
 import { toast } from "sonner";
@@ -65,7 +69,7 @@ const columns: ColumnDef<BillingRow>[] = [
     id: "reference",
     header: "Reference",
     cell: ({ row }) => (
-      <p className="text-xs text-muted-foreground font-mono">
+      <p className="text-[13px] text-muted-foreground">
         {row.original.reference ?? "—"}
       </p>
     ),
@@ -152,6 +156,32 @@ function InvoiceButton({ row }: { row: BillingRow }) {
   );
 }
 
+/** A payment on a phone: what it was, when and its reference; how much. */
+function BillingMobileRow({ row }: DataTableMobileRowProps<BillingRow>) {
+  const r = row.original;
+  return (
+    <MobileListRow
+      title={r.description}
+      lines={[format(parseISO(r.date), "d MMM yyyy"), r.reference]}
+      amount={
+        r.billedBy ? (
+          <span className="text-[13px] font-normal text-muted-foreground">
+            Billed by {r.billedBy}
+          </span>
+        ) : (
+          `₦${r.amountNGN.toLocaleString()}`
+        )
+      }
+      status={
+        <Badge variant={getBillingStatusVariant(r.status)}>
+          {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
+        </Badge>
+      }
+      footer={r.invoiceId && !r.billedBy ? <InvoiceButton row={r} /> : null}
+    />
+  );
+}
+
 type Props = {
   topups: CreditTopupRequest[];
   invoices: SubscriptionInvoice[];
@@ -209,6 +239,7 @@ export function BillingHistory({ topups, invoices, isLoading }: Props) {
       <DataTable
         columns={columns}
         data={isLoading ? [] : filtered}
+        mobileRow={BillingMobileRow}
         filterKey="reference"
         filterPlaceholder="Search by reference..."
         emptyState={{

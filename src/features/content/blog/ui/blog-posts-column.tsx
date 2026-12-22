@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import Image from "next/image";
 import Link from "next/link";
 import { ColumnDef } from "@tanstack/react-table";
@@ -50,7 +51,7 @@ export const blogPostColumns = (
       <div className="font-medium">
         <Link
           href={`/content/blog/edit/${row.original.id}`}
-          className="font-bold text-primary"
+          className={ROW_LINK}
         >
           {row.original.title}
         </Link>

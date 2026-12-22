@@ -53,7 +53,7 @@ export function StoreVariantCombobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className="w-full justify-between h-10 md:h-12"
+          className="w-full justify-between h-10"
           disabled={disabled || !storeId}
         >
           {selected ? (

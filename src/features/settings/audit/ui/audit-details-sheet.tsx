@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { FaEye } from "react-icons/fa";
 import GenericSheet from "@/shared/ui/generic-sheet";
 import { AuditLog } from "../types/audit.type";
 import { Fact, FactList } from "@/shared/ui/fact-list";
 import { Box, Clock, FileText, Globe, User, Zap } from "lucide-react";
+
+/** "22 Dec 2026, 14:03", to the second where it matters. */
+export const auditDate = (value: string | Date, seconds = false) =>
+  new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: seconds ? "medium" : "short",
+  }).format(new Date(value));
 
 export function AuditLogDetailsSheet({
   initialData,
@@ -20,12 +26,12 @@ export function AuditLogDetailsSheet({
       open={isOpen}
       onOpenChange={setIsOpen}
       trigger={
-        <Button variant="ghost" size="icon" onClick={() => setIsOpen(true)}>
-          <FaEye size={18} />
+        <Button variant="outline" onClick={() => setIsOpen(true)}>
+          View
         </Button>
       }
-      title="Audit Log Details"
-      description={`Action: ${initialData.action}`}
+      title="What happened"
+      description={auditDate(initialData.timestamp, true)}
     >
       <div className="space-y-4 text-sm mt-8 p-4">
         <FactList stacked>
@@ -33,9 +39,9 @@ export function AuditLogDetailsSheet({
             {initialData.name}
           </Fact>
           <Fact icon={Clock} label="Time">
-            {new Date(initialData.timestamp).toLocaleString()}
+            {auditDate(initialData.timestamp, true)}
           </Fact>
-          <Fact icon={Box} label="Entity">
+          <Fact icon={Box} label="Area">
             {initialData.entity}
           </Fact>
           <Fact icon={Zap} label="Action">
@@ -50,9 +56,7 @@ export function AuditLogDetailsSheet({
         </FactList>
         {initialData.changes && (
           <div>
-            <div className="text-muted-foreground font-medium mb-1">
-              Changes
-            </div>
+            <h3 className="mb-2 text-sm font-semibold">Changes</h3>
             <pre className="rounded-md bg-muted p-4 overflow-auto text-xs text-muted-foreground">
               {JSON.stringify(initialData.changes, null, 2)}
             </pre>

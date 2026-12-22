@@ -6,6 +6,7 @@ import type { PaginationState } from "@tanstack/react-table";
 import { DataTable } from "@/shared/ui/data-table"; // adjust path if needed
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { auditColumns } from "./audit-columns";
+import { AuditMobileRow } from "./audit-mobile-row";
 import { useAuditLogs } from "../api/use-audit-logs";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
@@ -19,7 +20,7 @@ import { AuditLog } from "../types/audit.type";
  */
 const PAGE_SIZES = [50, 100, 250, 500, 1000];
 
-const header = <PageHeader title="Audit Logs" />;
+const header = <PageHeader title="Audit logs" />;
 
 /**
  * With `data` (the security history tab) it shows those rows as given,
@@ -55,7 +56,7 @@ export function AuditTable({ data }: { data?: AuditLog[] }) {
         <EmptyState
           icon={<ScrollText />}
           title="No activity recorded yet"
-          description="As your team creates, updates, and deletes things across the admin, a record of who did what and when will build up here."
+          description="Who did what and when shows here as your team works."
         />
       </section>
     );
@@ -66,6 +67,7 @@ export function AuditTable({ data }: { data?: AuditLog[] }) {
       {serverMode && header}
       <DataTable
         columns={auditColumns}
+        mobileRow={AuditMobileRow}
         data={serverMode ? logs : (data ?? [])}
         filterKey="action"
         filterPlaceholder="Search by action..."

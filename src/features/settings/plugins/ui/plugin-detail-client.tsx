@@ -10,9 +10,10 @@ import { BackButton } from "@/shared/ui/back-button";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
+import { SETTINGS_WIDTH } from "@/shared/ui/settings-group";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useGetPlugins } from "../hooks/use-plugins";
-import { PLUGIN_DISPLAY } from "../config/plugin-display";
 import { PLUGIN_DETAILS } from "../config/plugin-details";
 import { PLUGIN_SETTINGS } from "../config/plugin-settings";
 import { PER_STORE_PLUGINS } from "../config/plugin-stores";
@@ -51,7 +52,6 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
   }
 
   const details = PLUGIN_DETAILS[plugin.key];
-  const Icon = PLUGIN_DISPLAY[plugin.key]?.icon ?? PiPuzzlePiece;
   const Settings = PLUGIN_SETTINGS[plugin.key];
   const pending = pendingKey === plugin.key;
   const needsAddon = plugin.requiresAddon && !plugin.available;
@@ -86,12 +86,11 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
   );
 
   return (
-    <section className="space-y-6">
+    <section>
       <BackButton href="/plugins" label="Back to plugins" />
 
       <PageHeader
         title={plugin.label}
-        icon={<Icon aria-hidden />}
         titleAddon={
           plugin.enabled ? (
             <Badge variant="success">Active</Badge>
@@ -108,7 +107,7 @@ export function PluginDetailClient({ pluginKey }: { pluginKey: string }) {
         {action}
       </PageHeader>
 
-      <div className="max-w-3xl divide-y border-t">
+      <div className={cn(SETTINGS_WIDTH, "mt-6 divide-y border-t")}>
         <PluginSection title="About">
           <div className="space-y-3 text-sm leading-relaxed text-foreground/90">
             {(details?.about ?? [plugin.description]).map((p, i) => (

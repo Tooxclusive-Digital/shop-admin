@@ -16,7 +16,7 @@ import type { Expense } from "../types/expense.type";
 
 /** "12 Sep 2026" — short enough for a column, unambiguous about the
  *  month, which a numeric format is not across regions. */
-function formatDate(iso: string) {
+export function formatDate(iso: string) {
   const d = new Date(`${iso}T00:00:00`);
   return Number.isNaN(d.getTime())
     ? iso
@@ -25,6 +25,56 @@ function formatDate(iso: string) {
         month: "short",
         year: "numeric",
       });
+}
+
+export function ReceiptLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      // The row opens the edit dialog, so a receipt click must not
+      // also do that.
+      onClick={(event) => event.stopPropagation()}
+      className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
+    >
+      <Paperclip className="size-3.5" />
+      View
+    </a>
+  );
+}
+
+export function ExpenseActions({
+  e,
+  onDelete,
+}: {
+  e: Expense;
+  onDelete: (row: Expense) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Expense actions"
+          className="size-8 text-muted-foreground hover:text-foreground"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <MoreVertical className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(e)}>
+          <Trash2 className="size-4" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 export const expenseColumns = ({
@@ -94,18 +144,7 @@ export const expenseColumns = ({
     header: "Receipt",
     cell: ({ row }) =>
       row.original.receiptUrl ? (
-        <a
-          href={row.original.receiptUrl}
-          target="_blank"
-          rel="noreferrer"
-          // The row opens the edit dialog, so a receipt click must not
-          // also do that.
-          onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
-        >
-          <Paperclip className="size-3.5" />
-          View
-        </a>
+        <ReceiptLink url={row.original.receiptUrl} />
       ) : (
         <span className="text-muted-foreground">—</span>
       ),
@@ -125,31 +164,7 @@ export const expenseColumns = ({
     cell: ({ row }) =>
       canDelete ? (
         <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Expense actions"
-                className="size-8 text-muted-foreground hover:text-foreground"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MoreVertical className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() => onDelete(row.original)}
-              >
-                <Trash2 className="size-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ExpenseActions e={row.original} onDelete={onDelete} />
         </div>
       ) : null,
   },

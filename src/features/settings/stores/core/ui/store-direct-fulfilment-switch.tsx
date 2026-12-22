@@ -4,8 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { SectionHeading } from "@/shared/ui/section-heading";
-import { Switch } from "@/shared/ui/switch";
+import { SwitchRow } from "@/shared/ui/settings-group";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { useGetMySubscription } from "@/features/subscription/hooks/use-subscriptions";
 import { isEnterprisePlan } from "@/features/subscription/config/plan-tier";
@@ -61,27 +60,12 @@ export function StoreDirectFulfilmentSwitch({ storeId }: { storeId: string }) {
   const enabled = data?.enabled === true;
 
   return (
-    <div className="space-y-4 rounded-lg border p-4">
-      <SectionHeading>Order fulfilment</SectionHeading>
-
-      <div className="flex items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium">
-            Allow fulfilling orders directly
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Orders go to your inventory manager for dispatch. On, staff can
-            also fulfil an order straight away when its location has the
-            stock.
-          </p>
-        </div>
-        <Switch
-          checked={enabled}
-          disabled={!data || isPending}
-          onCheckedChange={(v) => mutate(v)}
-          aria-label={`${enabled ? "Stop" : "Allow"} fulfilling orders directly at this store`}
-        />
-      </div>
-    </div>
+    <SwitchRow
+      label="Allow fulfilling orders directly"
+      description="Orders go to your inventory manager for dispatch. On, staff can also fulfil an order straight away when its location has the stock."
+      checked={enabled}
+      disabled={!data || isPending}
+      onCheckedChange={(v) => mutate(v)}
+    />
   );
 }

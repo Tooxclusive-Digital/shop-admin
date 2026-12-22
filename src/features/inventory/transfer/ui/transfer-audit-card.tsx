@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import { H3 } from "@/shared/ui/typography";
@@ -80,7 +79,7 @@ type Props = {
 
 /**
  * The transfer's audit trail, newest first, laid out like the order
- * page's Audit card: what happened, who did it and when, and for items
+ * page's History card: what happened, who did it and when, and for items
  * edits the lines that changed.
  */
 export function TransferAuditCard({
@@ -95,13 +94,13 @@ export function TransferAuditCard({
 
   return (
     // Beside the summary at the top of a transfer, so it gets history's edge.
-    <div className={`border rounded-lg p-2 ${EDGE.history}`}>
-      <H3 className="text-base mb-2 px-4">Audit</H3>
+    <div className="border rounded-xl p-2">
+      <H3 className="text-base mb-2 px-4">History</H3>
 
       <div className="space-y-3 p-3">
         {activity.length === 0 ? (
           <div className="text-sm text-muted-foreground">
-            No audit events yet.
+            Nothing has happened on this transfer yet.
           </div>
         ) : (
           <>

@@ -12,6 +12,7 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useAppointments } from "../hooks/use-appointments";
 import type { Appointment, AppointmentStatus } from "../types/appointment.type";
 import { appointmentColumns } from "./appointment-columns";
+import { AppointmentMobileRow } from "./appointment-mobile-row";
 import { AppointmentDetailSheet } from "./appointment-detail-sheet";
 import { CreateAppointmentSheet } from "./create-appointment-sheet";
 
@@ -39,16 +40,17 @@ export function AppointmentsTable() {
     status: statusTab === "all" ? undefined : statusTab,
   });
 
-  const cols = useMemo(
-    () =>
-      appointmentColumns({
-        onView: (a) => {
-          setSelected(a);
-          setDetailOpen(true);
-        },
-      }),
+  // The desktop columns and the phone rows open the same sheet.
+  const actions = useMemo(
+    () => ({
+      onView: (a: Appointment) => {
+        setSelected(a);
+        setDetailOpen(true);
+      },
+    }),
     [],
   );
+  const cols = useMemo(() => appointmentColumns(actions), [actions]);
 
   if (authStatus === "loading" || isLoading) return <Loading />;
 
@@ -78,6 +80,8 @@ export function AppointmentsTable() {
         <DataTable
           columns={cols}
           data={appointments}
+          mobileRow={AppointmentMobileRow}
+          tableMeta={actions}
           showSearch={false}
           toolbarLeft={
             <FilterChips<StatusTab>

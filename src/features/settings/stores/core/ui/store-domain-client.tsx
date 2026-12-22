@@ -5,8 +5,10 @@ import { useMemo, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Badge } from "@/shared/ui/badge";
-import { Card, CardHeader, CardTitle, CardDescription } from "@/shared/ui/card";
-import { Search, Star, Plus, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import Loading from "@/shared/ui/loading";
+import { SETTINGS_WIDTH, SettingsGroup } from "@/shared/ui/settings-group";
+import { cn } from "@/lib/utils";
+import { Search } from "lucide-react";
 
 import { useStores } from "../hooks/use-stores";
 import type { Store } from "../types/store.type";
@@ -91,129 +93,98 @@ export default function StoreDomainsClient({ storeId }: { storeId: string }) {
 
   const hasDomains = Boolean(primaryDomain);
 
-  if (isLoading) {
-    return <div className="h-40 max-w-2xl animate-pulse rounded-xl bg-muted" />;
-  }
+  if (isLoading) return <Loading />;
 
   if (fetchError) {
     return (
       <p className="text-sm text-destructive">
-        Failed to load domains: {fetchError}
+        Domains didn&apos;t load: {fetchError}
       </p>
     );
   }
 
   return (
-    <div className="max-w-2xl space-y-4">
-      {/* Domains — one card, compact rows, no repeated header chrome per row */}
-      <Card className="py-0 gap-0 overflow-hidden">
-        <div className="flex items-center justify-between border-b px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold">Domain</h2>
-            <p className="text-xs text-muted-foreground">
-              The address that points to {store?.name ?? "this store"}.
+    <div className={cn(SETTINGS_WIDTH, "mt-6 space-y-9 pb-6")}>
+      <SettingsGroup
+        title="Web address"
+        description={`Where customers find ${store?.name ?? "this store"}.`}
+      >
+        <div className="col-span-full flex flex-wrap items-center justify-between gap-3">
+          {hasDomains ? (
+            <p className="flex min-w-0 items-center gap-2.5">
+              <span className="truncate text-base font-medium">
+                {primaryDomain}
+              </span>
+              <Badge variant="success">Live</Badge>
             </p>
-          </div>
-          <Button size="sm" onClick={() => setOpen(true)} disabled={!storeId}>
-            {hasDomains ? (
-              "Edit"
-            ) : (
-              <>
-                <Plus className="h-4 w-4" />
-                Set up
-              </>
-            )}
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No web address yet. Set one up to open this store to customers.
+            </p>
+          )}
+          <Button
+            variant={hasDomains ? "outline" : "default"}
+            onClick={() => setOpen(true)}
+            disabled={!storeId}
+          >
+            {hasDomains ? "Change" : "Set up"}
           </Button>
         </div>
+      </SettingsGroup>
 
-        {!hasDomains ? (
-          <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-            No domain yet. Set one up to give this store its own web address.
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 px-5 py-3 text-sm">
-            <Star className="h-4 w-4 shrink-0 text-primary" />
-            <span className="truncate font-mono">{primaryDomain}</span>
-            <Badge variant="success" className="ml-auto shrink-0">
-              Live
-            </Badge>
-          </div>
-        )}
-      </Card>
-
-      {/* Find a new domain — availability check only, no purchase yet.
-          Kept visually lighter than the domains card above since it's a
-          lookup tool, not a peer section of connected domains. */}
-      <div className="rounded-xl border border-dashed px-5 py-4">
-        <CardHeader className="p-0">
-          <CardTitle className="text-sm font-semibold">
-            Find a new domain
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Check if a domain name is available. We don&apos;t sell domains
-            yet — register it with any provider, then add it above.
-          </CardDescription>
-        </CardHeader>
-
-        <form
-          className="mt-3 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            runSearch();
-          }}
-        >
-          <Input
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              if (searchState.status === "result") {
-                setSearchState({ status: "idle" });
-              }
+      {/* Checks whether a name is free, no purchase yet. */}
+      <SettingsGroup
+        title="Find a new domain"
+        description="See if a name is free. We don't sell domains yet: register it with any provider, then add it above."
+      >
+        <div className="col-span-full space-y-3">
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runSearch();
             }}
-            placeholder="yourbrand.com"
-            leftIcon={<Search className="h-4 w-4" />}
-            className="h-9"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            className="shrink-0"
-            disabled={!searchQuery.trim() || searchState.status === "loading"}
           >
-            {searchState.status === "loading" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              "Search"
-            )}
-          </Button>
-        </form>
+            <Input
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (searchState.status === "result") {
+                  setSearchState({ status: "idle" });
+                }
+              }}
+              placeholder="yourbrand.com"
+              aria-label="Domain name to check"
+              leftIcon={<Search className="size-4" />}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              className="h-10 shrink-0"
+              isLoading={searchState.status === "loading"}
+              disabled={!searchQuery.trim() || searchState.status === "loading"}
+            >
+              Check
+            </Button>
+          </form>
 
-        {searchState.status === "result" && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-sm">
-            {searchState.available === true ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00c875]" />
-                <span className="truncate font-mono">{searchState.domain}</span>
-                <Badge variant="success" className="ml-auto shrink-0">
-                  Available
-                </Badge>
-              </>
-            ) : searchState.available === false ? (
-              <>
-                <XCircle className="h-4 w-4 shrink-0 text-destructive" />
-                <span className="truncate font-mono">{searchState.domain}</span>
-                <Badge variant="danger" className="ml-auto shrink-0">
-                  Taken
-                </Badge>
-              </>
-            ) : (
-              <span className="text-xs text-muted-foreground">
+          {searchState.status === "result" &&
+            (searchState.available === null ? (
+              <p className="text-sm text-muted-foreground">
                 {searchState.error ?? "Could not check this domain."}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+              </p>
+            ) : (
+              <p className="flex items-center gap-2.5 text-sm">
+                <span className="truncate font-medium">
+                  {searchState.domain}
+                </span>
+                <Badge variant={searchState.available ? "success" : "danger"}>
+                  {searchState.available ? "Available" : "Taken"}
+                </Badge>
+              </p>
+            ))}
+        </div>
+      </SettingsGroup>
 
       <StoreDomainsModal
         open={open}

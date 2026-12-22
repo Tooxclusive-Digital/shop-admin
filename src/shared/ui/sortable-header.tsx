@@ -20,7 +20,7 @@ export function SortableHeader<TData>({
     <Button
       variant="ghost"
       className={cn(
-        "px-0 hover:bg-transparent font-bold flex items-center gap-1",
+        "flex h-auto items-center gap-1 p-0 align-baseline text-[13px] leading-[inherit] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground [&_svg]:size-3",
         className
       )}
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}

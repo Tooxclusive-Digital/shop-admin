@@ -287,7 +287,9 @@ function Row({ activity: a }: { activity: TeamActivity }) {
           href={`/sales/pipeline/${a.deal.id}`}
           className="mt-0.5 block truncate text-sm hover:underline"
         >
-          <span className="font-semibold text-primary">{a.customerName}</span>
+          <span className="font-semibold text-foreground">
+            {a.customerName}
+          </span>
           <span className="text-muted-foreground">
             {" "}
             · {a.deal.title} · {a.deal.stageName}

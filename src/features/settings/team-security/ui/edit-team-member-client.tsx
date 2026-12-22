@@ -12,6 +12,7 @@ import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import FormError from "@/shared/ui/form-error";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import {
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
+import { SETTINGS_WIDTH, SettingsGroup } from "@/shared/ui/settings-group";
 import { useStores } from "@/features/settings/stores/core/hooks/use-stores";
 import { useUserStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import {
@@ -164,54 +166,59 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
         icon={<UserIcon />}
         title="Team member not found"
         description="They may have been removed, or the link is no longer valid."
-        primaryAction={{ label: "Back to team", href: TEAM_HREF }}
+        primaryAction={{ label: "Back to users", href: TEAM_HREF }}
       />
     );
   }
 
   return (
-    <div className="mx-auto space-y-6">
-      <BackButton href={TEAM_HREF} label="Back to team" />
+    <div className={SETTINGS_WIDTH}>
+      <BackButton href={TEAM_HREF} label="Back to users" />
       <PageHeader title={isOwner ? "Team member" : "Edit team member"} />
 
-      <form onSubmit={onSubmit} className="md:max-w-2xl space-y-6">
-        <div className="flex items-center gap-3 rounded-lg bg-muted/40 p-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-            {user.avatar ? (
-              <AppImage
-                src={user.avatar}
-                alt={fullName || user.email}
-                width={40}
-                height={40}
-                className="object-cover"
-              />
-            ) : (
-              <UserIcon className="h-5 w-5 text-muted-foreground" />
-            )}
+      <form onSubmit={onSubmit} className="mt-6 space-y-9 pb-6">
+        <SettingsGroup title="Who it is">
+          <div className="col-span-full flex items-center gap-3">
+            <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+              {user.avatar ? (
+                <AppImage
+                  src={user.avatar}
+                  alt={fullName || user.email}
+                  width={44}
+                  height={44}
+                  className="object-cover"
+                />
+              ) : (
+                <UserIcon className="size-5 text-muted-foreground" />
+              )}
+            </div>
+            <div className="min-w-0">
+              {fullName && <p className="truncate font-medium">{fullName}</p>}
+              <p className="truncate text-sm text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
+            <Badge variant="outline" className="ml-auto shrink-0 capitalize">
+              {user.role}
+            </Badge>
           </div>
-          <div className="min-w-0">
-            {fullName && <p className="truncate font-medium">{fullName}</p>}
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
-          </div>
-          <Badge variant="outline" className="ml-auto shrink-0 capitalize">
-            {user.role}
-          </Badge>
-        </div>
+        </SettingsGroup>
 
-        <div className="space-y-2">
-          <p className="text-sm font-semibold">Role</p>
+        <SettingsGroup title="Role" description="What they can see and change.">
           {isOwner ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="col-span-full text-sm text-muted-foreground">
               The account owner&apos;s role can&apos;t be changed here.
             </p>
           ) : rolesLoading ? (
-            <div className="h-9 w-full animate-pulse rounded-md bg-muted" />
+            <div className="h-10 w-full animate-pulse rounded-md bg-muted" />
           ) : (
             <Select value={companyRoleId} onValueChange={setCompanyRoleId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select role" />
+              <SelectTrigger
+                size="default"
+                className="w-full"
+                aria-label="Role"
+              >
+                <SelectValue placeholder="Choose a role" />
               </SelectTrigger>
               <SelectContent className="capitalize">
                 {(roles as Role[]).map((r) => (
@@ -222,33 +229,29 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
               </SelectContent>
             </Select>
           )}
-        </div>
+        </SettingsGroup>
 
-        <div className="space-y-2">
-          <div>
-            <p className="text-sm font-semibold">Stores and locations</p>
-            <p className="text-xs text-muted-foreground">
-              The stores they can use, the locations they work at in each, and
-              their home location, where the admin opens for them.
-            </p>
+        <SettingsGroup
+          title="Stores and locations"
+          description="The stores they can use, where they work in each, and their home location, which the admin opens at for them."
+        >
+          <div className="col-span-full">
+            <StoreLocationAccess
+              stores={stores}
+              storeIds={storeIds}
+              onStoreIdsChange={setStoreIds}
+              locationIds={locationIds}
+              onLocationIdsChange={setLocationIds}
+              homeLocationId={homeLocationId}
+              onHomeLocationIdChange={setHomeLocationId}
+              allLocations={allLocations}
+              loading={!ready && (storesLoading || memberLoading)}
+              readOnly={isOwner}
+            />
           </div>
-          <StoreLocationAccess
-            stores={stores}
-            storeIds={storeIds}
-            onStoreIdsChange={setStoreIds}
-            locationIds={locationIds}
-            onLocationIdsChange={setLocationIds}
-            homeLocationId={homeLocationId}
-            onHomeLocationIdChange={setHomeLocationId}
-            allLocations={allLocations}
-            loading={!ready && (storesLoading || memberLoading)}
-            readOnly={isOwner}
-          />
-        </div>
+        </SettingsGroup>
 
-        {submitError && (
-          <p className="text-sm text-destructive">{submitError}</p>
-        )}
+        <FormError message={submitError ?? undefined} />
 
         <FormActionBar>
           {!isOwner && (
@@ -262,7 +265,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
             onClick={() => router.push(TEAM_HREF)}
             disabled={isSubmitting}
           >
-            {isOwner ? "Back to team" : "Cancel"}
+            {isOwner ? "Back to users" : "Cancel"}
           </Button>
         </FormActionBar>
       </form>

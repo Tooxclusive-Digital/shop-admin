@@ -5,12 +5,15 @@ import { BackButton } from "@/shared/ui/back-button";
 import { EditProduct } from "./edit-product";
 import { ProductVariants } from "./product-variants";
 import { useGetProduct } from "../hooks/use-product";
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs"; // adjust path if needed
+import { ViewLiveProductButton } from "./view-live-product-button";
+import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import PageHeader from "@/shared/ui/page-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 
 const EditProductClient = ({ productId }: { productId: string }) => {
   const { data: session } = useSession();
   const { data: product } = useGetProduct(productId, session);
+  const { activeStoreId } = useStoreScope();
 
   // A single product has no options to build, so the second tab would
   // only repeat its price and stock. Read from the saved product: a type
@@ -30,14 +33,25 @@ const EditProductClient = ({ productId }: { productId: string }) => {
   return (
     <>
       <BackButton href="/products?tab=products" label="Back to products" />
+      <div className="mt-5">
+        <PageHeader title={product?.name ?? "Edit product"}>
+          <ViewLiveProductButton storeId={activeStoreId} product={product} />
+        </PageHeader>
+      </div>
       {!showVariantsTab ? (
         editForm
       ) : (
         <Tabs defaultValue="attributes" className="space-y-6 mt-0">
-          <TabsList>
-            <TabsTrigger value="attributes">Edit Product</TabsTrigger>
-            <TabsTrigger value="variations" data-tour="product-variations-tab">
-              Attributes & Variations
+          <TabsList className="h-auto w-full justify-start rounded-none border-b p-0">
+            <TabsTrigger value="attributes" className="-mb-px mr-7 px-0 pb-2.5">
+              Details
+            </TabsTrigger>
+            <TabsTrigger
+              value="variations"
+              className="-mb-px mr-0 px-0 pb-2.5"
+              data-tour="product-variations-tab"
+            >
+              Options and variants
             </TabsTrigger>
           </TabsList>
 

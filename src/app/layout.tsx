@@ -23,6 +23,26 @@ const figtree = localFont({
   display: "swap",
 });
 
+// Bricolage Grotesque for headings (`font-display`), as on CentaHR and
+// salescenta.com. Figures stay in Figtree, whose digits line up.
+const bricolage = localFont({
+  src: "./fonts/bricolage-latin-variable.woff2",
+  weight: "200 800",
+  variable: "--font-bricolage",
+  display: "swap",
+});
+
+// Only the naira sign, which the file above lacks.
+const naira = localFont({
+  src: "./fonts/bricolage-naira.woff2",
+  weight: "200 800",
+  variable: "--font-naira",
+  display: "swap",
+  adjustFontFallback: false,
+  preload: false,
+  declarations: [{ prop: "unicode-range", value: "U+20A6" }],
+});
+
 export const metadata: Metadata = {
   title: {
     default: "SalesCenta — Business Management Tool",
@@ -39,7 +59,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${figtree.variable} antialiased`}>
+      <body
+        className={`${figtree.variable} ${bricolage.variable} ${naira.variable} antialiased`}
+      >
         <Suspense fallback={<Loading />}>
           <NextAuthProvider>
             <ReactQueryProvider>

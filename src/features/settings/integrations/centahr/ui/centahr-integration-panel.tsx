@@ -77,52 +77,39 @@ export function CentahrIntegrationPanel() {
   const connection = data?.connection ?? null;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold">CentaHR</h2>
-        <p className="text-sm text-muted-foreground">
-          Staff access follows HR: people get SalesCenta when they&apos;re
-          hired, and lose it the day they leave.
-        </p>
-      </header>
+    <>
+      <FeatureCard>
+        <FeatureCardHeader icon={<PiUsersThree />} />
+        <FeatureCardTitle>CentaHR</FeatureCardTitle>
+        <FeatureCardDescription>
+          {connection
+            ? `Connected${connection.connectedBy ? ` by ${connection.connectedBy}` : ""} on ${day(connection.connectedAt)}. CentaHR invites new hires, changes access you confirm there, and switches off people who leave.`
+            : "Staff access follows HR: people get SalesCenta when they're hired and lose it the day they leave. To connect, open CentaHR and go to Settings → Integrations → SalesCenta."}
+        </FeatureCardDescription>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <FeatureCard>
-          <FeatureCardHeader
-            icon={<PiUsersThree />}
-            iconClassName="text-primary"
-          />
-          <FeatureCardTitle>CentaHR</FeatureCardTitle>
-          <FeatureCardDescription>
-            {connection
-              ? `Connected${connection.connectedBy ? ` by ${connection.connectedBy}` : ""} on ${day(connection.connectedAt)}. CentaHR invites new hires, changes access you confirm there, and switches off people who leave.`
-              : "Connect from CentaHR: go to Settings → Integrations → SalesCenta there. You'll come back here to approve it."}
-          </FeatureCardDescription>
-
-          <FeatureCardFooter>
-            <div className="flex flex-wrap items-center gap-2">
-              {connection && data?.canManage ? (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setConfirming(true)}
-                  disabled={disconnect.isPending}
-                >
-                  Disconnect
-                </Button>
-              ) : null}
-            </div>
-            <FeatureCardStatus tone={connection ? "on" : "off"}>
-              {isLoading
-                ? "Checking…"
-                : connection
-                  ? "Connected"
-                  : "Not connected"}
-            </FeatureCardStatus>
-          </FeatureCardFooter>
-        </FeatureCard>
-      </div>
+        <FeatureCardFooter>
+          <div className="flex flex-wrap items-center gap-2">
+            {connection && data?.canManage ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="text-destructive hover:text-destructive"
+                onClick={() => setConfirming(true)}
+                disabled={disconnect.isPending}
+              >
+                Disconnect
+              </Button>
+            ) : null}
+          </div>
+          <FeatureCardStatus tone={connection ? "on" : "off"}>
+            {isLoading
+              ? "Checking…"
+              : connection
+                ? "Connected"
+                : "Not connected"}
+          </FeatureCardStatus>
+        </FeatureCardFooter>
+      </FeatureCard>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
@@ -149,6 +136,6 @@ export function CentahrIntegrationPanel() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

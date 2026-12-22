@@ -57,8 +57,8 @@ export function Delta({
         pct === 0
           ? "text-muted-foreground"
           : good
-            ? "text-emerald-600"
-            : "text-rose-600",
+            ? "text-emerald-700 dark:text-emerald-400"
+            : "text-rose-700 dark:text-rose-400",
       )}
     >
       {sign}
@@ -76,6 +76,17 @@ const COLUMNS: Record<number, string> = {
   6: "@2xl/metrics:grid-cols-3 @5xl/metrics:grid-cols-6",
 };
 
+/** The thin rule before a figure, once the figures share a row: none at a
+ * row's start. */
+function ruleFor(position: number, count: number) {
+  if (position <= 0) return null;
+  if (count === 5) return "@3xl/metrics:border-l @3xl/metrics:pl-6";
+  // Three to a row, then six.
+  if (count === 6 && position % 3 === 0)
+    return "@5xl/metrics:border-l @5xl/metrics:pl-6";
+  return "@2xl/metrics:border-l @2xl/metrics:pl-6";
+}
+
 /**
  * A section's headline numbers as one plain row, separated by thin rules,
  * straight on the page: no card, no tinted tiles, no sparklines. The
@@ -92,11 +103,13 @@ export function MetricStrip({
   lead?: StripMetric;
   metrics: StripMetric[];
   isLoading?: boolean;
-  /** Home's glance: smaller type, and each figure's change beside it
+  /** Home's glance: the lead on a row of its own, the rest smaller, and each figure's change beside it
    * rather than on a line of its own (its card says what it's against). */
   small?: boolean;
 }) {
   const items = lead ? [lead, ...metrics] : metrics;
+  const leadOnTop = small && !!lead;
+  const inRow = leadOnTop ? metrics.length : items.length;
 
   // Which figure's card is open. Opening waits a beat, so sweeping the
   // pointer across the row doesn't flash cards; once one is open, moving
@@ -125,12 +138,7 @@ export function MetricStrip({
 
   return (
     <div className="@container/metrics">
-      <dl
-        className={cn(
-          "grid grid-cols-2 gap-x-6 gap-y-6",
-          COLUMNS[items.length],
-        )}
-      >
+      <dl className={cn("grid grid-cols-2 gap-x-6 gap-y-6", COLUMNS[inRow])}>
         {items.map((m, i) => {
           const isLead = !!lead && i === 0;
           const block = (
@@ -145,16 +153,11 @@ export function MetricStrip({
               })}
               className={cn(
                 "flex min-w-0 flex-col transition-opacity duration-150",
+                leadOnTop && isLead && "col-span-full pb-1",
                 openIndex !== null && openIndex !== i && "opacity-40",
                 m.detail &&
-                  "cursor-default rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
-                i > 0 &&
-                  (items.length === 6
-                    ? // Three to a row, then six: no rule at a row's start.
-                      i % 3
-                      ? "@2xl/metrics:border-l @2xl/metrics:pl-6"
-                      : "@5xl/metrics:border-l @5xl/metrics:pl-6"
-                    : "@2xl/metrics:border-l @2xl/metrics:pl-6"),
+                  "cursor-default outline-none focus-visible:ring-[3px] focus-visible:ring-ring/20",
+                ruleFor(leadOnTop ? i - 1 : i, inRow),
               )}
             >
               <dt
@@ -186,7 +189,7 @@ export function MetricStrip({
                     "mt-2",
                     isLead
                       ? small
-                        ? "h-7 w-28"
+                        ? "h-9 w-40"
                         : "h-8 w-32"
                       : small
                         ? "h-5 w-16"
@@ -201,10 +204,10 @@ export function MetricStrip({
                       small && "flex items-baseline gap-2",
                       isLead
                         ? small
-                          ? "text-xl leading-tight"
+                          ? "text-[34px] leading-10 tracking-[-0.03em]"
                           : "text-2xl leading-tight"
                         : small
-                          ? "text-base"
+                          ? "text-[17px]"
                           : "text-lg",
                       m.empty && "text-muted-foreground/50",
                     )}

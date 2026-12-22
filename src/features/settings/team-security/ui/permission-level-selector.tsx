@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { cn } from "@/lib/utils";
@@ -156,110 +155,114 @@ export function PermissionSwitchSelector({
   );
 
   return (
-    <Card className={cn("w-full", className)}>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Role permissions</CardTitle>
-        <div className="mt-2">
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search modules…"
-            className="max-w-sm"
-          />
-        </div>
-      </CardHeader>
+    <div className={cn("w-full", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-sm font-medium">What this role can do</h3>
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search areas…"
+          aria-label="Search areas"
+          className="h-9 sm:w-64 md:h-9"
+        />
+      </div>
 
-      <CardContent className="space-y-3">
+      <div className="mt-3 rounded-lg border">
         {/* Header row */}
-        <div className="hidden md:grid grid-cols-[1fr_120px_120px_120px] gap-2 px-3 text-xs text-muted-foreground">
-          <div>Module</div>
+        <div className="hidden grid-cols-[1fr_84px_84px_84px] gap-2 border-b px-4 py-2.5 text-[13px] font-medium text-muted-foreground md:grid">
+          <div>Area</div>
           <div className="text-center">View</div>
           <div className="text-center">Manage</div>
-          <div className="text-center">Admin</div>
+          <div className="text-center">Everything</div>
         </div>
 
         {modules.length === 0 ? (
-          <div className="text-sm text-muted-foreground">
-            No modules match your search.
+          <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+            Nothing matches your search.
           </div>
         ) : (
-          modules.map((moduleName) => {
-            const g = grouped[moduleName];
-            const disabled = disabledModules
-              .map(toTitleCase)
-              .includes(moduleName);
+          <div className="divide-y">
+            {modules.map((moduleName) => {
+              const g = grouped[moduleName];
+              const disabled = disabledModules
+                .map(toTitleCase)
+                .includes(moduleName);
 
-            const viewOn = isChecked(moduleName, "view");
-            const manageOn = isChecked(moduleName, "manage");
-            const adminOn = isChecked(moduleName, "admin");
+              const viewOn = isChecked(moduleName, "view");
+              const manageOn = isChecked(moduleName, "manage");
+              const adminOn = isChecked(moduleName, "admin");
 
-            const countSelected = g ? countIntersection(selected, g.all) : 0;
-            const countAll = g?.all.size ?? 0;
+              const countSelected = g ? countIntersection(selected, g.all) : 0;
+              const countAll = g?.all.size ?? 0;
 
-            return (
-              <div
-                key={moduleName}
-                className="grid grid-cols-1 md:grid-cols-[1fr_120px_120px_120px] gap-2 rounded-lg border p-3 items-center"
-              >
-                {/* Module cell */}
-                <div className="flex items-center justify-between md:block">
-                  <div className="font-medium">{moduleName}</div>
-                  <div className="text-xs text-muted-foreground md:mt-1">
-                    {countSelected}/{countAll} selected
+              return (
+                <div
+                  key={moduleName}
+                  className="grid grid-cols-1 items-center gap-2 px-4 py-3 md:grid-cols-[1fr_84px_84px_84px]"
+                >
+                  {/* Module cell */}
+                  <div className="flex items-baseline justify-between gap-3 md:justify-start">
+                    <span className="text-sm font-medium">{moduleName}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {countSelected} of {countAll}
+                    </span>
                   </div>
-                </div>
 
-                {/* Switch cells */}
-                <div className="flex md:justify-center justify-between items-center">
-                  <span className="md:hidden text-sm text-muted-foreground">
-                    View
-                  </span>
-                  <Switch
-                    checked={viewOn}
-                    disabled={disabled}
-                    onCheckedChange={(checked) =>
-                      setLevel(moduleName, "view", checked)
-                    }
-                  />
-                </div>
-
-                <div className="flex md:justify-center justify-between items-center">
-                  <span className="md:hidden text-sm text-muted-foreground">
-                    Manage
-                  </span>
-                  <Switch
-                    checked={manageOn}
-                    disabled={disabled || adminOn}
-                    onCheckedChange={(checked) =>
-                      setLevel(moduleName, "manage", checked)
-                    }
-                  />
-                </div>
-
-                <div className="flex md:justify-center justify-between items-center">
-                  <span className="md:hidden text-sm text-muted-foreground">
-                    Admin
-                  </span>
-                  <Switch
-                    checked={adminOn}
-                    disabled={disabled}
-                    onCheckedChange={(checked) =>
-                      setLevel(moduleName, "admin", checked)
-                    }
-                  />
-                </div>
-
-                {disabled ? (
-                  <div className="md:col-span-4 text-xs text-muted-foreground">
-                    This module is locked by policy.
+                  {/* Switch cells */}
+                  <div className="flex items-center justify-between md:justify-center">
+                    <span className="text-sm text-muted-foreground md:hidden">
+                      View
+                    </span>
+                    <Switch
+                      checked={viewOn}
+                      disabled={disabled}
+                      aria-label={`${moduleName}: view`}
+                      onCheckedChange={(checked) =>
+                        setLevel(moduleName, "view", checked)
+                      }
+                    />
                   </div>
-                ) : null}
-              </div>
-            );
-          })
+
+                  <div className="flex items-center justify-between md:justify-center">
+                    <span className="text-sm text-muted-foreground md:hidden">
+                      Manage
+                    </span>
+                    <Switch
+                      checked={manageOn}
+                      disabled={disabled || adminOn}
+                      aria-label={`${moduleName}: manage`}
+                      onCheckedChange={(checked) =>
+                        setLevel(moduleName, "manage", checked)
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between md:justify-center">
+                    <span className="text-sm text-muted-foreground md:hidden">
+                      Everything
+                    </span>
+                    <Switch
+                      checked={adminOn}
+                      disabled={disabled}
+                      aria-label={`${moduleName}: everything`}
+                      onCheckedChange={(checked) =>
+                        setLevel(moduleName, "admin", checked)
+                      }
+                    />
+                  </div>
+
+                  {disabled ? (
+                    <div className="text-xs text-muted-foreground md:col-span-4">
+                      This area is locked.
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 

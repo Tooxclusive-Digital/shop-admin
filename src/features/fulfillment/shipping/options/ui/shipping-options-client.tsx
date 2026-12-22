@@ -40,7 +40,8 @@ import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/radio-group";
-import { Switch } from "@/shared/ui/switch";
+import FormError from "@/shared/ui/form-error";
+import { SwitchRow } from "@/shared/ui/settings-group";
 import { DataTable } from "@/shared/ui/data-table";
 import {
   AlertDialog,
@@ -293,9 +294,9 @@ function OptionFormSheet({
   return (
     <FormSheet
       open={open}
-      title={mode === "edit" ? "Edit Shipping Option" : "Add Shipping Option"}
+      title={mode === "edit" ? "Edit shipping option" : "Add shipping option"}
       description="Where this option delivers to and what it costs."
-      submitLabel={mode === "edit" ? "Save Changes" : "Add Option"}
+      submitLabel={mode === "edit" ? "Save changes" : "Add option"}
       onClose={onClose}
       onSubmit={form.handleSubmit(handleSubmit)}
       isSubmitting={form.formState.isSubmitting}
@@ -327,7 +328,7 @@ function OptionFormSheet({
                 onChange={field.onChange}
                 homeCountry={homeCountry}
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {field.value.length === 0
                   ? "No regions picked, so shoppers in every state see this option. Pick regions to limit it."
                   : "Shoppers see this option when the state they enter at checkout is on this list."}
@@ -368,7 +369,7 @@ function OptionFormSheet({
                         <span className="block font-medium">
                           {choice.title}
                         </span>
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block text-[13px] text-muted-foreground">
                           {choice.description}
                         </span>
                       </span>
@@ -451,7 +452,7 @@ function OptionFormSheet({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-10 w-10 text-muted-foreground md:h-12"
+                  className="h-10 w-10 text-muted-foreground"
                   onClick={() => removeBand(i)}
                   aria-label={`Remove band ${i + 1}`}
                 >
@@ -462,7 +463,7 @@ function OptionFormSheet({
 
             {hasHeavierBand && (
               <div className="grid grid-cols-[1fr_1fr_2.5rem] items-start gap-2">
-                <div className="flex h-10 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground md:h-12">
+                <div className="flex h-10 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground">
                   {heaviestKg > 0 ? `Over ${heaviestKg} kg` : "Any weight"}
                 </div>
                 <FormField
@@ -487,7 +488,7 @@ function OptionFormSheet({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-10 w-10 text-muted-foreground md:h-12"
+                  className="h-10 w-10 text-muted-foreground"
                   onClick={() => form.setValue("hasHeavierBand", false)}
                   aria-label="Remove the band for heavier orders"
                 >
@@ -526,13 +527,13 @@ function OptionFormSheet({
             </div>
 
             {!hasHeavierBand && (
-              <p className="text-xs text-amber-700">
+              <p className="text-[13px] text-foreground">
                 {heaviestKg > 0
                   ? `Customers can't pick this option if their order is over ${heaviestKg} kg.`
                   : "Customers can't pick this option if their order is too heavy."}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Uses the weight set on each product variant, multiplied by
               quantity. Products without a weight count as 0 kg.
             </p>
@@ -543,22 +544,14 @@ function OptionFormSheet({
           name="freeShippingEnabled"
           control={form.control}
           render={({ field }) => (
-            <FormItem className="flex items-center justify-between gap-4 rounded-md border px-4 py-3">
-              <div className="space-y-0.5">
-                <FormLabel className="mb-0">
-                  Free delivery on bigger orders
-                </FormLabel>
-                <p className="text-xs text-muted-foreground">
-                  Waive this fee once the order reaches an amount you set.
-                </p>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-            </FormItem>
+            <div className="border-t pt-4">
+              <SwitchRow
+                label="Free delivery on bigger orders"
+                description="No fee once the order reaches an amount you set."
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            </div>
           )}
         />
 
@@ -579,7 +572,7 @@ function OptionFormSheet({
                     {...field}
                   />
                 </FormControl>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   Counts the items in the cart after discounts, not the
                   delivery fee.
                 </p>
@@ -589,7 +582,7 @@ function OptionFormSheet({
           />
         )}
 
-        {submitError && <p className="text-sm text-red-600">{submitError}</p>}
+        <FormError message={submitError ?? undefined} />
         </div>
       </Form>
     </FormSheet>
@@ -707,8 +700,7 @@ export default function ShippingOptionsClient({
             "Add shipping options that customers can choose at checkout.",
           action: canCreate ? (
             <Button size="sm" onClick={openCreate}>
-              <FaPlus className="w-3 h-3 mr-2" />
-              Add Option
+              Add option
             </Button>
           ) : undefined,
         }}
@@ -724,8 +716,7 @@ export default function ShippingOptionsClient({
         toolbarRight={
           canCreate ? (
             <Button onClick={openCreate}>
-              <FaPlus className="w-3 h-3 mr-2" />
-              Add Option
+              Add option
             </Button>
           ) : undefined
         }

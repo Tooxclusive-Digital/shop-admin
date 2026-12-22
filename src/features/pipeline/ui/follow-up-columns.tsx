@@ -1,5 +1,6 @@
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import Link from "next/link";
 import { personTone } from "@/shared/utils/person-tone";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -57,7 +58,7 @@ export function followUpColumns(
             <Link
               href={`/sales/pipeline/${f.dealId}`}
               onClick={(e) => e.stopPropagation()}
-              className="block truncate font-semibold text-primary hover:underline"
+              className={`block truncate ${ROW_LINK}`}
             >
               {f.customerName}
             </Link>
@@ -253,16 +254,19 @@ export function makeFollowUpMobileRow(ctx: FollowUpColumnsContext) {
     const body = f.body?.trim();
     return (
       <div
-        className={cn("p-4", onRowClick && "cursor-pointer active:bg-muted/40")}
+        className={cn(
+          "px-4 py-3",
+          onRowClick && "cursor-pointer active:bg-muted/40",
+        )}
         onClick={() => onRowClick?.(f)}
       >
-        <div className="flex items-center justify-between gap-3 text-[13.5px]">
+        <div className="flex items-center justify-between gap-3 text-[13px]">
           <WhenCell row={f} ctx={ctx} />
         </div>
-        <div className="mt-1.5 truncate text-base font-semibold">
+        <div className="mt-1 truncate text-[15px] font-medium">
           {f.customerName}
         </div>
-        <div className="truncate text-[14px] text-muted-foreground">
+        <div className="mt-0.5 truncate text-[13px] text-muted-foreground">
           {f.dealTitle} · {f.stageName}
         </div>
         <div className={cn("mt-2 text-sm", !body && "text-muted-foreground")}>

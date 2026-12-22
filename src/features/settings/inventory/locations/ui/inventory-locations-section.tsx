@@ -11,6 +11,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 
 import { DataTable } from "@/shared/ui/data-table";
 import { inventoryLocationColumns } from "./inventory-location-columns";
+import { InventoryLocationMobileRow } from "./inventory-location-mobile-row";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
 
@@ -41,10 +42,12 @@ export default function InventoryLocationsSection() {
   const hasLocations = locations.length > 0;
 
   return (
-    <section className="space-y-6 mt-6">
-      <PageHeader
-        title="Inventory Locations"
-      />
+    <section>
+      <PageHeader title="Locations">
+        {hasLocations && canCreateLocation ? (
+          <Button onClick={openCreate}>Create location</Button>
+        ) : null}
+      </PageHeader>
 
       {!hasLocations ? (
         <EmptyState
@@ -65,16 +68,16 @@ export default function InventoryLocationsSection() {
             canDeleteLocation,
           )}
           data={locations}
+          mobileRow={InventoryLocationMobileRow}
+          tableMeta={{
+            onEdit: openEdit,
+            canEdit: canUpdateLocation,
+            canDelete: canDeleteLocation,
+          }}
           filterKey="name"
           filterPlaceholder="Search locations..."
-          toolbarRight={
-            canCreateLocation ? (
-              <Button onClick={openCreate}>Create location</Button>
-            ) : undefined
-          }
         />
       )}
-
     </section>
   );
 }

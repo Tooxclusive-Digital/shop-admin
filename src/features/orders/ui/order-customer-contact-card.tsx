@@ -1,7 +1,5 @@
 "use client";
 
-import { FaRegEdit } from "react-icons/fa";
-import { EDGE } from "@/shared/config/section-edges";
 import { PiUserPlus } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
 import { H3 } from "@/shared/ui/typography";
@@ -63,22 +61,19 @@ export function OrderCustomerContactCard({
   if (nobody && !onEdit) return null;
 
   return (
-    <div className={`border rounded-lg p-2 ${EDGE.people}`}>
-      <div className="mb-2 flex items-center justify-between gap-4 px-4">
+    <div className="rounded-xl border px-5 py-4">
+      <div className="mb-2 flex items-center justify-between gap-4">
         <H3 className="text-base">Customer</H3>
         {onEdit && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="-my-1 h-7 px-2"
+            className="-my-1 -mr-2 h-7 px-2 text-[13px] text-muted-foreground"
             onClick={onEdit}
           >
             {customer ? (
-              <>
-                <FaRegEdit className="h-3.5 w-3.5" />
-                Change
-              </>
+              "Change"
             ) : (
               <>
                 <PiUserPlus className="h-3.5 w-3.5" />
@@ -89,7 +84,7 @@ export function OrderCustomerContactCard({
         )}
       </div>
 
-      <div className="space-y-1 p-3">
+      <div className="space-y-1">
         {nobody && (
           <div className="text-sm text-muted-foreground">No customer</div>
         )}

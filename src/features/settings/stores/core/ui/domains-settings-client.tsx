@@ -2,7 +2,8 @@
 
 import PageHeader from "@/shared/ui/page-header";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { MdErrorOutline } from "react-icons/md";
+import { Globe } from "lucide-react";
+import { EmptyState } from "@/shared/ui/empty-state";
 import StoreDomainsClient from "./store-domain-client";
 
 /**
@@ -18,19 +19,15 @@ export default function DomainsSettingsClient() {
   const { activeStoreId } = useStoreScope();
 
   return (
-    <section className="space-y-6">
+    <section>
       <PageHeader title="Domains" />
 
       {!activeStoreId ? (
-        <div className="p-8">
-          <div className="flex items-center gap-2 text-yellow-700">
-            <MdErrorOutline size={20} />
-            <span className="font-medium">No active store selected</span>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Select a store to manage its domains.
-          </p>
-        </div>
+        <EmptyState
+          icon={<Globe />}
+          title="Choose a store"
+          description="Each store has its own web address. Pick one in the store switcher."
+        />
       ) : (
         <StoreDomainsClient storeId={activeStoreId} />
       )}

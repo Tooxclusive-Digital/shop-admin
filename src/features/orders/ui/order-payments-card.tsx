@@ -24,7 +24,7 @@ import {
 } from "@/features/finance/payments/hooks/use-payment-receipt";
 import { PiGift } from "react-icons/pi";
 import { Button } from "@/shared/ui/button";
-import { IoMdPrint } from "react-icons/io";
+import { Printer } from "lucide-react";
 import { useState } from "react";
 import type { Payment } from "@/features/finance/payments/types/payment.type";
 import { paymentMethodLabel } from "@/features/finance/payments/config/payment-method-label";
@@ -169,7 +169,10 @@ export function OrderPaymentsCard({
   };
 
   return (
-    <div className="border rounded-lg p-4 space-y-3" data-tour="order-payments">
+    <div
+      className="space-y-3 rounded-xl border px-5 py-4"
+      data-tour="order-payments"
+    >
       <div className="flex items-center justify-between">
         <H3 className="text-base">Payments</H3>
         <span className="text-xs text-muted-foreground">
@@ -224,7 +227,7 @@ export function OrderPaymentsCard({
                 onClick={() => onReceipt(p.id)}
                 title="Print receipt"
               >
-                <IoMdPrint className="h-3.5 w-3.5" />
+                <Printer className="h-3.5 w-3.5" />
               </Button>
             </div>
           </div>

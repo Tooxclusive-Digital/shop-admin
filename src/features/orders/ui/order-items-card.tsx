@@ -294,12 +294,13 @@ export function OrderItemsCard({
     );
 
   return (
-    <section className="rounded-lg border bg-card">
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <h3 className="text-sm sm:text-base font-semibold">
-          Items <span className="text-muted-foreground">({count})</span>
-        </h3>
-        {!qtyLocked && (
+    <section className="border-t">
+      {/* Nothing to add once it is settled: the rows speak for themselves. */}
+      {!qtyLocked && (
+        <div className="flex items-center justify-between px-5 pt-4">
+          <h3 className="text-sm sm:text-base font-semibold">
+            Items <span className="text-muted-foreground">({count})</span>
+          </h3>
           <Button
             variant="outline"
             size="sm"
@@ -307,12 +308,12 @@ export function OrderItemsCard({
           >
             Add custom item
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="divide-y">
         {count === 0 ? (
-          <div className="p-4 text-sm text-muted-foreground">
+          <div className="px-5 py-4 text-sm text-muted-foreground">
             No items found for this order.
           </div>
         ) : (
@@ -329,17 +330,14 @@ export function OrderItemsCard({
             return (
               <div
                 key={it.id}
-                className={cn(
-                  "flex gap-3 px-4 py-4 sm:py-3",
-                  allBack && "opacity-60",
-                )}
+                className={cn("flex gap-4 px-5 py-4", allBack && "opacity-60")}
               >
                 {/* Image */}
-                <div className="size-13 shrink-0 overflow-hidden rounded-md border bg-muted">
+                <div className="size-14 shrink-0 overflow-hidden rounded-md border bg-muted">
                   {it.imageUrl ? (
                     <AppImage
-                      width={52}
-                      height={52}
+                      width={56}
+                      height={56}
                       src={it.imageUrl}
                       alt={it.name}
                       className="h-full w-full object-cover"
@@ -353,8 +351,9 @@ export function OrderItemsCard({
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   {/* Name + price — grid so the price/total columns sit at a
                       fixed x-position across every row, instead of drifting
-                      with each row's name length under flex justify-between. */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_84px_24px_100px] items-start gap-2">
+                      with each row's name length under flex justify-between.
+                      A phone has room for the line total only. */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_84px_24px_100px]">
                     <div className="text-[14.5px] font-medium leading-tight wrap-break-word min-w-0 capitalize">
                       {it.name}
                       {it.isCustom && (
@@ -363,11 +362,11 @@ export function OrderItemsCard({
                         </span>
                       )}
                     </div>
-                    <div className="text-right text-[14.5px] font-medium tabular-nums text-foreground whitespace-nowrap">
+                    <div className="hidden text-right text-[14.5px] tabular-nums text-muted-foreground whitespace-nowrap sm:block">
                       {money(it.unitPrice, currency)}
                     </div>
-                    <div />
-                    <div className="text-right text-[14.5px] font-bold tabular-nums whitespace-nowrap">
+                    <div className="hidden sm:block" />
+                    <div className="text-right text-[14.5px] font-semibold tabular-nums whitespace-nowrap">
                       {money(it.lineTotal, currency)}
                     </div>
                   </div>
@@ -387,7 +386,11 @@ export function OrderItemsCard({
                   )}
 
                   {/* Quantity controls, straight under the name */}
-                  {it.isCustom ? (
+                  {qtyLocked ? (
+                    <div className="text-[13px] text-muted-foreground">
+                      Quantity {qty}
+                    </div>
+                  ) : it.isCustom ? (
                     <div className="flex items-center gap-1">
                       <Button
                         size="icon"

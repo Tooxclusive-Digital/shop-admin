@@ -119,86 +119,69 @@ export function GoogleCalendarIntegrationPanel(props: {
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold">
-          Google Calendar integration
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Automatically push bookings made through your store to your connected
-          Google Calendar.
-        </p>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <FeatureCard>
-          <FeatureCardHeader
-            icon={<SiGooglecalendar />}
-            iconStyle={{ color: "#4285F4" }}
-            action={
-              <Switch
-                checked={connected ? localEnabled : false}
-                onCheckedChange={toggleEnabled}
-                disabled={!connected || setEnabledMutation.isPending}
-                aria-label="Sync bookings to Google Calendar"
-              />
-            }
+    <FeatureCard>
+      <FeatureCardHeader
+        icon={<SiGooglecalendar />}
+        iconStyle={{ color: "#4285F4" }}
+        action={
+          <Switch
+            checked={connected ? localEnabled : false}
+            onCheckedChange={toggleEnabled}
+            disabled={!connected || setEnabledMutation.isPending}
+            aria-label="Sync bookings to Google Calendar"
           />
-          <FeatureCardTitle>Google Calendar</FeatureCardTitle>
-          <FeatureCardDescription>
-            New bookings, changes, and cancellations sync to your calendar
-            automatically.
-          </FeatureCardDescription>
+        }
+      />
+      <FeatureCardTitle>Google Calendar</FeatureCardTitle>
+      <FeatureCardDescription>
+        Bookings made through your store go into your calendar, with any changes
+        and cancellations.
+      </FeatureCardDescription>
 
-          {/* Which account it's connected to, and the last sync error if
+      {/* Which account it's connected to, and the last sync error if
               there was one; the connection itself is the status below. */}
-          {connected && (row?.googleAccountEmail || row?.lastError) ? (
-            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-              {row?.googleAccountEmail ? (
-                <div>Account: {row.googleAccountEmail}</div>
-              ) : null}
-              {row?.lastError ? (
-                <div className="text-red-600">Last error: {row.lastError}</div>
-              ) : null}
-            </div>
+      {connected && (row?.googleAccountEmail || row?.lastError) ? (
+        <div className="mt-3 space-y-1 text-[13px] text-muted-foreground">
+          {row?.googleAccountEmail ? (
+            <div>Account: {row.googleAccountEmail}</div>
           ) : null}
+          {row?.lastError ? (
+            <div className="text-destructive">Last error: {row.lastError}</div>
+          ) : null}
+        </div>
+      ) : null}
 
-          <FeatureCardFooter>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="clean"
-                size="sm"
-                onClick={() => connectMutation.mutate()}
-                disabled={connectMutation.isPending}
-              >
-                {connectMutation.isPending
-                  ? "Redirecting…"
-                  : connected
-                    ? "Reconnect"
-                    : "Connect"}
-              </Button>
+      <FeatureCardFooter>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => connectMutation.mutate()}
+            disabled={connectMutation.isPending}
+          >
+            {connectMutation.isPending
+              ? "Redirecting…"
+              : connected
+                ? "Reconnect"
+                : "Connect"}
+          </Button>
 
-              {connected && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => disconnectMutation.mutate()}
-                  disabled={disconnectMutation.isPending}
-                >
-                  {disconnectMutation.isPending
-                    ? "Disconnecting…"
-                    : "Disconnect"}
-                </Button>
-              )}
-            </div>
-            <FeatureCardStatus tone={connected ? "on" : "off"}>
-              {connected ? "Connected" : "Not connected"}
-            </FeatureCardStatus>
-          </FeatureCardFooter>
-        </FeatureCard>
-      </div>
-    </div>
+          {connected && (
+            <Button
+              type="button"
+              variant="outline"
+              className="text-destructive hover:text-destructive"
+              onClick={() => disconnectMutation.mutate()}
+              disabled={disconnectMutation.isPending}
+            >
+              {disconnectMutation.isPending ? "Disconnecting…" : "Disconnect"}
+            </Button>
+          )}
+        </div>
+        <FeatureCardStatus tone={connected ? "on" : "off"}>
+          {connected ? "Connected" : "Not connected"}
+        </FeatureCardStatus>
+      </FeatureCardFooter>
+    </FeatureCard>
   );
 }

@@ -33,10 +33,10 @@ export function OrderReturnsCard({
   if (returns.length === 0) return null;
 
   return (
-    <div className="border rounded-lg p-2">
-      <H3 className="text-base mb-2 px-4">Returns</H3>
+    <div className="space-y-3 rounded-xl border px-5 py-4">
+      <H3 className="text-base">Returns</H3>
 
-      <div className="space-y-2 p-3">
+      <div className="space-y-2">
         {returns.map((ret) => {
           const isProcessable =
             ret.status === "requested" || ret.status === "open";

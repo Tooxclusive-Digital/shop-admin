@@ -110,12 +110,14 @@ export function ListLocationFilter({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         aria-label="Location"
-        className="w-auto gap-1.5 text-sm font-medium"
+        className="w-auto gap-1.5 px-3 text-sm font-medium sm:px-4"
       >
         <MapPin className="size-3.5 text-muted-foreground" />
         {/* "Showing", where the top bar says where you're working: one
             is what this list shows, the other where you are. */}
-        <span className="font-normal text-muted-foreground">Showing</span>
+        <span className="hidden font-normal text-muted-foreground sm:inline">
+          Showing
+        </span>
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="start">

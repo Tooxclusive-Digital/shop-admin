@@ -1,5 +1,6 @@
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
 import { withBackTarget } from "@/shared/lib/back-target";
@@ -122,7 +123,7 @@ export function ReportTable({
                     ? withBackTarget(href, backTo.href, backTo.label)
                     : href
                 }
-                className="font-medium text-primary underline-offset-4 hover:underline"
+                className={ROW_LINK}
               >
                 {display}
               </Link>

@@ -93,9 +93,9 @@ export function AddressFields<T extends FieldValues>({
         render={({ field }) =>
           row(
             "Country",
-            // Same height as the inputs (h-10 md:h-12).
+            // Same height as the inputs (h-10).
             <CountrySelect
-              className="h-10 md:h-12"
+              className="h-10"
               value={field.value || undefined}
               onChange={(code) => {
                 field.onChange(code ?? "");
@@ -164,7 +164,7 @@ export function AddressFields<T extends FieldValues>({
                   <FormLabel className="sr-only">State</FormLabel>
                   {countryCode && hasStatesData(countryCode) ? (
                     <StatesSelector
-                      className="h-10 md:h-12"
+                      className="h-10"
                       countryCode={countryCode}
                       value={field.value ? [field.value] : []}
                       onChange={(v) => field.onChange(v[0] ?? "")}

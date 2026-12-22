@@ -1,7 +1,6 @@
 // features/team-security/ui/roles-mobile-row.tsx
 "use client";
 
-import * as React from "react";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { RoleRow } from "../types/user.type";
 
@@ -38,14 +37,12 @@ export function RolesMobileRow({ row }: DataTableMobileRowProps<RoleRow>) {
     "Custom role with configured permissions.";
 
   return (
-    <div className="p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-medium capitalize truncate">{r.name}</div>
-          <div className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            {description}
-          </div>
-        </div>
+    <div className="space-y-1 px-4 py-3">
+      <div className="truncate text-[15px] font-medium capitalize">
+        {r.name}
+      </div>
+      <div className="text-[13px] leading-relaxed text-muted-foreground">
+        {description}
       </div>
     </div>
   );

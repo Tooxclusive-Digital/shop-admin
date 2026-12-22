@@ -4,7 +4,12 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import {
+  SettingsGroup,
+  SettingsHint,
+  SettingsLabel,
+} from "@/shared/ui/settings-group";
 import { Textarea } from "@/shared/ui/textarea";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -65,25 +70,24 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
 
   return (
     <form
-      className="max-w-xl space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         upsert.mutate(form);
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="addressLine">Street address</Label>
-        <Input
-          id="addressLine"
-          value={form.addressLine}
-          onChange={(e) => set("addressLine")(e.target.value)}
-          placeholder="12 High Street"
-        />
-      </div>
+      <BookingLocationGroup>
+        <div className="col-span-full grid gap-2">
+          <SettingsLabel htmlFor="addressLine">Street address</SettingsLabel>
+          <Input
+            id="addressLine"
+            value={form.addressLine}
+            onChange={(e) => set("addressLine")(e.target.value)}
+            placeholder="12 High Street"
+          />
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="city">City</Label>
+        <div className="grid gap-2">
+          <SettingsLabel htmlFor="city">City</SettingsLabel>
           <Input
             id="city"
             value={form.city}
@@ -91,19 +95,17 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
             placeholder="Lagos"
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="region">County or state</Label>
+        <div className="grid gap-2">
+          <SettingsLabel htmlFor="region">County or state</SettingsLabel>
           <Input
             id="region"
             value={form.region}
             onChange={(e) => set("region")(e.target.value)}
           />
         </div>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="postalCode">Postcode</Label>
+        <div className="grid gap-2">
+          <SettingsLabel htmlFor="postalCode">Postcode</SettingsLabel>
           <Input
             id="postalCode"
             value={form.postalCode}
@@ -111,8 +113,8 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
             placeholder="100001"
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="country">Country</Label>
+        <div className="grid gap-2">
+          <SettingsLabel htmlFor="country">Country</SettingsLabel>
           <Input
             id="country"
             value={form.country}
@@ -120,27 +122,41 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
             placeholder="NG"
             maxLength={2}
           />
+          <SettingsHint>Two letters, like NG or GB.</SettingsHint>
         </div>
-      </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="directions">Arrival notes</Label>
-        <Textarea
-          id="directions"
-          value={form.directions}
-          onChange={(e) => set("directions")(e.target.value)}
-          placeholder="Ring the bell on arrival. Parking available on site."
-          rows={3}
-        />
-        <p className="text-xs text-muted-foreground">
-          Shown to clients on their booking confirmation.
-        </p>
-      </div>
+        <div className="col-span-full grid gap-2">
+          <SettingsLabel htmlFor="directions">Arrival notes</SettingsLabel>
+          <Textarea
+            id="directions"
+            value={form.directions}
+            onChange={(e) => set("directions")(e.target.value)}
+            placeholder="Ring the bell on arrival. Parking available on site."
+            rows={3}
+          />
+          <SettingsHint>
+            Customers see this on their booking confirmation.
+          </SettingsHint>
+        </div>
+      </BookingLocationGroup>
 
-      <Button type="submit" disabled={upsert.isPending}>
-        {upsert.isPending ? "Saving…" : "Save location"}
-      </Button>
+      <FormActionBar>
+        <Button type="submit" isLoading={upsert.isPending}>
+          Save location
+        </Button>
+      </FormActionBar>
     </form>
+  );
+}
+
+function BookingLocationGroup({ children }: { children: React.ReactNode }) {
+  return (
+    <SettingsGroup
+      title="Where bookings happen"
+      description="On the calendar invite customers receive, and on your booking theme's Visit page."
+    >
+      {children}
+    </SettingsGroup>
   );
 }
 
@@ -158,11 +174,11 @@ export function BookingLocationForm() {
 
   if (isPending) {
     return (
-      <div className="max-w-xl space-y-4">
-        {Array.from({ length: 5 }).map((_, i) => (
+      <BookingLocationGroup>
+        {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
-      </div>
+      </BookingLocationGroup>
     );
   }
 

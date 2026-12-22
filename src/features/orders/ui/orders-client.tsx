@@ -1,7 +1,7 @@
 // features/orders/components/orders-client.tsx
 "use client";
 
-import { ShoppingBag, X } from "lucide-react";
+import { ShoppingBag, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PaginationState } from "@tanstack/react-table";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -12,6 +12,17 @@ import {
   useListLocation,
 } from "@/features/location-access/list-location-filter";
 import PageHeader from "@/shared/ui/page-header";
+import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import Loading from "@/shared/ui/loading";
 import { Tabs } from "@/shared/ui/tabs";
 import type { ListOrdersParams } from "../types/order.type";
@@ -194,7 +205,7 @@ export default function OrdersClient() {
   // Only the statuses merchants check most often stay as one-click chips:
   // All, Draft (as on Invoices), Paid and Fulfilled. The rest (on hold,
   // awaiting dispatch, lay-buy, refunded, cancelled) live in the "More
-  // statuses" select in the page header, so the chip row doesn't stretch
+  // statuses" select beside the chips, so the chip row doesn't stretch
   // across 9 options.
   const orderChips: FilterChip<OrderTab>[] = [
     { value: "all", label: "All", count: counts.all },
@@ -274,36 +285,6 @@ export default function OrdersClient() {
           />
         }
       >
-        <div data-tour="orders-more-statuses">
-          <Select
-            value={isMoreStatusTab ? tab : ""}
-            onValueChange={(v) => setTab(v as OrderTab)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="More statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              {MORE_STATUS_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Select value={channel} onValueChange={setChannel}>
-          <SelectTrigger className="w-35">
-            <SelectValue placeholder="All channels" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All channels</SelectItem>
-            {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         {canCreateManual && (
           <div data-tour="orders-create-manual">
             <CreateManualOrderButton />
@@ -333,21 +314,55 @@ export default function OrdersClient() {
             description: empty.description,
             action: canCreateManual ? <CreateManualOrderButton /> : undefined,
           }}
-          // toolbarRight={
-          //   <Select value={channel} onValueChange={setChannel}>
-          //     <SelectTrigger className="w-35">
-          //       <SelectValue placeholder="All channels" />
-          //     </SelectTrigger>
-          //     <SelectContent>
-          //       <SelectItem value="all">All channels</SelectItem>
-          //       {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
-          //         <SelectItem key={opt.value} value={opt.value}>
-          //           {opt.label}
-          //         </SelectItem>
-          //       ))}
-          //     </SelectContent>
-          //   </Select>
-          // }
+          toolbarClassName="@container/toolbar"
+          toolbarRight={
+            // The two selects beside the chips, as one button where the line
+            // has no room for both: a phone, or the assistant open beside it.
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="clean"
+                  size="icon"
+                  className={cn(
+                    "size-9 shrink-0 @min-[58rem]/toolbar:hidden",
+                    (isMoreStatusTab || channel !== "all") &&
+                      "border-primary text-primary",
+                  )}
+                  aria-label="Filter by status or channel"
+                >
+                  <SlidersHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>More statuses</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={tab}
+                  onValueChange={(v) => setTab(v as OrderTab)}
+                >
+                  {MORE_STATUS_OPTIONS.map((opt) => (
+                    <DropdownMenuRadioItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Channel</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={channel}
+                  onValueChange={setChannel}
+                >
+                  <DropdownMenuRadioItem value="all">
+                    All channels
+                  </DropdownMenuRadioItem>
+                  {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
+                    <DropdownMenuRadioItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
           serverSearch={{
             value: search,
             onChange: (value) => {
@@ -364,6 +379,39 @@ export default function OrdersClient() {
                 chips={orderChips}
                 scrollable
               />
+              <div
+                data-tour="orders-more-statuses"
+                className="hidden @min-[58rem]/toolbar:block"
+              >
+                <Select
+                  value={isMoreStatusTab ? tab : ""}
+                  onValueChange={(v) => setTab(v as OrderTab)}
+                >
+                  <SelectTrigger className="w-40">
+                    <SelectValue placeholder="More statuses" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MORE_STATUS_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Select value={channel} onValueChange={setChannel}>
+                <SelectTrigger className="hidden w-36 @min-[58rem]/toolbar:flex">
+                  <SelectValue placeholder="All channels" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All channels</SelectItem>
+                  {CHANNEL_DISPLAY_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {customerId && (
                 <button
                   type="button"

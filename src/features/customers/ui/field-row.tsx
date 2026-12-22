@@ -5,11 +5,10 @@ import { cn } from "@/lib/utils";
 // for the eye to travel down rather than a fresh start per field.
 export const ROW =
   "grid gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-start sm:gap-4";
-// Lines the label up with the text of the input beside it: inputs are h-10,
-// then h-12 from md.
+// Lines the label up with the text of the input beside it, which is h-10.
 // leading-5 because FormLabel is leading-none and the plain labels are not.
 export const ROW_LABEL =
-  "text-sm leading-5 font-medium text-muted-foreground sm:pt-2.5 md:pt-3.5";
+  "text-sm leading-5 font-medium text-muted-foreground sm:pt-2.5";
 export const ROW_CONTROL = "min-w-0 sm:max-w-md";
 
 /** A labelled row: label left, control right. */

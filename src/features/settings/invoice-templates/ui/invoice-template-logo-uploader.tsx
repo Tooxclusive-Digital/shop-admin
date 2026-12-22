@@ -3,8 +3,15 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import Image from "next/image";
-import { UploadCloud, X, Save } from "lucide-react";
+import { ImagePlus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AppImage } from "@/shared/ui/app-image";
+import { Input } from "@/shared/ui/input";
+import {
+  SettingsGroup,
+  SettingsHint,
+  SettingsLabel,
+} from "@/shared/ui/settings-group";
 import { useInvoiceTemplateLogoUpload } from "../hooks/use-template-logo";
 import { Button } from "@/shared/ui/button";
 import {
@@ -80,103 +87,91 @@ export default function InvoiceTemplateLogoUploader({
   });
 
   return (
-    <section className="w-full max-w-xl space-y-4 mt-10">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Invoice template logo</h2>
-      </div>
-
+    <SettingsGroup
+      stacked
+      title="Logo"
+      description="Saved on its own, apart from the details above."
+    >
       <div
         {...getRootProps()}
-        className={[
-          "rounded-lg border border-dashed p-6",
-          "flex flex-col items-center justify-center gap-3",
+        className={cn(
+          "col-span-full flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input p-6 text-center transition-colors",
           isUploading
-            ? "opacity-60 cursor-not-allowed"
+            ? "cursor-not-allowed opacity-60"
             : "cursor-pointer hover:border-primary",
-        ].join(" ")}
+          isDragActive && "border-primary",
+        )}
       >
         <input {...getInputProps()} />
 
         {previewSrc ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="relative h-28 w-28 overflow-hidden rounded-md border bg-muted">
-              <Image
-                src={previewSrc}
-                alt={altText || "Invoice logo preview"}
-                fill
-                className="object-contain"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {hasSelection ? "New image selected" : "Current logo"}
-            </p>
+          <div className="relative h-24 w-48">
+            <AppImage
+              src={previewSrc}
+              alt={altText || "Invoice logo preview"}
+              fill
+              sizes="192px"
+              className="object-contain"
+            />
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2 text-center">
-            <UploadCloud className="h-6 w-6" />
-            {isDragActive ? (
-              <p className="text-sm">Drop the image here…</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Drag & drop or click to upload
-              </p>
-            )}
-          </div>
+          <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
         )}
+        <p className="text-sm text-muted-foreground">
+          {isDragActive
+            ? "Drop the picture here"
+            : hasSelection
+              ? "Not saved yet. Choose Save logo to use it."
+              : previewSrc
+                ? "Drag a new logo here, or click to choose one"
+                : "Drag a logo here, or click to choose one"}
+        </p>
       </div>
 
-      <div className="space-y-1">
-        <label className="text-sm font-medium">Alt text (optional)</label>
-        <input
-          type="text"
+      <div className="col-span-full grid gap-2">
+        <SettingsLabel htmlFor="invoice-logo-alt">
+          Description (optional)
+        </SettingsLabel>
+        <Input
+          id="invoice-logo-alt"
           value={altText}
           onChange={(e) => setAltText(e.target.value)}
-          className="w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
-          placeholder="e.g. Company logo"
+          placeholder="Company logo"
           disabled={isUploading}
         />
+        <SettingsHint>Read out to people who can&apos;t see it.</SettingsHint>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="col-span-full flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="default"
           onClick={handleSubmit}
+          isLoading={isUploading}
           disabled={isUploading || !hasSelection}
         >
-          <Save className="h-4 w-4" />
-          {isUploading ? "Saving…" : "Save logo"}
+          Save logo
         </Button>
-
         <Button
           type="button"
-          variant="clean"
+          variant="outline"
           onClick={clearSelected}
           disabled={isUploading || !hasSelection}
-          className={[
-            "inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium",
-            isUploading || !hasSelection
-              ? "opacity-50 cursor-not-allowed"
-              : "hover:bg-muted",
-          ].join(" ")}
         >
-          <X className="h-4 w-4" />
           Clear selection
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isUploading}
+          onClick={() => setLibraryOpen(true)}
+        >
+          Choose from media library
         </Button>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-full"
-        disabled={isUploading}
-        onClick={() => setLibraryOpen(true)}
-      >
-        Choose from media library
-      </Button>
+      {error && (
+        <p className="col-span-full text-sm text-destructive">{error}</p>
+      )}
 
       <MediaLibrary
         open={libraryOpen}
@@ -186,6 +181,6 @@ export default function InvoiceTemplateLogoUploader({
         accept="images"
         session={session}
       />
-    </section>
+    </SettingsGroup>
   );
 }

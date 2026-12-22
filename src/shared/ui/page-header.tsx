@@ -17,7 +17,7 @@ interface PageHeaderProps {
  */
 const PageHeader = ({ title, children, icon, titleAddon }: PageHeaderProps) => {
   return (
-    <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3.5">
         {icon && (
           // Sizes the icon itself, so pages passing 20px, 24px or a
@@ -31,7 +31,7 @@ const PageHeader = ({ title, children, icon, titleAddon }: PageHeaderProps) => {
               security" into "Team And Security" and a category called
               "iPhone cases" into "IPhone Cases". */}
           <div className="flex items-center gap-1">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground md:text-xl">
+            <h1 className="text-[22px] leading-8 font-semibold tracking-[-0.02em] text-foreground md:text-[25px]">
               {title}
             </h1>
             {titleAddon && <div className="ml-1.5">{titleAddon}</div>}
@@ -42,7 +42,7 @@ const PageHeader = ({ title, children, icon, titleAddon }: PageHeaderProps) => {
       {/* empty:hidden, not a check on children: an action that renders
           nothing (a create button the user lacks permission for) still
           counts as a child, and would leave a gap on phones. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 empty:hidden">
+      <div className="flex max-w-full flex-wrap items-center gap-2 empty:hidden">
         {children}
       </div>
     </div>

@@ -18,7 +18,6 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { DataTable } from "@/shared/ui/data-table";
 import { pickupLocationColumns } from "./pickup-location-columns";
-import { FaPlus } from "react-icons/fa";
 import { PickupLocationMobileRow } from "./pickup-location-mobile-row";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import {
@@ -91,19 +90,22 @@ export default function PickupLocationsClient({
   return (
     <>
       <DataTable
-        columns={pickupLocationColumns({ onEdit: openEdit, canEdit: canUpdate })}
+        columns={pickupLocationColumns({
+          onEdit: openEdit,
+          canEdit: canUpdate,
+        })}
         data={isLoading ? [] : locations}
         filterKey="name"
-        filterPlaceholder="Filter pickup locations..."
+        filterPlaceholder="Search pickup locations..."
         mobileRow={PickupLocationMobileRow}
         onRowClick={canUpdate ? openEdit : undefined}
         tableMeta={{ onEdit: openEdit, canEdit: canUpdate }}
         emptyState={{
           title: "No pickup locations yet",
-          description: "Create a pickup location to enable pickup checkout.",
+          description:
+            "Create one and customers can collect their order from it.",
           action: canCreate ? (
             <Button size="sm" onClick={openCreate}>
-              <FaPlus className="w-3 h-3 mr-1" />
               Create pickup location
             </Button>
           ) : undefined,
@@ -121,10 +123,7 @@ export default function PickupLocationsClient({
         }
         toolbarRight={
           canCreate ? (
-            <Button onClick={openCreate}>
-              <FaPlus className="w-3 h-3 mr-1" />
-              Create pickup location
-            </Button>
+            <Button onClick={openCreate}>Create pickup location</Button>
           ) : undefined
         }
       />

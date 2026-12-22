@@ -12,6 +12,22 @@ import Blockquote from "@tiptap/extension-blockquote";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
 import axios from "axios";
+import {
+  LuBold,
+  LuCode,
+  LuHeading1,
+  LuHeading2,
+  LuHeading3,
+  LuImage,
+  LuItalic,
+  LuLink,
+  LuList,
+  LuListOrdered,
+  LuQuote,
+  LuRedo2,
+  LuStrikethrough,
+  LuUndo2,
+} from "react-icons/lu";
 import { useDropzone } from "react-dropzone";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
@@ -23,22 +39,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 
-import {
-  FaBold,
-  FaItalic,
-  FaStrikethrough,
-  FaLink,
-  FaQuoteRight,
-  FaUndo,
-  FaRedo,
-  FaHeading,
-  FaListUl,
-  FaListOl,
-  FaCode,
-  FaImage,
-  FaTimes,
-  FaCloudUploadAlt,
-} from "react-icons/fa";
+import { FaTimes, FaCloudUploadAlt } from "react-icons/fa";
 
 type TiptapEditorProps = {
   value: string;
@@ -389,7 +390,11 @@ export function TiptapEditor({
   const words = editor.storage.characterCount.words();
   const overLimit = chars > maxCharacters;
 
-  const active = (isActive: boolean) => cn(isActive && "bg-muted");
+  const tool = (isActive = false) =>
+    cn(
+      "size-8 px-0 text-muted-foreground",
+      isActive && "bg-muted text-foreground",
+    );
 
   return (
     <div className={cn("rounded-lg border", className)}>
@@ -450,38 +455,38 @@ export function TiptapEditor({
       `}</style>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b p-2">
+      <div className="flex flex-wrap items-center gap-0.5 border-b px-2 py-1.5">
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Bold"
           onClick={() => editor.chain().focus().toggleBold().run()}
-          className={active(editor.isActive("bold"))}
+          className={tool(editor.isActive("bold"))}
         >
-          <FaBold className="h-4 w-4" />
+          <LuBold className="h-4 w-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Italic"
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={active(editor.isActive("italic"))}
+          className={tool(editor.isActive("italic"))}
         >
-          <FaItalic className="h-4 w-4" />
+          <LuItalic className="h-4 w-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Strike"
           onClick={() => editor.chain().focus().toggleStrike().run()}
-          className={active(editor.isActive("strike"))}
+          className={tool(editor.isActive("strike"))}
         >
-          <FaStrikethrough className="h-4 w-4" />
+          <LuStrikethrough className="h-4 w-4" />
         </Button>
 
         <span className="mx-1 h-5 w-px bg-border" />
@@ -489,43 +494,40 @@ export function TiptapEditor({
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Heading 1"
           onClick={() =>
             editor.chain().focus().toggleHeading({ level: 1 }).run()
           }
-          className={active(editor.isActive("heading", { level: 1 }))}
+          className={tool(editor.isActive("heading", { level: 1 }))}
         >
-          <FaHeading className="h-4 w-4" />
-          <span className="ml-1 text-xs">1</span>
+          <LuHeading1 className="size-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Heading 2"
           onClick={() =>
             editor.chain().focus().toggleHeading({ level: 2 }).run()
           }
-          className={active(editor.isActive("heading", { level: 2 }))}
+          className={tool(editor.isActive("heading", { level: 2 }))}
         >
-          <FaHeading className="h-4 w-4" />
-          <span className="ml-1 text-xs">2</span>
+          <LuHeading2 className="size-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Heading 3"
           onClick={() =>
             editor.chain().focus().toggleHeading({ level: 3 }).run()
           }
-          className={active(editor.isActive("heading", { level: 3 }))}
+          className={tool(editor.isActive("heading", { level: 3 }))}
         >
-          <FaHeading className="h-4 w-4" />
-          <span className="ml-1 text-xs">3</span>
+          <LuHeading3 className="size-4" />
         </Button>
 
         <span className="mx-1 h-5 w-px bg-border" />
@@ -533,23 +535,23 @@ export function TiptapEditor({
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Bullet list"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={active(editor.isActive("bulletList"))}
+          className={tool(editor.isActive("bulletList"))}
         >
-          <FaListUl className="h-4 w-4" />
+          <LuList className="h-4 w-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Numbered list"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={active(editor.isActive("orderedList"))}
+          className={tool(editor.isActive("orderedList"))}
         >
-          <FaListOl className="h-4 w-4" />
+          <LuListOrdered className="h-4 w-4" />
         </Button>
 
         <span className="mx-1 h-5 w-px bg-border" />
@@ -557,23 +559,23 @@ export function TiptapEditor({
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Quote"
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
-          className={active(editor.isActive("blockquote"))}
+          className={tool(editor.isActive("blockquote"))}
         >
-          <FaQuoteRight className="h-4 w-4" />
+          <LuQuote className="h-4 w-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Code block"
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          className={active(editor.isActive("codeBlock"))}
+          className={tool(editor.isActive("codeBlock"))}
         >
-          <FaCode className="h-4 w-4" />
+          <LuCode className="h-4 w-4" />
         </Button>
 
         <span className="mx-1 h-5 w-px bg-border" />
@@ -581,58 +583,52 @@ export function TiptapEditor({
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Add/Edit link"
           onClick={setLink}
-          className={active(editor.isActive("link"))}
+          className={tool(editor.isActive("link"))}
         >
-          <FaLink className="h-4 w-4" />
+          <LuLink className="h-4 w-4" />
         </Button>
 
         <Button
           type="button"
           size="sm"
-          variant="clean"
+          variant="ghost"
           title="Insert image"
           onClick={() => setUploadOpen(true)}
+          className={tool()}
         >
-          <FaImage className="h-4 w-4" />
+          <LuImage className="h-4 w-4" />
         </Button>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-0.5">
           {uploading ? (
             <span className="text-xs text-muted-foreground">Uploading…</span>
           ) : null}
 
-          <span
-            className={cn(
-              "text-xs tabular-nums",
-              overLimit ? "text-destructive" : "text-muted-foreground",
-            )}
-          >
-            {words} words • {chars}/{maxCharacters} chars
-          </span>
-
           <Button
             type="button"
             size="sm"
-            variant="clean"
+            variant="ghost"
             title="Undo"
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
+            className={tool()}
           >
-            <FaUndo className="h-4 w-4" />
+            <LuUndo2 className="h-4 w-4" />
           </Button>
 
           <Button
             type="button"
             size="sm"
-            variant="clean"
+            variant="ghost"
             title="Redo"
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
+            className={tool()}
           >
-            <FaRedo className="h-4 w-4" />
+            <LuRedo2 className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -643,6 +639,15 @@ export function TiptapEditor({
           <EditorContent editor={editor} />
         </div>
       </div>
+      <p
+        className={cn(
+          "px-3 pb-2 text-right text-xs tabular-nums",
+          overLimit ? "text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {words} {words === 1 ? "word" : "words"}
+        {overLimit && `, ${chars - maxCharacters} characters too many`}
+      </p>
     </div>
   );
 }

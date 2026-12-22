@@ -1,7 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { OrderAddressCard, customerContact } from "./order-address-card";
+import {
+  OrderAddressCard,
+  customerContact,
+  isSameAddress,
+} from "./order-address-card";
 import type { OrderAddress, OrderCustomer } from "../types/order.type";
 
 /**
@@ -13,7 +17,7 @@ import type { OrderAddress, OrderCustomer } from "../types/order.type";
  * (non-POS) branch does — same OrderAddressCard component, same
  * "Shipping address"/"Billing address" titles — sourced from the
  * customer's default addresses, which come with the order (its
- * `customer`). With none saved, the cards still show who the customer
+ * `customer`). One card when the two are the same. With none saved, the cards still show who the customer
  * is.
  *
  * Editing here has nowhere sensible to write to on the order itself
@@ -55,10 +59,16 @@ export function OrderCustomerCard({
         }
       : null;
 
+  const sameAddress = isSameAddress(
+    customer.defaultShippingAddress,
+    customer.defaultBillingAddress,
+  );
+
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1">
       <OrderAddressCard
         title="Shipping address"
+        note={sameAddress ? "Billing address is the same" : undefined}
         address={withEmail(customer.defaultShippingAddress)}
         contact={contact}
         emptyText="No address on file."
@@ -66,15 +76,17 @@ export function OrderCustomerCard({
         onEdit={goToCustomer}
         canUpdate={canUpdate}
       />
-      <OrderAddressCard
-        title="Billing address"
-        address={withEmail(customer.defaultBillingAddress)}
-        contact={contact}
-        emptyText="No address on file."
-        editable
-        onEdit={goToCustomer}
-        canUpdate={canUpdate}
-      />
+      {!sameAddress && (
+        <OrderAddressCard
+          title="Billing address"
+          address={withEmail(customer.defaultBillingAddress)}
+          contact={contact}
+          emptyText="No address on file."
+          editable
+          onEdit={goToCustomer}
+          canUpdate={canUpdate}
+        />
+      )}
     </div>
   );
 }

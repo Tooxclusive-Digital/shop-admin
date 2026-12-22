@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { Plus, Receipt } from "lucide-react";
@@ -22,6 +22,7 @@ import { useExpenses } from "../hooks/use-expenses";
 import { ExpenseBulkUploadModal } from "./expense-bulk-upload-modal";
 import type { Expense } from "../types/expense.type";
 import { expenseColumns } from "./expense-columns";
+import { ExpenseMobileRow } from "./expense-mobile-row";
 
 /** First and last day of the current month, YYYY-MM-DD. */
 function thisMonth() {
@@ -68,14 +69,20 @@ export function ExpensesClient() {
     router.push(`/sales/expenses/${expense.id}`);
   };
 
+  const { mutateAsync: removeExpense } = deleteExpense;
+  const onDelete = useCallback(
+    (expense: Expense) => void removeExpense(expense.id),
+    [removeExpense],
+  );
+
   const columns = useMemo(
     () =>
       expenseColumns({
         money,
         canDelete,
-        onDelete: (expense) => deleteExpense.mutateAsync(expense.id),
+        onDelete,
       }),
-    [money, canDelete, deleteExpense],
+    [money, canDelete, onDelete],
   );
 
   if (isLoading) return <Loading />;
@@ -120,6 +127,8 @@ export function ExpensesClient() {
           <DataTable
             columns={columns}
             data={expenses}
+            mobileRow={ExpenseMobileRow}
+            tableMeta={{ onDelete: canDelete ? onDelete : undefined }}
             showSearch={false}
             onRowClick={canUpdate ? openEdit : undefined}
             emptyState={{

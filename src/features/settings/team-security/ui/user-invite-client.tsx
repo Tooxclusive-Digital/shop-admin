@@ -27,7 +27,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/ui/select";
-import { Switch } from "@/shared/ui/switch";
+import {
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
+import { BackButton } from "@/shared/ui/back-button";
+import { FormActionBar } from "@/shared/ui/form-action-bar";
+import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { usePermissions } from "@/features/settings/permissions/hooks/use-permissions";
@@ -37,6 +45,8 @@ import { z } from "zod";
 import { PermissionSwitchSelector } from "./permission-level-selector";
 import { StoreLocationAccess } from "./store-location-access";
 import { useQueryClient } from "@tanstack/react-query";
+
+const TEAM_HREF = "/settings/access-control";
 
 const inviteSchema = z
   .object({
@@ -179,170 +189,151 @@ export default function UserInviteClient() {
   });
 
   return (
-    <div className="max-w-2xl py-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Invite user</h1>
-          <p className="text-sm text-muted-foreground">
-            Invite a teammate and assign an existing role or create a new role.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button onClick={onSubmit} isLoading={form.formState.isSubmitting}>
-            Send invite
-          </Button>
-        </div>
-      </div>
+    <div className={SETTINGS_WIDTH}>
+      <BackButton href={TEAM_HREF} label="Back to users" />
+      <PageHeader title="Invite user" />
 
       <Form {...form}>
-        <div className="space-y-6">
-          {/* User */}
-          <div>
-            <p className="my-3 text-lg font-bold">User</p>
-            <div className="space-y-5">
+        <form onSubmit={onSubmit} className="mt-6 space-y-9 pb-6">
+          <SettingsGroup
+            title="Who you're inviting"
+            description="We email them a link to set their password."
+          >
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Name</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Role"
+            description="What they can see and change."
+          >
+            {mode === "existing" ? (
               <FormField
                 control={form.control}
-                name="name"
+                name="companyRoleId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel required>Name</FormLabel>
+                    <FormLabel required>Role</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger size="default" className="w-full">
+                          <SelectValue placeholder="Choose a role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="capitalize">
+                        {roles.map((r: any) => (
+                          <SelectItem key={r.id} value={r.id}>
+                            {r.displayName ?? r.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <FormField
+                control={form.control}
+                name="roleName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>New role name</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input placeholder="e.g. Warehouse Manager" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
+            )}
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel required>Email</FormLabel>
-                    <FormControl>
-                      <Input type="email" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Role */}
-          <div>
-            <div className="pb-3">
-              <p className="text-xl font-bold">Role</p>
-            </div>
-
-            <div className="space-y-6">
+            <SwitchRows>
               <FormField
                 control={form.control}
                 name="mode"
                 render={({ field }) => (
-                  <FormItem className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="space-y-1">
-                      <FormLabel className="m-0">Create new role</FormLabel>
-                      <div className="text-xs text-muted-foreground">
-                        Turn on to create a role during invite.
-                      </div>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value === "new"}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked ? "new" : "existing")
-                        }
-                      />
-                    </FormControl>
-                  </FormItem>
+                  <SwitchRow
+                    label="Create a new role"
+                    description="If none of your roles fit, make one here and choose what it can do."
+                    checked={field.value === "new"}
+                    onCheckedChange={(checked) =>
+                      field.onChange(checked ? "new" : "existing")
+                    }
+                  />
                 )}
               />
+            </SwitchRows>
 
-              {mode === "existing" ? (
-                <FormField
-                  control={form.control}
-                  name="companyRoleId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel required>Assign role</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent className="capitalize">
-                          {roles.map((r: any) => (
-                            <SelectItem key={r.id} value={r.id}>
-                              {r.displayName ?? r.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ) : (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="roleName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel required>New role name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="e.g. Warehouse Manager"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+            {mode === "new" && (
+              <PermissionSwitchSelector
+                permissions={permissions}
+                value={permissionIds}
+                onChange={setPermissionIds}
+                className="col-span-full"
+              />
+            )}
+          </SettingsGroup>
 
-                  <PermissionSwitchSelector
-                    permissions={permissions}
-                    value={permissionIds}
-                    onChange={setPermissionIds}
-                  />
-                </>
-              )}
-
-              {error && <FormError message={error} />}
+          <SettingsGroup
+            title="Stores and locations"
+            description="The stores they can use, where they work in each, and their home location, which the admin opens at for them."
+          >
+            <div className="col-span-full">
+              <StoreLocationAccess
+                stores={stores}
+                storeIds={storeIds}
+                onStoreIdsChange={setStoreIds}
+                locationIds={locationIds}
+                onLocationIdsChange={setLocationIds}
+                homeLocationId={homeLocationId}
+                onHomeLocationIdChange={setHomeLocationId}
+                allLocations={allLocations}
+              />
             </div>
-          </div>
+          </SettingsGroup>
 
-          {/* Stores and locations */}
-          <div>
-            <div className="pb-3">
-              <p className="text-xl font-bold">Stores and locations</p>
-              <p className="text-sm text-muted-foreground">
-                The stores they can use, the locations they work at in each, and
-                their home location, where the admin opens for them.
-              </p>
-            </div>
+          <FormError message={error ?? undefined} />
 
-            <StoreLocationAccess
-              stores={stores}
-              storeIds={storeIds}
-              onStoreIdsChange={setStoreIds}
-              locationIds={locationIds}
-              onLocationIdsChange={setLocationIds}
-              homeLocationId={homeLocationId}
-              onHomeLocationIdChange={setHomeLocationId}
-              allLocations={allLocations}
-            />
-          </div>
-        </div>
+          <FormActionBar>
+            <Button type="submit" isLoading={form.formState.isSubmitting}>
+              Send invite
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.back()}
+              disabled={form.formState.isSubmitting}
+            >
+              Cancel
+            </Button>
+          </FormActionBar>
+        </form>
       </Form>
     </div>
   );

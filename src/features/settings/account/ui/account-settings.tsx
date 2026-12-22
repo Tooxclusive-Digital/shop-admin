@@ -6,7 +6,7 @@ import CompanyAccountSection from "./company-settings";
 export default function AccountSettings() {
   return (
     <div>
-      <PageHeader title="Account Settings" />
+      <PageHeader title="Business details" />
 
       <div className="mt-6">
         <CompanyAccountSection />

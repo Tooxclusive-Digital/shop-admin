@@ -1,10 +1,11 @@
 "use client";
 
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import Link from "next/link";
-import { CustomerLink } from "@/features/customers/ui/customer-link";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
 import type { Invoice } from "../types/invoice.type";
 import { Badge } from "@/shared/ui/badge";
+import { facts, MobileListRow } from "@/shared/ui/mobile-list-row";
 import { minorToMajor } from "../schema/invoice.schema";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { format } from "date-fns";
@@ -28,77 +29,50 @@ export function InvoicesMobileRow({
   const inv = row.original;
   const { money } = useFormatMoney();
 
-  const date = inv.createdAt
-    ? format(new Date(inv.createdAt), "dd MMM yyyy")
-    : "—";
-  const number = inv.number ?? "—";
-
-  const amount = money(minorToMajor(inv.totalMinor), inv.currency);
-  const balance = money(minorToMajor(inv.balanceMinor), inv.currency);
-
+  const isCreditNote = inv.type === "credit_note";
   const orderNumber = (inv.meta?.orderNumber ?? "") as string;
   const orderId = inv.orderId;
   const rawCustomerName = inv.customerSnapshot?.name;
   const customerName =
-    rawCustomerName && rawCustomerName !== "Customer"
-      ? rawCustomerName
-      : undefined;
+    rawCustomerName && rawCustomerName !== "Customer" ? rawCustomerName : null;
+  // Part paid: the amount alone would read as all still owed, or all in.
+  const partPaid =
+    !isCreditNote && inv.balanceMinor > 0 && inv.balanceMinor < inv.totalMinor;
 
   return (
-    <div
-      className={[
-        "p-4",
-        onRowClick ? "cursor-pointer active:bg-muted/40" : "",
-      ].join(" ")}
-      onClick={() => onRowClick?.(inv)}
-    >
-      {/* Top line: Invoice# + status */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="font-medium truncate">
-            {inv.type === "credit_note" ? "Credit note" : "Invoice"} {number}
-          </div>
-          {customerName ? (
-            <div className="mt-0.5 text-sm text-muted-foreground truncate">
-              <CustomerLink customerId={inv.customerId}>
-                {customerName}
-              </CustomerLink>
-            </div>
+    <MobileListRow
+      onClick={onRowClick && (() => onRowClick(inv))}
+      title={
+        customerName ?? (
+          <span className="font-normal text-muted-foreground">No customer</span>
+        )
+      }
+      lines={[
+        <>
+          {isCreditNote ? "Credit note " : ""}
+          {inv.number ?? "No number yet"}
+          {orderNumber && orderId ? (
+            <>
+              {" · "}
+              <Link
+                href={`/sales/orders/${orderId}`}
+                className={RELATED_LINK}
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {orderNumber}
+              </Link>
+            </>
           ) : null}
-          <div className="mt-1 text-xs text-muted-foreground">{date}</div>
-        </div>
-
-        <div className="shrink-0">
-          <StatusBadge status={inv.status} />
-        </div>
-      </div>
-
-      {/* Details */}
-      <div className="mt-3 space-y-2">
-        {orderNumber && orderId ? (
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted-foreground">Order</span>
-            <Link
-              href={`/sales/orders/${orderId}`}
-              className="text-sm font-medium text-primary underline"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {orderNumber}
-            </Link>
-          </div>
-        ) : null}
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">Amount</span>
-          <span className="text-sm font-medium">{amount}</span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">Balance due</span>
-          <span className="text-sm font-medium">{balance}</span>
-        </div>
-      </div>
-    </div>
+        </>,
+        facts(
+          inv.createdAt && format(new Date(inv.createdAt), "d MMM yyyy"),
+          partPaid &&
+            `${money(minorToMajor(inv.balanceMinor), inv.currency)} due`,
+        ),
+      ]}
+      amount={money(minorToMajor(inv.totalMinor), inv.currency)}
+      status={<StatusBadge status={inv.status} />}
+    />
   );
 }

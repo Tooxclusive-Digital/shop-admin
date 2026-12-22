@@ -50,7 +50,10 @@ export function CountrySelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn(
+            "h-10 w-full justify-between px-4 font-normal",
+            className,
+          )}
         >
           <span className="truncate text-sm">
             {selected ? (
@@ -170,7 +173,10 @@ export function StatesSelector({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between font-normal", className)}
+          className={cn(
+            "h-10 w-full justify-between px-4 font-normal",
+            className,
+          )}
         >
           <span className="truncate text-sm">
             {label ?? (

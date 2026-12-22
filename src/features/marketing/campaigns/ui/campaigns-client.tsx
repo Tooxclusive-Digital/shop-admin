@@ -7,7 +7,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
-import { DataTable } from "@/shared/ui/data-table";
+import {
+  DataTable,
+  type DataTableMobileRowProps,
+} from "@/shared/ui/data-table";
+import { facts, MobileListRow } from "@/shared/ui/mobile-list-row";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -154,6 +158,47 @@ const campaignColumns: ColumnDef<Campaign>[] = [
   },
 ];
 
+const percentOf = (count: number, total: number) =>
+  total > 0 ? Math.round((count / total) * 100) : 0;
+
+/** A campaign on a phone: its subject, who it's for and how it did. */
+function CampaignMobileRow({
+  row,
+  onRowClick,
+}: DataTableMobileRowProps<Campaign>) {
+  const c = row.original;
+  const iso = c.sentAt ?? c.scheduledAt ?? c.createdAt;
+  const date = iso ? parseISO(iso) : null;
+  return (
+    <MobileListRow
+      onClick={onRowClick && (() => onRowClick(c))}
+      title={c.subject}
+      lines={[
+        facts(
+          TEMPLATE_LABEL[c.templateType] ?? c.templateType,
+          c.audienceType === "all"
+            ? "Everyone"
+            : (AUDIENCE_LABEL[c.audienceType] ?? c.audienceType),
+        ),
+        c.status === "sent" &&
+          facts(
+            `${c.sentCount.toLocaleString()} sent`,
+            `${percentOf(c.openCount, c.sentCount)}% open`,
+            `${percentOf(c.clickCount, c.sentCount)}% click`,
+          ),
+        date &&
+          isValid(date) &&
+          `${c.sentAt ? "Sent" : c.scheduledAt ? "Scheduled for" : "Created"} ${format(date, "d MMM yyyy")}`,
+      ]}
+      status={
+        <Badge variant={getCampaignStatusVariant(c.status)}>
+          {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+        </Badge>
+      }
+    />
+  );
+}
+
 export default function CampaignsClient() {
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
@@ -226,6 +271,7 @@ export default function CampaignsClient() {
       <DataTable
         columns={campaignColumns}
         data={isLoading ? [] : rows}
+        mobileRow={CampaignMobileRow}
         filterKey="subject"
         filterPlaceholder="Search campaigns..."
         onRowClick={(campaign) =>

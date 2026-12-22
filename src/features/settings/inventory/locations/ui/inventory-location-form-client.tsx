@@ -8,6 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
 import { Form } from "@/shared/ui/form";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
+import FormError from "@/shared/ui/form-error";
+import { SETTINGS_WIDTH } from "@/shared/ui/settings-group";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
@@ -157,22 +159,18 @@ export function InventoryLocationFormClient({
   if (isEdit && !existing) return <Loading />;
 
   return (
-    <div className="mx-auto space-y-6">
+    <div className={SETTINGS_WIDTH}>
       <BackButton href="/settings/locations" label="Back to locations" />
-      <PageHeader
-        title={isEdit ? "Edit location" : "New location"}
-      />
+      <PageHeader title={isEdit ? "Edit location" : "New location"} />
 
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="md:max-w-2xl space-y-6"
+          className="mt-6 space-y-9 pb-6"
         >
           <InventoryLocationFields form={form} />
 
-          {submitError && (
-            <p className="text-sm text-destructive">{submitError}</p>
-          )}
+          <FormError message={submitError ?? undefined} />
 
           <FormActionBar>
             <Button type="submit" isLoading={form.formState.isSubmitting}>

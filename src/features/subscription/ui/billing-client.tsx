@@ -10,15 +10,8 @@ import { SectionHeading } from "@/shared/ui/section-heading";
 import { Button } from "@/shared/ui/button";
 import { format, parseISO, isValid, differenceInDays } from "date-fns";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  CreditCard,
-  Zap,
-  Users,
-  Store,
-  ArrowUpRight,
-  RefreshCw,
-  Clock,
-} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { SETTINGS_WIDTH } from "@/shared/ui/settings-group";
 import { toast } from "sonner";
 import {
   useAutoRenewStatus,
@@ -116,8 +109,8 @@ export default function BillingClient() {
   } = summary ?? {};
 
   return (
-    <section className="space-y-8 max-w-4xl">
-      <PageHeader title="Billing" />
+    <section className={cn(SETTINGS_WIDTH, "space-y-8")}>
+      <PageHeader title="Plan & billing" />
 
       {subscription ? (
         <CurrentPlanSection
@@ -130,10 +123,10 @@ export default function BillingClient() {
           autoRenewCardOnFile={autoRenewCardOnFile}
         />
       ) : (
-        <div className="rounded-lg border border-dashed p-8 text-center space-y-3">
-          <p className="text-sm font-medium">No active subscription</p>
-          <p className="text-xs text-muted-foreground">
-            Choose a plan to unlock all features.
+        <div className="space-y-3 rounded-xl border bg-card p-6">
+          <h2 className="text-base font-semibold">No plan yet</h2>
+          <p className="text-sm text-muted-foreground">
+            Choose one to use everything in SalesCenta.
           </p>
           <Button onClick={() => router.push("/billing/plans")}>
             View plans
@@ -198,31 +191,28 @@ function CurrentPlanSection({
       <SectionHeading>Current plan</SectionHeading>
 
       <div className="rounded-xl border bg-card overflow-hidden">
-        <div className="relative px-6 pt-6 pb-8 bg-linear-to-br from-primary/10 via-primary/5 to-background">
-          <div className="flex items-start justify-between gap-4">
+        <div className="p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-bold">{plan.name}</h2>
+                <h2 className="text-xl font-semibold">{plan.name}</h2>
                 <StatusBadge status={status} />
               </div>
               <p className="text-sm text-muted-foreground">
                 {plan.description}
               </p>
               {daysLeft !== null && daysLeft >= 0 && (
-                <div className="flex items-center gap-1.5 text-sm">
-                  <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-muted-foreground">
-                    {isTrialing
-                      ? `Trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
-                      : `Renews in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
-                  </span>
-                </div>
+                <p className="text-sm">
+                  {isTrialing
+                    ? `Trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
+                    : `Renews in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
+                </p>
               )}
             </div>
 
             {plan.monthlyPriceNGN > 0 && !storeName && (
-              <div className="text-right shrink-0">
-                <p className="text-3xl font-bold">
+              <div className="shrink-0 sm:text-right">
+                <p className="text-2xl font-semibold tracking-tight tabular-nums">
                   ₦{priceForCycle(plan, billingCycle).toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -235,38 +225,24 @@ function CurrentPlanSection({
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-t px-6 py-5 sm:grid-cols-3 lg:grid-cols-5">
           <DetailItem
-            icon={<CreditCard className="h-4 w-4" />}
             label="Billing cycle"
             value={BILLING_CYCLES[billingCycle].label}
           />
           <DetailItem
-            icon={<Clock className="h-4 w-4" />}
             label={isTrialing ? "Trial ends" : "Next renewal"}
             value={formattedEnd(endDate)}
           />
           <DetailItem
-            icon={<RefreshCw className="h-4 w-4" />}
-            label="Status"
-            value={
-              status === "past_due"
-                ? "Past due"
-                : status.charAt(0).toUpperCase() + status.slice(1)
-            }
-          />
-          <DetailItem
-            icon={<Users className="h-4 w-4" />}
             label="Team members"
             value={plan.features.maxTeamMembers.toLocaleString()}
           />
           <DetailItem
-            icon={<Store className="h-4 w-4" />}
             label="Stores"
             value={plan.features.maxStores.toLocaleString()}
           />
           <DetailItem
-            icon={<Zap className="h-4 w-4" />}
             label="Credits per month"
             value={plan.monthlyCredits.toLocaleString()}
           />
@@ -281,7 +257,7 @@ function CurrentPlanSection({
           />
         )}
 
-        <div className="px-6 py-4 border-t bg-muted/20 flex items-center gap-3 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2 border-t px-6 py-4">
           {/* A failed renewal is paid off by hand: paying replaces the
               stuck Paystack subscription, and auto-renew carries on. */}
           {isPastDue && !isCustom && !storeName && (
@@ -303,20 +279,13 @@ function CurrentPlanSection({
           )}
 
           {isTrialing && !isCustom && (
-            <Button size="sm" onClick={onChangePlan} className="gap-1.5">
-              <ArrowUpRight className="h-3.5 w-3.5" />
+            <Button size="sm" onClick={onChangePlan}>
               Upgrade now
             </Button>
           )}
 
           {!isTrialing && !isExpired && !isCustom && !storeName && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onChangePlan}
-              className="gap-1.5"
-            >
-              <ArrowUpRight className="h-3.5 w-3.5" />
+            <Button size="sm" variant="outline" onClick={onChangePlan}>
               Change plan
             </Button>
           )}
@@ -330,12 +299,11 @@ function CurrentPlanSection({
               <Button
                 size="sm"
                 variant="outline"
-                className="gap-1.5"
+
                 onClick={onRenew}
                 isLoading={isRenewing}
                 disabled={isRenewing}
               >
-                <RefreshCw className="h-3.5 w-3.5" />
                 Renew now
               </Button>
             )}
@@ -369,22 +337,11 @@ function CurrentPlanSection({
   );
 }
 
-function DetailItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
+function DetailItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="space-y-1">
-      <div className="flex items-center gap-1.5 text-muted-foreground">
-        {icon}
-        <p className="text-xs">{label}</p>
-      </div>
-      <p className="text-sm font-medium">{value}</p>
+      <p className="text-[13px] text-muted-foreground">{label}</p>
+      <p className="text-sm font-medium tabular-nums">{value}</p>
     </div>
   );
 }
@@ -467,11 +424,8 @@ function AutoRenewRow({
   return (
     <div className="px-6 py-4 border-t flex flex-wrap items-center justify-between gap-3">
       <div className="space-y-1 min-w-0">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <RefreshCw className="h-4 w-4" />
-          <p className="text-xs">Auto-renew</p>
-        </div>
-        <p className="text-sm">{description}</p>
+        <p className="text-sm font-medium">Auto-renew</p>
+        <p className="text-[13px] text-muted-foreground">{description}</p>
       </div>
 
       <div className="flex items-center gap-2">

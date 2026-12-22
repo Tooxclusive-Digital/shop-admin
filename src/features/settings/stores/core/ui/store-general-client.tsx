@@ -9,7 +9,7 @@ import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
-import { SectionHeading } from "@/shared/ui/section-heading";
+import FormError from "@/shared/ui/form-error";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -22,12 +22,13 @@ import {
   FormControl,
 } from "@/shared/ui/form";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/select";
+  OptionField,
+  SETTINGS_WIDTH,
+  SettingsGroup,
+  SettingsHint,
+  SwitchRow,
+  SwitchRows,
+} from "@/shared/ui/settings-group";
 
 import Image from "next/image";
 import { useDropzone } from "react-dropzone";
@@ -45,7 +46,6 @@ import {
 } from "../../../account/config/general-settings.config";
 import { slugify } from "@/shared/utils/slugify";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Switch } from "@/shared/ui/switch";
 import {
   DISPLAY_CURRENCIES,
   offeredCurrencies,
@@ -265,206 +265,73 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
   const saving = form.formState.isSubmitting;
 
   return (
-    <section>
+    <section className={SETTINGS_WIDTH}>
       <Form {...form}>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="space-y-4 rounded-lg border p-4">
-              <SectionHeading>Store details</SectionHeading>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel required>Store name</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="My Store"
-                          {...field}
-                          value={field.value ?? ""}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="storeEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel required>Store email</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="store@example.com"
-                          {...field}
-                          value={field.value ?? ""}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <StoreEmailRecipients
-              storeId={store.id}
-              storeEmail={store.storeEmail ?? ""}
+        <div className="space-y-9 pb-6">
+          <SettingsGroup
+            title="Store details"
+            description="What customers see on receipts, emails and your website."
+          >
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Store name</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="My Store"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="storeEmail"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel required>Store email</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="store@example.com"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
 
-            <div className="space-y-4 rounded-lg border p-4">
-              <SectionHeading>Currency and language</SectionHeading>
-
-              <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="defaultCurrency"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Default currency</FormLabel>
-                      {/* Read-only: prices are plain amounts in this
-                          currency, so changing it would relabel them
-                          (the backend refuses it too). */}
-                      <div className="flex h-[38px] items-center justify-between gap-2 rounded-md border bg-muted/40 px-4 text-sm">
-                        <span>
-                          {currencyOptions.find((o) => o.value === field.value)
-                            ?.label ?? field.value}
-                        </span>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              className="text-muted-foreground hover:text-foreground"
-                              aria-label="Why can't the currency be changed?"
-                            >
-                              <Lock className="size-4" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-60">
-                            Your prices are saved in this currency, so it
-                            can&apos;t be changed.
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="defaultLocale"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Default locale</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select locale" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {defaultLocaleOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
+            <SwitchRows>
               <FormField
                 control={form.control}
-                name="showConvertedPrices"
+                name="isActive"
                 render={({ field }) => (
-                  <FormItem className="flex items-center justify-between gap-4 border-t pt-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="mb-0">
-                        Show prices in visitors&apos; currencies
-                      </FormLabel>
-                      <p className="text-xs text-muted-foreground">
-                        Shoppers abroad see and pay in their currency, such as{" "}
-                        {convertedExample}, through SalesCenta. You&apos;re paid
-                        your {defaultCurrencyValue} price.
-                      </p>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={!!field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
+                  <SwitchRow
+                    label="Store is active"
+                    description="Turn this off to take your website offline."
+                    checked={!!field.value}
+                    onCheckedChange={(on) =>
+                      !on && store.isActive
+                        ? setConfirmOffline(true)
+                        : field.onChange(on)
+                    }
+                  />
                 )}
               />
+            </SwitchRows>
+          </SettingsGroup>
 
-              {showConvertedPrices ? (
-                <FormField
-                  control={form.control}
-                  name="supportedCurrencies"
-                  render={({ field }) => {
-                    const current = Array.isArray(field.value)
-                      ? field.value
-                      : [];
-                    const toggle = (code: string, checked: boolean) => {
-                      field.onChange(
-                        checked
-                          ? Array.from(new Set([...current, code]))
-                          : current.filter((c) => c !== code),
-                      );
-                    };
-
-                    return (
-                      <FormItem className="space-y-3">
-                        <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
-                          {currencyOptions
-                            .filter(
-                              (o) =>
-                                DISPLAY_CURRENCIES.includes(o.value) &&
-                                o.value !== defaultCurrencyValue,
-                            )
-                            .map((option) => (
-                              <label
-                                key={option.value}
-                                className="flex cursor-pointer items-center gap-2 text-sm select-none"
-                              >
-                                <Checkbox
-                                  checked={current.includes(option.value)}
-                                  onCheckedChange={(v) =>
-                                    toggle(option.value, !!v)
-                                  }
-                                />
-                                {option.label}
-                              </label>
-                            ))}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Converted at daily exchange rates, plus a margin for
-                          card and conversion costs (GBP 4%, EUR 5%, USD and CAD
-                          5.5%), then rounded up to a price ending in .99.
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    );
-                  }}
-                />
-              ) : null}
-            </div>
-          </div>
-
-          <div className="space-y-6 lg:col-span-5">
-            <div className="space-y-4 rounded-lg border p-4">
-              <SectionHeading>Store image</SectionHeading>
-
+          <SettingsGroup
+            title="Store image"
+            description="A logo or cover picture for this store."
+          >
+            <div className="col-span-full space-y-3">
               {/* Upload errors; hidden while empty so they don't add a gap */}
               <FormField
                 control={form.control}
@@ -488,7 +355,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
               <div
                 {...getRootProps()}
                 className={cn(
-                  "flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center",
+                  "flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input p-6 text-center transition-colors",
                   "hover:border-primary",
                   isDragActive && "border-primary",
                 )}
@@ -505,19 +372,18 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                     height={96}
                   />
                 ) : (
-                  <span className="flex size-12 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-xs">
-                    <ImagePlus className="size-6" />
-                  </span>
+                  <ImagePlus
+                    className="size-6 text-muted-foreground"
+                    aria-hidden
+                  />
                 )}
 
                 <p className="text-sm text-muted-foreground">
-                  {isDragActive ? (
-                    <span className="text-primary">Drop the file here…</span>
-                  ) : previewImage ? (
-                    "Drag & drop or click to replace"
-                  ) : (
-                    "Drag & drop or click to upload a logo or cover image"
-                  )}
+                  {isDragActive
+                    ? "Drop the picture here"
+                    : previewImage
+                      ? "Drag a new picture here, or click to choose one"
+                      : "Drag a picture here, or click to choose one"}
                 </p>
               </div>
 
@@ -525,71 +391,169 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
                 <button
                   type="button"
                   onClick={clearImage}
-                  className="inline-flex items-center gap-1.5 text-xs text-destructive hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-destructive hover:underline"
                 >
                   <Trash2 className="size-3.5" />
                   Remove image
                 </button>
               ) : null}
             </div>
+          </SettingsGroup>
 
-            <div className="space-y-4 rounded-lg border p-4">
-              <SectionHeading>Status</SectionHeading>
+          <SettingsGroup
+            title="Currency and language"
+            description="How prices and dates are written on your website."
+          >
+            <FormField
+              control={form.control}
+              name="defaultCurrency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Currency</FormLabel>
+                  {/* Read-only: prices are plain amounts in this
+                      currency, so changing it would relabel them
+                      (the backend refuses it too). */}
+                  <div className="flex h-10 items-center justify-between gap-2 rounded-md border bg-muted/40 px-4 text-sm">
+                    <span>
+                      {currencyOptions.find((o) => o.value === field.value)
+                        ?.label ?? field.value}
+                    </span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="text-muted-foreground hover:text-foreground"
+                          aria-label="Why can't the currency be changed?"
+                        >
+                          <Lock className="size-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-60">
+                        Your prices are saved in this currency, so it can&apos;t
+                        be changed.
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                </FormItem>
+              )}
+            />
 
+            <FormField
+              control={form.control}
+              name="defaultLocale"
+              render={({ field }) => (
+                <OptionField
+                  label="Language"
+                  field={field}
+                  options={defaultLocaleOptions}
+                  required={false}
+                />
+              )}
+            />
+
+            <SwitchRows>
               <FormField
                 control={form.control}
-                name="isActive"
+                name="showConvertedPrices"
                 render={({ field }) => (
-                  <FormItem className="flex items-center justify-between gap-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="mb-0">Store is active</FormLabel>
-                      <p className="text-xs text-muted-foreground">
-                        Turn this off to take your storefront offline.
-                      </p>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={!!field.value}
-                        onCheckedChange={(on) =>
-                          !on && store.isActive
-                            ? setConfirmOffline(true)
-                            : field.onChange(on)
-                        }
-                      />
-                    </FormControl>
-                  </FormItem>
+                  <SwitchRow
+                    label="Show prices in visitors' currencies"
+                    description={`Shoppers abroad see and pay in their currency, such as ${convertedExample}, through SalesCenta. You're paid your ${defaultCurrencyValue} price.`}
+                    checked={!!field.value}
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
-            </div>
+            </SwitchRows>
 
-            <Modal
-              isOpen={confirmOffline}
-              onClose={() => setConfirmOffline(false)}
-              title={`Take ${store.name} offline?`}
-              confirmText="Turn off"
-              onConfirm={() => {
-                form.setValue("isActive", false, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-                setConfirmOffline(false);
-              }}
-            >
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Once you save, its website shows &ldquo;This store
-                doesn&apos;t exist&rdquo; and customers can&apos;t order
-                from it until you turn it back on.
-              </p>
-            </Modal>
+            {showConvertedPrices ? (
+              <FormField
+                control={form.control}
+                name="supportedCurrencies"
+                render={({ field }) => {
+                  const current = Array.isArray(field.value) ? field.value : [];
+                  const toggle = (code: string, checked: boolean) => {
+                    field.onChange(
+                      checked
+                        ? Array.from(new Set([...current, code]))
+                        : current.filter((c) => c !== code),
+                    );
+                  };
 
-            <StoreBookingsSwitch storeId={store.id} />
-            <StoreDirectFulfilmentSwitch storeId={store.id} />
-          </div>
+                  return (
+                    <FormItem className="col-span-full gap-3">
+                      <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                        {currencyOptions
+                          .filter(
+                            (o) =>
+                              DISPLAY_CURRENCIES.includes(o.value) &&
+                              o.value !== defaultCurrencyValue,
+                          )
+                          .map((option) => (
+                            <label
+                              key={option.value}
+                              className="flex cursor-pointer items-center gap-2 text-sm select-none"
+                            >
+                              <Checkbox
+                                checked={current.includes(option.value)}
+                                onCheckedChange={(v) =>
+                                  toggle(option.value, !!v)
+                                }
+                              />
+                              {option.label}
+                            </label>
+                          ))}
+                      </div>
+                      <SettingsHint>
+                        Converted at daily exchange rates, plus a margin for
+                        card and conversion costs (GBP 4%, EUR 5%, USD and CAD
+                        5.5%), then rounded up to a price ending in .99.
+                      </SettingsHint>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
+            ) : null}
+          </SettingsGroup>
+
+          <SettingsGroup
+            title="Bookings and orders"
+            description="Saved as soon as you change it."
+          >
+            <SwitchRows>
+              <StoreBookingsSwitch storeId={store.id} />
+              <StoreDirectFulfilmentSwitch storeId={store.id} />
+            </SwitchRows>
+          </SettingsGroup>
+
+          <StoreEmailRecipients
+            storeId={store.id}
+            storeEmail={store.storeEmail ?? ""}
+          />
+
+          <FormError message={submitError ?? undefined} />
         </div>
 
-        {submitError ? (
-          <p className="mt-4 text-sm text-destructive">{submitError}</p>
-        ) : null}
+        <Modal
+          isOpen={confirmOffline}
+          onClose={() => setConfirmOffline(false)}
+          title={`Take ${store.name} offline?`}
+          confirmText="Turn off"
+          onConfirm={() => {
+            form.setValue("isActive", false, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
+            setConfirmOffline(false);
+          }}
+        >
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Once you save, its website shows &ldquo;This store doesn&apos;t
+            exist&rdquo; and customers can&apos;t order from it until you turn
+            it back on.
+          </p>
+        </Modal>
 
         <FormActionBar>
           <Button

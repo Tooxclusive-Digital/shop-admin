@@ -55,7 +55,11 @@ function snippet(s?: string | null) {
 }
 
 function statusBadge(status: string) {
-  return <Badge className="capitalize">{status}</Badge>;
+  return (
+    <Badge variant={status === "new" ? "info" : "muted"} className="capitalize">
+      {status}
+    </Badge>
+  );
 }
 
 export const contactEmailColumns: ColumnDef<ContactEmailRow>[] = [

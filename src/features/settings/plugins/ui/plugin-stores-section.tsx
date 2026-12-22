@@ -67,7 +67,7 @@ export function PluginStoresSection({ plugin }: { plugin: PluginRow }) {
   return (
     <PluginSection id="stores" title="Stores">
       {STORES_HINT[plugin.key] ? (
-        <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
+        <p className="max-w-prose text-[13px] leading-5 text-muted-foreground">
           {STORES_HINT[plugin.key]}
         </p>
       ) : null}

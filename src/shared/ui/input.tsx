@@ -32,17 +32,17 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type={inputType}
           className={cn(
             "block w-full min-w-0",
-            "h-10 md:h-12",
-            "rounded-md border border-input bg-muted",
+            "h-10",
+            "rounded-md border border-input bg-background",
             "px-3 py-2",
             // iOS Safari: prevent zoom/expanding by ensuring >= 16px font size
-            "text-[17px] sm:text-base",
+            "text-[17px] sm:text-sm",
             "leading-5",
             "appearance-none",
             "placeholder:text-muted-foreground placeholder:text-sm sm:placeholder:text-xs",
             "transition-[color,box-shadow] focus-visible:outline-none",
             "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
-            "disabled:cursor-not-allowed disabled:opacity-50",
+            "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
             // Padding adjustments for icons
             (leftIcon || isPassword) && "pl-10",
             (rightIcon || isPassword) && "pr-10",

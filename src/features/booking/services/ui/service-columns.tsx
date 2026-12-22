@@ -4,17 +4,18 @@ import Image from "next/image";
 import { ColumnDef } from "@tanstack/react-table";
 import { RowActions } from "@/shared/ui/row-actions";
 import { Badge } from "@/shared/ui/badge";
+import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import type { Service } from "../types/service.type";
-import { moneyFormatter } from "@/shared/utils/format-money";
+import { dropZeroDecimals, moneyFormatter } from "@/shared/utils/format-money";
 
-function formatPrice(service: Service) {
+export function formatPrice(service: Service) {
   if (service.pricingType === "custom" || service.priceMinor === null) {
     return "Enquire";
   }
 
-  const amount = moneyFormatter(service.currency).format(
-    service.priceMinor / 100,
+  const amount = dropZeroDecimals(
+    moneyFormatter(service.currency).format(service.priceMinor / 100),
   );
 
   if (service.pricingType === "perPerson") return `${amount} / person`;
@@ -22,26 +23,36 @@ function formatPrice(service: Service) {
   return `${amount}${service.priceSuffix ? ` ${service.priceSuffix}` : ""}`;
 }
 
+export function ServiceImage({ s }: { s: Service }) {
+  return (
+    <div className="relative size-10 overflow-hidden rounded-md border bg-muted">
+      {s.imageUrl ? (
+        <Image src={s.imageUrl} alt={s.name} fill className="object-cover" />
+      ) : null}
+    </div>
+  );
+}
+
+export function ServiceActions({ s }: { s: Service }) {
+  return (
+    <RowActions
+      row={s}
+      editHref={`/bookings/services/${s.id}`}
+      deleteEndpoint={`/api/booking/services/${s.id}`}
+      refetchKey={["booking-services"]}
+      deleteTitle="Delete this service?"
+      deleteDescription={`${s.name} will no longer be bookable from your storefront. This cannot be undone.`}
+      successMessage="Service deleted"
+    />
+  );
+}
+
 export function serviceColumns(): ColumnDef<Service>[] {
   return [
     {
       accessorKey: "imageUrl",
       header: () => <div className="w-10 text-center">#</div>,
-      cell: ({ row }) => {
-        const url = row.original.imageUrl;
-        return (
-          <div className="relative h-10 w-10 overflow-hidden rounded-md border bg-muted">
-            {url ? (
-              <Image
-                src={url}
-                alt={row.original.name}
-                fill
-                className="object-cover"
-              />
-            ) : null}
-          </div>
-        );
-      },
+      cell: ({ row }) => <ServiceImage s={row.original} />,
       enableSorting: false,
     },
     {
@@ -75,9 +86,7 @@ export function serviceColumns(): ColumnDef<Service>[] {
       accessorKey: "isBookableOnline",
       header: "Bookable",
       cell: ({ row }) => (
-        <Badge
-          variant={row.original.isBookableOnline ? "default" : "secondary"}
-        >
+        <Badge variant={row.original.isBookableOnline ? "info" : "muted"}>
           {row.original.isBookableOnline ? "Online" : "Enquire only"}
         </Badge>
       ),
@@ -86,7 +95,7 @@ export function serviceColumns(): ColumnDef<Service>[] {
       accessorKey: "isActive",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? "default" : "secondary"}>
+        <Badge variant={getActiveInactiveVariant(row.original.isActive)}>
           {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
@@ -94,17 +103,7 @@ export function serviceColumns(): ColumnDef<Service>[] {
     {
       id: "actions",
       header: () => <p className="ml-auto pr-4 text-right">Actions</p>,
-      cell: ({ row }) => (
-        <RowActions
-          row={row.original}
-          editHref={`/bookings/services/${row.original.id}`}
-          deleteEndpoint={`/api/booking/services/${row.original.id}`}
-          refetchKey={["booking-services"]}
-          deleteTitle="Delete this service?"
-          deleteDescription={`${row.original.name} will no longer be bookable from your storefront. This cannot be undone.`}
-          successMessage="Service deleted"
-        />
-      ),
+      cell: ({ row }) => <ServiceActions s={row.original} />,
       enableSorting: false,
     },
   ];

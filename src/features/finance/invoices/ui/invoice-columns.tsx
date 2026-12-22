@@ -1,5 +1,6 @@
 "use client";
 
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
 import Link from "next/link";
@@ -79,7 +80,7 @@ export const invoiceColumns = (
       return (
         <Link
           href={`/sales/orders/${orderId}`}
-          className="text-primary underline"
+          className={RELATED_LINK}
           onClick={(e) => e.stopPropagation()}
         >
           {orderNumber}

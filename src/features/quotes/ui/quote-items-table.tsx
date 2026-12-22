@@ -27,6 +27,8 @@ import {
   useUpdateQuotePricing,
 } from "../hooks/use-quotes";
 import { VariantPickerSheet, PickedItem } from "@/shared/ui/variant-picker-sheet";
+import { cn } from "@/lib/utils";
+import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import { AddQuoteCustomItemModal } from "./add-quote-custom-item-modal";
 
 /**
@@ -392,7 +394,11 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                             <Button
                               size="icon"
                               variant="ghost"
-                              className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                              className={cn(
+                                "size-5 shrink-0 text-muted-foreground hover:text-destructive any-pointer-coarse:size-8",
+                                REVEAL_ON_HOVER,
+                              )}
+                              aria-label={`Remove ${item.nameSnapshot}`}
                               disabled={removeItems.isPending}
                               onClick={() =>
                                 removeItems.mutate({
@@ -688,8 +694,8 @@ export function QuoteItemsTable({ quote, items, canEdit, footer }: Props) {
                   value={discountMode}
                   onValueChange={(v) => setDiscountMode(v as "percent" | "flat")}
                 >
-                  {/* Same height as the money input beside it (h-10 md:h-12). */}
-                  <SelectTrigger className="w-24 data-[size=sm]:h-10 md:data-[size=sm]:h-12">
+                  {/* Same height as the money input beside it (h-10). */}
+                  <SelectTrigger className="w-24 data-[size=sm]:h-10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

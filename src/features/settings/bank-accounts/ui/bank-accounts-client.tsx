@@ -50,7 +50,7 @@ export function BankAccountsClient() {
 
   if (accounts.length === 0) {
     return (
-      <div className="mx-auto space-y-6">
+      <div>
         <PageHeader title="Bank accounts" />
         <EmptyState
           icon={<Landmark />}
@@ -70,13 +70,10 @@ export function BankAccountsClient() {
   }
 
   return (
-    <div className="mx-auto space-y-6">
+    <div>
       <PageHeader title="Bank accounts">
         {canWrite && (
-          <Button
-            size="sm"
-            onClick={() => router.push("/settings/bank-accounts/new")}
-          >
+          <Button onClick={() => router.push("/settings/bank-accounts/new")}>
             Add account
           </Button>
         )}

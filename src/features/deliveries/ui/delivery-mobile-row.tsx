@@ -46,17 +46,17 @@ export function DeliveryMobileRow({
     >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{d.orderNumber}</span>
+          <span className="text-[15px] font-medium">{d.orderNumber}</span>
           <Badge variant={getDeliveryStatusVariant(d.status)}>
             {getDeliveryStatusLabel(d.status)}
           </Badge>
           <DeliveryFlags d={d} />
         </div>
-        <div className="mt-1 text-xs text-muted-foreground tabular-nums">
+        <div className="mt-1 text-[13px] text-muted-foreground tabular-nums">
           {facts.join(" · ")}
         </div>
         {(meta.showRider && who) || (d.failedReason && d.status === "ready") ? (
-          <div className="mt-1 text-xs text-muted-foreground">
+          <div className="mt-1 text-[13px] text-muted-foreground">
             {meta.showRider && who ? <span>{who}</span> : null}
             {d.failedReason && d.status === "ready" ? (
               <span className="text-destructive">

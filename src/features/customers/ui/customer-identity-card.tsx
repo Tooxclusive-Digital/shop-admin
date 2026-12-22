@@ -19,7 +19,6 @@ import { formatDistanceToNow } from "date-fns";
 import { useSession } from "next-auth/react";
 
 import { Badge } from "@/shared/ui/badge";
-import { EDGE } from "@/shared/config/section-edges";
 import PageHeader from "@/shared/ui/page-header";
 import { Fact, FactList } from "@/shared/ui/fact-list";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -104,10 +103,7 @@ export function CustomerContactCard({
   const lastOrder = toDate(lastOrderAt);
 
   return (
-    <section
-      aria-label="Contact"
-      className={`rounded-lg border bg-card ${EDGE.people}`}
-    >
+    <section aria-label="Contact" className="rounded-lg border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-sm font-semibold sm:text-base">Contact</h2>
         {onEdit && (
@@ -198,10 +194,7 @@ export function CustomerMoneyCard({
   const count = orders?.count ?? customer.orderCount ?? 0;
 
   return (
-    <section
-      aria-label="Money"
-      className={`rounded-lg border bg-card ${EDGE.money}`}
-    >
+    <section aria-label="Money" className="rounded-lg border bg-card">
       <div className="border-b px-4 py-3">
         <h2 className="text-sm font-semibold sm:text-base">Money</h2>
       </div>

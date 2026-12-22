@@ -12,6 +12,7 @@ export function AnalyticsPanel({
   title,
   description,
   action,
+  control,
   className,
   children,
 }: {
@@ -19,12 +20,14 @@ export function AnalyticsPanel({
   /** Only for a fact worth reading ("₦845K owed to you"), not a caption. */
   description?: React.ReactNode;
   action?: { label?: string; href: React.ComponentProps<typeof Link>["href"] };
+  /** A switch at the end of the heading. */
+  control?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className={cn("flex min-w-0 flex-col border-t pt-4", className)}>
-      <header className="mb-4 flex items-baseline justify-between gap-4">
+      <header className="mb-4 flex min-h-8 items-center justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           {description && (
@@ -33,6 +36,7 @@ export function AnalyticsPanel({
             </p>
           )}
         </div>
+        {control}
         {action && (
           <Link
             href={action.href}

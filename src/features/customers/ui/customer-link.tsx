@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,7 +46,7 @@ export function CustomerLink({
     return (
       <Link
         href={href}
-        className={cn("text-primary underline", className)}
+        className={cn(RELATED_LINK, className)}
         onClick={stop}
         onPointerDown={stop}
       >
@@ -59,7 +60,8 @@ export function CustomerLink({
       <DropdownMenuTrigger
         className={cn(
           // The table's own text size: globals.css gives every button 15px.
-          "max-w-full cursor-pointer text-left [font-size:inherit] text-primary underline decoration-dotted underline-offset-2",
+          "max-w-full cursor-pointer text-left [font-size:inherit]",
+          RELATED_LINK,
           className,
         )}
         onClick={stop}

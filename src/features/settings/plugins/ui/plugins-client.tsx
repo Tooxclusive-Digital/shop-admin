@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { DataTable } from "@/shared/ui/data-table";
 import { FilterChips, type FilterChip } from "@/shared/ui/filter-chips";
-import { SettingsHero, type HeroIconSpec } from "@/shared/ui/settings-hero";
+import PageHeader from "@/shared/ui/page-header";
 import { useGetPlugins } from "../hooks/use-plugins";
 import { PLUGIN_DISPLAY, PLUGIN_GROUPS } from "../config/plugin-display";
 import type { PluginRow } from "../types/plugin.type";
@@ -25,49 +25,6 @@ const groupIndex = (p: PluginRow) => {
 };
 const byGroupThenRegistry = (a: PluginRow, b: PluginRow) =>
   groupIndex(a) - groupIndex(b) || ORDER.indexOf(a.key) - ORDER.indexOf(b.key);
-
-/**
- * The header's icon cluster — every plugin, coloured when it's active.
- * Fixed order, so the cluster doesn't reshuffle as plugins change.
- */
-const HERO_ORDER: PluginRow["key"][] = [
-  "invoicing",
-  "barcodes",
-  "loyalty",
-  "bundles",
-  "payment_links",
-  "campaigns",
-  "reviews",
-  "bought_by",
-  "blog",
-  "abandoned_carts",
-];
-
-function PluginsHero({ plugins }: { plugins: PluginRow[] }) {
-  const icons: HeroIconSpec[] = HERO_ORDER.map((key) => {
-    const display = PLUGIN_DISPLAY[key];
-    return {
-      key,
-      icon: display.icon,
-      accent: display.accent,
-      active: plugins.find((p) => p.key === key)?.enabled ?? false,
-    };
-  });
-
-  return (
-    <SettingsHero
-      title="Plugins"
-      tagline="Your shop, only the parts you need."
-      icons={icons}
-    >
-      <p className="text-sm leading-relaxed text-foreground/80">
-        Every plugin starts inactive, so your admin only shows what you actually
-        use. Activate one and it appears in your sidebar. Deactivate it and it
-        goes away, with nothing deleted.
-      </p>
-    </SettingsHero>
-  );
-}
 
 /**
  * The plugins, listed the way WordPress lists them: each with its icon,
@@ -101,8 +58,8 @@ export function PluginsClient() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PluginsHero plugins={plugins ?? []} />
+    <div>
+      <PageHeader title="Plugins" />
 
       <DataTable
         columns={pluginColumns}

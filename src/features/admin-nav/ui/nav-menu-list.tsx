@@ -232,7 +232,7 @@ export function NavMenuList({
 
         const iconClassName = cn(
           "flex shrink-0 [&_svg]:size-[18px]",
-          isActiveTopLevel ? "text-primary" : "text-muted-foreground",
+          isActiveTopLevel ? "text-coral" : "text-muted-foreground",
           isActiveParent && "text-sidebar-foreground",
         );
 
@@ -264,9 +264,7 @@ export function NavMenuList({
                   // matches the boxy count shown in the reference image
                   // rather than the rest of the app's status pills,
                   // which this isn't (it's a count, not a state).
-                  <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
-                    {topBadge}
-                  </Badge>
+                  <Badge variant="count">{topBadge}</Badge>
                 ) : null}
                 {isPlanLocked ? (
                   <Lock size={12} className="text-muted-foreground/50" />
@@ -452,9 +450,7 @@ export function NavMenuList({
                                     own justify-between instead of
                                     crowding the label. */}
                                 {subBadge ? (
-                                  <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
-                                    {subBadge}
-                                  </Badge>
+                                  <Badge variant="count">{subBadge}</Badge>
                                 ) : null}
                               </Link>
                             )}
@@ -511,11 +507,7 @@ function NavPanel({
         {item.panelIcon ?? item.icon}
       </span>
       <span className="flex-1 truncate">{item.title}</span>
-      {tuckedBadge ? (
-        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
-          {tuckedBadge}
-        </Badge>
-      ) : null}
+      {tuckedBadge ? <Badge variant="count">{tuckedBadge}</Badge> : null}
     </>
   );
   const headerClass =
@@ -584,7 +576,7 @@ function NavPanel({
                 <span
                   className={cn(
                     rowIcon,
-                    active ? "text-primary" : "text-muted-foreground",
+                    active ? "text-coral" : "text-muted-foreground",
                   )}
                 >
                   {sub.icon}
@@ -634,11 +626,7 @@ function NavPanel({
                     >
                       {icon}
                       <span className="flex-1 truncate">{sub.title}</span>
-                      {badge ? (
-                        <Badge className="h-5 min-w-5 justify-center rounded-full px-1.5 text-[11px] tabular-nums">
-                          {badge}
-                        </Badge>
-                      ) : null}
+                      {badge ? <Badge variant="count">{badge}</Badge> : null}
                     </Link>
                   )}
                 </motion.li>

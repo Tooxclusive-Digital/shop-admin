@@ -1,31 +1,14 @@
 // components/ui/action-badge.tsx
-import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 
-type ActionBadgeProps = {
-  action: string;
-};
-
-const styleMap: Record<string, string> = {
-  create: "bg-green-600 text-white",
-  update: "bg-orange-400 text-white",
-  delete: "bg-destructive text-white",
-  delete_failed: "bg-destructive text-white",
-};
-
-export function ActionBadge({ action }: ActionBadgeProps) {
-  const label = action
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-  const style = styleMap[action.toLowerCase()] ?? "bg-muted text-foreground";
+/** What someone did. Only a deletion or a failure gets colour. */
+export function ActionBadge({ action }: { action: string }) {
+  const words = action.replace(/_/g, " ").toLowerCase();
+  const label = words.charAt(0).toUpperCase() + words.slice(1);
 
   return (
-    <span
-      className={cn(
-        "px-4 py-1 text-xs rounded-lg font-medium capitalize whitespace-nowrap",
-        style
-      )}
-    >
+    <Badge variant={/delet|fail/.test(words) ? "danger" : "muted"}>
       {label}
-    </span>
+    </Badge>
   );
 }

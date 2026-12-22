@@ -5,12 +5,14 @@ import { AppImage } from "@/shared/ui/app-image";
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
+import { Mail } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
-import { SectionHeading } from "@/shared/ui/section-heading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { SettingsGroup, SettingsHint } from "@/shared/ui/settings-group";
 import { Button } from "@/shared/ui/button";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
@@ -136,294 +138,278 @@ export function EmailSenderConfigClient() {
 
   if (!activeStoreId) {
     return (
-      <div className="p-8 text-sm text-muted-foreground">
-        Select a store to manage email settings.
-      </div>
+      <EmptyState
+        icon={<Mail />}
+        title="Choose a store"
+        description="Each store has its own email settings. Pick one in the store switcher."
+      />
     );
   }
 
   if (isLoading || authStatus === "loading") return <Loading />;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Email Marketing"
-      />
+    <div>
+      <PageHeader title="Email" />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* ── LEFT ── */}
-            <div className="lg:col-span-8 space-y-6">
-              {/* Sender details */}
-              <div className="rounded-lg border p-6 space-y-4">
-                <SectionHeading>Sender details</SectionHeading>
-                <p className="text-sm text-muted-foreground">
-                  This is what recipients see as the sender of your campaigns.
-                </p>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="mt-6 grid gap-x-12 gap-y-9 pb-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+        >
+          <div className="min-w-0 space-y-9">
+            <SettingsGroup
+              stacked
+              title="Who it's from"
+              description="What people see in their inbox when you send a campaign."
+            >
+              <FormField
+                control={form.control}
+                name="fromName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Sender name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Your store's name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                <FormField
-                  control={form.control}
-                  name="fromName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Display name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Serene Supplies" {...field} />
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Shown as the sender name in the inbox
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <FormField
+                control={form.control}
+                name="fromEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel required>Sender email</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="hello@salescenta.com"
+                        type="email"
+                        {...field}
+                      />
+                    </FormControl>
+                    <SettingsHint>
+                      Use an address on salescenta.com, or on your own domain
+                      once SalesCenta has verified it for sending.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsGroup>
 
-                <FormField
-                  control={form.control}
-                  name="fromEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>From email</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. hello@salescenta.com"
-                          type="email"
-                          {...field}
-                        />
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Use an address on salescenta.com, or on your own
-                        domain once SalesCenta has verified it for sending.
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+            <SettingsGroup
+              stacked
+              title="Look"
+              description="The logo is also on order and booking emails to customers."
+            >
+              <FormField
+                control={form.control}
+                name="logoUrl"
+                render={({ field }) => (
+                  <FormItem className="col-span-full">
+                    <FormLabel>Logo</FormLabel>
+                    <FormControl>
+                      <CampaignImageUpload
+                        value={field.value}
+                        onChange={field.onChange}
+                        label="Upload your logo"
+                        aspectRatio="hero"
+                      />
+                    </FormControl>
+                    <SettingsHint>
+                      Best as a PNG with a clear background, at least 200px
+                      wide.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              {/* Branding */}
-              <div className="rounded-lg border p-6 space-y-4">
-                <SectionHeading>Branding</SectionHeading>
-                <p className="text-sm text-muted-foreground">
-                  Your logo and brand colour appear in every campaign email.
-                </p>
-
-                <FormField
-                  control={form.control}
-                  name="logoUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Logo</FormLabel>
-                      <FormControl>
-                        <CampaignImageUpload
-                          value={field.value}
-                          onChange={field.onChange}
-                          label="Upload your logo"
-                          aspectRatio="hero"
-                        />
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Recommended: PNG with transparent background, min 200px
-                        wide
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="brandColor"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Brand colour</FormLabel>
-                      <FormControl>
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="color"
-                            value={field.value ?? "#111111"}
-                            onChange={(e) => field.onChange(e.target.value)}
-                            className="h-10 w-14 cursor-pointer rounded border
-                              border-input bg-background p-1"
-                          />
-                          <Input
-                            placeholder="#111111"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                            className="w-36 font-mono"
-                          />
-                        </div>
-                      </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Used for the header background and CTA buttons
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Footer */}
-              <div className="rounded-lg border p-6 space-y-4">
-                <SectionHeading>Footer</SectionHeading>
-                <p className="text-sm text-muted-foreground">
-                  Shown at the bottom of every campaign email.
-                </p>
-
-                <FormField
-                  control={form.control}
-                  name="companyAddress"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Company address</FormLabel>
+              <FormField
+                control={form.control}
+                name="brandColor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Brand colour</FormLabel>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={field.value ?? "#111111"}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        className="size-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-1"
+                        aria-label="Pick a brand colour"
+                      />
                       <FormControl>
                         <Input
-                          placeholder="e.g. 14 Admiralty Way, Lekki, Lagos"
+                          placeholder="#111111"
                           value={field.value ?? ""}
                           onChange={field.onChange}
                         />
                       </FormControl>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Required for CAN-SPAM compliance
-                      </p>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    </div>
+                    <SettingsHint>
+                      Behind the logo at the top, and on the buttons.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsGroup>
 
-                <FormField
-                  control={form.control}
-                  name="footerTagline"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Footer tagline (optional)</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. Quality you can trust"
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+            <SettingsGroup
+              stacked
+              title="At the bottom"
+              description="The last lines of every campaign."
+            >
+              <FormField
+                control={form.control}
+                name="companyAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Business address</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="14 Admiralty Way, Lekki, Lagos"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <SettingsHint>
+                      Many countries&apos; rules for marketing email ask for
+                      one.
+                    </SettingsHint>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              {/* Social links */}
-              <div className="rounded-lg border p-6 space-y-4">
-                <SectionHeading>Social links (optional)</SectionHeading>
-                <p className="text-sm text-muted-foreground">
-                  Social icons appear in the footer of your campaign emails.
-                </p>
+              <FormField
+                control={form.control}
+                name="footerTagline"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tagline (optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Quality you can trust"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsGroup>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="twitter"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Twitter / X</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="https://twitter.com/yourhandle"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+            <SettingsGroup
+              stacked
+              title="Social links"
+              description="Optional. Each one you add puts its icon at the bottom of your campaigns."
+            >
+              <FormField
+                control={form.control}
+                name="twitter"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>X (Twitter)</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://x.com/yourhandle"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                  <FormField
-                    control={form.control}
-                    name="facebook"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Facebook</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="https://facebook.com/yourpage"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              <FormField
+                control={form.control}
+                name="facebook"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Facebook</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://facebook.com/yourpage"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                  <FormField
-                    control={form.control}
-                    name="instagram"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Instagram</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="https://instagram.com/yourhandle"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              <FormField
+                control={form.control}
+                name="instagram"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Instagram</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://instagram.com/yourhandle"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                  <FormField
-                    control={form.control}
-                    name="youtube"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>YouTube</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="https://youtube.com/@yourchannel"
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-
-              {/* In the bar rather than this column: the action applies
-                  to the whole form, not just the half it sat in. */}
-              <FormActionBar>
-                <Button
-                  type="submit"
-                  disabled={upsert.isPending}
-                  isLoading={upsert.isPending}
-                >
-                  Save settings
-                </Button>
-              </FormActionBar>
-            </div>
-
-            {/* ── RIGHT — preview ── */}
-            <div className="hidden lg:block lg:col-span-4">
-              <div className="rounded-lg border p-4 space-y-3 sticky top-6">
-                <p className="text-sm font-medium">Email footer preview</p>
-                <FooterPreview
-                  fromName={form.watch("fromName") || "Your Store"}
-                  logoUrl={form.watch("logoUrl")}
-                  brandColor={form.watch("brandColor") ?? "#111111"}
-                  address={form.watch("companyAddress")}
-                  tagline={form.watch("footerTagline")}
-                  twitter={form.watch("twitter")}
-                  facebook={form.watch("facebook")}
-                  instagram={form.watch("instagram")}
-                  youtube={form.watch("youtube")}
-                />
-              </div>
-            </div>
+              <FormField
+                control={form.control}
+                name="youtube"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>YouTube</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://youtube.com/@yourchannel"
+                        value={field.value ?? ""}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsGroup>
           </div>
+
+          <aside className="hidden lg:block">
+            <div className="sticky top-18 space-y-3 border-t pt-7">
+              <h2 className="text-base font-semibold">Preview</h2>
+              <FooterPreview
+                fromName={form.watch("fromName") || "Your Store"}
+                logoUrl={form.watch("logoUrl")}
+                brandColor={form.watch("brandColor") ?? "#111111"}
+                address={form.watch("companyAddress")}
+                tagline={form.watch("footerTagline")}
+                twitter={form.watch("twitter")}
+                facebook={form.watch("facebook")}
+                instagram={form.watch("instagram")}
+                youtube={form.watch("youtube")}
+              />
+              <SettingsHint>
+                The top and bottom of a campaign. What you write goes between
+                them.
+              </SettingsHint>
+            </div>
+          </aside>
+
+          <FormActionBar>
+            <Button type="submit" isLoading={upsert.isPending}>
+              Save changes
+            </Button>
+          </FormActionBar>
         </form>
       </Form>
     </div>

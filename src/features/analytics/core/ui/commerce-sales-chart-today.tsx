@@ -2,34 +2,40 @@
 
 import { ChartLine } from "lucide-react";
 import * as React from "react";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 import { AnalyticsPanel, PanelEmpty } from "./analytics-panel";
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/shared/ui/chart";
 import { useFormatMoney } from "@/shared/utils/format-money";
+import { cn } from "@/lib/utils";
 
 type Bucket = "15m" | "day" | "month";
 type SalesTimeseriesPoint = { t: string; orders: number; salesMinor: number };
 
 const chartConfig = {
   salesMinor: { label: "Sales", color: "var(--chart-1)" },
-  // Orders in amber, as on the Overview's chart: a second colour tells the
-  // two lines apart at a glance, where a faint grey read as gridline.
-  orders: { label: "Orders", color: "var(--chart-2)" },
+  orders: { label: "Orders", color: "var(--chart-1)" },
 } satisfies ChartConfig;
+
+type Measure = keyof typeof chartConfig;
+
+/** Round steps up to the tallest bar, so every label sits on its line. */
+function axisTicks(values: number[], smallestStep: number) {
+  const rough = Math.max(...values, smallestStep) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  // Whole orders only: a step of 2.5 is fine for money, not for them.
+  const nice =
+    [1, 2, 2.5, 5, 10].find(
+      (n) => n * magnitude >= rough && (n * magnitude) % smallestStep === 0,
+    ) ?? 10;
+  const step = Math.max(nice * magnitude, smallestStep);
+  const count = Math.ceil(Math.max(...values, smallestStep) / step);
+  return Array.from({ length: count + 1 }, (_, i) => i * step);
+}
 
 function diffDays(fromIso: string, toIso: string) {
   const from = new Date(fromIso).getTime();
@@ -95,7 +101,8 @@ export function CommerceSalesChartToday({
   // ✅ parent can pass bucket (preferred)
   bucket?: Bucket;
 }) {
-  const { fromMinor } = useFormatMoney();
+  const { fromMinor, symbol } = useFormatMoney();
+  const [measure, setMeasure] = React.useState<Measure>("salesMinor");
 
   // ✅ infer bucket from range length (only used if parent didn’t pass bucket)
   const inferredBucket = React.useMemo<Bucket>(() => {
@@ -108,9 +115,43 @@ export function CommerceSalesChartToday({
   const bucket = bucketProp ?? inferredBucket;
 
   const safeData = (data ?? []) as SalesTimeseriesPoint[];
+  // The smallest step is one order, or one naira in kobo.
+  const ticks = axisTicks(
+    safeData.map((p) => Number(p[measure]) || 0),
+    measure === "orders" ? 1 : 100,
+  );
+  const today = new Date().toDateString();
 
   return (
-    <AnalyticsPanel title={title} description={description} className="h-full">
+    <AnalyticsPanel
+      title={title}
+      description={description}
+      className="h-full"
+      control={
+        <div
+          role="group"
+          aria-label="What the chart shows"
+          className="flex shrink-0 rounded-lg bg-muted p-0.5"
+        >
+          {(Object.keys(chartConfig) as Measure[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={measure === key}
+              onClick={() => setMeasure(key)}
+              className={cn(
+                "h-7 rounded-md border border-transparent px-3 text-[13px] font-medium",
+                measure === key
+                  ? "border-border bg-card text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {chartConfig[key].label}
+            </button>
+          ))}
+        </div>
+      }
+    >
       {/* No sales: the empty-state tile, not an empty chart with a line
           of text under it. */}
       {!isLoading && !safeData.length ? (
@@ -123,24 +164,11 @@ export function CommerceSalesChartToday({
             config={chartConfig}
             className="aspect-auto h-80 w-full"
           >
-            {/* ComposedChart, not AreaChart: AreaChart only draws <Area>
-              children, so the orders <Line> never appeared. */}
-            <ComposedChart data={safeData}>
-              <defs>
-                <linearGradient id="fillSalesFlex" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-salesMinor)"
-                    stopOpacity={0.14}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-salesMinor)"
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-              </defs>
-
+            <BarChart
+              data={safeData}
+              margin={{ top: 8, right: 4, left: 0, bottom: 0 }}
+              barCategoryGap="28%"
+            >
               <CartesianGrid vertical={false} />
 
               <XAxis
@@ -152,29 +180,28 @@ export function CommerceSalesChartToday({
                 tickFormatter={(v) => fmtXAxis(String(v), bucket)}
               />
 
-              {/* Orders get their own hidden scale. On the sales axis a
-                count of 12 against sales in the millions drew as a flat
-                line along the bottom. */}
-              <YAxis yAxisId="orders" orientation="right" hide />
               <YAxis
-                yAxisId="sales"
-                domain={[0, "dataMax"]}
+                ticks={ticks}
+                domain={[0, ticks[ticks.length - 1]]}
+                interval={0}
                 tickLine={false}
                 axisLine={false}
-                width={40}
+                width={52}
                 tickFormatter={(v) => {
                   const n = Number(v);
                   if (!Number.isFinite(n)) return "";
+                  const compact = new Intl.NumberFormat(undefined, {
+                    notation: "compact",
+                  });
+                  if (measure === "orders" || !n) return compact.format(n);
                   // v is a raw salesMinor (kobo) value from the chart data —
                   // divide by 100 before formatting, same as the tooltip.
-                  return new Intl.NumberFormat(undefined, {
-                    notation: "compact",
-                  }).format(n / 100);
+                  return `${symbol()}${compact.format(n / 100)}`;
                 }}
               />
 
               <ChartTooltip
-                cursor={false}
+                cursor={{ fill: "var(--muted)" }}
                 content={
                   <ChartTooltipContent
                     indicator="dot"
@@ -197,26 +224,25 @@ export function CommerceSalesChartToday({
                 }
               />
 
-              <Area
-                yAxisId="sales"
-                dataKey="salesMinor"
-                type="monotone"
-                fill="url(#fillSalesFlex)"
-                stroke="var(--color-salesMinor)"
-                strokeWidth={2}
-              />
-
-              <Line
-                yAxisId="orders"
-                dataKey="orders"
-                type="monotone"
-                stroke="var(--color-orders)"
-                strokeWidth={1.75}
-                dot={false}
-              />
-
-              <ChartLegend content={<ChartLegendContent />} />
-            </ComposedChart>
+              <Bar
+                dataKey={measure}
+                fill="var(--chart-1)"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={28}
+              >
+                {safeData.map((p) => (
+                  // Today's bar in coral: it is still filling up.
+                  <Cell
+                    key={p.t}
+                    fill={
+                      bucket === "day" && new Date(p.t).toDateString() === today
+                        ? "var(--color-coral)"
+                        : "var(--chart-1)"
+                    }
+                  />
+                ))}
+              </Bar>
+            </BarChart>
           </ChartContainer>
 
           {isLoading ? (

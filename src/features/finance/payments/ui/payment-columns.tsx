@@ -1,5 +1,6 @@
 "use client";
 
+import { RELATED_LINK } from "@/shared/config/link-styles";
 import type { ColumnDef } from "@tanstack/react-table";
 import { PaymentMethodIcon } from "@/features/finance/payments/ui/payment-method-icon";
 import { CustomerLink } from "@/features/customers/ui/customer-link";
@@ -124,7 +125,7 @@ export const paymentColumns = (
         return (
           <Link
             href={`/sales/orders/${orderId}`}
-            className="text-primary underline"
+            className={RELATED_LINK}
             onClick={(e) => e.stopPropagation()}
           >
             {row.original.orderNumber ?? "View"}
@@ -141,7 +142,7 @@ export const paymentColumns = (
         return (
           <Link
             href={`/sales/invoices/${invoiceId}`}
-            className="text-primary underline"
+            className={RELATED_LINK}
             onClick={(e) => e.stopPropagation()}
           >
             View

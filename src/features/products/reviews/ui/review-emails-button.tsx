@@ -50,7 +50,7 @@ export function ReviewEmailsSetting() {
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <Label htmlFor="review-emails">Ask customers for a review</Label>
-          <p className="max-w-xl text-xs leading-relaxed text-muted-foreground">
+          <p className="max-w-prose text-[13px] leading-5 text-muted-foreground">
             Two days after an order reaches the customer, or a day after an
             appointment, we email them a link to review what they bought. Each
             email uses {EMAIL_CREDIT_COST} credits. Only orders and appointments

@@ -10,9 +10,13 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useListLocation } from "@/features/location-access/list-location-filter";
-import { FaFileAlt, FaHome } from "react-icons/fa";
-import { FaShoppingBag } from "react-icons/fa";
-import { FaBoxOpen, FaUsers } from "react-icons/fa6";
+import {
+  PiFileText,
+  PiPackage,
+  PiShoppingCartSimple,
+  PiSquaresFour,
+  PiUsers,
+} from "react-icons/pi";
 import { MobileMoreNav } from "./mobile-more-nav";
 
 type BottomTab = {
@@ -54,14 +58,14 @@ export function MobileAppNav() {
       key: "dashboard",
       label: "Home",
       href: "/dashboard",
-      icon: <FaHome className="h-5 w-5" />,
+      icon: <PiSquaresFour className="size-[22px]" />,
       isActive: (p) => isLinkOrDescendant(p, "/dashboard"),
     },
     {
       key: "sales",
       label: "Orders",
       href: "/sales/orders",
-      icon: <FaShoppingBag className="h-5 w-5" />,
+      icon: <PiShoppingCartSimple className="size-[22px]" />,
       badge: ordersBadge,
       isActive: (p) => isLinkOrDescendant(p, "/sales/orders"),
     },
@@ -69,21 +73,21 @@ export function MobileAppNav() {
       key: "products",
       label: "Products",
       href: "/products",
-      icon: <FaBoxOpen className="h-5 w-5" />,
+      icon: <PiPackage className="size-[22px]" />,
       isActive: (p) => isLinkOrDescendant(p, "/products"),
     },
     {
       key: "quotes",
       label: "Quotes",
       href: "/sales/rfqs",
-      icon: <FaFileAlt className="h-5 w-5" />,
+      icon: <PiFileText className="size-[22px]" />,
       isActive: (p) => isLinkOrDescendant(p, "/sales/rfqs"),
     },
     {
       key: "customers",
       label: "Customers",
       href: "/customers",
-      icon: <FaUsers className="h-5 w-5" />,
+      icon: <PiUsers className="size-[22px]" />,
       isActive: (p) => isLinkOrDescendant(p, "/customers"),
     },
   ];
@@ -104,15 +108,17 @@ export function MobileAppNav() {
                 className={cn(
                   "relative flex flex-col items-center justify-center gap-1 py-2 text-[11px]",
                   active
-                    ? "text-primary font-extrabold"
-                    : "text-muted-foreground font-semibold",
+                    ? "text-foreground font-semibold"
+                    : "text-muted-foreground font-medium",
                 )}
               >
-                <div className="relative">
+                <div className={cn("relative", active && "text-coral")}>
                   {t.icon}
                   {t.badge ? (
                     <span className="absolute -top-2 -right-3">
-                      <Badge className="h-5 px-2 text-[11px]">{t.badge}</Badge>
+                      <Badge variant="count" className="px-2">
+                        {t.badge}
+                      </Badge>
                     </span>
                   ) : null}
                 </div>

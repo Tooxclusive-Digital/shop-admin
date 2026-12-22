@@ -12,6 +12,8 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
+import { cn } from "@/lib/utils";
+import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
 
 /**
@@ -240,7 +242,10 @@ function WorkGalleryPanel({ sections, autosaveSections }: Props) {
                   { debounceMs: 0 },
                 )
               }
-              className="absolute top-1 right-1 inline-flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground opacity-0 shadow-sm group-hover:opacity-100 focus-visible:opacity-100"
+              className={cn(
+                "absolute top-1 right-1 inline-flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm",
+                REVEAL_ON_HOVER,
+              )}
             >
               <X className="size-3.5" />
             </button>

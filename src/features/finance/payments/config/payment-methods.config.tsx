@@ -80,7 +80,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
     key: "bank_transfer",
     category: "manual",
     method: "bank_transfer",
-    title: "Bank Transfer",
+    title: "Bank transfer",
     description:
       "Let customers pay by bank transfer and upload evidence. The account they see is managed under Settings → Bank accounts.",
     icon: <FaUniversity />,
@@ -115,7 +115,7 @@ export const PAYMENT_METHODS: PaymentIntegrationCard[] = [
       holdHours: Number(values.holdHours ?? 48),
     }),
     enableWarning: {
-      title: "Bank Transfer requires manual confirmation",
+      title: "You confirm each bank transfer yourself",
       description:
         "Customers will upload a transfer receipt, and you’ll need to manually verify and mark payments as completed in your dashboard.",
       confirmText: "I understand",

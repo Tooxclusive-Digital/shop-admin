@@ -2,7 +2,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { EDGE } from "@/shared/config/section-edges";
 import { useRouter } from "next/navigation";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -536,7 +535,7 @@ export function CategoryUpsertClient({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* LEFT */}
             <div className="lg:col-span-8 space-y-6">
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.details}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <SectionHeading>Basic information</SectionHeading>
                   <GenerateCategoryContentButton
@@ -695,7 +694,7 @@ export function CategoryUpsertClient({
 
             {/* RIGHT */}
             <div className="lg:col-span-4 space-y-6">
-              <div className={`rounded-lg border p-4 space-y-4 ${EDGE.channels}`}>
+              <div className="rounded-lg border p-4 space-y-4">
                 <SectionHeading>Status</SectionHeading>
 
                 <FormField

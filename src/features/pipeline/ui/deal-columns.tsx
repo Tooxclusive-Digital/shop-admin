@@ -1,10 +1,12 @@
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/shared/ui/checkbox";
 import type { DataTableMobileRowProps } from "@/shared/ui/data-table";
+import { MobileListRow } from "@/shared/ui/mobile-list-row";
 import { SortableHeader } from "@/shared/ui/sortable-header";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { SOURCE_LABELS } from "../config/pipeline-labels";
@@ -85,7 +87,7 @@ export function dealColumns(ctx: DealColumnsContext): ColumnDef<DealCard>[] {
             <Link
               href={`/sales/pipeline/${d.id}`}
               onClick={(e) => e.stopPropagation()}
-              className="block truncate font-semibold text-primary hover:underline"
+              className={`block truncate ${ROW_LINK}`}
             >
               {d.customer.name}
             </Link>
@@ -265,23 +267,12 @@ export function makeDealMobileRow(
     const { wholeFromMinor } = useFormatMoney();
     const stage = ctx.stageById.get(d.stageId);
     return (
-      <div
-        className={cn("p-4", onRowClick && "cursor-pointer active:bg-muted/40")}
-        onClick={() => onRowClick?.(d)}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="truncate font-semibold">{d.customer.name}</div>
-            <div className="truncate text-[14px] text-muted-foreground">
-              {d.title}
-            </div>
-          </div>
-          <div className="shrink-0 font-semibold tabular-nums">
-            {wholeFromMinor(d.valueMinor, d.currency)}
-          </div>
-        </div>
-        <div className="mt-2.5 flex items-center justify-between gap-3 text-[14px]">
-          <span className="inline-flex items-center gap-2">
+      <MobileListRow
+        onClick={onRowClick && (() => onRowClick(d))}
+        title={d.customer.name}
+        lines={[
+          d.title,
+          <span key="stage" className="inline-flex items-center gap-2">
             <span
               aria-hidden
               className={cn(
@@ -290,10 +281,15 @@ export function makeDealMobileRow(
               )}
             />
             {stage?.name ?? "—"}
+          </span>,
+        ]}
+        amount={wholeFromMinor(d.valueMinor, d.currency)}
+        status={
+          <span className="text-[13px]">
+            <FollowUpCell deal={d} today={lagosToday()} />
           </span>
-          <FollowUpCell deal={d} today={lagosToday()} />
-        </div>
-      </div>
+        }
+      />
     );
   };
 }

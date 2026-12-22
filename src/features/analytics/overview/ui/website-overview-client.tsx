@@ -25,6 +25,8 @@ import type { DetailPoint } from "./metric-detail";
 import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskAssistantInline } from "./ask-assistant-inline";
 import { DoMoreCards } from "./do-more-cards";
+import { LatestOrders } from "./latest-orders";
+import { cn } from "@/lib/utils";
 import { useHomeSummary } from "../hooks/use-home-summary";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import {
@@ -288,24 +290,30 @@ export function WebsiteOverviewClient() {
     rangeLabel,
   ]);
 
+  // A store without an order yet has nothing to list.
+  const showLatestOrders =
+    canReadOrders && (orderCounts.isLoading || orderCounts.all > 0);
+
   return (
-    <div className="space-y-6">
+    <div className="@container/home relative space-y-6">
       {/* No greeting: the page opens on the range and the figures. */}
       <h1 className="sr-only">Home</h1>
       {/* It only moves the figures, so it goes when there are none. */}
       {canSeeTraffic && (
         <div
-          className="flex flex-wrap items-center gap-2 sm:justify-end"
+          className={cn(
+            "flex flex-wrap items-center gap-2 sm:justify-end",
+            // Level with gross sales, which has a row to itself.
+            canSeeAnalytics &&
+              "@3xl/home:absolute @3xl/home:top-0 @3xl/home:right-0 @3xl/home:z-10",
+          )}
           data-tour="overview-header"
         >
           {/* Channels narrow the sales figures, so only for those who
               see them. */}
           {canSeeAnalytics && (
             <Select value={channel} onValueChange={setChannel}>
-              <SelectTrigger
-                className="w-36 data-[size=sm]:h-8"
-                aria-label="Channel"
-              >
+              <SelectTrigger className="w-36" aria-label="Channel">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
@@ -322,7 +330,10 @@ export function WebsiteOverviewClient() {
             className="flex items-center gap-2"
             data-tour="overview-date-range"
           >
+            {/* The date picker has the same presets: one is enough on a
+                phone. */}
             <OverviewPresetDropdown
+              className="hidden sm:flex"
               preset={preset}
               onPresetChange={setPreset}
               onRequestCalendar={() => setCalendarOpen(true)}
@@ -348,8 +359,7 @@ export function WebsiteOverviewClient() {
             payments/recent-orders list all moved to the Analytics tab
             (Sales section) rather than being duplicated here. */}
         {canSeeTraffic && (
-          // Padding, not margin: a margin would fold into the gap above.
-          <div data-tour="overview-summary" className="pt-2.5">
+          <div data-tour="overview-summary">
             <OverviewSummaryCards
               showSales={canSeeAnalytics}
               grossSalesMinor={summary?.grossSalesMinor}
@@ -371,7 +381,7 @@ export function WebsiteOverviewClient() {
           </div>
         )}
 
-        <div className="pt-8">
+        <div className="pt-6">
           <AskAssistantInline />
         </div>
 
@@ -400,8 +410,23 @@ export function WebsiteOverviewClient() {
         </div>
       </div>
 
-      <div data-tour="overview-do-more">
-        <DoMoreCards />
+      <div className="flex flex-col gap-10 pt-6 @4xl/home:flex-row">
+        {showLatestOrders && (
+          <div className="min-w-0 flex-1">
+            <LatestOrders />
+          </div>
+        )}
+        {/* Empty once there is nothing left to suggest: the orders then
+            take the whole width. */}
+        <div
+          data-tour="overview-do-more"
+          className={cn(
+            "empty:hidden",
+            showLatestOrders ? "shrink-0 @4xl/home:w-[340px]" : "flex-1",
+          )}
+        >
+          <DoMoreCards besideOrders={showLatestOrders} />
+        </div>
       </div>
     </div>
   );

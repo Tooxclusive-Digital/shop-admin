@@ -3,14 +3,11 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Users as UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/shared/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
-import { Badge } from "@/shared/ui/badge";
-import { cn } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import {
   AlertDialog,
@@ -43,57 +40,12 @@ function isTabValue(v: string | null): v is TabValue {
   return !!v && (TAB_VALUES as readonly string[]).includes(v);
 }
 
-type TabChip = {
-  value: TabValue;
-  label: string;
-};
-
-const TAB_CHIPS: TabChip[] = [
+const TABS: { value: TabValue; label: string }[] = [
   { value: "users", label: "Users" },
   { value: "roles", label: "Roles" },
-  { value: "two-factor", label: "Security & Access" },
+  { value: "two-factor", label: "Security" },
   { value: "security-history", label: "Security history" },
 ];
-
-function MobileTabChips({
-  value,
-  onChange,
-}: {
-  value: TabValue;
-  onChange: (v: TabValue) => void;
-}) {
-  return (
-    <div className="sm:hidden">
-      <div className="flex flex-wrap gap-2">
-        {TAB_CHIPS.map((t) => {
-          const active = value === t.value;
-
-          return (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => onChange(t.value)}
-              className="active:scale-[0.98]"
-            >
-              <Badge
-                variant="secondary"
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs cursor-pointer select-none",
-                  "bg-transparent border",
-                  active
-                    ? "font-semibold text-primary border-primary/40"
-                    : "text-muted-foreground",
-                )}
-              >
-                {t.label}
-              </Badge>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 export default function TeamAndSecurity() {
   const router = useRouter();
@@ -150,23 +102,22 @@ export default function TeamAndSecurity() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const handleTabChangeValue = (next: TabValue) => handleTabChange(next);
-
   if (isLoading || rolesLoading) return <Loading />;
 
   if (isError) {
     return (
-      <div className="text-red-600">
-        Error loading team and security settings: {fetchError}
-      </div>
+      <p className="text-sm text-destructive">
+        Users didn&apos;t load: {fetchError}
+      </p>
     );
   }
 
   if (rolesIsError) {
     return (
-      <div className="text-red-600">
-        Error loading roles: {(rolesError as any)?.message ?? "Error"}
-      </div>
+      <p className="text-sm text-destructive">
+        Roles didn&apos;t load:{" "}
+        {(rolesError as any)?.message ?? "Unknown error"}
+      </p>
     );
   }
 
@@ -176,38 +127,27 @@ export default function TeamAndSecurity() {
 
   return (
     <div>
-      <PageHeader
-        title="Team and security"
-        icon={<UsersIcon className="w-5 h-5" />}
-      >
-        <Link href={inviteHref}>
-          <Button>Invite user</Button>
-        </Link>
+      <PageHeader title="Users & access">
+        <Button asChild>
+          <Link href={inviteHref}>Invite user</Link>
+        </Button>
       </PageHeader>
 
-      <div className="mt-8">
+      <div>
         <Tabs
           value={activeTab}
           onValueChange={handleTabChange}
-          className="w-full"
+          className="mt-0 w-full"
         >
-          <div className="my-6">
-            {/* ✅ Mobile chips */}
-            <MobileTabChips value={activeTab} onChange={handleTabChangeValue} />
-
-            {/* ✅ Desktop tabs */}
-            <div className="items-center justify-between hidden sm:flex">
-              <TabsList className="flex justify-start">
-                <TabsTrigger value="users">Users</TabsTrigger>
-                <TabsTrigger value="roles">Roles</TabsTrigger>
-                <TabsTrigger value="two-factor">
-                  Security &amp; Access
+          {/* Scrolls sideways on a phone, where all four don't fit. */}
+          <div className="no-scrollbar mb-4 overflow-x-auto">
+            <TabsList>
+              {TABS.map((tab) => (
+                <TabsTrigger key={tab.value} value={tab.value}>
+                  {tab.label}
                 </TabsTrigger>
-                <TabsTrigger value="security-history">
-                  Security history
-                </TabsTrigger>
-              </TabsList>
-            </div>
+              ))}
+            </TabsList>
           </div>
 
           <TabsContent value="users">

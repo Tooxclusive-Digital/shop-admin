@@ -1,6 +1,7 @@
 // src/features/analytics/commerce/ui/top-products-columns.tsx
 "use client";
 
+import { ROW_LINK } from "@/shared/config/link-styles";
 import { AppImage } from "@/shared/ui/app-image";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
@@ -29,7 +30,7 @@ function ProductCell({ row }: { row: CommerceTopProductRow }) {
         {row.productId ? (
           <Link
             href={`/products/${row.productId}`}
-            className="text-primary hover:underline font-medium"
+            className={ROW_LINK}
           >
             {name}
             <span className="text-muted-foreground font-normal">{variant}</span>

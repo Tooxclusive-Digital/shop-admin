@@ -11,6 +11,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useServices } from "../hooks/use-services";
 import { serviceColumns } from "./service-columns";
+import { ServiceMobileRow } from "./service-mobile-row";
 
 export function ServicesTable() {
   const { data: session, status: authStatus } = useSession();
@@ -49,6 +50,7 @@ export function ServicesTable() {
         <DataTable
           columns={cols}
           data={services}
+          mobileRow={ServiceMobileRow}
           showSearch={false}
           onRowClick={(s) => router.push(`/bookings/services/${s.id}`)}
           emptyState={{

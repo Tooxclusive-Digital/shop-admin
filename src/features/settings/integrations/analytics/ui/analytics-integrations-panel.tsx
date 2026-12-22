@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
+import { SettingsHint, SwitchRow } from "@/shared/ui/settings-group";
 
 import {
   Dialog,
@@ -29,7 +30,6 @@ import {
 } from "@/shared/ui/dialog";
 
 import { FiSettings } from "react-icons/fi";
-import { MdCheckCircle } from "react-icons/md";
 
 import type {
   AnalyticsProvider,
@@ -199,158 +199,135 @@ export function AnalyticsIntegrationsPanel(props: {
 
   const toggleEnabled = (provider: AnalyticsProvider, nextEnabled: boolean) => {
     setEnabledByProvider((p) => ({ ...p, [provider]: nextEnabled }));
+    // Nothing saved to switch on yet: ask for the ID, and saving that
+    // turns it on.
+    if (!rowsByProvider[provider]) {
+      setOpenByProvider((p) => ({ ...p, [provider]: nextEnabled }));
+      return;
+    }
     setEnabledMutation.mutate({ provider, enabled: nextEnabled });
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h2 className="text-base font-semibold">
-          Google Analytics, Facebook Pixel, and more
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Configure analytics and pixels for your storefront.
-        </p>
-      </header>
+    <>
+      {INTEGRATIONS.map((cfg) => {
+        const provider = cfg.provider;
+        const enabledCard = !!enabledByProvider[provider];
+        const requiresConsent = consentByProvider[provider] ?? true;
+        const values = formByProvider[provider] ?? {};
+        const row = rowsByProvider[provider] ?? null;
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {INTEGRATIONS.map((cfg) => {
-          const provider = cfg.provider;
-          const enabledCard = !!enabledByProvider[provider];
-          const requiresConsent = consentByProvider[provider] ?? true;
-          const values = formByProvider[provider] ?? {};
-          const row = rowsByProvider[provider] ?? null;
+        return (
+          <FeatureCard key={provider}>
+            <FeatureCardHeader
+              icon={cfg.icon}
+              iconStyle={{ color: cfg.brandColor }}
+              action={
+                <Switch
+                  checked={enabledCard}
+                  onCheckedChange={(v) => toggleEnabled(provider, v)}
+                  disabled={setEnabledMutation.isPending}
+                  aria-label={`Turn ${cfg.title} ${enabledCard ? "off" : "on"}`}
+                />
+              }
+            />
+            <FeatureCardTitle>{cfg.title}</FeatureCardTitle>
+            <FeatureCardDescription>{cfg.description}</FeatureCardDescription>
 
-          return (
-            <FeatureCard key={provider}>
-              <FeatureCardHeader
-                icon={cfg.icon}
-                iconStyle={{ color: cfg.brandColor }}
-                action={
-                  <Switch
-                    checked={enabledCard}
-                    onCheckedChange={(v) => toggleEnabled(provider, v)}
-                    disabled={setEnabledMutation.isPending}
-                    aria-label={`Turn ${cfg.title} ${enabledCard ? "off" : "on"}`}
-                  />
-                }
-              />
-              <FeatureCardTitle>{cfg.title}</FeatureCardTitle>
-              <FeatureCardDescription>{cfg.description}</FeatureCardDescription>
-
-              <FeatureCardFooter>
-                <Dialog
-                  open={!!openByProvider[provider]}
-                  onOpenChange={(open) =>
-                    setOpenByProvider((p) => ({ ...p, [provider]: open }))
+            <FeatureCardFooter>
+              <Dialog
+                open={!!openByProvider[provider]}
+                onOpenChange={(open) => {
+                  setOpenByProvider((p) => ({ ...p, [provider]: open }));
+                  // Closed without an ID: it isn't on after all.
+                  if (!open && !row) {
+                    setEnabledByProvider((p) => ({
+                      ...p,
+                      [provider]: false,
+                    }));
                   }
-                >
-                  <DialogTrigger asChild>
+                }}
+              >
+                <DialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!enabledCard}
+                  >
+                    <FiSettings />
+                    Settings
+                  </Button>
+                </DialogTrigger>
+
+                <DialogContent className="sm:max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle>{cfg.title} settings</DialogTitle>
+                    <DialogDescription>
+                      Copy the ID from your account, then choose when tracking
+                      starts.
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="space-y-4">
+                    {cfg.fields
+                      .filter((f) => f.type !== "switch")
+                      .map((f) => {
+                        const v = String(values[f.key] ?? "");
+                        return (
+                          <div key={f.key} className="space-y-2">
+                            <Label className="text-sm font-medium">
+                              {f.label}
+                              {f.required ? " *" : ""}
+                            </Label>
+                            <Input
+                              value={v}
+                              placeholder={f.placeholder}
+                              onChange={(e) =>
+                                setField(provider, f.key, e.target.value)
+                              }
+                            />
+                            <SettingsHint>
+                              {[f.help, f.patternHint]
+                                .filter(Boolean)
+                                .join(" ")}
+                            </SettingsHint>
+                          </div>
+                        );
+                      })}
+
+                    <div className="border-t pt-4">
+                      <SwitchRow
+                        label="Ask customers first"
+                        description="Tracking starts only once a customer accepts cookies."
+                        checked={requiresConsent}
+                        onCheckedChange={(v) =>
+                          setConsentByProvider((p) => ({
+                            ...p,
+                            [provider]: v,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <DialogFooter className="items-center gap-3">
+                    <span className="text-[13px] text-muted-foreground">
+                      {row?.id ? "Saved" : "Not saved yet"}
+                    </span>
                     <Button
                       type="button"
-                      variant="clean"
-                      size="sm"
-                      disabled={!enabledCard}
-                      className="inline-flex items-center gap-2"
+                      onClick={() => save(provider)}
+                      isLoading={upsertMutation.isPending}
                     >
-                      <FiSettings className="h-4 w-4" />
-                      Settings
+                      Save changes
                     </Button>
-                  </DialogTrigger>
-
-                  <DialogContent className="sm:max-w-lg">
-                    <DialogHeader>
-                      <DialogTitle>{cfg.title} settings</DialogTitle>
-                      <DialogDescription>
-                        Add your IDs/pixels and configure consent gating.
-                      </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="space-y-4">
-                      {cfg.fields
-                        .filter((f) => f.type !== "switch")
-                        .map((f) => {
-                          const v = String(values[f.key] ?? "");
-                          return (
-                            <div key={f.key} className="space-y-1">
-                              <Label className="text-sm font-medium">
-                                {f.label}
-                                {f.required ? " *" : ""}
-                              </Label>
-                              <Input
-                                value={v}
-                                placeholder={f.placeholder}
-                                onChange={(e) =>
-                                  setField(provider, f.key, e.target.value)
-                                }
-                              />
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs text-muted-foreground">
-                                  {f.help ?? ""}
-                                </span>
-                                {f.patternHint ? (
-                                  <span className="text-[12px] text-muted-foreground">
-                                    {f.patternHint}
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                          );
-                        })}
-
-                      <div className="flex items-center justify-between gap-4 rounded-md border p-3">
-                        <div className="space-y-1">
-                          <div className="text-sm font-medium">
-                            Require consent
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            Only fire this integration after the customer
-                            consents.
-                          </div>
-                        </div>
-
-                        <Switch
-                          checked={requiresConsent}
-                          onCheckedChange={(v) =>
-                            setConsentByProvider((p) => ({
-                              ...p,
-                              [provider]: v,
-                            }))
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <DialogFooter className="flex items-center justify-between gap-3">
-                      <div className="text-xs">
-                        {row?.id ? (
-                          <span className="inline-flex items-center gap-1 text-green-600">
-                            <MdCheckCircle className="h-4 w-4" />
-                            Saved
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            Not saved yet
-                          </span>
-                        )}
-                      </div>
-
-                      <Button
-                        type="button"
-                        onClick={() => save(provider)}
-                        disabled={upsertMutation.isPending}
-                        variant="clean"
-                      >
-                        {upsertMutation.isPending ? "Saving…" : "Save"}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </FeatureCardFooter>
-            </FeatureCard>
-          );
-        })}
-      </div>
-    </div>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </FeatureCardFooter>
+          </FeatureCard>
+        );
+      })}
+    </>
   );
 }
