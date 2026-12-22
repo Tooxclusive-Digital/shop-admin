@@ -63,6 +63,8 @@ export function FilesClient() {
         pageSizeOptions={[10, 20, 50, 100]}
         allowCustomPageSize
         mobileRow={MediaMobileRow}
+        onRowClick={(file) => window.open(file.url, "_blank", "noreferrer")}
+        canClickRow={(file) => !!file.url}
         emptyState={{
           title: "No files match your search",
         }}

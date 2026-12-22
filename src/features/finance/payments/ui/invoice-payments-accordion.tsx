@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
 import type { AxiosInstance } from "axios";
@@ -40,6 +41,7 @@ export function InvoicePaymentsAccordion({
   compact = false,
   className,
 }: Props) {
+  const router = useRouter();
   const [receiptLoadingId, setReceiptLoadingId] = useState<string | null>(null);
   const { data: session } = useSession();
   const axios = useAxiosAuth();
@@ -112,6 +114,9 @@ export function InvoicePaymentsAccordion({
                 columns={cols}
                 data={payments}
                 mobileRow={PaymentsMobileRow}
+                onRowClick={(p) => router.push(`/sales/orders/${p.orderId}`)}
+                // Not on the order's own page, which is where it would go.
+                canClickRow={(p) => !!p.orderId && p.orderId !== orderId}
                 emptyState={{
                   title: "No payments recorded yet",
                 }}

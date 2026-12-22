@@ -1,6 +1,7 @@
 "use client";
 
 import { History, Store } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -13,6 +14,7 @@ import { storeTransferHistoryColumns } from "./store-transfer-history-columns";
 import { EmptyState } from "@/shared/ui/empty-state";
 
 export function StoreTransferHistoryTable() {
+  const router = useRouter();
   const { data: session, status: authStatus } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -74,6 +76,8 @@ export function StoreTransferHistoryTable() {
         data={data}
         filterKey="routeSearch"
         filterPlaceholder="Search by location, user, or transfer id…"
+        onRowClick={(h) => router.push(`/inventory/transfers/${h.transferId}`)}
+        canClickRow={(h) => !!h.transferId}
       />
     </section>
   );

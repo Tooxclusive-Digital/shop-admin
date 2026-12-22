@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
-import type { AxiosInstance } from "axios";
+import type { AxiosError, AxiosInstance } from "axios";
 import { toast } from "sonner";
 import type {
   LoyaltyBalance,
@@ -99,7 +99,11 @@ export function useRedeemLoyaltyPoints(axios: AxiosInstance) {
       try {
         const res = await axios.post("/api/admin/loyalty/redeem", dto);
         return res.data.data as { pointsRedeemed: number; discountMinor: number };
-      } catch (err: any) {
+      } catch (e) {
+        const err = e as AxiosError<{
+          error?: { message?: string };
+          message?: string;
+        }>;
         throw new Error(
           err.response?.data?.error?.message ??
             err.response?.data?.message ??
@@ -109,7 +113,7 @@ export function useRedeemLoyaltyPoints(axios: AxiosInstance) {
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["loyalty", "balance", vars.customerId] });
-      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
       toast.success("Loyalty discount applied");
     },
   });

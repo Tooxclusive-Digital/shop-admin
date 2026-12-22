@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { DataTable } from "@/shared/ui/data-table";
@@ -37,6 +38,7 @@ const byGroupThenRegistry = (a: PluginRow, b: PluginRow) =>
  * on signup.
  */
 export function PluginsClient() {
+  const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { data: plugins, isLoading } = useGetPlugins(session, axios);
@@ -69,6 +71,7 @@ export function PluginsClient() {
         filterPlaceholder="Search plugins..."
         disableRowSelection
         mobileRow={PluginsMobileRow}
+        onRowClick={(p) => router.push(`/plugins/${p.key}`)}
         toolbarLeft={
           <FilterChips<Filter>
             value={filter}

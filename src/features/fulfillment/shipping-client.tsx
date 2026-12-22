@@ -1,15 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PageHeader from "@/shared/ui/page-header";
 import { Tabs, TabsContent } from "@/shared/ui/tabs";
 
 import ShippingOptionsClient from "./shipping/options/ui/shipping-options-client";
-import { type ShippingTab } from "./shipping-tabs";
+import {
+  PICKUP_LIST_HREF,
+  SHIPPING_HREF,
+  type ShippingTab,
+} from "./shipping-tabs";
 import PickupLocationsClient from "./pickup/ui/pickup-locations-client";
 
 export default function ShippingClient() {
-  const [tab, setTab] = useState<ShippingTab>("options");
+  // In the address, so coming back from a pickup location lands on Pickup.
+  const tab: ShippingTab =
+    useSearchParams().get("tab") === "pickup" ? "pickup" : "options";
+  const setTab = (next: ShippingTab) =>
+    window.history.replaceState(
+      null,
+      "",
+      next === "pickup" ? PICKUP_LIST_HREF : SHIPPING_HREF,
+    );
 
   return (
     <>

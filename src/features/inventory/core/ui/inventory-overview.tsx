@@ -12,10 +12,12 @@ import {
   useGetInventoryOverview,
   useGetStoreLocations,
 } from "../hooks/use-inventory";
+import { AdjustInventoryModal } from "./adjust-inventory-modal";
 import { inventoryColumns } from "./inventory-columns";
 import type {
   InventoryGroupRow,
   InventoryOverviewQuery,
+  InventoryOverviewRow,
 } from "../types/inventory.type";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { ClipboardCheck } from "lucide-react";
@@ -38,6 +40,8 @@ export function InventoryOverview() {
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [locationId, setLocationId] = useState<string | null>(null);
+  // The variant whose row was clicked, to change its stock.
+  const [adjusting, setAdjusting] = useState<InventoryOverviewRow | null>(null);
 
   // 1) Fetch locations for active store
   const { data: locations = [], isLoading: locationsLoading } =
@@ -202,6 +206,10 @@ export function InventoryOverview() {
           filterKey="productName"
           filterPlaceholder="Search by product name or SKU..."
           mobileRow={InventoryMobileRow}
+          onRowClick={(r) =>
+            "children" in r ? toggleExpanded(r.productId) : setAdjusting(r)
+          }
+          canClickRow={(r) => "children" in r || canAdjust}
           emptyState={{
             title: "No inventory at this location",
             description:
@@ -245,6 +253,19 @@ export function InventoryOverview() {
           }
         />
       </Tabs>
+
+      {adjusting && (
+        <AdjustInventoryModal
+          open
+          onClose={() => setAdjusting(null)}
+          productVariantId={adjusting.variantId}
+          locationId={tabsValue}
+          productName={adjusting.productName}
+          variantTitle={adjusting.variantTitle}
+          sku={adjusting.sku}
+          currentOnHand={adjusting.onHand}
+        />
+      )}
     </section>
   );
 }

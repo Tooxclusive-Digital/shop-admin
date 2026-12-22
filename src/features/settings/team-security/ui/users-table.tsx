@@ -26,6 +26,7 @@ export function UsersTable({
       filterKey="user"
       filterPlaceholder="Search users..."
       mobileRow={UsersMobileRow}
+      onRowClick={onEdit}
       emptyState={{
         title: "No users match your search",
       }}

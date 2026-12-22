@@ -30,6 +30,7 @@ import {
   TableFooter,
 } from "@/shared/ui/table";
 import { cn } from "@/lib/utils";
+import { opensRow } from "@/shared/lib/row-click";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -64,7 +65,11 @@ interface DataTableProps<TData, TValue> {
   filterPlaceholder?: string;
   showSearch?: boolean;
 
+  /** Opens a row's record. Links, buttons and menus in the row keep their
+   * own clicks, so a cell doesn't have to stop them. */
   onRowClick?: (row: TData) => void;
+  /** Rows with nothing to open, where only some have it. */
+  canClickRow?: (row: TData) => boolean;
 
   defaultPageSize?: number;
   pageSizeOptions?: number[];
@@ -187,6 +192,7 @@ export function DataTable<TData, TValue>({
   filterPlaceholder,
   showSearch = true,
   onRowClick,
+  canClickRow,
 
   defaultPageSize = 100,
   pageSizeOptions = [50, 100, 150],
@@ -210,6 +216,9 @@ export function DataTable<TData, TValue>({
   getRowId,
   askAssistant,
 }: DataTableProps<TData, TValue>) {
+  const clickFor = (row: TData) =>
+    canClickRow && !canClickRow(row) ? undefined : onRowClick;
+
   const assistantPanel = useAssistantPanel();
   const ticking = Boolean(askAssistant && assistantPanel?.available);
   // The tick column, first, when rows can be asked about.
@@ -393,7 +402,7 @@ export function DataTable<TData, TValue>({
                     key={row.id}
                     row={row}
                     table={table}
-                    onRowClick={onRowClick}
+                    onRowClick={clickFor(row.original)}
                   />
                 ))}
               </div>
@@ -454,9 +463,11 @@ export function DataTable<TData, TValue>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    onClick={() => onRowClick?.(row.original)}
+                    onClick={(e) => {
+                      if (opensRow(e)) clickFor(row.original)?.(row.original);
+                    }}
                     className={
-                      onRowClick
+                      clickFor(row.original)
                         ? "cursor-pointer hover:bg-muted/50 transition-colors"
                         : ""
                     }

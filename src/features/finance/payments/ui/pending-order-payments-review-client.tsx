@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import Loading from "@/shared/ui/loading";
@@ -22,11 +23,13 @@ import {
 /** A bank transfer to check, on a phone: its order, reference and amount. */
 function PendingPaymentMobileRow({
   row,
+  onRowClick,
 }: DataTableMobileRowProps<PendingOrderPaymentReviewItem>) {
   const p = row.original;
   const { fromMinor } = useFormatMoney();
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(p))}
       title={p.orderNumber ?? "No order"}
       lines={[p.reference, p.createdAt && formatOrderDate(p.createdAt)]}
       amount={fromMinor(p.amountMinor, p.currency)}
@@ -42,6 +45,7 @@ function PendingPaymentMobileRow({
 }
 
 export function PendingOrderPaymentsReviewClient() {
+  const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { fromMinor } = useFormatMoney();
@@ -113,6 +117,8 @@ export function PendingOrderPaymentsReviewClient() {
           ]}
           data={rows}
           mobileRow={PendingPaymentMobileRow}
+          onRowClick={(p) => router.push(`/sales/orders/${p.orderId}`)}
+          canClickRow={(p) => !!p.orderId}
         />
       </div>
     </div>

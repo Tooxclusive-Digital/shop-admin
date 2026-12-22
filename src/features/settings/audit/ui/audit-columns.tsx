@@ -1,7 +1,8 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { AuditLogDetailsSheet, auditDate } from "./audit-details-sheet";
+import { Button } from "@/shared/ui/button";
+import { auditDate } from "./audit-details-sheet";
 import { AuditLog } from "../types/audit.type";
 import { ActionBadge } from "@/shared/ui/action-badge";
 import { roleLabel } from "@/features/settings/team-security/ui/users-columns";
@@ -15,7 +16,9 @@ const ADMIN_ROLES: Record<string, string> = {
 export const roleName = (role?: string | null) =>
   role ? (ADMIN_ROLES[role] ?? roleLabel(role)) : null;
 
-export const auditColumns: ColumnDef<AuditLog>[] = [
+export const auditColumns = (
+  onView: (log: AuditLog) => void,
+): ColumnDef<AuditLog>[] => [
   {
     accessorKey: "name",
     header: ({ column }) => <SortableHeader column={column} title="User" />,
@@ -56,6 +59,10 @@ export const auditColumns: ColumnDef<AuditLog>[] = [
   {
     accessorKey: "details",
     header: "",
-    cell: ({ row }) => <AuditLogDetailsSheet initialData={row.original} />,
+    cell: ({ row }) => (
+      <Button variant="outline" onClick={() => onView(row.original)}>
+        View
+      </Button>
+    ),
   },
 ];

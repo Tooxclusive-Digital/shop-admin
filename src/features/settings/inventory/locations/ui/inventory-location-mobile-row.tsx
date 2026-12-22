@@ -11,6 +11,7 @@ import type { InventoryLocation } from "../types/inventory-location.type";
 export function InventoryLocationMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<InventoryLocation>) {
   const loc = row.original;
   const meta = (table.options.meta ?? {}) as {
@@ -20,6 +21,7 @@ export function InventoryLocationMobileRow({
   };
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(loc))}
       title={loc.name}
       lines={[
         <span key="type" className="capitalize">

@@ -12,6 +12,7 @@ import { DiscountStatusBadge, formatValue } from "./discount-columns";
 export function DiscountMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<DiscountCode>) {
   const r = row.original;
   const meta = (table.options.meta ?? {}) as {
@@ -25,6 +26,7 @@ export function DiscountMobileRow({
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(r))}
       title={<span className="font-mono">{r.code}</span>}
       lines={[
         facts(

@@ -1,7 +1,9 @@
 // src/features/analytics/extended/ui/abc-classification-table.tsx
 "use client";
 
+import { useRouter } from "next/navigation";
 import { ChartColumn } from "lucide-react";
+import { opensRow } from "@/shared/lib/row-click";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import type { ProductAbcRow, AbcTier } from "../types/extended-analytics.type";
 import { PanelEmpty } from "@/features/analytics/core/ui/analytics-panel";
@@ -48,6 +50,7 @@ export function AbcClassificationTable({
   data?: ProductAbcRow[];
   isLoading: boolean;
 }) {
+  const router = useRouter();
   const { money } = useFormatMoney();
 
   if (isLoading) {
@@ -95,7 +98,10 @@ export function AbcClassificationTable({
           {data.map((r, i) => (
             <tr
               key={`${r.productId}-${r.variantId}-${i}`}
-              className="hover:bg-muted/20"
+              className="cursor-pointer hover:bg-muted/20"
+              onClick={(e) =>
+                opensRow(e) && router.push(`/products/${r.productId}`)
+              }
             >
               <td className="px-3 py-2.5 first:pl-0 last:pr-0">
                 <TierBadge tier={r.tier} />

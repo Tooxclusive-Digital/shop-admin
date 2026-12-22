@@ -445,7 +445,7 @@
    See register-form.tsx's method chooser. */
 .google-btn-fill {
   width: 100% !important;
-  height: 48px !important;
+  height: 40px !important;
 }
 
 .google-btn-fill > div,
@@ -455,7 +455,7 @@
   width: 100% !important;
   max-width: none !important;
   min-width: 0 !important;
-  height: 48px !important;
+  height: 40px !important;
 }
 
 /* The label sits in a span Google sizes independently of the button. */
@@ -464,7 +464,7 @@
   align-items: center !important;
   justify-content: center !important;
   border-radius: var(--radius, 0.5rem) !important;
-  font-size: 1rem !important;
+  font-size: var(--text-sm) !important;
 }
 
 /* Keeps a row scrollable by drag/wheel/touch without showing the native

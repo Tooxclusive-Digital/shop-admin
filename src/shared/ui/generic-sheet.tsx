@@ -12,8 +12,9 @@ import {
 } from "./sheet";
 
 export interface GenericSheetProps {
-  /** The button or element that opens the sheet */
-  trigger: ReactNode;
+  /** The button or element that opens the sheet. Left out where the page
+   * opens it itself. */
+  trigger?: ReactNode;
   /** Title displayed in the sheet header */
   title: string | ReactNode;
   /** Optional description under the title */
@@ -45,7 +46,7 @@ export default function GenericSheet({
 }: GenericSheetProps) {
   return (
     <ShadcnSheet open={open} onOpenChange={onOpenChange}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
 
       <SheetContent className="min-w-[550px] bg-background overflow-auto">
         <SheetHeader>

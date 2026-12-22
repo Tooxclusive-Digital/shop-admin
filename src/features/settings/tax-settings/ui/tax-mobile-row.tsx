@@ -11,7 +11,11 @@ import { RowActions } from "@/shared/ui/row-actions";
 import { getActiveInactiveVariant } from "@/shared/lib/status-variants";
 import { formatRate } from "./tax-columns";
 
-export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
+export function TaxMobileRow({
+  row,
+  table,
+  onRowClick,
+}: DataTableMobileRowProps<Tax>) {
   const t = row.original;
 
   // pass handlers via DataTable meta so mobile row can reuse your existing actions
@@ -25,6 +29,7 @@ export function TaxMobileRow({ row, table }: DataTableMobileRowProps<Tax>) {
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(t))}
       title={t.name ?? "—"}
       lines={[
         `${formatRate(Number(t.rateBps ?? 0))}, ${

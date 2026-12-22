@@ -31,7 +31,10 @@ function fmtDate(raw: any) {
   }).format(d);
 }
 
-export function MediaMobileRow({ row }: DataTableMobileRowProps<MediaRow>) {
+export function MediaMobileRow({
+  row,
+  onRowClick,
+}: DataTableMobileRowProps<MediaRow>) {
   const m = row.original;
 
   const isImage = (m.mimeType ?? "").startsWith("image/");
@@ -55,6 +58,7 @@ export function MediaMobileRow({ row }: DataTableMobileRowProps<MediaRow>) {
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(m))}
       className="select-none"
       media={
         <div className="relative flex size-12 items-center justify-center overflow-hidden rounded-md border bg-muted">

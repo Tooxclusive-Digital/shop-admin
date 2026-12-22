@@ -121,6 +121,13 @@ function RegisterForm() {
     setStage(1);
   }
 
+  // Return and the button do the same thing on each step.
+  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    if (stage === 1) return form.handleSubmit(onSubmit)(e);
+    e.preventDefault();
+    if (stage === 0) return handleNext();
+  }
+
   function handleBack() {
     setStage(0);
   }
@@ -137,7 +144,7 @@ function RegisterForm() {
   return (
     <section className="w-full p-4 mx-auto">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+        <form onSubmit={handleFormSubmit} className="space-y-3">
           {/* Simple stage indicator — above the heading, so the whole
               block reads as one unit rather than the bar splitting the
               title from its subtitle. */}
@@ -173,7 +180,7 @@ function RegisterForm() {
                   control end to end, and the one most merchants take. */}
               <Button
                 type="button"
-                className="h-12 w-full text-base"
+                className="h-10 w-full"
                 onClick={() => setStage(0)}
               >
                 <Mail className="size-5" />
@@ -342,6 +349,7 @@ function RegisterForm() {
                                 variant="link"
                                 size="default"
                                 className="px-0 font-bold text-buttonPrimary"
+                                type="button"
                               >
                                 Privacy Policy
                               </Button>
@@ -391,10 +399,9 @@ function RegisterForm() {
                   on the page. */}
               <div className="flex gap-3">
                 <Button
-                  type="button"
+                  type="submit"
                   size="default"
-                  className="h-12 w-full text-base"
-                  onClick={handleNext}
+                  className="h-10 w-full"
                   isLoading={form.formState.isSubmitting}
                 >
                   {isGoogle ? "Create account" : "Continue"}
@@ -443,6 +450,7 @@ function RegisterForm() {
                   type="button"
                   variant="secondary"
                   size="default"
+                  className="h-10"
                   onClick={handleBack}
                 >
                   Back
@@ -450,6 +458,7 @@ function RegisterForm() {
                 <Button
                   type="submit"
                   size="default"
+                  className="h-10"
                   isLoading={form.formState.isSubmitting}
                 >
                   Create account
@@ -474,6 +483,7 @@ function RegisterForm() {
                 variant="link"
                 size="default"
                 className="px-0 font-bold text-buttonPrimary"
+                type="button"
               >
                 {isApple ? "Log in to connect Apple" : "Log in"}
               </Button>

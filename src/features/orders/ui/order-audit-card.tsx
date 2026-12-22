@@ -15,29 +15,36 @@ import { formatOrderDate } from "../lib/order-date";
 const DEFAULT_VISIBLE = 3;
 
 /**
- * Delivery entries: what each reads, and its colour. They carry no order
- * status to take one from, so it's the delivery's own, as on Deliveries:
- * blue while it's being arranged, amber on the road, then green or red.
+ * Entries that carry no order status to take a colour from: what each
+ * reads, and its colour. A delivery's are its own, as on Deliveries: blue
+ * while it's being arranged, amber on the road, then green or red. The
+ * customer and their loyalty points are changes to the order, so blue.
  */
-const DELIVERY_EVENTS: Record<string, { label: string; tone: BadgeVariant }> = {
-  delivery_created: { label: "Delivery started", tone: "info" },
-  delivery_updated: { label: "Delivery updated", tone: "info" },
-  shipping_updated: { label: "Shipping updated", tone: "info" },
-  delivery_ready: { label: "Ready for delivery", tone: "info" },
-  delivery_claimed: { label: "Delivery taken", tone: "info" },
-  delivery_released: { label: "Delivery put back", tone: "info" },
-  delivery_assigned: { label: "Delivery given to a rider", tone: "info" },
-  delivery_out: { label: "Out for delivery", tone: "warning" },
-  delivery_code_resent: { label: "Delivery code sent again", tone: "warning" },
-  delivery_code_wrong: { label: "Wrong delivery code", tone: "danger" },
-  delivery_delivered: { label: "Delivered", tone: "success" },
-  delivery_failed: { label: "Couldn't deliver", tone: "danger" },
-  delivery_cancelled: { label: "Delivery cancelled", tone: "danger" },
-  delivery_reviewed: { label: "Delivery checked", tone: "success" },
-};
+const OWN_COLOUR_EVENTS: Record<string, { label: string; tone: BadgeVariant }> =
+  {
+    customer_updated: { label: "Customer updated", tone: "info" },
+    loyalty_points_used: { label: "Loyalty points used", tone: "info" },
+    delivery_created: { label: "Delivery started", tone: "info" },
+    delivery_updated: { label: "Delivery updated", tone: "info" },
+    shipping_updated: { label: "Shipping updated", tone: "info" },
+    delivery_ready: { label: "Ready for delivery", tone: "info" },
+    delivery_claimed: { label: "Delivery taken", tone: "info" },
+    delivery_released: { label: "Delivery put back", tone: "info" },
+    delivery_assigned: { label: "Delivery given to a rider", tone: "info" },
+    delivery_out: { label: "Out for delivery", tone: "warning" },
+    delivery_code_resent: {
+      label: "Delivery code sent again",
+      tone: "warning",
+    },
+    delivery_code_wrong: { label: "Wrong delivery code", tone: "danger" },
+    delivery_delivered: { label: "Delivered", tone: "success" },
+    delivery_failed: { label: "Couldn't deliver", tone: "danger" },
+    delivery_cancelled: { label: "Delivery cancelled", tone: "danger" },
+    delivery_reviewed: { label: "Delivery checked", tone: "success" },
+  };
 
 function formatEventType(type: string) {
-  if (DELIVERY_EVENTS[type]) return DELIVERY_EVENTS[type].label;
+  if (OWN_COLOUR_EVENTS[type]) return OWN_COLOUR_EVENTS[type].label;
   switch (type) {
     case "created":
       return "Created";
@@ -65,7 +72,7 @@ function formatEventType(type: string) {
 /** The dot beside an event, in the colour of the status it led to. */
 function dotColor(event: OrderEvent) {
   const tone =
-    DELIVERY_EVENTS[event.type]?.tone ??
+    OWN_COLOUR_EVENTS[event.type]?.tone ??
     (event.toStatus && getOrderStatusVariant(event.toStatus));
   switch (tone) {
     case "info":

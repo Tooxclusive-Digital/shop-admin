@@ -53,7 +53,7 @@ const PasswordResetForm = () => {
 
         <div className="flex justify-center mt-4">
           <Button
-            className="w-full"
+            className="h-10 w-full"
             size="default"
             onClick={() => {
               resetState();
@@ -102,7 +102,7 @@ const PasswordResetForm = () => {
             type="submit"
             size="default"
             isLoading={form.formState.isSubmitting}
-            className="w-full"
+            className="h-10 w-full"
           >
             Send Password Reset Link
           </Button>

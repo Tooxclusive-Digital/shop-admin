@@ -8,10 +8,14 @@ import type { PluginRow } from "../types/plugin.type";
 import { PluginIcon, pluginBlurb, pluginMeta } from "./plugin-columns";
 import { PluginRowActions } from "./plugin-row-actions";
 
-export function PluginsMobileRow({ row }: DataTableMobileRowProps<PluginRow>) {
+export function PluginsMobileRow({
+  row,
+  onRowClick,
+}: DataTableMobileRowProps<PluginRow>) {
   const p = row.original;
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(p))}
       media={<PluginIcon plugin={p} />}
       title={<Link href={`/plugins/${p.key}`}>{p.label}</Link>}
       lines={[pluginMeta(p)]}

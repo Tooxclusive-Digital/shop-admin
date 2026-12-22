@@ -94,7 +94,7 @@ const ResetPasswordForm = ({ token }: { token: string }) => {
             type="submit"
             size="default"
             isLoading={form.formState.isSubmitting}
-            className="w-full mt-6"
+            className="h-10 w-full mt-6"
           >
             Reset Password
           </Button>

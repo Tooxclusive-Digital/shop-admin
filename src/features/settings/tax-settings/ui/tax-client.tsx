@@ -102,6 +102,11 @@ export function TaxClient() {
         isLoading={isLoading}
         showSearch={false}
         mobileRow={TaxMobileRow}
+        onRowClick={
+          canUpdateTax
+            ? (row) => router.push(`/settings/tax-settings/${row.id}`)
+            : undefined
+        }
         toolbarLeft={<FilterChips value={tab} onChange={setTab} chips={TABS} />}
         emptyState={{
           title: tab === "active" ? "No active taxes" : "No inactive taxes",

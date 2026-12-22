@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Landmark } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -18,6 +18,7 @@ import { PayoutTransactionMobileRow } from "./payout-transaction-mobile-row";
 import { PayoutsUnavailableState } from "./payouts-unavailable-state";
 
 export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
+  const router = useRouter();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { fromMinor } = useFormatMoney();
@@ -136,6 +137,8 @@ export function PayoutDetailClient({ payoutId }: { payoutId: string }) {
         )}
         data={transactions}
         mobileRow={PayoutTransactionMobileRow}
+        onRowClick={(t) => router.push(`/sales/orders/${t.orderId}`)}
+        canClickRow={(t) => !!t.orderId}
         tableMeta={{ currency: payout.currency }}
         emptyState={{
           icon: <Landmark />,

@@ -122,7 +122,7 @@ export function VerifyInvitationView({ token }: { token: string }) {
           <Button
             type="submit"
             isLoading={form.formState.isSubmitting}
-            className="w-full"
+            className="h-10 w-full"
           >
             Reset Password
           </Button>

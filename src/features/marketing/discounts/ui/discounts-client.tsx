@@ -100,6 +100,7 @@ export default function DiscountsClient() {
         columns={cols}
         data={discounts}
         mobileRow={DiscountMobileRow}
+        onRowClick={canUpdate ? actions.onEdit : undefined}
         tableMeta={actions}
         filterKey="code"
         filterPlaceholder="Search discount codes..."

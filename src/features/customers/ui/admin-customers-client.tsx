@@ -162,10 +162,8 @@ export default function AdminCustomersClient() {
           columns={adminCustomersColumns(money)}
           mobileRow={CustomersMobileRow}
           data={rows}
-          onRowClick={(customer) => {
-            if (customer.entityType === "subscriber") return;
-            router.push(`/customers/${customer.id}`);
-          }}
+          onRowClick={(customer) => router.push(`/customers/${customer.id}`)}
+          canClickRow={(customer) => customer.entityType !== "subscriber"}
           askAssistant={{
             kind: "customers",
             id: (customer) => customer.id,

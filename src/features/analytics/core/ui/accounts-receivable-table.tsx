@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { AlertTriangle, CircleCheck } from "lucide-react";
 import { DataTable } from "@/shared/ui/data-table";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -43,6 +44,7 @@ export function AccountsReceivableTable({
   data?: AccountsReceivable;
   isLoading?: boolean;
 }) {
+  const router = useRouter();
   const { fromMinor } = useFormatMoney();
 
   if (isLoading || !data) {
@@ -110,6 +112,8 @@ export function AccountsReceivableTable({
         filterPlaceholder="Search by customer…"
         disableRowSelection
         mobileRow={AccountsReceivableMobileRow}
+        onRowClick={(r) => router.push(`/customers/${r.customerId}`)}
+        canClickRow={(r) => !!r.customerId}
         emptyState={{
           icon: <CircleCheck />,
           title: "No outstanding balances",

@@ -19,6 +19,7 @@ import {
 export function PaymentLinkMobileRow({
   row,
   table,
+  onRowClick,
 }: DataTableMobileRowProps<PaymentLink>) {
   const link = row.original;
   const { fromMinor } = useFormatMoney();
@@ -30,6 +31,7 @@ export function PaymentLinkMobileRow({
 
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(link))}
       title={link.title}
       lines={[
         link.description,

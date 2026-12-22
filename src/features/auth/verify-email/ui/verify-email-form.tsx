@@ -94,7 +94,7 @@ function VerifyEmailForm() {
               <Button
                 type="submit"
                 size="default"
-                className="w-full"
+                className="h-10 w-full"
                 isLoading={form.formState.isSubmitting}
               >
                 Verify Email

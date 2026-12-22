@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Globe } from "lucide-react";
 import {
@@ -26,6 +27,7 @@ type FromMinor = (minor: unknown, currency?: string | null) => string;
 type SaleRow = {
   id: string;
   createdAt: string;
+  orderId: string | null;
   orderNumber: string | null;
   label: string;
   saleMinor: number;
@@ -76,6 +78,7 @@ function toRows(entries: WalletEntry[]): SaleRow[] {
     rows.push({
       id: e.id,
       createdAt: e.createdAt,
+      orderId: e.orderId,
       orderNumber: e.orderNumber,
       label: e.kind === "sale" ? "Sale" : (KIND_LABEL[e.kind] ?? e.kind),
       saleMinor: e.amountMinor,
@@ -193,12 +196,13 @@ function payoutColumns(fromMinor: FromMinor): ColumnDef<WalletPayout>[] {
 }
 
 /** A sale on a phone: its order and what was taken off; what you get. */
-function SaleMobileRow({ row }: DataTableMobileRowProps<SaleRow>) {
+function SaleMobileRow({ row, onRowClick }: DataTableMobileRowProps<SaleRow>) {
   const r = row.original;
   const { fromMinor } = useFormatMoney();
   const s = STATUS[r.status];
   return (
     <MobileListRow
+      onClick={onRowClick && (() => onRowClick(r))}
       title={r.orderNumber ? `#${r.orderNumber}` : r.label}
       lines={[
         formatPayoutDate(r.createdAt),
@@ -247,6 +251,7 @@ export function WalletPanel({
   accountCard: React.ReactNode;
   rangeLabel: string;
 }) {
+  const router = useRouter();
   const { fromMinor } = useFormatMoney();
   const { balances, currency } = wallet;
   const rows = toRows(wallet.entries);
@@ -285,6 +290,8 @@ export function WalletPanel({
         columns={saleColumns(fromMinor)}
         data={rows}
         mobileRow={SaleMobileRow}
+        onRowClick={(r) => router.push(`/sales/orders/${r.orderId}`)}
+        canClickRow={(r) => !!r.orderId}
         emptyState={{
           icon: <Globe />,
           title: "No international sales in this period",

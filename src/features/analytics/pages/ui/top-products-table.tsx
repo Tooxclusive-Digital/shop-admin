@@ -3,6 +3,7 @@
 
 import { Package } from "lucide-react";
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { DataTable } from "@/shared/ui/data-table";
 import { topProductsColumns } from "./top-products-columns";
 import { TopProductsMobileRow } from "./top-products-mobile-row";
@@ -15,6 +16,7 @@ export function TopProductsDataTable({
   data: CommerceTopProductRow[];
   toolbarRight?: React.ReactNode;
 }) {
+  const router = useRouter();
   const { money } = useFormatMoney();
   const columns = useMemo(() => topProductsColumns(money), [money]);
 
@@ -25,6 +27,8 @@ export function TopProductsDataTable({
       filterKey="product"
       filterPlaceholder="Search products..."
       mobileRow={TopProductsMobileRow}
+      onRowClick={(r) => router.push(`/products/${r.productId}`)}
+      canClickRow={(r) => !!r.productId}
       emptyState={{
         icon: <Package />,
         title: "No product sales in this range",
