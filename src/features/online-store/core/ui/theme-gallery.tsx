@@ -19,7 +19,7 @@ import {
   useThemeById,
   useUpsertDraftOverride,
 } from "../hooks/use-storefront-overrides";
-import type { ThemeGalleryItem } from "../types/theme.type";
+import type { StorefrontThemeRow, ThemeGalleryItem } from "../types/theme.type";
 
 type Props = {
   session: Session | null;
@@ -38,6 +38,16 @@ const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
  * (Andrea is Emilia Duncan's own, hidden from the gallery altogether.)
  */
 const BOOKING_THEME_KEYS = new Set(["calla", "clair"]);
+
+/**
+ * General themes no longer offered to other stores. They are hidden from
+ * the gallery like a custom build, but a store on one isn't tied to it:
+ * it keeps the theme and can move to any other. Matched by theme key.
+ */
+const RETIRED_THEME_KEYS = new Set(["modave", "venam"]);
+
+const isRetired = (t: StorefrontThemeRow) =>
+  !t.showInGallery && RETIRED_THEME_KEYS.has(t.key);
 
 export function ThemeGallery({ session, axios, storeId }: Props) {
   const router = useRouter();
@@ -64,7 +74,13 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // gallery visibility.
   const activeThemeQ = useThemeById(session, axios, draftThemeId);
   const activeThemeIsCustom =
-    !!activeThemeQ.data && activeThemeQ.data.showInGallery === false;
+    !!activeThemeQ.data &&
+    activeThemeQ.data.showInGallery === false &&
+    !isRetired(activeThemeQ.data);
+
+  // The live theme too: a store trying another one can still go back to a
+  // retired theme until it publishes the new one.
+  const liveThemeQ = useThemeById(session, axios, publishedThemeId);
 
   // Global storefront_themes rows (companyId null) are candidates for
   // every store; deactivating one (isActive=false) removes it here — the
@@ -77,13 +93,21 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // see their active theme instead of it landing wherever its name falls
   // in the alphabet.
   const themes = useMemo<ThemeGalleryItem[]>(() => {
-    const mapped = (themesQ.data ?? [])
+    const kept = [activeThemeQ.data, liveThemeQ.data].flatMap((t) =>
+      t && isRetired(t) ? [t] : [],
+    );
+    const byId = new Map(
+      [...kept, ...(themesQ.data ?? [])].map((t) => [t.id, t]),
+    );
+
+    const mapped = [...byId.values()]
       // A store that takes bookings sees only the booking themes, and one
-      // that doesn't sees none of them. Its current theme always stays,
+      // that doesn't sees none of them. The themes it's on always stay,
       // so nobody is locked out of customising what's live.
       .filter(
         (t) =>
           t.id === draftThemeId ||
+          t.id === publishedThemeId ||
           (bookingsEnabled
             ? BOOKING_THEME_KEYS.has(t.key)
             : !BOOKING_THEME_KEYS.has(t.key)),
@@ -91,7 +115,9 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
       .map((t) => ({
         id: t.id,
         name: t.displayName || t.key,
-        description: t.description ?? undefined,
+        description: isRetired(t)
+          ? "Only stores already using this theme can keep it."
+          : (t.description ?? undefined),
         imageSrc: t.previewImageUrl || FALLBACK_PREVIEW_IMAGE,
         disabled: t.isPremium && t.id !== draftThemeId,
       }));
@@ -103,7 +129,14 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
 
     const [active] = mapped.splice(activeIndex, 1);
     return [active, ...mapped];
-  }, [themesQ.data, draftThemeId, bookingsEnabled]);
+  }, [
+    themesQ.data,
+    activeThemeQ.data,
+    liveThemeQ.data,
+    draftThemeId,
+    publishedThemeId,
+    bookingsEnabled,
+  ]);
 
   // bookingsLoading is included so booking themes don't appear or vanish
   // a beat after the page draws.
@@ -111,6 +144,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
     themeStatusQ.isLoading ||
     themesQ.isLoading ||
     activeThemeQ.isLoading ||
+    liveThemeQ.isLoading ||
     bookingsLoading;
   const error =
     (themeStatusQ.error as Error | null)?.message ??
@@ -127,9 +161,9 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
     );
   }
 
-  // A store on a custom-built theme never sees other themes at all — no
-  // Modave, no Venam, no switch option — so it can't be accidentally
-  // (or deliberately, from this screen) reassigned away from its build.
+  // A store on a custom-built theme never sees other themes at all, and
+  // has no switch option, so it can't be accidentally (or deliberately,
+  // from this screen) reassigned away from its build.
   if (activeThemeIsCustom && activeThemeQ.data) {
     return (
       <div className="space-y-4">
