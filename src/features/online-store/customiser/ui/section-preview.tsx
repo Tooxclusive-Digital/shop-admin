@@ -118,6 +118,7 @@ export function SectionPreview({
         hero={hero}
         homeSections={homeSections}
         breakpoint={breakpoint}
+        themeKey={resolved.meta?.themeKey}
       />
     );
 

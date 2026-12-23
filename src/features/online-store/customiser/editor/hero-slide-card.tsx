@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import type { HeroSlideDraft } from "../types/customiser.type";
 import { LabeledInput } from "../helpers/helpers";
+import { ProductField, productLabel } from "./product-field";
 
 type FieldFocus = {
   onFocusField: (fieldId: string) => void;
@@ -25,6 +26,7 @@ export function HeroSlideCard({
   open,
   disabled,
   isUploading,
+  photos = false,
   focus,
   onOpen,
   onPatch,
@@ -41,6 +43,9 @@ export function HeroSlideCard({
   open: boolean;
   disabled: boolean;
   isUploading: boolean;
+  /** Adire: photos side by side over one set of words. Each can name the
+   *  product in it, and only the first carries the words. */
+  photos?: boolean;
   focus: FieldFocus;
   onOpen: () => void;
   onPatch: (changes: Partial<HeroSlideDraft>) => void;
@@ -52,6 +57,8 @@ export function HeroSlideCard({
   onClearMobile: () => void;
 }) {
   const several = count > 1;
+  const noun = photos ? "Photo" : "Slide";
+  const words = !photos || index === 0;
 
   const body = (
     <div className="space-y-4">
@@ -70,7 +77,7 @@ export function HeroSlideCard({
         ) : (
           <div className="flex h-36 w-full items-center justify-center rounded-lg border bg-muted/30 text-xs text-muted-foreground">
             {several
-              ? "Choose an image to show this slide"
+              ? `Choose an image to show this ${noun.toLowerCase()}`
               : "No image selected"}
           </div>
         )}
@@ -142,46 +149,66 @@ export function HeroSlideCard({
         </div>
       </div>
 
-      <LabeledInput
-        label="Headline"
-        value={slide.heading}
-        onChange={(v) => onPatch({ heading: v })}
-        disabled={disabled}
-        fieldId="hero.heading"
-        onFocusField={focus.onFocusField}
-        onBlurField={focus.onBlurField}
-      />
-      <LabeledInput
-        label="Subtext"
-        value={slide.subtext}
-        onChange={(v) => onPatch({ subtext: v })}
-        disabled={disabled}
-        fieldId="hero.subtext"
-        onFocusField={focus.onFocusField}
-        onBlurField={focus.onBlurField}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <LabeledInput
-          label="Button label"
-          value={slide.ctaLabel}
-          placeholder="Optional"
-          onChange={(v) => onPatch({ ctaLabel: v })}
+      {photos ? (
+        <ProductField
+          label="Product in this photo"
+          hint="Optional. Its name and price show on the photo and link to it."
+          value={slide.product ?? {}}
+          onChange={(product) => onPatch({ product })}
           disabled={disabled}
-          fieldId="hero.cta"
-          onFocusField={focus.onFocusField}
-          onBlurField={focus.onBlurField}
         />
-        <LabeledInput
-          label="Button link"
-          value={slide.ctaHref}
-          placeholder="/shop"
-          onChange={(v) => onPatch({ ctaHref: v })}
-          disabled={disabled}
-          fieldId="hero.cta"
-          onFocusField={focus.onFocusField}
-          onBlurField={focus.onBlurField}
-        />
-      </div>
+      ) : null}
+
+      {words ? (
+        <>
+          <LabeledInput
+            label="Headline"
+            value={slide.heading}
+            onChange={(v) => onPatch({ heading: v })}
+            disabled={disabled}
+            fieldId="hero.heading"
+            onFocusField={focus.onFocusField}
+            onBlurField={focus.onBlurField}
+          />
+          <LabeledInput
+            label="Subtext"
+            value={slide.subtext}
+            onChange={(v) => onPatch({ subtext: v })}
+            disabled={disabled}
+            fieldId="hero.subtext"
+            onFocusField={focus.onFocusField}
+            onBlurField={focus.onBlurField}
+          />
+        </>
+      ) : slide.product?.productSlug ? null : (
+        <div className="text-[12px] text-muted-foreground">
+          Or link the photo somewhere else, such as a category.
+        </div>
+      )}
+      {!words && slide.product?.productSlug ? null : (
+        <div className="grid grid-cols-2 gap-3">
+          <LabeledInput
+            label={words ? "Button label" : "Link label"}
+            value={slide.ctaLabel}
+            placeholder="Optional"
+            onChange={(v) => onPatch({ ctaLabel: v })}
+            disabled={disabled}
+            fieldId="hero.cta"
+            onFocusField={focus.onFocusField}
+            onBlurField={focus.onBlurField}
+          />
+          <LabeledInput
+            label={words ? "Button link" : "Link"}
+            value={slide.ctaHref}
+            placeholder="/shop"
+            onChange={(v) => onPatch({ ctaHref: v })}
+            disabled={disabled}
+            fieldId="hero.cta"
+            onFocusField={focus.onFocusField}
+            onBlurField={focus.onBlurField}
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -210,7 +237,9 @@ export function HeroSlideCard({
             )}
           </span>
           <span className="min-w-0">
-            <span className="block text-xs font-medium">Slide {index + 1}</span>
+            <span className="block text-xs font-medium">
+              {noun} {index + 1}
+            </span>
             <span
               className={cn(
                 "block truncate text-xs",
@@ -218,7 +247,11 @@ export function HeroSlideCard({
               )}
             >
               {slide.imageSrc
-                ? slide.heading || "No headline"
+                ? photos && slide.product?.productSlug
+                  ? productLabel(slide.product)
+                  : words
+                    ? slide.heading || "No headline"
+                    : slide.ctaLabel || "No product or link"
                 : "Needs an image to show"}
             </span>
           </span>
@@ -229,7 +262,7 @@ export function HeroSlideCard({
             size="icon"
             variant="ghost"
             className="size-7"
-            aria-label="Move slide up"
+            aria-label={`Move ${noun.toLowerCase()} up`}
             disabled={disabled || index === 0}
             onClick={() => onMove(-1)}
           >
@@ -240,7 +273,7 @@ export function HeroSlideCard({
             size="icon"
             variant="ghost"
             className="size-7"
-            aria-label="Move slide down"
+            aria-label={`Move ${noun.toLowerCase()} down`}
             disabled={disabled || index === count - 1}
             onClick={() => onMove(1)}
           >
@@ -251,7 +284,7 @@ export function HeroSlideCard({
             size="icon"
             variant="ghost"
             className="size-7 text-muted-foreground hover:text-destructive"
-            aria-label="Remove slide"
+            aria-label={`Remove ${noun.toLowerCase()}`}
             disabled={disabled}
             onClick={onRemove}
           >

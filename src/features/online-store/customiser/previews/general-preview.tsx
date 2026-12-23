@@ -6,6 +6,15 @@ import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { BOOKING_SECTION_TYPES } from "../editor/booking-sections-board";
+import { ProductThumb } from "@/features/marketing/campaigns/email-builder/ui/product-picker";
+import { productLabel } from "../editor/product-field";
+import { isAdire, themeDraws } from "../editor/theme-parts";
+import {
+  AdireHeroPreview,
+  CategoryNamesPreview,
+  LookPreview,
+  TextColumnsPreview,
+} from "./adire-preview";
 import type { PreviewBreakpoint } from "../types/customiser.type";
 import type {
   HeroCtaStyle,
@@ -19,13 +28,17 @@ const GeneralPreview = ({
   hero,
   homeSections = [],
   breakpoint = "desktop",
+  themeKey,
 }: {
   section: string;
   draft: any;
   hero: any;
   homeSections?: any[];
   breakpoint?: PreviewBreakpoint;
+  themeKey?: string | null;
 }) => {
+  const adire = isAdire(themeKey);
+  const phone = breakpoint === "mobile";
   const focusedField: string | null | undefined = draft?.focusedField;
   const { bookingsEnabled } = useBookingsEnabled();
   // These grids simulate the storefront at a chosen width, not the real
@@ -54,6 +67,7 @@ const GeneralPreview = ({
           imageAlt: draft.heroImageAlt,
           ctaLabel: draft.heroCtaLabel,
           ctaHref: draft.heroCtaHref,
+          product: draft.heroProduct,
         },
         ...(draft.heroExtraSlides ?? []),
       ]
@@ -157,7 +171,7 @@ const GeneralPreview = ({
   // merging any unsaved editor draft) show up.
   const previewSections = homeSections
     .map((base: any) => {
-      if (!base?.type) return null;
+      if (!base?.type || !themeDraws(base.type, themeKey)) return null;
       const withDraft = { ...base, ...sectionsDraft[base.type] };
       return withDraft.enabled !== false ? withDraft : null;
     })
@@ -167,7 +181,40 @@ const GeneralPreview = ({
     <div className="mx-auto max-w-[1100px] space-y-4">
       <div>
         {/* Home hero */}
-        {previewHeroEnabled && (
+        {previewHeroEnabled && adire ? (
+          <AdireHeroPreview
+            photos={
+              isHeroTab
+                ? draftSlides.map((s, i) => ({
+                    src: s.imageSrc,
+                    product: s.product,
+                    link: i > 0 ? s.ctaLabel : undefined,
+                  }))
+                : savedSlides.length
+                  ? savedSlides.map((s, i) => ({
+                      src: s?.image?.src,
+                      product: s,
+                      link: i > 0 ? s?.content?.cta?.label : undefined,
+                    }))
+                  : [{ src: hero?.image?.src, product: hero?.image }]
+            }
+            active={isHeroTab ? activeSlideIndex : undefined}
+            heading={isHeroTab ? draft.heroHeading : hero?.content?.heading}
+            subtext={isHeroTab ? draft.heroSubtext : hero?.content?.description}
+            ctaLabel={
+              isHeroTab ? draft.heroCtaLabel : hero?.content?.cta?.label
+            }
+            ctaStyle={previewCtaStyle}
+            centred={
+              (isHeroTab ? draft.heroAlign : hero?.layout?.align) === "center"
+            }
+            headingClass={headingClass}
+            subtextClass={subtextClass}
+            phone={phone}
+            focusedField={focusedField}
+          />
+        ) : null}
+        {previewHeroEnabled && !adire && (
           <div
             className={cn(
               "relative",
@@ -326,7 +373,20 @@ const GeneralPreview = ({
         >
           {previewSections.map((s: any, i: number) => (
             <div key={`${s.type}-${i}`} className="space-y-3">
-              {s.type === "topCategories" && (
+              {s.type === "topCategories" && adire && (
+                <CategoryNamesPreview
+                  title={s.title}
+                  subtitle={s.subtitle}
+                  phone={phone}
+                />
+              )}
+              {s.type === "shopTheLook" && (
+                <LookPreview section={s} stacked={phone} />
+              )}
+              {s.type === "textColumns" && (
+                <TextColumnsPreview section={s} stacked={phone} />
+              )}
+              {s.type === "topCategories" && !adire && (
                 <CategoryRailPreview
                   title={s.title}
                   subtitle={s.subtitle}
@@ -352,7 +412,7 @@ const GeneralPreview = ({
               )}
               {s.type === "featureShowcase" && (
                 <ImageTextPreview
-                  section={s}
+                  section={adire ? s : { ...s, productSlug: undefined }}
                   stacked={breakpoint === "mobile"}
                 />
               )}
@@ -709,6 +769,15 @@ function ImageTextPreview({
             {p}
           </div>
         ))}
+        {section?.productSlug ? (
+          <div className="flex items-center gap-2 text-xs">
+            <ProductThumb
+              imageUrl={section.productImage}
+              name={productLabel(section)}
+            />
+            {productLabel(section)}
+          </div>
+        ) : null}
         {content.cta?.label ? (
           <span
             className="inline-block rounded-full px-3 py-1 text-[12px] font-medium"
