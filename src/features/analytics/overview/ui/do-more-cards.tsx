@@ -68,6 +68,7 @@ export function DoMoreCards({ besideOrders }: { besideOrders: boolean }) {
           <Link
             key={card.key}
             href={card.href}
+            data-snow-ledge="14"
             className="flex overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20"
           >
             <span className="relative block w-28 shrink-0 bg-muted">

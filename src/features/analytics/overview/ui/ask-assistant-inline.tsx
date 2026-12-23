@@ -44,6 +44,7 @@ export function AskAssistantInline() {
         Ask your AI Assistant
       </h3>
       <form
+        data-snow-ledge="18"
         data-tour="ask-assistant"
         onSubmit={(e) => {
           e.preventDefault();

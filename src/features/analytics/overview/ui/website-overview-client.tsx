@@ -25,6 +25,7 @@ import type { DetailPoint } from "./metric-detail";
 import { OverviewNeedsYou } from "./overview-needs-you";
 import { AskAssistantInline } from "./ask-assistant-inline";
 import { DoMoreCards } from "./do-more-cards";
+import { HolidaySnowToggle } from "./holiday-snow-toggle";
 import { LatestOrders } from "./latest-orders";
 import { cn } from "@/lib/utils";
 import { useHomeSummary } from "../hooks/use-home-summary";
@@ -302,7 +303,7 @@ export function WebsiteOverviewClient() {
       {canSeeTraffic && (
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2 sm:justify-end",
+            "relative flex flex-wrap items-center gap-2 sm:justify-end",
             // Level with gross sales, which has a row to itself.
             canSeeAnalytics &&
               "@3xl/home:absolute @3xl/home:top-0 @3xl/home:right-0 @3xl/home:z-10",
@@ -348,7 +349,19 @@ export function WebsiteOverviewClient() {
               onOpenChange={setCalendarOpen}
             />
           </div>
+          {/* Where the filters fill the row (phones, small tablets) it sits
+              under them, level with gross sales. */}
+          <HolidaySnowToggle
+            className={
+              canSeeAnalytics
+                ? "@max-xl/home:absolute @max-xl/home:top-[calc(100%+24px)] @max-xl/home:right-0 @max-xl/home:z-10"
+                : undefined
+            }
+          />
         </div>
+      )}
+      {!canSeeTraffic && (
+        <HolidaySnowToggle className="absolute top-0 right-0 z-10" />
       )}
 
       <div className="space-y-6">
