@@ -15,6 +15,7 @@ import {
   themeDraws,
 } from "../editor/theme-parts";
 import { BalogunBandPreview, ShopByPricePreview } from "./balogun-preview";
+import { BedHomePreview } from "./bed-home-preview";
 import {
   AdireHeroPreview,
   CategoryNamesPreview,
@@ -416,6 +417,7 @@ const GeneralPreview = ({
               {s.type === "shopByPrice" && (
                 <ShopByPricePreview section={s} productCols={productCols} />
               )}
+              <BedHomePreview section={s} stacked={phone} />
               {s.type === "topCategories" && !adire && (
                 <CategoryRailPreview
                   title={s.title}

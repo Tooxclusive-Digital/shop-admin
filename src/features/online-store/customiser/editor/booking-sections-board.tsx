@@ -15,6 +15,7 @@ import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-featu
 import { cn } from "@/lib/utils";
 import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
+import { useSection, type SaveSections } from "./use-section";
 
 /**
  * The booking themes' homepage sections (Calla, Clair de Lune). Most of
@@ -24,22 +25,6 @@ import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
  * that section and the store takes bookings. Edits merge into the section, so anything set by hand
  * that a panel doesn't show is kept.
  */
-
-type Save = (next: any[], opts?: { debounceMs?: number }) => void;
-
-function useSection(sections: any[], type: string, autosaveSections: Save) {
-  const idx = sections.findIndex((s) => s?.type === type);
-  const section = idx >= 0 ? sections[idx] : null;
-  const patch = (
-    changes: Record<string, unknown>,
-    opts?: { debounceMs?: number },
-  ) =>
-    autosaveSections(
-      sections.map((s, i) => (i === idx ? { ...s, ...changes } : s)),
-      opts,
-    );
-  return { section, patch };
-}
 
 function SectionPanel({
   title,
@@ -415,7 +400,7 @@ function PoliciesPanel({ sections, autosaveSections }: Props) {
   );
 }
 
-type Props = { sections: any[]; autosaveSections: Save };
+type Props = { sections: any[]; autosaveSections: SaveSections };
 
 /** The homepage sections only a business that takes bookings uses. */
 export const BOOKING_SECTION_TYPES = new Set([

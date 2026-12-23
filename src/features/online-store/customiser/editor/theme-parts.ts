@@ -7,6 +7,13 @@ const ONLY_IN: Record<string, string[]> = {
   shopTheLook: ["adire", "balogun"],
   textColumns: ["adire", "balogun"],
   shopByPrice: ["balogun"],
+  bedSizeSection: ["lsahome"],
+  bedLayersSection: ["lsahome"],
+  beddingSetsSection: ["lsahome"],
+  mattressPairSection: ["lsahome"],
+  towelWallSection: ["lsahome"],
+  roomTilesSection: ["lsahome"],
+  homeStoresSection: ["lsahome"],
 };
 
 type ThemeKey = string | null | undefined;

@@ -41,6 +41,13 @@ const NAMES: Record<string, string> = {
   shopTheLook: "Shop the look",
   textColumns: "Text columns",
   shopByPrice: "Shop by price",
+  bedSizeSection: "Bed size",
+  bedLayersSection: "Bed layers",
+  beddingSetsSection: "Bedding sets",
+  mattressPairSection: "Mattresses",
+  towelWallSection: "Towels",
+  roomTilesSection: "Rest of the room",
+  homeStoresSection: "Stores",
 };
 
 const humanise = (type: string) =>
