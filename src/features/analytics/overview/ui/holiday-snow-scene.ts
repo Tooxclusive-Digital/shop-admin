@@ -21,7 +21,7 @@ const DEEPEST = 24;
 const BUMP_REACH = 4;
 const BUMP_HEIGHT = 0.85;
 /** Neighbouring columns steeper than this slide level. */
-const STEEPEST = 2.6;
+const STEEPEST = 2.4;
 
 const STIR_REACH = 120;
 const PUFF_REACH = 180;
@@ -61,8 +61,10 @@ type Ledge = {
   width: number;
   height: number;
   corner: number;
-  deepest: number;
   heights: Float32Array;
+  /** The drift this pile grows into: how high each column may get. */
+  drift: Float32Array;
+  deepest: number;
 };
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
@@ -77,15 +79,48 @@ function cornerDrop(ledge: Ledge, x: number) {
   return ledge.corner - Math.sqrt(ledge.corner ** 2 - across ** 2);
 }
 
-/** Piles thin out towards the ends, where snow would slide off. */
-function deepestAt(ledge: Ledge, x: number) {
-  const fromEnd = Math.min(x, ledge.width - x);
-  const slope = clamp(
-    (fromEnd - ledge.corner * 0.3) / (ledge.corner * 0.7 + 16),
-    0,
-    1,
+/**
+ * A drift the way wind leaves it: hills of different heights and widths, some
+ * running into each other, with dips between them. It thins out towards the
+ * ends, where snow would slide off.
+ */
+function makeDrift(width: number, corner: number, deepest: number) {
+  const hills: { x: number; reach: number; height: number }[] = [];
+  for (let x = between(8, 40); x < width; x += between(38, 104))
+    hills.push({ x, reach: between(26, 60), height: between(0.32, 1) });
+  // One is always full height, so no ledge ends up nearly bare.
+  if (hills.length) hills[Math.floor(Math.random() * hills.length)].height = 1;
+
+  return Float32Array.from(
+    { length: Math.ceil(width / COLUMN) + 1 },
+    (_, i) => {
+      const x = i * COLUMN;
+      let bare = 0.9;
+      for (const hill of hills) {
+        const away = Math.abs(x - hill.x) / hill.reach;
+        if (away < 1)
+          bare *= 1 - hill.height * (0.5 + 0.5 * Math.cos(Math.PI * away));
+      }
+      const fromEnd = Math.min(x, width - x);
+      const slope = clamp((fromEnd - corner * 0.3) / (corner * 0.7 + 26), 0, 1);
+      return deepest * (1 - bare) * slope * slope * (3 - 2 * slope);
+    },
   );
-  return ledge.deepest * slope * (2 - slope);
+}
+
+/** The theme's colour at any strength, for shading, however it is written. */
+function tintsOf(color: string) {
+  const dot = document.createElement("canvas");
+  dot.width = dot.height = 1;
+  const context = dot.getContext("2d");
+  if (context) {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+  }
+  const [red, green, blue] = context?.getImageData(0, 0, 1, 1).data ?? [
+    0, 0, 0,
+  ];
+  return (strength: number) => `rgb(${red} ${green} ${blue} / ${strength})`;
 }
 
 const covers = (ledge: Ledge, x: number) =>
@@ -105,7 +140,9 @@ export function startSnow(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let color = "";
-  let pileStrength = 0;
+  let tint = tintsOf("transparent");
+  let pileTop = 0;
+  let pileFoot = 0;
   let lastMeasure = -Infinity;
   let lastFrame = 0;
   let frame = 0;
@@ -136,8 +173,12 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const measure = () => {
     const box = canvas.getBoundingClientRect();
     const style = getComputedStyle(canvas);
-    color = style.color;
-    pileStrength = Number(style.getPropertyValue("--pile-strength")) || 0.2;
+    if (style.color !== color) {
+      color = style.color;
+      tint = tintsOf(color);
+    }
+    pileTop = Number(style.getPropertyValue("--pile-top"));
+    pileFoot = Number(style.getPropertyValue("--pile-foot"));
 
     const scale = Math.min(window.devicePixelRatio || 1, 2);
     if (box.width !== width || box.height !== height) {
@@ -166,21 +207,23 @@ export function startSnow(canvas: HTMLCanvasElement) {
       seen.add(element);
       const known = ledges.get(element);
       const columns = Math.ceil(rect.width / COLUMN) + 1;
+      const corner = Math.min(
+        parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+        rect.height / 2,
+        rect.width / 2,
+      );
+      const deepest =
+        Number(element.getAttribute("data-snow-ledge")) || DEEPEST;
+      const kept = known?.heights.length === columns ? known : undefined;
       const next: Ledge = {
         left: rect.left - box.left,
         top,
         width: rect.width,
         height: rect.height,
-        corner: Math.min(
-          parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
-          rect.height / 2,
-          rect.width / 2,
-        ),
-        deepest: Number(element.getAttribute("data-snow-ledge")) || DEEPEST,
-        heights:
-          known?.heights.length === columns
-            ? known.heights
-            : new Float32Array(columns),
+        corner,
+        heights: kept?.heights ?? new Float32Array(columns),
+        drift: kept?.drift ?? makeDrift(rect.width, corner, deepest),
+        deepest,
       };
       ledges.set(element, next);
     });
@@ -189,14 +232,16 @@ export function startSnow(canvas: HTMLCanvasElement) {
   };
 
   const land = (ledge: Ledge, x: number, amount: number) => {
+    const { heights, drift } = ledge;
     const middle = Math.round((x - ledge.left) / COLUMN);
+    const usual = drift.reduce((sum, h) => sum + h, 0) / drift.length || 1;
     for (let i = middle - BUMP_REACH; i <= middle + BUMP_REACH; i++) {
-      if (i < 0 || i >= ledge.heights.length) continue;
+      if (i < 0 || i >= heights.length) continue;
       const away = (i - middle) / BUMP_REACH;
-      ledge.heights[i] = Math.min(
-        ledge.heights[i] + amount * (1 - away * away),
-        deepestAt(ledge, i * COLUMN),
-      );
+      // More stays on the hills and less in the dips, so it is a drift from
+      // the first few flakes and never a flat layer.
+      const share = (amount * (1 - away * away) * drift[i]) / usual;
+      heights[i] = Math.min(heights[i] + share, drift[i]);
     }
   };
 
@@ -241,7 +286,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
       if (vx !== 0 && ahead >= 0 && ahead < heights.length)
         heights[ahead] = Math.min(
           heights[ahead] + taken * 0.25,
-          deepestAt(ledge, ahead * COLUMN),
+          ledge.drift[ahead],
         );
       if (powder.length < 260 && Math.random() < taken * 0.4)
         powder.push({
@@ -383,39 +428,31 @@ export function startSnow(canvas: HTMLCanvasElement) {
     for (const ledge of ledges.values()) {
       const { heights } = ledge;
       if (!heights.some((h) => h > 0.15)) continue;
-      const pointAt = (i: number) => {
-        const x = Math.min(i * COLUMN, ledge.width);
-        return {
-          x: ledge.left + x,
-          y: ledge.top + cornerDrop(ledge, x) - heights[i],
-        };
-      };
-      const body = new Path2D();
-      const crest = new Path2D();
-      const start = pointAt(0);
-      body.moveTo(start.x, start.y);
-      for (let i = 1; i < heights.length; i++) {
-        const a = pointAt(i - 1);
-        const b = pointAt(i);
-        body.lineTo(b.x, b.y);
-        // No line along a bare edge: that would only tint the card's border.
-        if (heights[i - 1] > 0.6 && heights[i] > 0.6) {
-          crest.moveTo(a.x, a.y);
-          crest.lineTo(b.x, b.y);
-        }
-      }
-      const end = pointAt(heights.length - 1);
       // Down behind a card's rounded corners, whose own edge then trims it.
       const under = ledge.top + ledge.corner;
-      body.lineTo(end.x, under);
-      body.lineTo(start.x, under);
-      body.closePath();
-      context.globalAlpha = pileStrength;
-      context.fill(body);
-      context.globalAlpha = Math.min(pileStrength * 1.8, 1);
-      context.lineWidth = 1;
-      context.stroke(crest);
+      context.beginPath();
+      context.moveTo(ledge.left, under);
+      heights.forEach((h, i) => {
+        const x = Math.min(i * COLUMN, ledge.width);
+        context.lineTo(ledge.left + x, ledge.top + cornerDrop(ledge, x) - h);
+      });
+      context.lineTo(ledge.left + ledge.width, under);
+      context.closePath();
+      // Lit from above, which is what makes it round: on a white page the foot
+      // is the shaded part, on a dark one the top is the bright part.
+      const shade = context.createLinearGradient(
+        0,
+        ledge.top - ledge.deepest,
+        0,
+        ledge.top,
+      );
+      shade.addColorStop(0, tint(pileTop));
+      shade.addColorStop(1, tint(pileFoot));
+      context.fillStyle = shade;
+      context.globalAlpha = 1;
+      context.fill();
     }
+    context.fillStyle = color;
 
     for (const grain of powder) {
       context.globalAlpha = grain.life * 0.5;
