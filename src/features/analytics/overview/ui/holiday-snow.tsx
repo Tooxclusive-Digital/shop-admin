@@ -30,7 +30,7 @@ function SnowCanvas() {
     <canvas
       ref={canvasRef}
       aria-hidden
-      className="pointer-events-none absolute -top-[22px] -left-3 -z-10 h-[calc(100vh-44px)] w-[calc(100%+24px)] text-primary [--pile-strength:0.16] motion-reduce:hidden sm:-left-5 sm:w-[calc(100%+40px)] dark:text-foreground dark:[--pile-strength:0.5] print:hidden"
+      className="pointer-events-none absolute -top-[22px] -left-3 -z-10 h-[calc(100vh-44px)] w-[calc(100%+24px)] text-primary [--pile-foot:0.3] [--pile-top:0.12] motion-reduce:hidden sm:-left-5 sm:w-[calc(100%+40px)] dark:text-foreground dark:[--pile-foot:0.4] dark:[--pile-top:0.9] print:hidden"
     />
   );
 }
