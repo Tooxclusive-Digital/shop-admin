@@ -10,7 +10,9 @@ import { HomepageSectionsEditor } from "./homepage-sections-editor";
 import { FooterEditor } from "./footer-editor";
 import { SeoEditor } from "./seo-editor";
 import { CategoryPageEditor } from "./category-page-editor";
+import { AdireProductPageEditor } from "./adire-product-page-editor";
 import { ProductPageEditor } from "./product-page-editor";
+import { isAdire } from "./theme-parts";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { AboutEditor } from "./about-editor";
 import { ContactEditor } from "./contact-editor";
@@ -65,13 +67,20 @@ export function EditorPanel({
             setDraft={setDraft}
           />
         )}
-        {section === "productPage" && (
-          <ProductPageEditor
-            resolved={resolved}
-            draft={draft}
-            setDraft={setDraft}
-          />
-        )}
+        {section === "productPage" &&
+          (isAdire(resolved.meta?.themeKey) ? (
+            <AdireProductPageEditor
+              resolved={resolved}
+              draft={draft}
+              setDraft={setDraft}
+            />
+          ) : (
+            <ProductPageEditor
+              resolved={resolved}
+              draft={draft}
+              setDraft={setDraft}
+            />
+          ))}
         {section === "footer" && (
           <FooterEditor resolved={resolved} draft={draft} setDraft={setDraft} />
         )}

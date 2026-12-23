@@ -83,7 +83,7 @@ const SECTIONS = [
     id: "productPage",
     label: "Product page",
     icon: ShoppingBag,
-    hint: "Gallery, description, related products",
+    hint: "Photos, details, suggested products",
     accent: "sky",
   },
   {

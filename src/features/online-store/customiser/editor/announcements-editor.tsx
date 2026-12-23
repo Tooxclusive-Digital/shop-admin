@@ -1,11 +1,9 @@
 "use client";
 
 import * as React from "react";
-import axios from "axios";
 import { useSession } from "next-auth/react";
 import { ChevronLeft, ChevronRight, Megaphone, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AppImage } from "@/shared/ui/app-image";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
@@ -37,11 +35,6 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import { useGetDiscountCodes } from "@/features/marketing/discounts/hooks/use-discounts";
-import { UploadImageModal } from "@/features/content/files/ui/upload-image-modal";
-import {
-  MediaLibrary,
-  type MediaItem,
-} from "@/features/content/files/ui/media-library";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { LabeledChoice, LabeledInput, LabeledSwitch, Panel } from "../helpers/helpers";
 import { collectionHref } from "../helpers/nav-items";
@@ -66,6 +59,7 @@ import {
   type AnnouncementStatus,
 } from "../announcements/announcements";
 import { useAnnouncementResults } from "../announcements/use-announcement-results";
+import { ImageField } from "./image-field";
 
 const GROUPS: AnnouncementStatus[] = ["live", "scheduled", "off", "ended"];
 const KINDS: AnnouncementKind[] = ["offer", "emails", "bar"];
@@ -420,7 +414,14 @@ function PopupFields({ announcement: a, onChange }: FieldsProps) {
           onChange={(e) => onChange({ message: e.target.value })}
         />
       </div>
-      <ImageField announcement={a} onChange={onChange} />
+      <ImageField
+        image={a.image}
+        alt={a.title?.trim() || "Announcement"}
+        folder="announcements"
+        tag="announcement-image"
+        description="An image for this popup. Wide images work best."
+        onChange={(image) => onChange({ image }, 0)}
+      />
       {emails ? (
         <LabeledInput
           label="Button text"
@@ -557,121 +558,6 @@ function CodeField({ announcement: a, onChange }: FieldsProps) {
           ? "Shown with a Copy button. Codes are made in Discounts."
           : "No active codes. Make one in Discounts."}
       </div>
-    </div>
-  );
-}
-
-function ImageField({ announcement: a, onChange }: FieldsProps) {
-  const { data: session } = useSession();
-  const { activeStoreId } = useStoreScope();
-  const [uploadOpen, setUploadOpen] = React.useState(false);
-  const [libraryOpen, setLibraryOpen] = React.useState(false);
-  const [isUploading, setIsUploading] = React.useState(false);
-  const alt = a.title?.trim() || "Announcement";
-
-  return (
-    <div className="space-y-2">
-      <div className="text-xs font-medium">Image (optional)</div>
-      {a.image?.src ? (
-        <div className="h-32 w-full overflow-hidden rounded-lg border bg-muted">
-          <AppImage
-            width={480}
-            height={128}
-            src={a.image.src}
-            alt={a.image.alt || alt}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={isUploading}
-          onClick={() => setUploadOpen(true)}
-        >
-          Upload image
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isUploading}
-          onClick={() => setLibraryOpen(true)}
-        >
-          Choose from library
-        </Button>
-        {a.image?.src ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => onChange({ image: undefined }, 0)}
-          >
-            Remove
-          </Button>
-        ) : null}
-      </div>
-
-      <MediaLibrary
-        open={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-        onSelect={(items: MediaItem[]) => {
-          const url = items[0]?.url;
-          if (url) onChange({ image: { src: url, alt } }, 0);
-          setLibraryOpen(false);
-        }}
-        companyId={session?.user?.companyId ?? ""}
-        accept="images"
-        session={session}
-      />
-
-      <UploadImageModal
-        open={uploadOpen}
-        onClose={() => setUploadOpen(false)}
-        isSubmitting={isUploading}
-        defaultFileName="announcement.jpg"
-        title="Upload image"
-        description="An image for this popup. Wide images work best."
-        onUpload={async ({ file, fileName, mimeType }) => {
-          setIsUploading(true);
-          try {
-            const uniqueName = `${Date.now()}-${fileName}`;
-            const presignRes = await axios.post<{
-              uploads: Array<{ key: string; uploadUrl: string; url: string }>;
-            }>("/api/uploads/media-presign", {
-              storeId: activeStoreId,
-              folder: "announcements",
-              files: [{ fileName: uniqueName, mimeType }],
-            });
-            const first = presignRes.data.uploads?.[0];
-            if (!first) throw new Error("No presigned upload returned");
-
-            const putRes = await fetch(first.uploadUrl, {
-              method: "PUT",
-              body: file,
-              headers: { "Content-Type": mimeType || "application/octet-stream" },
-            });
-            if (!putRes.ok) {
-              const t = await putRes.text().catch(() => "");
-              throw new Error(`S3 upload failed (${putRes.status}) ${t}`);
-            }
-
-            const { data: finalized } = await axios.post("/api/uploads/finalize", {
-              storeId: activeStoreId,
-              key: first.key,
-              url: first.url,
-              fileName: uniqueName,
-              mimeType,
-              folder: "announcements",
-              tag: "announcement-image",
-              altText: alt,
-            });
-            onChange({ image: { src: (finalized?.url ?? first.url) as string, alt } }, 0);
-            setUploadOpen(false);
-          } finally {
-            setIsUploading(false);
-          }
-        }}
-      />
     </div>
   );
 }

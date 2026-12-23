@@ -13,6 +13,8 @@ import { AboutPreview } from "../previews/about-preview";
 import { ContactPreview } from "../previews/contact-preview";
 import { ServicesPreview } from "../previews/services-preview";
 import { CategoryPagePreview } from "../previews/category-page-preview";
+import { isAdire } from "../editor/theme-parts";
+import { AdireProductPagePreview } from "../previews/adire-product-page-preview";
 import { ProductPagePreview } from "../previews/product-page-preview";
 import { PreviewShell } from "../previews/preview-shell";
 import { GoogleSerpPreview } from "../previews/google-serp-preview";
@@ -102,6 +104,12 @@ export function SectionPreview({
       />
     ) : section === "categoryPage" ? (
       <CategoryPagePreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "productPage" && isAdire(resolved.meta?.themeKey) ? (
+      <AdireProductPagePreview
         resolved={resolved}
         draft={draft}
         breakpoint={breakpoint}

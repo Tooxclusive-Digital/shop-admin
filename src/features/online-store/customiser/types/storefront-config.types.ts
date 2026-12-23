@@ -231,7 +231,33 @@ export type UiProductDetails = {
   showInfoSections: boolean;
 };
 
+export type ProductNoteIcon =
+  | "delivery"
+  | "pickup"
+  | "returns"
+  | "payment"
+  | "gift"
+  | "info";
+
+export type ProductNote = {
+  icon?: ProductNoteIcon;
+  title?: string;
+  text?: string;
+  href?: string;
+};
+
+/** What a shop adds to every product page. Read by Adire. Mirrors the
+ *  storefront's ProductPageExtrasV1. */
+export type UiProductPage = {
+  notes?: ProductNote[];
+  askShop?: boolean;
+  sizeGuide?: { image?: { src?: string; alt?: string }; text?: string };
+  suggestionsTitle?: string;
+  recentlyViewed?: boolean;
+};
+
 export type UiProduct = {
+  page?: UiProductPage;
   galleryVariant: "V1" | "V2" | "V3" | string;
   productDetails: UiProductDetails;
   recommendations: UiProductRecommendations;

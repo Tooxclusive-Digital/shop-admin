@@ -2,8 +2,7 @@ import type {
   HeroAlign,
   HeroCtaStyle,
   HeroHeadingSize,
-  HeroTextSize,
-} from "./storefront-config.types";
+  HeroTextSize, UiProductPage } from "./storefront-config.types";
 import type { AboutFeature } from "../editor/about-feature-icons";
 import type { Announcement } from "../announcements/announcements";
 import type { SavedProduct } from "../editor/product-field";
@@ -33,6 +32,9 @@ export type DraftState = {
   pdpGalleryVariant?: "V1" | "V2" | "V3";
   pdpShowInfoSections?: boolean;
   pdpRecommendationsVariant?: "STACKED" | "TABBED";
+  /** What the shop adds to every product page (Adire): only the parts
+   *  touched in this session, over what is saved. */
+  productPage?: UiProductPage;
   /** Category page (Adire). Undefined means not touched, as above. */
   categoryLargePhotos?: boolean;
 
