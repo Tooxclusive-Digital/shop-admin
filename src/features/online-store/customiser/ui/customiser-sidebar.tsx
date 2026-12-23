@@ -18,8 +18,10 @@ import {
   Tag,
   ShoppingBag,
   Megaphone,
+  LayoutGrid,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { isAdire } from "../editor/theme-parts";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import {
   Sheet,
@@ -69,6 +71,13 @@ const SECTIONS = [
     // as though it governed those too.
     hint: "Content blocks on the homepage",
     accent: "amber",
+  },
+  {
+    id: "categoryPage",
+    label: "Category page",
+    icon: LayoutGrid,
+    hint: "Product photos",
+    accent: "sky",
   },
   {
     id: "productPage",
@@ -161,6 +170,9 @@ function getVisibleSections(args: {
     }
     if (s.id === "services") {
       return !!bookingsEnabled;
+    }
+    if (s.id === "categoryPage") {
+      return isAdire(resolved.meta?.themeKey);
     }
     return true;
   });

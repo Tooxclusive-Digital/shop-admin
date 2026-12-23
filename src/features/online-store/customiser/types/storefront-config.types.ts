@@ -470,6 +470,8 @@ export type CollectionsPage = {
     exploreMoreColumns: number;
     afterContentExpandable: boolean;
     afterContentCollapsedHeightPx: number;
+    /** Adire: a large photo now and then. On unless false. */
+    largePhotos?: boolean;
   };
   defaults: Record<string, unknown>;
 };

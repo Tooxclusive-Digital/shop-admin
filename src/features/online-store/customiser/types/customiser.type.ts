@@ -33,6 +33,8 @@ export type DraftState = {
   pdpGalleryVariant?: "V1" | "V2" | "V3";
   pdpShowInfoSections?: boolean;
   pdpRecommendationsVariant?: "STACKED" | "TABBED";
+  /** Category page (Adire). Undefined means not touched, as above. */
+  categoryLargePhotos?: boolean;
 
   // existing
   logoUrl: string;
