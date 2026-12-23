@@ -26,6 +26,7 @@ import { SectionOrderList } from "./section-order-list";
 import { ShopTheLookBoard } from "./shop-the-look-board";
 import { TextColumnsBoard } from "./text-columns-board";
 import { ShopByPriceBoard } from "./shop-by-price-board";
+import { BedHomeBoards } from "./bed-home-boards";
 import { isAdire, showsProductBesidePhoto, themeDraws } from "./theme-parts";
 
 /**
@@ -279,6 +280,13 @@ export function HomepageSectionsEditor({
         autosaveSections={autosaveSections}
         themeKey={themeKey}
       />
+
+      {themeDraws("bedSizeSection", themeKey) ? (
+        <BedHomeBoards
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
 
       <TopCategoriesEditor
         sections={sections}
