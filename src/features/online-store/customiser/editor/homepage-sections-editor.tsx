@@ -23,6 +23,9 @@ import { ImageTextBoard } from "./image-text-board";
 import { TestimonialsBoard } from "./testimonials-board";
 import { BookingSectionsBoard } from "./booking-sections-board";
 import { SectionOrderList } from "./section-order-list";
+import { ShopTheLookBoard } from "./shop-the-look-board";
+import { TextColumnsBoard } from "./text-columns-board";
+import { isAdire } from "./theme-parts";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -117,6 +120,8 @@ export function HomepageSectionsEditor({
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
   const { autosave } = useAutosaveDraft();
+  const themeKey = resolved.meta?.themeKey;
+  const adire = isAdire(themeKey);
 
   const resolvedSections: any[] = Array.isArray(resolved?.pages?.home?.sections)
     ? (resolved.pages.home.sections as any[])
@@ -271,6 +276,7 @@ export function HomepageSectionsEditor({
       <SectionOrderList
         sections={sections}
         autosaveSections={autosaveSections}
+        themeKey={themeKey}
       />
 
       <TopCategoriesEditor
@@ -287,12 +293,12 @@ export function HomepageSectionsEditor({
             options={[
               {
                 value: "rail" as const,
-                label: "Scrolling row",
-                diagram: "rail",
+                label: adire ? "Large names" : "Scrolling row",
+                diagram: adire ? "names" : "rail",
               },
               {
                 value: "grid" as const,
-                label: "Grid of cards",
+                label: adire ? "Photos" : "Grid of cards",
                 diagram: "grid",
               },
             ]}
@@ -321,7 +327,25 @@ export function HomepageSectionsEditor({
         autosaveSections={autosaveSections}
       />
 
-      <ImageTextBoard sections={sections} autosaveSections={autosaveSections} />
+      {adire ? (
+        <ShopTheLookBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
+
+      <ImageTextBoard
+        sections={sections}
+        autosaveSections={autosaveSections}
+        withProduct={adire}
+      />
+
+      {adire ? (
+        <TextColumnsBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
 
       <TestimonialsBoard
         sections={sections}

@@ -15,6 +15,7 @@ function LayoutDiagram({
   kind:
     | "rail"
     | "grid"
+    | "names"
     | "stacked"
     | "tabs"
     | "galleryThumbsLeft"
@@ -40,6 +41,14 @@ function LayoutDiagram({
         <div className="grid w-8 grid-cols-2 gap-1">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className={cn("size-3.5 rounded-sm", dot)} />
+          ))}
+        </div>
+      );
+    case "names":
+      return (
+        <div className="flex w-16 flex-wrap gap-1">
+          {["w-7", "w-8", "w-9", "w-6"].map((w) => (
+            <div key={w} className={cn("h-3 rounded-sm", w, dot)} />
           ))}
         </div>
       );

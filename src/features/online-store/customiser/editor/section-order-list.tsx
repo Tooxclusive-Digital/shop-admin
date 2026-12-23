@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { BOOKING_SECTION_TYPES } from "./booking-sections-board";
+import { themeDraws } from "./theme-parts";
 
 /**
  * The homepage's sections in the order they show, to move up and down.
@@ -37,6 +38,8 @@ const NAMES: Record<string, string> = {
   workGallery: "Our work",
   visit: "Find us",
   policies: "Before you come",
+  shopTheLook: "Shop the look",
+  textColumns: "Text columns",
 };
 
 const humanise = (type: string) =>
@@ -58,9 +61,11 @@ const isVisible = (s: any) => !!s?.type && s.enabled !== false;
 export function SectionOrderList({
   sections,
   autosaveSections,
+  themeKey,
 }: {
   sections: any[];
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
+  themeKey?: string | null;
 }) {
   const [flashKey, setFlashKey] = React.useState<string | null>(null);
   // Booking sections are only listed for a store that takes bookings.
@@ -76,6 +81,7 @@ export function SectionOrderList({
       .filter(
         ({ s }) =>
           isVisible(s) &&
+          themeDraws(s.type, themeKey) &&
           (bookingsEnabled || !BOOKING_SECTION_TYPES.has(s.type)),
       )
       .map(({ s, index }) => {
@@ -84,7 +90,7 @@ export function SectionOrderList({
         const key = s.id ? `${s.type}:${s.id}` : `${s.type}#${n}`;
         return { key, index, ...label(s) };
       });
-  }, [sections, bookingsEnabled]);
+  }, [sections, bookingsEnabled, themeKey]);
 
   function move(rowIndex: number, dir: -1 | 1) {
     const target = rows[rowIndex + dir];

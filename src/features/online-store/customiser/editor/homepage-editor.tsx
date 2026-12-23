@@ -30,6 +30,8 @@ import {
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
 import { HeroSlideCard } from "./hero-slide-card";
+import { NO_PRODUCT } from "./product-field";
+import { isAdire } from "./theme-parts";
 import { useStableKeys } from "./use-stable-keys";
 
 const MAX_SLIDES = 5;
@@ -58,6 +60,7 @@ function slidesOf(d: DraftState): HeroSlideDraft[] {
       subtext: d.heroSubtext,
       ctaLabel: d.heroCtaLabel,
       ctaHref: d.heroCtaHref,
+      product: d.heroProduct,
       raw: d.heroFirstSlideRaw,
     },
     ...(d.heroExtraSlides ?? []),
@@ -77,6 +80,7 @@ function withSlides(d: DraftState, slides: HeroSlideDraft[]): DraftState {
     heroCtaLabel: first.ctaLabel,
     heroCtaHref: first.ctaHref,
     heroFirstSlideRaw: first.raw,
+    heroProduct: first.product,
     heroExtraSlides: rest,
   };
 }
@@ -87,6 +91,7 @@ function toSlide(s: HeroSlideDraft) {
   const raw = (s.raw ?? {}) as any;
   return {
     ...raw,
+    ...(s.product ?? {}),
     image: {
       ...raw.image,
       src: s.imageSrc,
@@ -110,6 +115,11 @@ function toSlide(s: HeroSlideDraft) {
  * storefront can't draw it.
  */
 function heroPayload(d: DraftState) {
+  // Saves are merged, so taking the product off a photo (or moving another
+  // photo first) has to say so. Themes without products never do.
+  const product = slidesOf(d).some((s) => s.product)
+    ? { ...NO_PRODUCT, ...d.heroProduct }
+    : {};
   const base = {
     enabled: d.heroEnabled,
     content: {
@@ -122,6 +132,7 @@ function heroPayload(d: DraftState) {
       alt: d.heroImageAlt,
       mobileSrc: d.heroImageMobileSrc ?? "",
       mobileAlt: d.heroImageMobileAlt ?? "",
+      ...product,
     },
     bottomStrip: {
       enabled: d.heroBottomStripEnabled,
@@ -187,6 +198,8 @@ export function HomepageEditor({
   const supported = !!draft.heroSlidesSupported;
   const activeSlide = Math.min(draft.heroActiveSlide ?? 0, slides.length - 1);
   const disabled = !draft.heroEnabled;
+  // Adire sets its photos side by side over one set of words.
+  const photos = supported && isAdire(resolved.meta?.themeKey);
 
   /** Applies a change to the draft and saves the whole hero from it. */
   const commit = (
@@ -288,12 +301,20 @@ export function HomepageEditor({
         {supported ? (
           <LabeledChoice<HeroAlign>
             label="Text position"
-            hint="A button on its own always sits at the bottom, in the middle."
-            value={draft.heroAlign ?? "left"}
+            hint={
+              photos
+                ? "The words sit under the photos."
+                : "A button on its own always sits at the bottom, in the middle."
+            }
+            value={
+              photos && draft.heroAlign !== "center"
+                ? "left"
+                : (draft.heroAlign ?? "left")
+            }
             options={[
               { value: "left", label: "Left" },
               { value: "center", label: "Centre" },
-              { value: "right", label: "Right" },
+              ...(photos ? [] : [{ value: "right" as const, label: "Right" }]),
             ]}
             onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
             disabled={disabled}
@@ -354,11 +375,13 @@ export function HomepageEditor({
       </Panel>
 
       <Panel
-        title={supported ? "Slides" : "Hero image & text"}
+        title={photos ? "Photos" : supported ? "Slides" : "Hero image & text"}
         description={
-          supported
-            ? "One slide is a still banner. Add more and they rotate."
-            : "The photo, wording and button on the hero."
+          photos
+            ? "Up to three stand side by side; more slide in. On a phone, shoppers swipe through them."
+            : supported
+              ? "One slide is a still banner. Add more and they rotate."
+              : "The photo, wording and button on the hero."
         }
       >
         <div className="space-y-2">
@@ -375,6 +398,7 @@ export function HomepageEditor({
                 open={i === activeSlide}
                 disabled={disabled}
                 isUploading={isUploading}
+                photos={photos}
                 focus={{ onFocusField, onBlurField }}
                 onOpen={() => setDraft((d) => ({ ...d, heroActiveSlide: i }))}
                 onPatch={(changes) => patchSlide(i, changes)}
@@ -400,11 +424,11 @@ export function HomepageEditor({
             onClick={addSlide}
           >
             <Plus className="size-4" />
-            Add slide
+            {photos ? "Add photo" : "Add slide"}
           </Button>
         ) : null}
 
-        {supported && slides.length > 1 ? (
+        {supported && !photos && slides.length > 1 ? (
           <div className="space-y-4 border-t pt-4">
             <LabeledSwitch
               label="Rotate automatically"

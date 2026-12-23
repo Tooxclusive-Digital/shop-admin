@@ -6,6 +6,7 @@ import type {
 } from "./storefront-config.types";
 import type { AboutFeature } from "../editor/about-feature-icons";
 import type { Announcement } from "../announcements/announcements";
+import type { SavedProduct } from "../editor/product-field";
 
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
@@ -19,6 +20,8 @@ export type HeroSlideDraft = {
   subtext: string;
   ctaLabel: string;
   ctaHref: string;
+  /** Adire: the product in the photo, which names it and links to it. */
+  product?: SavedProduct;
   /** The slide as saved, so fields the editor doesn't show survive. */
   raw?: unknown;
 };
@@ -63,6 +66,8 @@ export type DraftState = {
   /** The first slide as saved, so fields the editor doesn't show (an
    * eyebrow) survive a save. */
   heroFirstSlideRaw?: unknown;
+  /** The first slide's product (Adire). */
+  heroProduct?: SavedProduct;
   heroAutoplay?: boolean;
   heroIntervalMs?: number;
   /** Only V2/V3 heroes can become a slideshow; other themes' heroes

@@ -13,6 +13,7 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
+import { ProductField } from "./product-field";
 
 /**
  * Image & text sections (the storefront's featureShowcase): a photo
@@ -75,9 +76,12 @@ function ParagraphsField({
 export function ImageTextBoard({
   sections,
   autosaveSections,
+  withProduct = false,
 }: {
   sections: any[];
   autosaveSections: (next: any[], opts?: { debounceMs?: number }) => void;
+  /** Only where the theme can stand a product beside the photo. */
+  withProduct?: boolean;
 }) {
   const { data: session } = useSession();
   const [pickingFor, setPickingFor] = React.useState<number | null>(null);
@@ -232,6 +236,15 @@ export function ImageTextBoard({
                 patch(i, { layout: { imagePosition: v } }, { debounceMs: 0 })
               }
             />
+
+            {withProduct ? (
+              <ProductField
+                label="Product beside the photo"
+                hint="Optional. The words then go under the photo."
+                value={s ?? {}}
+                onChange={(p) => patch(i, p, { debounceMs: 0 })}
+              />
+            ) : null}
 
             <LabeledInput
               label="Title"

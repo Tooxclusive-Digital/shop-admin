@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import type { DraftState, HeroSlideDraft } from "../types/customiser.type";
+import { isAdire } from "../editor/theme-parts";
 
 type SocialPlatform =
   | "facebook"
@@ -15,12 +16,22 @@ function getSocialHref(social: any, platform: SocialPlatform) {
   return arr.find((s) => s?.platform === platform)?.href ?? "";
 }
 
+const productOf = (saved: any) =>
+  saved?.productSlug
+    ? {
+        productSlug: saved.productSlug,
+        productName: saved.productName ?? "",
+        productImage: saved.productImage ?? "",
+      }
+    : undefined;
+
 /**
  * A saved slideshow slide as the editor holds it. A field the slide
  * leaves out falls back to the hero's own content, as on the storefront.
  */
 function slideToDraft(slide: any, hero: any): HeroSlideDraft {
   return {
+    product: productOf(slide),
     imageSrc: slide?.image?.src ?? "",
     imageAlt: slide?.image?.alt ?? "",
     mobileSrc: slide?.image?.mobileSrc ?? "",
@@ -42,6 +53,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroAny?.variant === "V3" && Array.isArray(heroAny?.slides)
       ? heroAny.slides
       : [];
+  // Adire shows one set of words under all its photos, so a later photo
+  // with none of its own has none, rather than a copy of the first's.
+  const laterHero = isAdire(resolved?.meta?.themeKey) ? null : heroAny;
   // A slideshow's first slide fills the same fields a still hero does.
   const firstSlide = heroSlides[0]
     ? slideToDraft(heroSlides[0], heroAny)
@@ -111,8 +125,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
       firstSlide?.mobileSrc || hero?.image?.mobileSrc || "",
     heroImageMobileAlt:
       heroSlides[0]?.image?.mobileAlt ?? hero?.image?.mobileAlt ?? "",
-    heroExtraSlides: heroSlides.slice(1).map((s) => slideToDraft(s, heroAny)),
+    heroExtraSlides: heroSlides.slice(1).map((s) => slideToDraft(s, laterHero)),
     heroFirstSlideRaw: heroSlides[0],
+    heroProduct: firstSlide?.product ?? productOf(heroAny?.image),
     heroAutoplay: heroAny?.autoplay?.enabled ?? true,
     heroIntervalMs: heroAny?.autoplay?.intervalMs ?? 6000,
     heroSlidesSupported:
