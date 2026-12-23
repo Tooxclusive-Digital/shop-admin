@@ -1,33 +1,58 @@
 /**
- * The snow on Home, drawn on one canvas behind the page. Flakes and small
- * lights fall, land on anything marked `data-snow-ledge` and pile up along its
- * top edge, and pass behind the rest. A number on the mark is how deep the pile
- * may get, for one with text just above it. The pointer stirs what is falling
- * and sweeps the piles away.
+ * The snow on Home. Flakes and small lights fall behind the page. They land on
+ * anything marked `data-snow-ledge`, which is only the AI Assistant box, and
+ * pass behind the rest. There they build up into a blanket that lies in front
+ * of the page, hangs a little over the box, and keeps rising until the pointer
+ * sweeps it away. The pointer also stirs what is still falling.
  *
- * Lengths are CSS pixels, speeds are pixels a second. The canvas sits behind
- * the cards, so a pile can be drawn a little way into a card and the card's
- * own edge trims it.
+ * Once the heading over the box is buried and nobody has touched the page for a
+ * while, the last flakes land and it stops, until somebody is back.
+ *
+ * So there are two canvases of the same size: `behind` for what falls, and
+ * `inFront` for the blanket. Lengths are CSS pixels, speeds pixels a second.
  */
 
 /** The page's window, in square pixels, for each falling piece. */
 const AREA_PER_PIECE = 15000;
 const LIGHT_SHARE = 0.4;
 
-/** A pile is a row of heights, one for every few pixels of the ledge. */
+/** A blanket is a row of heights, one for every few pixels of the ledge. */
 const COLUMN = 4;
-const DEEPEST = 24;
-/** Snow added by a flake landing: a soft bump this wide and high. */
-const BUMP_REACH = 4;
-const BUMP_HEIGHT = 0.85;
-/** Neighbouring columns steeper than this slide level. */
-const STEEPEST = 2.4;
+/**
+ * It rises more slowly the nearer it gets to this, so it never just stops. On
+ * the AI Assistant box it covers the heading and ends well under the figures.
+ */
+const TALLEST = 84;
+/** Snow added by a flake landing: a wide, low swell, so no peaks form. */
+const BUMP_REACH = 12;
+const BUMP_HEIGHT = 0.62;
+/** How quickly lumps round off, a second, and how much sooner sharp ones do. */
+const SOFTENING = 0.09;
+const SHARP = 8;
+/** Neighbouring columns steeper than this slide down, as after a sweep. */
+const STEEPEST = 4;
+/** How far the ends of a deep blanket round over, and how far one hangs down. */
+const END_REACH = 34;
+const HANG = 5;
+
+/** The snow's grain, drawn once and repeated along every blanket. */
+const GRAIN = { width: 640, height: 128, detail: 1.5 };
+/** Growing is slow, so an untouched blanket needs few redraws. */
+const REDRAW_EVERY_MS = 120;
 
 const STIR_REACH = 120;
-const PUFF_REACH = 180;
-const SWEEP_REACH = 24;
+/** Passing over the snow once clears it this far to each side. */
+const SWEEP_REACH = 36;
 /** The pointer only acts while it moves, and for a moment after. */
 const STIRRING_MS = 200;
+
+/** This deep on average, the blanket covers the heading over the box. */
+const BURIED = 44;
+/** Nothing touched for this long counts as nobody there. */
+const AWAY_MS = 10_000;
+/** While stopped, it still follows the page's size and theme this often. */
+const CHECK_EVERY_MS = 1000;
+const ACTIVITY = ["pointermove", "pointerdown", "keydown", "scroll", "resize"];
 
 const MEASURE_EVERY_MS = 400;
 const LONGEST_STEP_S = 0.05;
@@ -62,9 +87,12 @@ type Ledge = {
   height: number;
   corner: number;
   heights: Float32Array;
-  /** The drift this pile grows into: how high each column may get. */
-  drift: Float32Array;
-  deepest: number;
+  /** How much of what lands stays in each column: 1 on average. */
+  gather: Float32Array;
+  /** How far it hangs over the ledge at each column. */
+  hem: Float32Array;
+  /** How high each column may get. */
+  room: Float32Array;
 };
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
@@ -76,60 +104,125 @@ function cornerDrop(ledge: Ledge, x: number) {
   const fromEnd = Math.min(x, ledge.width - x);
   if (fromEnd >= ledge.corner) return 0;
   const across = ledge.corner - Math.max(fromEnd, 0);
-  return ledge.corner - Math.sqrt(ledge.corner ** 2 - across ** 2);
-}
-
-/**
- * A drift the way wind leaves it: hills of different heights and widths, some
- * running into each other, with dips between them. It thins out towards the
- * ends, where snow would slide off.
- */
-function makeDrift(width: number, corner: number, deepest: number) {
-  const hills: { x: number; reach: number; height: number }[] = [];
-  for (let x = between(8, 40); x < width; x += between(38, 104))
-    hills.push({ x, reach: between(26, 60), height: between(0.32, 1) });
-  // One is always full height, so no ledge ends up nearly bare.
-  if (hills.length) hills[Math.floor(Math.random() * hills.length)].height = 1;
-
-  return Float32Array.from(
-    { length: Math.ceil(width / COLUMN) + 1 },
-    (_, i) => {
-      const x = i * COLUMN;
-      let bare = 0.9;
-      for (const hill of hills) {
-        const away = Math.abs(x - hill.x) / hill.reach;
-        if (away < 1)
-          bare *= 1 - hill.height * (0.5 + 0.5 * Math.cos(Math.PI * away));
-      }
-      const fromEnd = Math.min(x, width - x);
-      const slope = clamp((fromEnd - corner * 0.3) / (corner * 0.7 + 26), 0, 1);
-      return deepest * (1 - bare) * slope * slope * (3 - 2 * slope);
-    },
+  // Snow bridges the lowest part, so it doesn't run down a card's side.
+  return Math.min(
+    ledge.corner - Math.sqrt(ledge.corner ** 2 - across ** 2),
+    12,
   );
 }
 
-/** The theme's colour at any strength, for shading, however it is written. */
-function tintsOf(color: string) {
+/** A blanket's top and bottom at `x` along the ledge, measured from its top. */
+function blanketAt(ledge: Ledge, x: number) {
+  const drop = cornerDrop(ledge, x);
+  const at = clamp(x / COLUMN, 0, ledge.heights.length - 1);
+  const before = Math.floor(at);
+  const after = Math.min(before + 1, ledge.heights.length - 1);
+  const mix = (row: Float32Array) =>
+    row[before] + (row[after] - row[before]) * (at - before);
+  const deep = mix(ledge.heights);
+
+  // Round at the ends, like the edge of a cushion: the deeper, the rounder.
+  const reach = clamp(deep * 0.7, 6, END_REACH);
+  const fromEnd = Math.max(Math.min(x, ledge.width - x), 0);
+  const round = Math.sqrt(1 - (1 - Math.min(fromEnd / reach, 1)) ** 2);
+  return {
+    top: drop - deep * round,
+    bottom: drop + mix(ledge.hem) * Math.min(deep / 8, 1) * round,
+  };
+}
+
+/**
+ * Where snow gathers along a ledge, the way wind leaves it: low swells of
+ * different heights and widths, some running into each other.
+ */
+function makeHills(width: number) {
+  const hills: { x: number; reach: number; height: number }[] = [];
+  for (let x = between(12, 60); x < width; x += between(56, 140))
+    hills.push({ x, reach: between(44, 100), height: between(0.4, 1) });
+
+  const gather = Float32Array.from(
+    { length: Math.ceil(width / COLUMN) + 1 },
+    (_, i) => {
+      let bare = 0.88;
+      for (const hill of hills) {
+        const away = Math.abs(i * COLUMN - hill.x) / hill.reach;
+        if (away < 1)
+          bare *= 1 - hill.height * (0.5 + 0.5 * Math.cos(Math.PI * away));
+      }
+      return 1 - bare;
+    },
+  );
+  const average = gather.reduce((sum, g) => sum + g, 0) / gather.length;
+  return gather.map((g) => 1 + (g / average - 1) * 0.3);
+}
+
+/** The uneven lower edge, where it hangs over the ledge. */
+function makeHem(columns: number) {
+  const first = between(0, 6);
+  const second = between(0, 6);
+  return Float32Array.from({ length: columns }, (_, i) => {
+    const x = i * COLUMN;
+    const wave = Math.sin(x / 34 + first) + Math.sin(x / 61 + second);
+    return HANG * (1 + 0.3 * wave);
+  });
+}
+
+/** A theme colour's red, green and blue, however it is written. */
+function channelsOf(color: string) {
   const dot = document.createElement("canvas");
   dot.width = dot.height = 1;
   const context = dot.getContext("2d");
-  if (context) {
-    context.fillStyle = color;
-    context.fillRect(0, 0, 1, 1);
+  if (!context) return [0, 0, 0];
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+}
+
+/**
+ * Soft slanting patches of shade over plain snow, speckled like the real thing.
+ * Every wave fits the tile a whole number of times, so it repeats unseen.
+ */
+function makeGrain(snow: number[], shade: number[], strength: number) {
+  const tile = document.createElement("canvas");
+  tile.width = GRAIN.width * GRAIN.detail;
+  tile.height = GRAIN.height * GRAIN.detail;
+  const context = tile.getContext("2d");
+  if (!context) return tile;
+
+  const image = context.createImageData(tile.width, tile.height);
+  const wave = (turns: number) => Math.sin(turns * Math.PI * 2);
+  for (let y = 0, at = 0; y < tile.height; y++) {
+    const v = y / tile.height;
+    for (let x = 0; x < tile.width; x++, at += 4) {
+      const u = x / tile.width;
+      const bent = u + 0.04 * wave(v + u);
+      const patches =
+        wave(2 * bent + v) +
+        0.6 * wave(3 * bent + v + 0.3) +
+        0.25 * wave(5 * bent - v + 0.7);
+      const patch = clamp((patches + 0.7) / 2.2, 0, 1);
+      const soft = patch * patch * (3 - 2 * patch);
+      const amount = strength * (0.12 + soft * (0.35 + Math.random() * 1.1));
+      for (let c = 0; c < 3; c++)
+        image.data[at + c] = snow[c] + (shade[c] - snow[c]) * amount;
+      image.data[at + 3] = 255;
+    }
   }
-  const [red, green, blue] = context?.getImageData(0, 0, 1, 1).data ?? [
-    0, 0, 0,
-  ];
-  return (strength: number) => `rgb(${red} ${green} ${blue} / ${strength})`;
+  context.putImageData(image, 0, 0);
+  return tile;
 }
 
 const covers = (ledge: Ledge, x: number) =>
   x >= ledge.left && x <= ledge.left + ledge.width;
 
-export function startSnow(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d");
-  const page = canvas.parentElement;
-  if (!context || !page) return () => {};
+export function startSnow(
+  behind: HTMLCanvasElement,
+  inFront: HTMLCanvasElement,
+) {
+  const context = behind.getContext("2d");
+  const front = inFront.getContext("2d");
+  const page = behind.parentElement;
+  if (!context || !front || !page) return () => {};
 
   const flakePath = new Path2D(
     "M0-10.5v21M-9.1-5.25l18.2 10.5M-9.1 5.25l18.2-10.5",
@@ -140,17 +233,25 @@ export function startSnow(canvas: HTMLCanvasElement) {
   let width = 0;
   let height = 0;
   let color = "";
-  let tint = tintsOf("transparent");
-  let pileTop = 0;
-  let pileFoot = 0;
+  let snowLook = "";
+  let grain: CanvasPattern | null = null;
+  let shade = [0, 0, 0];
+  let footShade = 0;
+  let shadow = 0;
+  let scale = 1;
+  let lastBlankets = -Infinity;
   let lastMeasure = -Infinity;
   let lastFrame = 0;
   let frame = 0;
   let onScreen = true;
+  let check = 0;
+  let activeAt = performance.now();
+  let stopping = false;
 
   // Held in window coordinates, so scrolling doesn't move it.
   const pointer = { x: 0, y: 0, vx: 0, vy: 0, movedAt: -Infinity };
-  let puff: { x: number; y: number } | null = null;
+  /** Where it was a frame ago, so a quick pass leaves no gaps. */
+  let swept: { x: number; y: number } | null = null;
 
   const newPiece = (light: boolean, y: number): Falling => {
     // Bigger ones look nearer, so they are clearer and fall faster.
@@ -169,24 +270,56 @@ export function startSnow(canvas: HTMLCanvasElement) {
     };
   };
 
+  /** A piece that has landed or left starts again, unless it is stopping. */
+  const again = (piece: Falling) =>
+    stopping ? { ...piece, y: Infinity } : newPiece(piece.light, -20);
+
+  /** Stops the snow when it is deep and nobody is there, or starts it again. */
+  const stopOrStart = (now: number) => {
+    const buried = Array.from(ledges.values()).some(
+      ({ heights }) =>
+        heights.reduce((sum, h) => sum + h, 0) / heights.length >= BURIED,
+    );
+    const stop = buried && now - activeAt > AWAY_MS;
+    // From different heights above the page, so it doesn't start as one line.
+    if (stopping && !stop)
+      falling = falling.map((piece) =>
+        piece.y === Infinity
+          ? newPiece(piece.light, -20 - Math.random() * height)
+          : piece,
+      );
+    stopping = stop;
+  };
+
   /** Follows the page: its size, its theme, and where its cards are now. */
   const measure = () => {
-    const box = canvas.getBoundingClientRect();
-    const style = getComputedStyle(canvas);
-    if (style.color !== color) {
-      color = style.color;
-      tint = tintsOf(color);
+    const box = behind.getBoundingClientRect();
+    color = getComputedStyle(behind).color;
+    const style = getComputedStyle(inFront);
+    const shadeColor = style.getPropertyValue("--snow-shade").trim();
+    const strength = Number(style.getPropertyValue("--snow-grain"));
+    const look = [style.color, shadeColor, strength].join();
+    if (look !== snowLook) {
+      snowLook = look;
+      shade = channelsOf(shadeColor);
+      grain = front.createPattern(
+        makeGrain(channelsOf(style.color), shade, strength),
+        "repeat",
+      );
+      grain?.setTransform(new DOMMatrix().scale(1 / GRAIN.detail));
     }
-    pileTop = Number(style.getPropertyValue("--pile-top"));
-    pileFoot = Number(style.getPropertyValue("--pile-foot"));
+    footShade = Number(style.getPropertyValue("--snow-foot"));
+    shadow = Number(style.getPropertyValue("--snow-shadow"));
 
-    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    scale = Math.min(window.devicePixelRatio || 1, 2);
     if (box.width !== width || box.height !== height) {
       const first = width === 0;
       width = box.width;
       height = box.height;
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
+      for (const canvas of [behind, inFront]) {
+        canvas.width = Math.round(width * scale);
+        canvas.height = Math.round(height * scale);
+      }
       const count = clamp(
         Math.round((width * height) / AREA_PER_PIECE),
         22,
@@ -197,56 +330,59 @@ export function startSnow(canvas: HTMLCanvasElement) {
       );
       if (!first) powder = [];
     }
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    for (const layer of [context, front])
+      layer.setTransform(scale, 0, 0, scale, 0, 0);
 
+    const found = Array.from(page.querySelectorAll("[data-snow-ledge]"))
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => {
+        const top = rect.top - box.top;
+        return rect.width >= 40 && top > 4 && top <= height;
+      });
     const seen = new Set<Element>();
-    page.querySelectorAll("[data-snow-ledge]").forEach((element) => {
-      const rect = element.getBoundingClientRect();
-      const top = rect.top - box.top;
-      if (rect.width < 40 || top <= 4 || top > height) return;
+    for (const { element, rect } of found) {
       seen.add(element);
       const known = ledges.get(element);
       const columns = Math.ceil(rect.width / COLUMN) + 1;
-      const corner = Math.min(
-        parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
-        rect.height / 2,
-        rect.width / 2,
-      );
-      const deepest =
-        Number(element.getAttribute("data-snow-ledge")) || DEEPEST;
       const kept = known?.heights.length === columns ? known : undefined;
-      const next: Ledge = {
+      const place = {
         left: rect.left - box.left,
-        top,
+        top: rect.top - box.top,
         width: rect.width,
-        height: rect.height,
-        corner,
-        heights: kept?.heights ?? new Float32Array(columns),
-        drift: kept?.drift ?? makeDrift(rect.width, corner, deepest),
-        deepest,
+        corner: Math.min(
+          parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+          rect.height / 2,
+          rect.width / 2,
+        ),
       };
-      ledges.set(element, next);
-    });
+      const gather = kept?.gather ?? makeHills(rect.width);
+      const most = gather.reduce((highest, g) => Math.max(highest, g), 0);
+      ledges.set(element, {
+        ...place,
+        height: rect.height,
+        heights: kept?.heights ?? new Float32Array(columns),
+        gather,
+        hem: kept?.hem ?? makeHem(columns),
+        room: gather.map((g) => (TALLEST * g) / most),
+      });
+    }
     for (const element of ledges.keys())
       if (!seen.has(element)) ledges.delete(element);
   };
 
   const land = (ledge: Ledge, x: number, amount: number) => {
-    const { heights, drift } = ledge;
+    const { heights, gather, room } = ledge;
     const middle = Math.round((x - ledge.left) / COLUMN);
-    const usual = drift.reduce((sum, h) => sum + h, 0) / drift.length || 1;
     for (let i = middle - BUMP_REACH; i <= middle + BUMP_REACH; i++) {
-      if (i < 0 || i >= heights.length) continue;
+      if (!room[i]) continue;
       const away = (i - middle) / BUMP_REACH;
-      // More stays on the hills and less in the dips, so it is a drift from
-      // the first few flakes and never a flat layer.
-      const share = (amount * (1 - away * away) * drift[i]) / usual;
-      heights[i] = Math.min(heights[i] + share, drift[i]);
+      const slower = Math.max(1 - heights[i] / room[i], 0);
+      heights[i] += amount * (1 - away * away) * gather[i] * slower;
     }
   };
 
-  const slide = (ledge: Ledge) => {
-    const { heights } = ledge;
+  const slide = (ledge: Ledge, seconds: number) => {
+    const { heights, room } = ledge;
     for (let i = 1; i < heights.length; i++) {
       const drop = heights[i - 1] - heights[i];
       if (Math.abs(drop) <= STEEPEST) continue;
@@ -254,31 +390,49 @@ export function startSnow(canvas: HTMLCanvasElement) {
       heights[i - 1] -= moved;
       heights[i] += moved;
     }
+    const soften = SOFTENING * seconds;
+    let before = heights[0];
+    for (let i = 1; i < heights.length - 1; i++) {
+      const here = heights[i];
+      const bend = before + heights[i + 1] - 2 * here;
+      heights[i] += bend * soften * (1 + SHARP * Math.min(Math.abs(bend), 3));
+      before = here;
+    }
+    for (let i = 0; i < heights.length; i++)
+      heights[i] = Math.min(heights[i], room[i]);
   };
 
-  /** Brushes the pile near (x, y) away, throwing powder the way it was moving. */
+  /** Clears the snow the pointer passed over, throwing powder ahead of it. */
   const sweep = (
     ledge: Ledge,
-    x: number,
-    y: number,
-    reach: number,
-    vx: number,
-    vy: number,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
   ) => {
     const { heights } = ledge;
-    const first = Math.max(Math.floor((x - reach - ledge.left) / COLUMN), 0);
+    const { vx, vy } = pointer;
+    const left = Math.min(from.x, to.x) - ledge.left;
+    const right = Math.max(from.x, to.x) - ledge.left;
+    const high = Math.min(from.y, to.y);
+    const low = Math.max(from.y, to.y);
+    const first = Math.max(Math.floor((left - SWEEP_REACH) / COLUMN), 0);
     const last = Math.min(
-      Math.ceil((x + reach - ledge.left) / COLUMN),
+      Math.ceil((right + SWEEP_REACH) / COLUMN),
       heights.length - 1,
     );
     for (let i = first; i <= last; i++) {
       if (heights[i] < 0.2) continue;
       const cx = ledge.left + i * COLUMN;
-      const surface = ledge.top + cornerDrop(ledge, i * COLUMN) - heights[i];
-      if (y < surface - reach || y > ledge.top + reach) continue;
-      const force = 1 - Math.abs(cx - x) / reach;
+      const surface = ledge.top + blanketAt(ledge, i * COLUMN).top;
+      if (
+        low < surface - SWEEP_REACH / 2 ||
+        high > ledge.top + ledge.height / 2
+      )
+        continue;
+      const along = i * COLUMN;
+      const away = Math.max(left - along, along - right, 0);
+      const force = 1 - away / SWEEP_REACH;
       if (force <= 0) continue;
-      const taken = heights[i] * Math.min(force * 1.3, 1) * 0.6;
+      const taken = heights[i] * Math.min(force * 1.6, 0.9);
       heights[i] -= taken;
 
       // Some is pushed along the ledge, the rest flies off as powder.
@@ -286,7 +440,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
       if (vx !== 0 && ahead >= 0 && ahead < heights.length)
         heights[ahead] = Math.min(
           heights[ahead] + taken * 0.25,
-          ledge.drift[ahead],
+          ledge.room[ahead],
         );
       if (powder.length < 260 && Math.random() < taken * 0.4)
         powder.push({
@@ -301,18 +455,20 @@ export function startSnow(canvas: HTMLCanvasElement) {
   };
 
   const move = (seconds: number, now: number) => {
-    const box = canvas.getBoundingClientRect();
+    const box = behind.getBoundingClientRect();
     const px = pointer.x - box.left;
     const py = pointer.y - box.top;
     const stirring = now - pointer.movedAt < STIRRING_MS;
+    const here = stirring ? { x: px, y: py } : null;
 
     for (const ledge of ledges.values()) {
-      if (stirring) sweep(ledge, px, py, SWEEP_REACH, pointer.vx, pointer.vy);
-      if (puff) sweep(ledge, puff.x - box.left, puff.y - box.top, 44, 0, -60);
-      slide(ledge);
+      if (here) sweep(ledge, swept ?? here, here);
+      slide(ledge, seconds);
     }
+    swept = here;
 
     falling.forEach((piece, i) => {
+      if (piece.y === Infinity) return;
       if (stirring) {
         const dx = piece.x - px;
         const dy = piece.y - py;
@@ -323,17 +479,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
           piece.vy += ((dy / distance) * 900 + pointer.vy * 2.4) * force;
         }
       }
-      if (puff) {
-        const dx = piece.x - (puff.x - box.left);
-        const dy = piece.y - (puff.y - box.top);
-        const distance = Math.hypot(dx, dy) || 1;
-        if (distance < PUFF_REACH) {
-          const force = 1 - distance / PUFF_REACH;
-          piece.vx += (dx / distance) * 420 * force;
-          piece.vy += (dy / distance) * 420 * force;
-        }
-      }
-
       const calm = Math.exp(-2.2 * seconds);
       piece.vx *= calm;
       piece.vy *= calm;
@@ -345,18 +490,12 @@ export function startSnow(canvas: HTMLCanvasElement) {
       for (const ledge of ledges.values()) {
         if (!covers(ledge, piece.x)) continue;
         const along = piece.x - ledge.left;
-        const column = clamp(
-          Math.round(along / COLUMN),
-          0,
-          ledge.heights.length - 1,
-        );
-        const surface =
-          ledge.top + cornerDrop(ledge, along) - ledge.heights[column];
+        const surface = ledge.top + blanketAt(ledge, along).top;
         if (piece.y < surface || piece.y > ledge.top + ledge.height) continue;
         if (fromY <= surface + 6) {
-          // Lights melt where they land; flakes add to the pile.
+          // Lights are half melted already, so they add less.
           land(ledge, piece.x, piece.light ? BUMP_HEIGHT / 2 : BUMP_HEIGHT);
-          falling[i] = newPiece(piece.light, -20);
+          falling[i] = again(piece);
         } else {
           // Blown in from the side: it goes round the card, not behind it.
           const nearLeft = along < ledge.width / 2;
@@ -365,30 +504,93 @@ export function startSnow(canvas: HTMLCanvasElement) {
         return;
       }
       if (piece.y > height + 20 || piece.x < -60 || piece.x > width + 60)
-        falling[i] = newPiece(piece.light, -20);
+        falling[i] = again(piece);
     });
 
-    powder = powder.filter((grain) => {
-      grain.vy += 300 * seconds;
-      grain.vx *= Math.exp(-1.5 * seconds);
-      grain.x += grain.vx * seconds;
-      grain.y += grain.vy * seconds;
-      grain.life -= seconds * 0.9;
+    powder = powder.filter((speck) => {
+      speck.vy += 300 * seconds;
+      speck.vx *= Math.exp(-1.5 * seconds);
+      speck.x += speck.vx * seconds;
+      speck.y += speck.vy * seconds;
+      speck.life -= seconds * 0.9;
       // Gone once it reaches a card, rather than falling on behind it.
       for (const ledge of ledges.values())
         if (
-          covers(ledge, grain.x) &&
-          grain.y > ledge.top + 2 &&
-          grain.y < ledge.top + ledge.height
+          covers(ledge, speck.x) &&
+          speck.y > ledge.top + 2 &&
+          speck.y < ledge.top + ledge.height
         )
           return false;
-      return grain.life > 0;
+      return speck.life > 0;
     });
-
-    puff = null;
   };
 
-  const draw = () => {
+  /** The blanket's shape, in lengths from its ledge's top left corner. */
+  const outline = (ledge: Ledge) => {
+    // Closer together towards the ends, where it curves the most.
+    const ends = Array.from(
+      { length: 12 },
+      (_, i) => END_REACH * (i / 12) ** 2,
+    );
+    const stops = [...ends];
+    for (let x = END_REACH; x < ledge.width - END_REACH; x += COLUMN)
+      stops.push(x);
+    stops.push(
+      ledge.width - END_REACH,
+      ...ends.reverse().map((x) => ledge.width - x),
+    );
+
+    const edges = stops.map((x) => ({ x, ...blanketAt(ledge, x) }));
+    const path = new Path2D();
+    path.moveTo(0, edges[0].top);
+    for (const { x, top } of edges) path.lineTo(x, top);
+    for (const { x, bottom } of edges.reverse()) path.lineTo(x, bottom);
+    path.closePath();
+    return path;
+  };
+
+  const drawBlankets = () => {
+    front.clearRect(0, 0, width, height);
+    const tint = (strength: number) => `rgb(${shade.join(" ")} / ${strength})`;
+
+    for (const ledge of ledges.values()) {
+      const tallest = ledge.heights.reduce((most, h) => Math.max(most, h), 0);
+      if (tallest < 0.4 || !grain) continue;
+      const path = outline(ledge);
+      front.save();
+      front.translate(ledge.left, ledge.top);
+      // A soft shadow tells white snow from a white page, without an outline.
+      front.shadowColor = tint(shadow);
+      front.shadowBlur = 6 * scale;
+      front.shadowOffsetY = scale;
+      front.fillStyle = grain;
+      front.fill(path);
+      front.shadowColor = "transparent";
+
+      const foot = front.createLinearGradient(
+        0,
+        -tallest * 0.55,
+        0,
+        HANG * 1.6,
+      );
+      foot.addColorStop(0, tint(0));
+      foot.addColorStop(1, tint(footShade));
+      front.fillStyle = foot;
+      front.fill(path);
+      front.restore();
+    }
+
+    front.fillStyle = color;
+    for (const speck of powder) {
+      front.globalAlpha = speck.life * 0.5;
+      front.beginPath();
+      front.arc(speck.x, speck.y, speck.size, 0, Math.PI * 2);
+      front.fill();
+    }
+    front.globalAlpha = 1;
+  };
+
+  const drawFalling = () => {
     context.clearRect(0, 0, width, height);
     context.fillStyle = color;
     context.strokeStyle = color;
@@ -425,41 +627,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
       }
     }
 
-    for (const ledge of ledges.values()) {
-      const { heights } = ledge;
-      if (!heights.some((h) => h > 0.15)) continue;
-      // Down behind a card's rounded corners, whose own edge then trims it.
-      const under = ledge.top + ledge.corner;
-      context.beginPath();
-      context.moveTo(ledge.left, under);
-      heights.forEach((h, i) => {
-        const x = Math.min(i * COLUMN, ledge.width);
-        context.lineTo(ledge.left + x, ledge.top + cornerDrop(ledge, x) - h);
-      });
-      context.lineTo(ledge.left + ledge.width, under);
-      context.closePath();
-      // Lit from above, which is what makes it round: on a white page the foot
-      // is the shaded part, on a dark one the top is the bright part.
-      const shade = context.createLinearGradient(
-        0,
-        ledge.top - ledge.deepest,
-        0,
-        ledge.top,
-      );
-      shade.addColorStop(0, tint(pileTop));
-      shade.addColorStop(1, tint(pileFoot));
-      context.fillStyle = shade;
-      context.globalAlpha = 1;
-      context.fill();
-    }
-    context.fillStyle = color;
-
-    for (const grain of powder) {
-      context.globalAlpha = grain.life * 0.5;
-      context.beginPath();
-      context.arc(grain.x, grain.y, grain.size, 0, Math.PI * 2);
-      context.fill();
-    }
     context.globalAlpha = 1;
   };
 
@@ -470,13 +637,25 @@ export function startSnow(canvas: HTMLCanvasElement) {
       measure();
       lastMeasure = now;
     }
+    stopOrStart(now);
     move(seconds, now);
-    draw();
-    frame = onScreen ? requestAnimationFrame(step) : 0;
+    drawFalling();
+    const touched = powder.length > 0 || now - pointer.movedAt < STIRRING_MS;
+    if (touched || now - lastBlankets > REDRAW_EVERY_MS) {
+      drawBlankets();
+      lastBlankets = now;
+    }
+    frame = 0;
+    if (!onScreen) return;
+    const still =
+      stopping && !powder.length && falling.every(({ y }) => y === Infinity);
+    if (still) check = window.setTimeout(run, CHECK_EVERY_MS);
+    else frame = requestAnimationFrame(step);
   };
 
   const run = () => {
-    if (frame) return;
+    if (frame || !onScreen) return;
+    clearTimeout(check);
     lastFrame = performance.now();
     frame = requestAnimationFrame(step);
   };
@@ -496,8 +675,13 @@ export function startSnow(canvas: HTMLCanvasElement) {
     pointer.y = event.clientY;
     pointer.movedAt = now;
   };
+  const onActivity = () => {
+    activeAt = performance.now();
+    run();
+  };
+  /** A finger can't hover, so on a touch screen a tap brushes instead. */
   const onDown = (event: PointerEvent) => {
-    puff = { x: event.clientX, y: event.clientY };
+    if (event.pointerType === "touch") onMove(event);
   };
 
   // Scrolled away: nothing to draw until it comes back.
@@ -505,16 +689,20 @@ export function startSnow(canvas: HTMLCanvasElement) {
     onScreen = entry.isIntersecting;
     if (onScreen) run();
   });
-  watcher.observe(canvas);
+  watcher.observe(behind);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerdown", onDown, { passive: true });
+  for (const type of ACTIVITY)
+    window.addEventListener(type, onActivity, { passive: true });
   run();
 
   return () => {
     watcher.disconnect();
+    for (const type of ACTIVITY) window.removeEventListener(type, onActivity);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);
     onScreen = false;
     cancelAnimationFrame(frame);
+    clearTimeout(check);
   };
 }

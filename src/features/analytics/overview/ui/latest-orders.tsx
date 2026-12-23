@@ -31,7 +31,9 @@ export function LatestOrders() {
   });
 
   return (
-    <section aria-labelledby="latest-orders">
+    // The page's own colour, so it can't be seen but the holiday snow passes
+    // behind it instead of between the rows' words.
+    <section aria-labelledby="latest-orders" className="bg-card">
       <header className="flex items-baseline justify-between border-b pb-3">
         <h2 id="latest-orders" className="text-base font-semibold">
           Latest orders
@@ -47,7 +49,7 @@ export function LatestOrders() {
       {isLoading ? (
         <Skeleton className="mt-3 h-72 w-full rounded-lg" />
       ) : (
-        <ul className="divide-y" data-snow-ledge="12">
+        <ul className="divide-y">
           {(data?.rows ?? []).map((order) => {
             const name = orderCustomerName(order);
             return (
