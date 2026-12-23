@@ -40,6 +40,7 @@ const NAMES: Record<string, string> = {
   policies: "Before you come",
   shopTheLook: "Shop the look",
   textColumns: "Text columns",
+  shopByPrice: "Shop by price",
 };
 
 const humanise = (type: string) =>

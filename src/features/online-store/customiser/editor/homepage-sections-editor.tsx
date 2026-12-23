@@ -25,7 +25,8 @@ import { BookingSectionsBoard } from "./booking-sections-board";
 import { SectionOrderList } from "./section-order-list";
 import { ShopTheLookBoard } from "./shop-the-look-board";
 import { TextColumnsBoard } from "./text-columns-board";
-import { isAdire } from "./theme-parts";
+import { ShopByPriceBoard } from "./shop-by-price-board";
+import { isAdire, showsProductBesidePhoto, themeDraws } from "./theme-parts";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -327,7 +328,14 @@ export function HomepageSectionsEditor({
         autosaveSections={autosaveSections}
       />
 
-      {adire ? (
+      {themeDraws("shopByPrice", themeKey) ? (
+        <ShopByPriceBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
+
+      {themeDraws("shopTheLook", themeKey) ? (
         <ShopTheLookBoard
           sections={sections}
           autosaveSections={autosaveSections}
@@ -337,10 +345,10 @@ export function HomepageSectionsEditor({
       <ImageTextBoard
         sections={sections}
         autosaveSections={autosaveSections}
-        withProduct={adire}
+        withProduct={showsProductBesidePhoto(themeKey)}
       />
 
-      {adire ? (
+      {themeDraws("textColumns", themeKey) ? (
         <TextColumnsBoard
           sections={sections}
           autosaveSections={autosaveSections}

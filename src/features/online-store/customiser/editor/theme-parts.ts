@@ -3,9 +3,23 @@
  * theme doesn't know, so the editor offers and lists each one only where
  * it shows.
  */
-const ADIRE_ONLY = new Set(["shopTheLook", "textColumns"]);
+const ONLY_IN: Record<string, string[]> = {
+  shopTheLook: ["adire", "balogun"],
+  textColumns: ["adire", "balogun"],
+  shopByPrice: ["balogun"],
+};
 
-export const isAdire = (themeKey?: string | null) => themeKey === "adire";
+type ThemeKey = string | null | undefined;
 
-export const themeDraws = (type: string, themeKey?: string | null) =>
-  isAdire(themeKey) || !ADIRE_ONLY.has(type);
+export const isAdire = (themeKey: ThemeKey) => themeKey === "adire";
+export const isBalogun = (themeKey: ThemeKey) => themeKey === "balogun";
+
+/** Themes with a product page of their own, which share its settings. */
+export const hasOwnProductPage = (themeKey: ThemeKey) =>
+  isAdire(themeKey) || isBalogun(themeKey);
+
+/** Themes that can stand a product beside an image & text block. */
+export const showsProductBesidePhoto = hasOwnProductPage;
+
+export const themeDraws = (type: string, themeKey: ThemeKey) =>
+  !ONLY_IN[type] || ONLY_IN[type].includes(themeKey ?? "");

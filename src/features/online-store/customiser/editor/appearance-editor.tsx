@@ -15,6 +15,8 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
+import { readableOn } from "../helpers/color";
+import { isBalogun } from "./theme-parts";
 
 export function AppearanceEditor({
   resolved,
@@ -46,6 +48,10 @@ export function AppearanceEditor({
   };
   const { activeStoreId } = useStoreScope();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
+
+  // Balogun fills its header and its band with the shop's colours, so the
+  // words on them have to follow.
+  const balogun = isBalogun(resolved.meta?.themeKey);
 
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [isUploading, setIsUploading] = React.useState(false);
@@ -182,18 +188,30 @@ export function AppearanceEditor({
 
       {/* Brand color panel */}
       <Panel
-        title="Brand color"
-        description="Your primary brand color used for buttons and highlights."
+        title={balogun ? "Brand colors" : "Brand color"}
+        description={
+          balogun
+            ? "The first fills your header and buttons, the second your opening band and badges. The words on them turn dark or light to stay readable."
+            : "Your primary brand color used for buttons and highlights."
+        }
       >
         <LabeledColorInput
           label="Primary color"
           value={draft.primaryColor}
           onChange={(v) => {
             setDraft((d) => ({ ...d, primaryColor: v }));
+            const text = balogun ? readableOn(v) : null;
+            // Half typed, there is no colour to save yet.
+            if (balogun && !text) return;
             autosave(
               {
                 theme: {
-                  colors: { light: { primary: v } },
+                  colors: {
+                    light: {
+                      primary: v,
+                      ...(text ? { primaryForeground: text } : {}),
+                    },
+                  },
                   assets: { logoUrl: draft.logoUrl }, // preserve
                 },
               },
@@ -204,6 +222,28 @@ export function AppearanceEditor({
           onFocusField={onFocusField}
           onBlurField={onBlurField}
         />
+        {balogun ? (
+          <LabeledColorInput
+            label="Second color"
+            value={draft.accentColor}
+            onChange={(v) => {
+              setDraft((d) => ({ ...d, accentColor: v }));
+              const text = readableOn(v);
+              if (!text) return;
+              autosave(
+                {
+                  theme: {
+                    colors: { light: { accent: v, accentForeground: text } },
+                  },
+                },
+                { debounceMs: 900 },
+              );
+            }}
+            fieldId="theme.accentColor"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+        ) : null}
       </Panel>
     </div>
   );

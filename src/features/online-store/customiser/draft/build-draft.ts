@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import type { DraftState, HeroSlideDraft } from "../types/customiser.type";
-import { isAdire } from "../editor/theme-parts";
+import { isAdire, isBalogun } from "../editor/theme-parts";
+import { isOwnPicture } from "../helpers/pictures";
 
 type SocialPlatform =
   | "facebook"
@@ -24,6 +25,28 @@ const productOf = (saved: any) =>
         productImage: saved.productImage ?? "",
       }
     : undefined;
+
+/**
+ * What stands beside the words in Balogun's band, by the storefront's own
+ * rule (client: themes/balogun/home/hero.tsx): the merchant's choice, else
+ * the products or photos the shop brought from another theme.
+ */
+function bandOf(hero: any, slides: any[]): DraftState["heroBand"] {
+  const saved = hero?.band;
+  const picked = (list: any) =>
+    (Array.isArray(list) ? list : []).flatMap((p) => productOf(p) ?? []);
+  if (saved?.show)
+    return {
+      show: saved.show === "photos" ? "photos" : "products",
+      products: picked(saved.products),
+    };
+  const products = picked(slides);
+  const photos =
+    hero?.variant === "V3"
+      ? slides.some((s) => isOwnPicture(s?.image?.src))
+      : isOwnPicture(hero?.image?.src);
+  return { show: !products.length && photos ? "photos" : "products", products };
+}
 
 /**
  * A saved slideshow slide as the editor holds it. A field the slide
@@ -53,9 +76,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroAny?.variant === "V3" && Array.isArray(heroAny?.slides)
       ? heroAny.slides
       : [];
-  // Adire shows one set of words under all its photos, so a later photo
-  // with none of its own has none, rather than a copy of the first's.
-  const laterHero = isAdire(resolved?.meta?.themeKey) ? null : heroAny;
+  const themeKey = resolved?.meta?.themeKey;
+  // Adire and Balogun show one set of words with all their photos, so a
+  // later photo with none of its own has none, not a copy of the first's.
+  const laterHero = isAdire(themeKey) || isBalogun(themeKey) ? null : heroAny;
+  const headerNav = resolved?.ui?.account?.headerNav;
   // A slideshow's first slide fills the same fields a still hero does.
   const firstSlide = heroSlides[0]
     ? slideToDraft(heroSlides[0], heroAny)
@@ -97,6 +122,12 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     // appearance
     logoUrl,
     primaryColor,
+    accentColor: resolved?.theme?.colors?.light?.accent ?? "",
+    headerPlace: {
+      text: headerNav?.place?.text ?? "",
+      href: headerNav?.place?.href ?? "",
+    },
+    headerLogoPlate: headerNav?.logoPlate !== false,
 
     // header
     wishlistEnabled: !!resolved?.header?.nav?.icons?.wishlist,
@@ -119,7 +150,13 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroEnabled: !!hero?.enabled,
     heroHeading: firstSlide?.heading ?? hero?.content?.heading ?? "",
     heroSubtext: firstSlide?.subtext ?? hero?.content?.description ?? "",
-    heroImageSrc: firstSlide?.imageSrc || hero?.image?.src || "",
+    heroImageSrc:
+      firstSlide?.imageSrc ||
+      // Balogun can go without a photo, so a stand-in would only be in the way.
+      (isBalogun(themeKey) && !isOwnPicture(hero?.image?.src)
+        ? ""
+        : hero?.image?.src) ||
+      "",
     heroImageAlt: firstSlide?.imageAlt || hero?.image?.alt || "",
     heroImageMobileSrc:
       firstSlide?.mobileSrc || hero?.image?.mobileSrc || "",
@@ -128,6 +165,7 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroExtraSlides: heroSlides.slice(1).map((s) => slideToDraft(s, laterHero)),
     heroFirstSlideRaw: heroSlides[0],
     heroProduct: firstSlide?.product ?? productOf(heroAny?.image),
+    heroBand: isBalogun(themeKey) ? bandOf(heroAny, heroSlides) : undefined,
     heroAutoplay: heroAny?.autoplay?.enabled ?? true,
     heroIntervalMs: heroAny?.autoplay?.intervalMs ?? 6000,
     heroSlidesSupported:

@@ -32,6 +32,7 @@ import { useSession } from "next-auth/react";
 import { HeroSlideCard } from "./hero-slide-card";
 import { NO_PRODUCT } from "./product-field";
 import { isAdire } from "./theme-parts";
+import { BandProducts } from "./band-products";
 import { useStableKeys } from "./use-stable-keys";
 
 const MAX_SLIDES = 5;
@@ -134,6 +135,7 @@ function heroPayload(d: DraftState) {
       mobileAlt: d.heroImageMobileAlt ?? "",
       ...product,
     },
+    ...(d.heroBand ? { band: d.heroBand } : {}),
     bottomStrip: {
       enabled: d.heroBottomStripEnabled,
       text: d.heroBottomStripText,
@@ -198,8 +200,10 @@ export function HomepageEditor({
   const supported = !!draft.heroSlidesSupported;
   const activeSlide = Math.min(draft.heroActiveSlide ?? 0, slides.length - 1);
   const disabled = !draft.heroEnabled;
-  // Adire sets its photos side by side over one set of words.
-  const photos = supported && isAdire(resolved.meta?.themeKey);
+  // Balogun's hero is a band: words, with products or photos beside them.
+  const band = draft.heroBand;
+  // Adire and Balogun set their photos side by side with one set of words.
+  const photos = supported && (isAdire(resolved.meta?.themeKey) || !!band);
 
   /** Applies a change to the draft and saves the whole hero from it. */
   const commit = (
@@ -302,9 +306,11 @@ export function HomepageEditor({
           <LabeledChoice<HeroAlign>
             label="Text position"
             hint={
-              photos
-                ? "The words sit under the photos."
-                : "A button on its own always sits at the bottom, in the middle."
+              band
+                ? "Where the words sit in their half of the band."
+                : photos
+                  ? "The words sit under the photos."
+                  : "A button on its own always sits at the bottom, in the middle."
             }
             value={
               photos && draft.heroAlign !== "center"
@@ -363,10 +369,14 @@ export function HomepageEditor({
         <LabeledChoice<HeroCtaStyle>
           label="Button style"
           hint="Outline has no fill, which sits lighter on a busy photo."
-          value={draft.heroCtaStyle ?? "solid"}
+          value={
+            band && draft.heroCtaStyle !== "outline"
+              ? "solid"
+              : (draft.heroCtaStyle ?? "solid")
+          }
           options={[
             { value: "solid", label: "Solid" },
-            { value: "arrow", label: "With arrow" },
+            ...(band ? [] : [{ value: "arrow" as const, label: "With arrow" }]),
             { value: "outline", label: "Outline" },
           ]}
           onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
@@ -374,93 +384,180 @@ export function HomepageEditor({
         />
       </Panel>
 
-      <Panel
-        title={photos ? "Photos" : supported ? "Slides" : "Hero image & text"}
-        description={
-          photos
-            ? "Up to three stand side by side; more slide in. On a phone, shoppers swipe through them."
-            : supported
-              ? "One slide is a still banner. Add more and they rotate."
-              : "The photo, wording and button on the hero."
-        }
-      >
-        <div className="space-y-2">
-          {slides.map((slide, i) => (
-            <motion.div
-              key={keys[i] ?? i}
-              layout
-              transition={{ type: "spring", stiffness: 500, damping: 38 }}
-            >
-              <HeroSlideCard
-                slide={slide}
-                index={i}
-                count={slides.length}
-                open={i === activeSlide}
-                disabled={disabled}
-                isUploading={isUploading}
-                photos={photos}
-                focus={{ onFocusField, onBlurField }}
-                onOpen={() => setDraft((d) => ({ ...d, heroActiveSlide: i }))}
-                onPatch={(changes) => patchSlide(i, changes)}
-                onMove={(dir) => moveSlide(i, dir)}
-                onRemove={() => removeSlide(i)}
-                onUpload={() => setUploadFor(i)}
-                onChooseImage={() => setLibraryFor({ slide: i, kind: "image" })}
-                onChooseMobile={() =>
-                  setLibraryFor({ slide: i, kind: "mobile" })
-                }
-                onClearMobile={() => patchSlide(i, { mobileSrc: "" }, 0, true)}
-              />
-            </motion.div>
-          ))}
-        </div>
-
-        {supported ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={disabled || slides.length >= MAX_SLIDES}
-            onClick={addSlide}
-          >
-            <Plus className="size-4" />
-            {photos ? "Add photo" : "Add slide"}
-          </Button>
-        ) : null}
-
-        {supported && !photos && slides.length > 1 ? (
-          <div className="space-y-4 border-t pt-4">
-            <LabeledSwitch
-              label="Rotate automatically"
-              description="Off, shoppers move between slides with the arrows and dots."
-              checked={draft.heroAutoplay ?? true}
+      {band ? (
+        <Panel title="Words" description="What is on in your shop now.">
+          <LabeledInput
+            label="Headline"
+            value={draft.heroHeading}
+            onChange={(v) => patchSlide(0, { heading: v })}
+            disabled={disabled}
+            fieldId="hero.heading"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <LabeledInput
+            label="Subtext"
+            hint={
+              band.show === "products"
+                ? "Left out on a phone, so the products are in view."
+                : undefined
+            }
+            value={draft.heroSubtext}
+            onChange={(v) => patchSlide(0, { subtext: v })}
+            disabled={disabled}
+            fieldId="hero.subtext"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <LabeledInput
+              label="Button label"
+              value={draft.heroCtaLabel}
+              placeholder="Optional"
+              onChange={(v) => patchSlide(0, { ctaLabel: v })}
               disabled={disabled}
-              onCheckedChange={(v) =>
-                commit((d) => ({ ...d, heroAutoplay: v }), 300)
+              fieldId="hero.cta"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
+            <LabeledInput
+              label="Button link"
+              value={draft.heroCtaHref}
+              placeholder="/shop"
+              onChange={(v) => patchSlide(0, { ctaHref: v })}
+              disabled={disabled}
+              fieldId="hero.cta"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
+          </div>
+        </Panel>
+      ) : null}
+
+      {band ? (
+        <Panel
+          title="Beside the words"
+          description="Products can be added to the cart right from the band."
+        >
+          <LabeledChoice<"products" | "photos">
+            label="Show"
+            value={band.show}
+            options={[
+              { value: "products", label: "Products" },
+              { value: "photos", label: "Photos" },
+            ]}
+            onChange={(show) =>
+              commit((d) => ({ ...d, heroBand: { ...band, show } }), 300)
+            }
+            disabled={disabled}
+          />
+          {band.show === "products" ? (
+            <BandProducts
+              products={band.products}
+              disabled={disabled}
+              onChange={(products) =>
+                commit((d) => ({ ...d, heroBand: { ...band, products } }), 0)
               }
             />
-            {(draft.heroAutoplay ?? true) ? (
-              <LabeledChoice<string>
-                label="Seconds per slide"
-                value={String((draft.heroIntervalMs ?? 6000) / 1000)}
-                options={[
-                  { value: "4", label: "4" },
-                  { value: "6", label: "6" },
-                  { value: "8", label: "8" },
-                  { value: "10", label: "10" },
-                ]}
-                onChange={(v) =>
-                  commit(
-                    (d) => ({ ...d, heroIntervalMs: Number(v) * 1000 }),
-                    300,
-                  )
-                }
-                disabled={disabled}
-              />
-            ) : null}
+          ) : null}
+        </Panel>
+      ) : null}
+
+      {band?.show === "products" ? null : (
+        <Panel
+          title={photos ? "Photos" : supported ? "Slides" : "Hero image & text"}
+          description={
+            photos
+              ? "Up to three stand side by side; more slide in. On a phone, shoppers swipe through them."
+              : supported
+                ? "One slide is a still banner. Add more and they rotate."
+                : "The photo, wording and button on the hero."
+          }
+        >
+          <div className="space-y-2">
+            {slides.map((slide, i) => (
+              <motion.div
+                key={keys[i] ?? i}
+                layout
+                transition={{ type: "spring", stiffness: 500, damping: 38 }}
+              >
+                <HeroSlideCard
+                  slide={slide}
+                  index={i}
+                  count={slides.length}
+                  open={i === activeSlide}
+                  disabled={disabled}
+                  isUploading={isUploading}
+                  photos={photos}
+                  withProduct={photos && !band}
+                  withWords={!band}
+                  focus={{ onFocusField, onBlurField }}
+                  onOpen={() => setDraft((d) => ({ ...d, heroActiveSlide: i }))}
+                  onPatch={(changes) => patchSlide(i, changes)}
+                  onMove={(dir) => moveSlide(i, dir)}
+                  onRemove={() => removeSlide(i)}
+                  onUpload={() => setUploadFor(i)}
+                  onChooseImage={() =>
+                    setLibraryFor({ slide: i, kind: "image" })
+                  }
+                  onChooseMobile={() =>
+                    setLibraryFor({ slide: i, kind: "mobile" })
+                  }
+                  onClearMobile={() =>
+                    patchSlide(i, { mobileSrc: "" }, 0, true)
+                  }
+                />
+              </motion.div>
+            ))}
           </div>
-        ) : null}
-      </Panel>
+
+          {supported ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={disabled || slides.length >= MAX_SLIDES}
+              onClick={addSlide}
+            >
+              <Plus className="size-4" />
+              {photos ? "Add photo" : "Add slide"}
+            </Button>
+          ) : null}
+
+          {supported && !photos && slides.length > 1 ? (
+            <div className="space-y-4 border-t pt-4">
+              <LabeledSwitch
+                label="Rotate automatically"
+                description="Off, shoppers move between slides with the arrows and dots."
+                checked={draft.heroAutoplay ?? true}
+                disabled={disabled}
+                onCheckedChange={(v) =>
+                  commit((d) => ({ ...d, heroAutoplay: v }), 300)
+                }
+              />
+              {(draft.heroAutoplay ?? true) ? (
+                <LabeledChoice<string>
+                  label="Seconds per slide"
+                  value={String((draft.heroIntervalMs ?? 6000) / 1000)}
+                  options={[
+                    { value: "4", label: "4" },
+                    { value: "6", label: "6" },
+                    { value: "8", label: "8" },
+                    { value: "10", label: "10" },
+                  ]}
+                  onChange={(v) =>
+                    commit(
+                      (d) => ({ ...d, heroIntervalMs: Number(v) * 1000 }),
+                      300,
+                    )
+                  }
+                  disabled={disabled}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </Panel>
+      )}
 
       <MediaLibrary
         open={libraryFor != null}

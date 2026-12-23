@@ -24,6 +24,8 @@ export type ThemeColors = {
     foreground: string;
     primaryForeground: string;
     secondaryForeground: string;
+    accent?: string;
+    accentForeground?: string;
   };
   dark: {
     primary: string;
@@ -208,6 +210,9 @@ export type UiAccountHeaderNav = {
   showRewardIcon: boolean;
   showWishlistIcon: boolean;
   showOurStoresIcon: boolean;
+  /** Balogun's header (client: config/types/types.ts). */
+  place?: { text?: string; href?: string };
+  logoPlate?: boolean;
 };
 
 export type UiAccount = {
@@ -246,7 +251,7 @@ export type ProductNote = {
   href?: string;
 };
 
-/** What a shop adds to every product page. Read by Adire. Mirrors the
+/** What a shop adds to every product page. Read by Adire and Balogun. Mirrors the
  *  storefront's ProductPageExtrasV1. */
 export type UiProductPage = {
   notes?: ProductNote[];
