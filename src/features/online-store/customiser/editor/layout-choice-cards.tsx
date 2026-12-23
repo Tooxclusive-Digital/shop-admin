@@ -20,7 +20,8 @@ function LayoutDiagram({
     | "tabs"
     | "galleryThumbsLeft"
     | "galleryThumbsRight"
-    | "gallerySingle";
+    | "gallerySingle"
+    | "galleryWall";
   active: boolean;
 }) {
   const dot = cn(
@@ -83,6 +84,15 @@ function LayoutDiagram({
               <div key={i} className={cn("size-2 rounded-sm", dot)} />
             ))}
           </div>
+        </div>
+      );
+    // Every photo at once, one large and the rest two to a row.
+    case "galleryWall":
+      return (
+        <div className="grid w-9 grid-cols-2 gap-0.5">
+          <div className={cn("col-span-2 h-5 rounded-sm", dot)} />
+          <div className={cn("h-3.5 rounded-sm", dot)} />
+          <div className={cn("h-3.5 rounded-sm", dot)} />
         </div>
       );
     case "gallerySingle":
