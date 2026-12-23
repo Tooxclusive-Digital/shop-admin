@@ -64,7 +64,7 @@ export function HeaderEditor({
             label="Link"
             hint="Your delivery policy or your stores page works well."
             value={draft.headerPlace.href}
-            placeholder="/policies/shipping-policy"
+            placeholder="/pages/faqs"
             disabled={!draft.headerPlace.text.trim()}
             onChange={(v) => setPlace({ href: v })}
             fieldId="header.place"
