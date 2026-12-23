@@ -129,7 +129,7 @@ export function OverviewNeedsYou({
             variant="outline"
             className="h-9 w-full justify-start gap-2 rounded-full px-3.5 text-[14px] font-medium sm:w-auto"
           >
-            <Link href={row.href} title={row.hint} data-snow-ledge="14">
+            <Link href={row.href} title={row.hint}>
               <Icon aria-hidden className="size-4 text-muted-foreground" />
               {row.title}
               <span className="ml-auto font-semibold tabular-nums text-foreground sm:ml-1">
