@@ -47,7 +47,7 @@ export function LatestOrders() {
       {isLoading ? (
         <Skeleton className="mt-3 h-72 w-full rounded-lg" />
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y" data-snow-ledge="12">
           {(data?.rows ?? []).map((order) => {
             const name = orderCustomerName(order);
             return (
