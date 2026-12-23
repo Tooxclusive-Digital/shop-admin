@@ -10,6 +10,8 @@ import { buildMenu } from "../helpers/header-editor";
 import { isNavItemVisible } from "../helpers/nav-items";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
+import { isBalogun } from "../editor/theme-parts";
+import { BalogunHeaderPreview } from "./balogun-preview";
 
 const BREAKPOINT_WIDTH: Record<PreviewBreakpoint, string> = {
   desktop: "100%",
@@ -30,6 +32,7 @@ export function PreviewShell({
   wishlistEnabled,
   navEnabled,
   breakpoint = "desktop",
+  themeKey,
   children,
 }: {
   section: string;
@@ -44,6 +47,7 @@ export function PreviewShell({
   wishlistEnabled: boolean;
   navEnabled: boolean;
   breakpoint?: PreviewBreakpoint;
+  themeKey?: string | null;
   children: React.ReactNode;
 }) {
   const previewLogo = section === "appearance" ? draft.logoUrl : logoUrl;
@@ -140,7 +144,19 @@ export function PreviewShell({
             )}
 
             {/* Header */}
-            {navEnabled && (
+            {navEnabled && isBalogun(themeKey) ? (
+              <BalogunHeaderPreview
+                logoUrl={previewLogo}
+                storeName={storeName}
+                plate={draft.headerLogoPlate !== false}
+                place={draft.headerPlace?.text}
+                items={previewHeaderItems}
+                phone={breakpoint === "mobile"}
+                editing={section === "header"}
+                focusedField={focusedField}
+              />
+            ) : null}
+            {navEnabled && !isBalogun(themeKey) && (
               <div
                 className={cn(
                   "flex items-center px-4 py-3 gap-4",

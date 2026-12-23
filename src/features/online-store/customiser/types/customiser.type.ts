@@ -19,7 +19,7 @@ export type HeroSlideDraft = {
   subtext: string;
   ctaLabel: string;
   ctaHref: string;
-  /** Adire: the product in the photo, which names it and links to it. */
+  /** The product in the photo. Adire names it on the photo and links to it. */
   product?: SavedProduct;
   /** The slide as saved, so fields the editor doesn't show survive. */
   raw?: unknown;
@@ -32,8 +32,8 @@ export type DraftState = {
   pdpGalleryVariant?: "V1" | "V2" | "V3";
   pdpShowInfoSections?: boolean;
   pdpRecommendationsVariant?: "STACKED" | "TABBED";
-  /** What the shop adds to every product page (Adire): only the parts
-   *  touched in this session, over what is saved. */
+  /** What the shop adds to every product page (Adire and Balogun): only
+   *  the parts touched in this session, over what is saved. */
   productPage?: UiProductPage;
   /** Category page (Adire). Undefined means not touched, as above. */
   categoryLargePhotos?: boolean;
@@ -41,6 +41,12 @@ export type DraftState = {
   // existing
   logoUrl: string;
   primaryColor: string;
+  /** Balogun: the bright second colour, behind the band and on the badges. */
+  accentColor: string;
+  /** Balogun: a short line in the header, "Deliver to Lagos". */
+  headerPlace: { text: string; href: string };
+  /** Balogun: a light background behind the logo, on the coloured header. */
+  headerLogoPlate: boolean;
   wishlistEnabled: boolean;
   currencySelectorEnabled: boolean;
   announcementEnabled: boolean;
@@ -72,6 +78,9 @@ export type DraftState = {
   heroFirstSlideRaw?: unknown;
   /** The first slide's product (Adire). */
   heroProduct?: SavedProduct;
+  /** Balogun: what stands beside the words. Unset on other themes, whose
+   *  heroes don't have it. */
+  heroBand?: { show: "products" | "photos"; products: SavedProduct[] };
   heroAutoplay?: boolean;
   heroIntervalMs?: number;
   /** Only V2/V3 heroes can become a slideshow; other themes' heroes

@@ -4,18 +4,24 @@ import * as React from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldHighlightClass } from "../helpers/helpers";
+import { isOwnPicture } from "../helpers/pictures";
 import { useBookingsEnabled } from "@/features/subscription/hooks/use-plan-feature";
 import { BOOKING_SECTION_TYPES } from "../editor/booking-sections-board";
 import { ProductThumb } from "@/features/marketing/campaigns/email-builder/ui/product-picker";
 import { productLabel } from "../editor/product-field";
-import { isAdire, themeDraws } from "../editor/theme-parts";
+import {
+  isAdire,
+  showsProductBesidePhoto,
+  themeDraws,
+} from "../editor/theme-parts";
+import { BalogunBandPreview, ShopByPricePreview } from "./balogun-preview";
 import {
   AdireHeroPreview,
   CategoryNamesPreview,
   LookPreview,
   TextColumnsPreview,
 } from "./adire-preview";
-import type { PreviewBreakpoint } from "../types/customiser.type";
+import type { DraftState, PreviewBreakpoint } from "../types/customiser.type";
 import type {
   HeroCtaStyle,
   HeroHeadingSize,
@@ -38,6 +44,9 @@ const GeneralPreview = ({
   themeKey?: string | null;
 }) => {
   const adire = isAdire(themeKey);
+  // Balogun's band. The draft starts as what is saved, so it is right on
+  // every tab.
+  const band: DraftState["heroBand"] = draft?.heroBand;
   const phone = breakpoint === "mobile";
   const focusedField: string | null | undefined = draft?.focusedField;
   const { bookingsEnabled } = useBookingsEnabled();
@@ -214,7 +223,25 @@ const GeneralPreview = ({
             focusedField={focusedField}
           />
         ) : null}
-        {previewHeroEnabled && !adire && (
+        {previewHeroEnabled && band ? (
+          <BalogunBandPreview
+            heading={draft.heroHeading}
+            subtext={draft.heroSubtext}
+            ctaLabel={draft.heroCtaLabel}
+            ctaStyle={previewCtaStyle}
+            centred={draft.heroAlign === "center"}
+            headingClass={headingClass}
+            subtextClass={subtextClass}
+            products={band.show === "products" ? band.products : undefined}
+            photos={[
+              draft.heroImageSrc,
+              ...(draft.heroExtraSlides ?? []).map((s: any) => s.imageSrc),
+            ].filter(isOwnPicture)}
+            phone={phone}
+            focusedField={focusedField}
+          />
+        ) : null}
+        {previewHeroEnabled && !adire && !band && (
           <div
             className={cn(
               "relative",
@@ -386,6 +413,9 @@ const GeneralPreview = ({
               {s.type === "textColumns" && (
                 <TextColumnsPreview section={s} stacked={phone} />
               )}
+              {s.type === "shopByPrice" && (
+                <ShopByPricePreview section={s} productCols={productCols} />
+              )}
               {s.type === "topCategories" && !adire && (
                 <CategoryRailPreview
                   title={s.title}
@@ -412,7 +442,11 @@ const GeneralPreview = ({
               )}
               {s.type === "featureShowcase" && (
                 <ImageTextPreview
-                  section={adire ? s : { ...s, productSlug: undefined }}
+                  section={
+                    showsProductBesidePhoto(themeKey)
+                      ? s
+                      : { ...s, productSlug: undefined }
+                  }
                   stacked={breakpoint === "mobile"}
                 />
               )}

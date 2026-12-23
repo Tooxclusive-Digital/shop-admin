@@ -27,6 +27,8 @@ export function HeroSlideCard({
   disabled,
   isUploading,
   photos = false,
+  withProduct = photos,
+  withWords = true,
   focus,
   onOpen,
   onPatch,
@@ -43,9 +45,13 @@ export function HeroSlideCard({
   open: boolean;
   disabled: boolean;
   isUploading: boolean;
-  /** Adire: photos side by side over one set of words. Each can name the
-   *  product in it, and only the first carries the words. */
+  /** Adire and Balogun: photos side by side with one set of words, which
+   *  only the first carries. */
   photos?: boolean;
+  /** Adire: each photo can name the product in it. */
+  withProduct?: boolean;
+  /** False where the words have fields of their own (Balogun). */
+  withWords?: boolean;
   focus: FieldFocus;
   onOpen: () => void;
   onPatch: (changes: Partial<HeroSlideDraft>) => void;
@@ -58,7 +64,10 @@ export function HeroSlideCard({
 }) {
   const several = count > 1;
   const noun = photos ? "Photo" : "Slide";
-  const words = !photos || index === 0;
+  const words = withWords && (!photos || index === 0);
+  // Without words of its own the first photo has no link either: the
+  // button beside it is the one.
+  const linked = words || index > 0;
 
   const body = (
     <div className="space-y-4">
@@ -149,7 +158,7 @@ export function HeroSlideCard({
         </div>
       </div>
 
-      {photos ? (
+      {withProduct ? (
         <ProductField
           label="Product in this photo"
           hint="Optional. Its name and price show on the photo and link to it."
@@ -180,12 +189,15 @@ export function HeroSlideCard({
             onBlurField={focus.onBlurField}
           />
         </>
-      ) : slide.product?.productSlug ? null : (
+      ) : !linked || (withProduct && slide.product?.productSlug) ? null : (
         <div className="text-[12px] text-muted-foreground">
-          Or link the photo somewhere else, such as a category.
+          {withProduct
+            ? "Or link the photo somewhere else, such as a category."
+            : "You can link this photo somewhere, such as a category."}
         </div>
       )}
-      {!words && slide.product?.productSlug ? null : (
+      {!linked ||
+      (!words && withProduct && slide.product?.productSlug) ? null : (
         <div className="grid grid-cols-2 gap-3">
           <LabeledInput
             label={words ? "Button label" : "Link label"}
@@ -247,11 +259,14 @@ export function HeroSlideCard({
               )}
             >
               {slide.imageSrc
-                ? photos && slide.product?.productSlug
+                ? withProduct && slide.product?.productSlug
                   ? productLabel(slide.product)
                   : words
                     ? slide.heading || "No headline"
-                    : slide.ctaLabel || "No product or link"
+                    : !linked
+                      ? "Shows first"
+                      : slide.ctaLabel ||
+                        (withProduct ? "No product or link" : "No link")
                 : "Needs an image to show"}
             </span>
           </span>

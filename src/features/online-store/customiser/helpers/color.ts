@@ -51,3 +51,27 @@ export function pickForegroundForHex(hex: string): "0 0% 0%" | "0 0% 100%" {
   const brightness = (r * 299 + g * 587 + b * 114) / 1000;
   return brightness > 140 ? "0 0% 0%" : "0 0% 100%";
 }
+
+/** Relative luminance, as WCAG defines it. */
+function luminance(hex: string) {
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const DARK_TEXT = "#10201B";
+
+/**
+ * Text that can be read on a colour: white, or near black where that is
+ * easier to read. Null while the colour is still being typed.
+ */
+export function readableOn(hex: string): string | null {
+  const clean = hex.trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const on = luminance(clean);
+  const white = 1.05 / (on + 0.05);
+  const dark = (on + 0.05) / (luminance(DARK_TEXT.slice(1)) + 0.05);
+  return white >= dark ? "#FFFFFF" : DARK_TEXT;
+}

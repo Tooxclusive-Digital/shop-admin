@@ -11,6 +11,7 @@ import {
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { NavItemsEditor } from "./nav-items-editor";
+import { isBalogun } from "./theme-parts";
 
 export function HeaderEditor({
   resolved,
@@ -37,8 +38,53 @@ export function HeaderEditor({
       ? "Choose currencies in Store settings first."
       : "Lets shoppers view prices in their currency. Checkout stays in yours.";
 
+  const setPlace = (changes: Partial<DraftState["headerPlace"]>) => {
+    const place = { ...draft.headerPlace, ...changes };
+    setDraft((d) => ({ ...d, headerPlace: place }));
+    autosave({ ui: { account: { headerNav: { place } } } }, { debounceMs: 800 });
+  };
+
   return (
     <div className="mb-10 space-y-6">
+      {isBalogun(resolved.meta?.themeKey) ? (
+        <Panel
+          title="Beside the search"
+          description="A short line in the header, such as where you deliver."
+        >
+          <LabeledInput
+            label="Text"
+            value={draft.headerPlace.text}
+            placeholder="Deliver to Lagos"
+            onChange={(v) => setPlace({ text: v })}
+            fieldId="header.place"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <LabeledInput
+            label="Link"
+            hint="Your delivery policy or your stores page works well."
+            value={draft.headerPlace.href}
+            placeholder="/policies/shipping-policy"
+            disabled={!draft.headerPlace.text.trim()}
+            onChange={(v) => setPlace({ href: v })}
+            fieldId="header.place"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+          <LabeledSwitch
+            label="Light background behind the logo"
+            description="Turn it off if your logo already shows well on your main color."
+            checked={draft.headerLogoPlate}
+            onCheckedChange={(v) => {
+              setDraft((d) => ({ ...d, headerLogoPlate: v }));
+              autosave(
+                { ui: { account: { headerNav: { logoPlate: v } } } },
+                { debounceMs: 300 },
+              );
+            }}
+          />
+        </Panel>
+      ) : null}
       <Panel
         title="Header"
         description="Your top announcement bar, navigation, and menu links."

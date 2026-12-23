@@ -13,9 +13,11 @@ import type {
 import { ImageField } from "./image-field";
 import { LayoutChoiceCards } from "./layout-choice-cards";
 import { ProductNotesList } from "./product-notes-list";
+import { isAdire } from "./theme-parts";
 
-/** Product page settings for Adire, which has a product page of its own. */
-export function AdireProductPageEditor({
+/** Product page settings for the themes with a product page of their own:
+ *  Adire and Balogun. */
+export function OwnProductPageEditor({
   resolved,
   draft,
   setDraft,
@@ -26,6 +28,7 @@ export function AdireProductPageEditor({
 }) {
   const { autosave } = useAutosaveDraft();
   const page = productPageOf(resolved, draft);
+  const adire = isAdire(resolved.meta?.themeKey);
   const oneAtATime =
     (draft.pdpGalleryVariant ?? resolved.ui?.product?.galleryVariant) === "V3";
 
@@ -47,35 +50,37 @@ export function AdireProductPageEditor({
 
   return (
     <div className="space-y-6">
-      <Panel
-        title="Product photos"
-        description="On phones, shoppers swipe through the photos either way."
-      >
-        <div className="pt-3">
-          <LayoutChoiceCards
-            options={[
-              {
-                value: "V2" as const,
-                label: "All photos",
-                diagram: "galleryWall",
-              },
-              {
-                value: "V3" as const,
-                label: "One at a time",
-                diagram: "gallerySingle",
-              },
-            ]}
-            value={oneAtATime ? "V3" : "V2"}
-            onChange={(v) => {
-              setDraft((d) => ({ ...d, pdpGalleryVariant: v }));
-              autosave(
-                { ui: { product: { galleryVariant: v } } },
-                { debounceMs: 500 },
-              );
-            }}
-          />
-        </div>
-      </Panel>
+      {adire ? (
+        <Panel
+          title="Product photos"
+          description="On phones, shoppers swipe through the photos either way."
+        >
+          <div className="pt-3">
+            <LayoutChoiceCards
+              options={[
+                {
+                  value: "V2" as const,
+                  label: "All photos",
+                  diagram: "galleryWall",
+                },
+                {
+                  value: "V3" as const,
+                  label: "One at a time",
+                  diagram: "gallerySingle",
+                },
+              ]}
+              value={oneAtATime ? "V3" : "V2"}
+              onChange={(v) => {
+                setDraft((d) => ({ ...d, pdpGalleryVariant: v }));
+                autosave(
+                  { ui: { product: { galleryVariant: v } } },
+                  { debounceMs: 500 },
+                );
+              }}
+            />
+          </div>
+        </Panel>
+      ) : null}
 
       <Panel
         title="Notes under the button"
@@ -132,7 +137,7 @@ export function AdireProductPageEditor({
           <LabeledInput
             label="Heading for suggested products"
             value={page.suggestionsTitle ?? ""}
-            placeholder="Goes well with"
+            placeholder={adire ? "Goes well with" : "You may also like"}
             onChange={(v) => save({ suggestionsTitle: v })}
           />
           <LabeledSwitch

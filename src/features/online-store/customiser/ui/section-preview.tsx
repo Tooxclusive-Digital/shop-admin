@@ -13,7 +13,8 @@ import { AboutPreview } from "../previews/about-preview";
 import { ContactPreview } from "../previews/contact-preview";
 import { ServicesPreview } from "../previews/services-preview";
 import { CategoryPagePreview } from "../previews/category-page-preview";
-import { isAdire } from "../editor/theme-parts";
+import { isAdire, isBalogun } from "../editor/theme-parts";
+import { BalogunProductPagePreview } from "../previews/balogun-product-page-preview";
 import { AdireProductPagePreview } from "../previews/adire-product-page-preview";
 import { ProductPagePreview } from "../previews/product-page-preview";
 import { PreviewShell } from "../previews/preview-shell";
@@ -80,10 +81,21 @@ export function SectionPreview({
 
   const previewFavicon = draft.seoFaviconPng ?? resolved?.seo?.favicon.png;
 
+  const balogun = isBalogun(resolved.meta?.themeKey);
+  const accentHsl = balogun ? hexToHslParts(draft.accentColor) : null;
+
   const previewThemeVars = primaryHsl
     ? ({
         ["--preview-primary" as any]: primaryHsl,
         ["--preview-primary-foreground" as any]: primaryFg,
+        ...(accentHsl
+          ? {
+              ["--preview-accent" as any]: accentHsl,
+              ["--preview-accent-foreground" as any]: pickForegroundForHex(
+                draft.accentColor,
+              ),
+            }
+          : {}),
       } as React.CSSProperties)
     : undefined;
 
@@ -110,6 +122,12 @@ export function SectionPreview({
       />
     ) : section === "productPage" && isAdire(resolved.meta?.themeKey) ? (
       <AdireProductPagePreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "productPage" && balogun ? (
+      <BalogunProductPagePreview
         resolved={resolved}
         draft={draft}
         breakpoint={breakpoint}
@@ -185,6 +203,7 @@ export function SectionPreview({
           previewThemeVars={previewThemeVars}
           wishlistEnabled={!!draft.wishlistEnabled}
           navEnabled={navEnabled}
+          themeKey={resolved.meta?.themeKey}
           seoCard={seoCard}
           breakpoint={breakpoint}
         >
@@ -244,6 +263,7 @@ export function SectionPreview({
             previewThemeVars={previewThemeVars}
             wishlistEnabled={!!draft.wishlistEnabled}
             navEnabled={navEnabled}
+            themeKey={resolved.meta?.themeKey}
             seoCard={seoCard}
           >
             {body}
