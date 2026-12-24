@@ -194,12 +194,14 @@ export function TextField({
   hint,
   rows = 2,
   value,
+  placeholder,
   onChange,
 }: {
   label: string;
   hint?: string;
   rows?: number;
   value?: string;
+  placeholder?: string;
   onChange: (v: string) => void;
 }) {
   return (
@@ -208,6 +210,7 @@ export function TextField({
       <Textarea
         aria-label={label}
         rows={rows}
+        placeholder={placeholder}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
       />
