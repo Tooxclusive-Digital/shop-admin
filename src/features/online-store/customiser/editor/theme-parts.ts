@@ -20,6 +20,7 @@ type ThemeKey = string | null | undefined;
 
 export const isAdire = (themeKey: ThemeKey) => themeKey === "adire";
 export const isBalogun = (themeKey: ThemeKey) => themeKey === "balogun";
+export const isLsaHome = (themeKey: ThemeKey) => themeKey === "lsahome";
 
 /** Themes with a product page of their own, which share its settings. */
 export const hasOwnProductPage = (themeKey: ThemeKey) =>

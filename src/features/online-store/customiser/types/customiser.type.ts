@@ -35,6 +35,9 @@ export type DraftState = {
   /** What the shop adds to every product page (Adire and Balogun): only
    *  the parts touched in this session, over what is saved. */
   productPage?: UiProductPage;
+  /** lsahome's mattress pages: only what was touched, as `pages.product`
+   *  saves it. */
+  mattressPages?: Record<string, unknown>;
   /** Category page (Adire). Undefined means not touched, as above. */
   categoryLargePhotos?: boolean;
 
