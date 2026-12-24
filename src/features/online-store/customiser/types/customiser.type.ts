@@ -38,8 +38,10 @@ export type DraftState = {
   /** lsahome's mattress pages: only what was touched, as `pages.product`
    *  saves it. */
   mattressPages?: Record<string, unknown>;
-  /** Category page (Adire). Undefined means not touched, as above. */
+  /** Category page (Adire and lsahome). Undefined means not touched, as above. */
   categoryLargePhotos?: boolean;
+  categoryColourRow?: boolean;
+  categoryNearby?: boolean;
 
   // existing
   logoUrl: string;

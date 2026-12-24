@@ -21,7 +21,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import { isAdire } from "../editor/theme-parts";
+import { hasOwnCategoryPage } from "../editor/theme-parts";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import {
   Sheet,
@@ -172,7 +172,7 @@ function getVisibleSections(args: {
       return !!bookingsEnabled;
     }
     if (s.id === "categoryPage") {
-      return isAdire(resolved.meta?.themeKey);
+      return hasOwnCategoryPage(resolved.meta?.themeKey);
     }
     return true;
   });
