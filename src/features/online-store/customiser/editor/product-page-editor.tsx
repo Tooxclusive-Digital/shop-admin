@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { LayoutChoiceCards } from "./layout-choice-cards";
+import { MattressPagesEditor } from "./mattress-pages-editor";
+import { isLsaHome } from "./theme-parts";
 import { LabeledSwitch, Panel } from "../helpers/helpers";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -32,6 +34,7 @@ export function ProductPageEditor({
   const { autosave } = useAutosaveDraft();
 
   const product = resolved.ui?.product;
+  const lsa = isLsaHome(resolved.meta?.themeKey);
 
   const galleryVariant = (draft.pdpGalleryVariant ??
     product?.galleryVariant ??
@@ -51,6 +54,14 @@ export function ProductPageEditor({
     // each panel here is a distinct decision, and at 4 the gallery cards
     // and the next heading read as one block.
     <div className="space-y-6">
+      {lsa ? (
+        <MattressPagesEditor
+          resolved={resolved}
+          draft={draft}
+          setDraft={setDraft}
+        />
+      ) : null}
+
       <Panel
         title="Product gallery"
         description="How a product's photos are laid out."
@@ -112,7 +123,7 @@ export function ProductPageEditor({
             appear in both places at once. */}
           <p className="text-xs text-muted-foreground">
             {showInfoSections
-              ? "Details sit next to the price as expandable sections, and only reviews show below the gallery."
+              ? `Details sit next to the price as ${lsa ? "tabs" : "expandable sections"}, and only reviews show below the gallery.`
               : "Details and reviews share tabs below the gallery."}
           </p>
         </div>

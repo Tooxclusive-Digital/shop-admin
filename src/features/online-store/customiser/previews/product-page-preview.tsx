@@ -3,7 +3,9 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { isLsaHome } from "../editor/theme-parts";
 import type { PreviewBreakpoint } from "../types/customiser.type";
+import { MattressPagesPreview } from "./mattress-pages-preview";
 
 /**
  * A schematic of the product page — deliberately not real product data.
@@ -60,6 +62,7 @@ export function ProductPagePreview({
     "STACKED";
 
   const isMobile = breakpoint === "mobile";
+  const lsa = isLsaHome(resolved?.meta?.themeKey);
 
   // Below md every gallery variant stacks the thumbnails under the main
   // image, so the left/right distinction only exists on wider screens —
@@ -71,7 +74,7 @@ export function ProductPagePreview({
         ? "right"
         : "left";
 
-  return (
+  const wireframe = (
     <div className="space-y-6 p-4">
       {/* Gallery + details */}
       <div className={cn("flex gap-4", isMobile ? "flex-col" : "flex-row")}>
@@ -98,7 +101,27 @@ export function ProductPagePreview({
 
           {/* The description's placement is the whole point of the
               toggle, so it's the one block that's labelled. */}
-          {showInfoSections ? (
+          {showInfoSections && lsa ? (
+            <div className="space-y-1.5 pt-2">
+              <div className="flex gap-3 border-b">
+                {["Why you’ll love it", "Details", "Care"].map((label, i) => (
+                  <span
+                    key={label}
+                    className={cn(
+                      "-mb-px pb-1 text-[11px] font-medium",
+                      i === 0
+                        ? "border-b-2 border-foreground/60"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+              <Bar w="w-full" />
+              <Bar w="w-5/6" />
+            </div>
+          ) : showInfoSections ? (
             <div className="space-y-1.5 pt-2">
               {["Description", "Details", "Returns"].map((label) => (
                 <div
@@ -185,5 +208,17 @@ export function ProductPagePreview({
         ) : null}
       </div>
     </div>
+  );
+
+  if (!lsa) return wireframe;
+  return (
+    <>
+      <MattressPagesPreview
+        resolved={resolved}
+        draft={draft}
+        stacked={isMobile}
+      />
+      {wireframe}
+    </>
   );
 }
