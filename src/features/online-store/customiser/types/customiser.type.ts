@@ -6,6 +6,7 @@ import type {
 import type { AboutFeature } from "../editor/about-feature-icons";
 import type { Announcement } from "../announcements/announcements";
 import type { SavedProduct } from "../editor/product-field";
+import type { ShopDepartment } from "./storefront-config.types";
 
 /** Preview viewport width the merchant is checking their design against. */
 export type PreviewBreakpoint = "desktop" | "tablet" | "mobile";
@@ -42,6 +43,8 @@ export type DraftState = {
   categoryLargePhotos?: boolean;
   categoryColourRow?: boolean;
   categoryNearby?: boolean;
+  /** lsahome's shop page, by category: only what was touched. */
+  shopDepartments?: Record<string, ShopDepartment>;
 
   // existing
   logoUrl: string;

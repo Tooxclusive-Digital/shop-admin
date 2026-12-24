@@ -508,7 +508,18 @@ export type CollectionsPage = {
     /** The bed theme: other categories below the products. */
     nearby?: boolean;
   };
+  /** The bed theme's page of everything it sells. */
+  shop?: {
+    /** Categories at the top of the shop, by slug. */
+    departments?: Record<string, ShopDepartment>;
+  };
   defaults: Record<string, unknown>;
+};
+
+export type ShopDepartment = {
+  hidden?: boolean;
+  /** Null puts the theme's own back. */
+  photo?: { src: string; alt?: string } | null;
 };
 
 export type PagesConfig = {

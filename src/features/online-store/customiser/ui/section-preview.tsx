@@ -13,6 +13,7 @@ import { AboutPreview } from "../previews/about-preview";
 import { ContactPreview } from "../previews/contact-preview";
 import { ServicesPreview } from "../previews/services-preview";
 import { CategoryPagePreview } from "../previews/category-page-preview";
+import { ShopPagePreview } from "../previews/shop-page-preview";
 import { isAdire, isBalogun } from "../editor/theme-parts";
 import { BalogunProductPagePreview } from "../previews/balogun-product-page-preview";
 import { AdireProductPagePreview } from "../previews/adire-product-page-preview";
@@ -116,6 +117,12 @@ export function SectionPreview({
       />
     ) : section === "categoryPage" ? (
       <CategoryPagePreview
+        resolved={resolved}
+        draft={draft}
+        breakpoint={breakpoint}
+      />
+    ) : section === "shopPage" ? (
+      <ShopPagePreview
         resolved={resolved}
         draft={draft}
         breakpoint={breakpoint}
