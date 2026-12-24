@@ -501,8 +501,12 @@ export type CollectionsPage = {
     exploreMoreColumns: number;
     afterContentExpandable: boolean;
     afterContentCollapsedHeightPx: number;
-    /** Adire: a large photo now and then. On unless false. */
+    /** A large photo now and then. On unless false, as are the next two. */
     largePhotos?: boolean;
+    /** The bed theme: colours to pick from above the products. */
+    colourRow?: boolean;
+    /** The bed theme: other categories below the products. */
+    nearby?: boolean;
   };
   defaults: Record<string, unknown>;
 };

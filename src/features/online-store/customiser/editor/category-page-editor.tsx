@@ -6,6 +6,7 @@ import { useAutosaveDraft } from "../context/autosave-context";
 import { LabeledSwitch, Panel } from "../helpers/helpers";
 import type { DraftState } from "../types/customiser.type";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
+import { isLsaHome } from "./theme-parts";
 
 /** Category page settings, for themes with a category page of their own. */
 export function CategoryPageEditor({
@@ -24,6 +25,11 @@ export function CategoryPageEditor({
     resolved.pages?.collections?.ui?.largePhotos ??
     true;
 
+  const lsa = isLsaHome(resolved.meta?.themeKey);
+  const saved = resolved.pages?.collections?.ui;
+  const colourRow = draft.categoryColourRow ?? saved?.colourRow ?? true;
+  const nearby = draft.categoryNearby ?? saved?.nearby ?? true;
+
   return (
     <div className="space-y-6">
       <Panel
@@ -34,9 +40,11 @@ export function CategoryPageEditor({
           <LabeledSwitch
             label="Show some photos large"
             description={
-              largePhotos
-                ? "The first product is large, then another every few products."
-                : "Every photo is the same size."
+              !largePhotos
+                ? "Every photo is the same size."
+                : lsa
+                  ? "The first product is large, and one more further down."
+                  : "The first product is large, then another every few products."
             }
             checked={largePhotos}
             onCheckedChange={(v) => {
@@ -57,9 +65,53 @@ export function CategoryPageEditor({
               Categories
             </Link>{" "}
             to pin a product or drag it to a new place.
+            {lsa
+              ? " Products that are sold out or have no photo come after the rest."
+              : null}
           </p>
         </div>
       </Panel>
+      {lsa ? (
+        <Panel
+          title="Around the products"
+          description="What shoppers can use above and below them."
+        >
+          <div className="space-y-4 pt-3">
+            <LabeledSwitch
+              label="Colours to pick from"
+              description={
+                colourRow
+                  ? "A line of colours above the products, in categories where enough of them come in colours."
+                  : "Shoppers can still pick a colour on each product."
+              }
+              checked={colourRow}
+              onCheckedChange={(v) => {
+                setDraft((d) => ({ ...d, categoryColourRow: v }));
+                autosave(
+                  { pages: { collections: { ui: { colourRow: v } } } },
+                  { debounceMs: 500 },
+                );
+              }}
+            />
+            <LabeledSwitch
+              label="More categories"
+              description={
+                nearby
+                  ? "Up to four other categories at the bottom of the page."
+                  : "The page ends after the products."
+              }
+              checked={nearby}
+              onCheckedChange={(v) => {
+                setDraft((d) => ({ ...d, categoryNearby: v }));
+                autosave(
+                  { pages: { collections: { ui: { nearby: v } } } },
+                  { debounceMs: 500 },
+                );
+              }}
+            />
+          </div>
+        </Panel>
+      ) : null}
     </div>
   );
 }

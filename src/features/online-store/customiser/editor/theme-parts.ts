@@ -26,6 +26,10 @@ export const isLsaHome = (themeKey: ThemeKey) => themeKey === "lsahome";
 export const hasOwnProductPage = (themeKey: ThemeKey) =>
   isAdire(themeKey) || isBalogun(themeKey);
 
+/** Themes with settings for their category page. */
+export const hasOwnCategoryPage = (themeKey: ThemeKey) =>
+  isAdire(themeKey) || isLsaHome(themeKey);
+
 /** Themes that can stand a product beside an image & text block. */
 export const showsProductBesidePhoto = hasOwnProductPage;
 
