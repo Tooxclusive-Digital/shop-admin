@@ -19,9 +19,10 @@ import {
   ShoppingBag,
   Megaphone,
   LayoutGrid,
+  Store,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import { hasOwnCategoryPage } from "../editor/theme-parts";
+import { hasOwnCategoryPage, isLsaHome } from "../editor/theme-parts";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import {
   Sheet,
@@ -71,6 +72,13 @@ const SECTIONS = [
     // as though it governed those too.
     hint: "Content blocks on the homepage",
     accent: "amber",
+  },
+  {
+    id: "shopPage",
+    label: "Shop page",
+    icon: Store,
+    hint: "Departments and their photos",
+    accent: "sky",
   },
   {
     id: "categoryPage",
@@ -170,6 +178,9 @@ function getVisibleSections(args: {
     }
     if (s.id === "services") {
       return !!bookingsEnabled;
+    }
+    if (s.id === "shopPage") {
+      return isLsaHome(resolved.meta?.themeKey);
     }
     if (s.id === "categoryPage") {
       return hasOwnCategoryPage(resolved.meta?.themeKey);

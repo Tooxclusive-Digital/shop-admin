@@ -10,6 +10,7 @@ import { HomepageSectionsEditor } from "./homepage-sections-editor";
 import { FooterEditor } from "./footer-editor";
 import { SeoEditor } from "./seo-editor";
 import { CategoryPageEditor } from "./category-page-editor";
+import { ShopPageEditor } from "./shop-page-editor";
 import { OwnProductPageEditor } from "./own-product-page-editor";
 import { ProductPageEditor } from "./product-page-editor";
 import { hasOwnProductPage } from "./theme-parts";
@@ -62,6 +63,13 @@ export function EditorPanel({
         )}
         {section === "categoryPage" && (
           <CategoryPageEditor
+            resolved={resolved}
+            draft={draft}
+            setDraft={setDraft}
+          />
+        )}
+        {section === "shopPage" && (
+          <ShopPageEditor
             resolved={resolved}
             draft={draft}
             setDraft={setDraft}
