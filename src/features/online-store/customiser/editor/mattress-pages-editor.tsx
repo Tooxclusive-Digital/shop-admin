@@ -37,6 +37,7 @@ import {
   type Picture,
 } from "./board-parts";
 import { LookPhoto } from "./look-photo";
+import { MattressHubCard } from "./mattress-hub-card";
 
 /**
  * The mattresses' own pages. Prices, sizes on sale, stock, photos of the
@@ -359,6 +360,13 @@ function MattressCard({
           alt={`The side of the ${name}`}
           onChange={(closeUp) => save({ closeUp }, NOW)}
         />
+        <PictureField
+          label="On the mattress category page"
+          hint={`Without one, ${page.look === "dark" ? "the photo at the top of its page" : "photo 2 below"}.`}
+          picture={page.categoryPhoto}
+          alt={`The ${name} mattress`}
+          onChange={(categoryPhoto) => save({ categoryPhoto }, NOW)}
+        />
         <div className="space-y-2">
           <div>
             <div className="text-xs font-medium">Up close</div>
@@ -637,6 +645,10 @@ export function MattressPagesEditor({
             range={range}
             mattresses={mattresses}
             save={(changes, opts) => save({ mattresses: changes }, opts)}
+          />
+          <MattressHubCard
+            hub={range.hub}
+            save={(hub, opts) => save({ mattresses: { hub } }, opts)}
           />
         </div>
       </PicturePicker>
