@@ -41,16 +41,18 @@ const SOURCE_TOKENS: Record<string, string> = {
   search: "--source-search",
   organic: "--source-search",
   google: "--source-search",
+  othersearch: "--source-search",
   email: "--source-email",
   newsletter: "--source-email",
 };
 
 /**
  * Where a website visit came from: the social ones are channels too and
- * keep their colour; direct, search and email have their own.
+ * keep their colour; direct, search and email have their own. A paid ad
+ * ("Instagram ad") takes the colour of the place it ran.
  */
 export function sourceColor(source: string | null | undefined): string {
-  const k = key(source);
+  const k = key(String(source ?? "").replace(/ ad$/i, ""));
   const token = SOURCE_TOKENS[k] ?? CHANNEL_TOKENS[k];
   return `var(${token ?? "--channel-other"})`;
 }

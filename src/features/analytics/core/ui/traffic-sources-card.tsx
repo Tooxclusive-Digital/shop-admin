@@ -38,7 +38,7 @@ export function TrafficSourcesCard({
   return (
     <AnalyticsPanel
       title="Traffic sources"
-      description={`${fmt.format(data.total)} visits`}
+      description={`${fmt.format(data.total)} ${data.total === 1 ? "visit" : "visits"}. Robots aren’t counted.`}
       className="h-full"
     >
       <ul className="space-y-3.5">
