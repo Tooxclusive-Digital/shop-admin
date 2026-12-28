@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "next-auth";
-import type { AxiosInstance } from "axios";
+import type { AxiosError, AxiosInstance } from "axios";
 import type {
   AbandonedCart,
   AbandonedCartDetail,
@@ -10,10 +10,10 @@ import type {
 } from "../types/abandoned-cart.type";
 import { toast } from "sonner";
 
-function toQueryString(params: Record<string, any>): string {
+function toQueryString(params: Record<string, unknown>): string {
   const q = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
     .join("&");
   return q ? `?${q}` : "";
 }
@@ -64,13 +64,12 @@ export function useSendCartRecovery(
       return res.data.data;
     },
     onSuccess: (_, cartId) => {
-      toast.success("Recovery email sent");
       qc.invalidateQueries({ queryKey: ["abandoned-carts"] });
       qc.invalidateQueries({ queryKey: ["abandoned-carts", "detail", cartId] });
     },
-    onError: (err: any) => {
+    onError: (err: AxiosError<{ error?: { message?: string } }>) => {
       toast.error(
-        err?.response?.data?.error?.message ?? "Failed to send recovery email",
+        err.response?.data?.error?.message ?? "Failed to send recovery email",
       );
     },
   });

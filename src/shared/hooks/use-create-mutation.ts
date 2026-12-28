@@ -15,7 +15,8 @@ type RefetchKey =
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type CreateMutationParams<T> = {
   endpoint: string;
-  successMessage?: string;
+  /** Null for no toast, where the button shows it worked. */
+  successMessage?: string | null;
   refetchKey?: RefetchKey;
   onSuccess?: (created: unknown) => void;
   // Return true to mean "I've handled this error myself" (e.g. opened an
@@ -59,7 +60,9 @@ export function useCreateMutation<T>({
         },
       });
       if (res.data) {
-        toast.success(successMessage || "Creation successful");
+        if (successMessage !== null) {
+          toast.success(successMessage || "Creation successful");
+        }
 
         resetForm?.(); // Reset form if provided
         onClose?.(); // Close modal if provided

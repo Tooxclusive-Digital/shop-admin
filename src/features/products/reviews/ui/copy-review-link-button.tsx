@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { toast } from "sonner";
 import { PiStar } from "react-icons/pi";
 import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
@@ -29,7 +29,7 @@ export function CopyReviewLinkButton(
   const { hasAccess } = usePlanFeature("productReviews");
   const { permissions } = useAuthPermissions();
   const link = useReviewLink();
-  const [copied, setCopied] = useState(false);
+  const copied = useDone();
 
   if (!reviewsOn || !hasAccess || !permissions.includes("reviews.read")) {
     return null;
@@ -45,11 +45,7 @@ export function CopyReviewLinkButton(
       const { url } = await link.mutateAsync(subject);
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Review link copied", {
-          description: "Send it to the customer by WhatsApp or text.",
-        });
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        copied.show();
       } catch {
         // Some browsers block copying after a network wait: show it.
         toast("Review link", { description: url, duration: 15000 });
@@ -65,10 +61,13 @@ export function CopyReviewLinkButton(
       size={props.size ?? "sm"}
       className={props.className}
       onClick={onClick}
-      disabled={link.isPending}
+      isLoading={link.isPending}
+      busyLabel="Copying"
+      doneLabel="Copied"
+      isDone={copied.isDone}
     >
       <PiStar />
-      {copied ? "Link copied" : "Review link"}
+      Review link
     </Button>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
+import { useDone } from "@/shared/hooks/use-done";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
@@ -285,17 +286,17 @@ function SendTest({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const sendTest = useSendTestCampaign(session, axios);
+  const sent = useDone();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(session?.user?.email ?? "");
 
   const send = async () => {
     const to = email.trim();
-    if (!to) return;
+    if (!to || sendTest.isPending || sent.isDone) return;
     if (!(await flush())) return;
     try {
       await sendTest.mutateAsync({ id: campaignId, toEmail: to });
-      toast.success(`Test sent to ${to}`);
-      setOpen(false);
+      sent.show(() => setOpen(false));
     } catch (err) {
       toast.error(getApiErrorMessage(err) || "Couldn't send the test");
     }
@@ -306,6 +307,7 @@ function SendTest({
       open={open}
       onOpenChange={(next) => {
         if (next && !email) setEmail(session?.user?.email ?? "");
+        if (!next) sent.clear();
         setOpen(next);
       }}
     >
@@ -335,8 +337,11 @@ function SendTest({
           className="w-full"
           size="sm"
           onClick={send}
-          disabled={!email.trim() || sendTest.isPending}
+          disabled={!email.trim()}
           isLoading={sendTest.isPending}
+          busyLabel="Sending"
+          doneLabel="Sent"
+          isDone={sent.isDone}
         >
           Send test
         </Button>

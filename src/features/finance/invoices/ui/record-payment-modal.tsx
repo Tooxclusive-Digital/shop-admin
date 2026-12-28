@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -84,11 +85,15 @@ export function RecordPaymentSheet({
   });
 
   const isSubmitting = form.formState.isSubmitting;
+  const recorded = useDone();
   const recordPayment = useRecordInvoicePayment(
     invoiceId,
-    form,
     setSubmitError,
-    onClose,
+    () =>
+      recorded.show(() => {
+        form.reset();
+        onClose();
+      }),
   );
 
   const description = useMemo(() => {
@@ -135,6 +140,7 @@ export function RecordPaymentSheet({
       open={open}
       onClose={() => {
         if (!isSubmitting) {
+          recorded.clear();
           setCreditExtra(false);
           setSubmitError(null);
           form.reset({
@@ -158,6 +164,9 @@ export function RecordPaymentSheet({
       }}
       isSubmitting={isSubmitting}
       submitLabel="Record"
+      busyLabel="Recording"
+      doneLabel="Recorded"
+      isDone={recorded.isDone}
       cancelLabel="Back"
     >
       <Form {...form}>
@@ -262,7 +271,9 @@ export function RecordPaymentSheet({
               )}
             />
           </div>
-          {methodValue !== "store_credit" &&
+          {/* Not once recorded: the balance has moved on by then. */}
+          {!recorded.isDone &&
+            methodValue !== "store_credit" &&
             typeof defaultAmountMinor === "number" && (
               <OverpaymentCredit
                 amount={amountValue}

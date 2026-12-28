@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useDone } from "@/shared/hooks/use-done";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import {
@@ -98,6 +99,7 @@ function RecordPaymentModal({
   currency,
   onSubmit,
   isLoading,
+  isDone,
   error,
   customerId,
   storeId,
@@ -114,6 +116,7 @@ function RecordPaymentModal({
     },
   ) => void;
   isLoading: boolean;
+  isDone: boolean;
   error?: string | null;
   /** The order's customer: their store credit can pay, and a payment for
    * more than is owed can be kept as their credit. */
@@ -146,9 +149,10 @@ function RecordPaymentModal({
   // `remaining` is briefly the full orderTotal, and react-hook-form
   // freezes that as the default forever (form.reset() with no args
   // resets back to the same stale closure, not a fresh value). Re-sync
-  // the amount to the real remaining balance every time the modal opens.
+  // the amount to the real remaining balance every time the modal opens,
+  // but not while it shows "Recorded", just before it closes.
   useEffect(() => {
-    if (open) {
+    if (open && !isDone) {
       setCreditExtra(false);
       setLocalError(null);
       form.reset({
@@ -159,13 +163,16 @@ function RecordPaymentModal({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, remaining]);
+  }, [open, remaining, isDone]);
 
   return (
     <FormModal
       open={open}
       title="Record Payment"
       submitLabel="Record Payment"
+      busyLabel="Recording"
+      doneLabel="Recorded"
+      isDone={isDone}
       onClose={() => {
         form.reset();
         onClose();
@@ -275,7 +282,7 @@ function RecordPaymentModal({
           onChange={setBankAccountId}
           disabled={isLoading}
         />
-        {methodValue !== "store_credit" && remaining > 0 && (
+        {!isDone && methodValue !== "store_credit" && remaining > 0 && (
           <OverpaymentCredit
             amount={parseFloat(amountValue) || 0}
             remaining={remaining}
@@ -346,6 +353,7 @@ export function OrderActions({
 }) {
   const payMut = usePayOrder(session, axios);
   const recordPaymentMut = useRecordOrderPayment(session, axios);
+  const recorded = useDone();
   const cancelMut = useCancelOrderWithRefund(session, axios);
   const refundFulfilledMut = useRefundFulfilledOrder(session, axios);
   const layBuyMut = useConvertToLayBuy(session, axios);
@@ -979,6 +987,7 @@ export function OrderActions({
       <RecordPaymentModal
         open={openRecordPayment}
         onClose={() => {
+          recorded.clear();
           setOpenRecordPayment(false);
           recordPaymentMut.reset();
         }}
@@ -999,15 +1008,16 @@ export function OrderActions({
               bankAccountId: values.bankAccountId,
             },
             {
-              onSuccess: () => {
-                setOpenRecordPayment(false);
-                recordPaymentMut.reset();
-                toast.success("Payment recorded");
-              },
+              onSuccess: () =>
+                recorded.show(() => {
+                  setOpenRecordPayment(false);
+                  recordPaymentMut.reset();
+                }),
             },
           )
         }
         isLoading={recordPaymentMut.isPending}
+        isDone={recorded.isDone}
         error={
           recordPaymentMut.isError
             ? ((recordPaymentMut.error as Error)?.message ?? null)

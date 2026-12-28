@@ -7,6 +7,7 @@ import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
 import { BackButton } from "@/shared/ui/back-button";
 import { Badge } from "@/shared/ui/badge";
+import { useDone } from "@/shared/hooks/use-done";
 import { Button } from "@/shared/ui/button";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { format, parseISO, isValid } from "date-fns";
@@ -98,6 +99,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
   const credits = useGetCreditBalance(session, axios);
   const sendCampaign = useSendCampaign(session, axios);
   const sendTest = useSendTestCampaign(session, axios);
+  const testSent = useDone();
   const deleteCampaign = useDeleteCampaign(session, axios);
   const scheduleCampaign = useScheduleCampaign(session, axios);
   const unscheduleCampaign = useUnscheduleCampaign(session, axios);
@@ -181,7 +183,7 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
     if (!testEmail) return;
     try {
       await sendTest.mutateAsync({ id: campaign.id, toEmail: testEmail });
-      toast.success(`Test email sent to ${testEmail}`);
+      testSent.show();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to send test");
     }
@@ -443,8 +445,11 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
                   type="button"
                   variant="outline"
                   onClick={handleSendTest}
-                  disabled={!testEmail || sendTest.isPending}
+                  disabled={!testEmail}
                   isLoading={sendTest.isPending}
+                  busyLabel="Sending"
+                  doneLabel="Sent"
+                  isDone={testSent.isDone}
                 >
                   Send test
                 </Button>

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
-import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -28,12 +28,14 @@ export function SendQuoteModal({
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const send = useSendQuoteToCustomer(session, axios);
+  const sent = useDone();
 
   const [toEmail, setToEmail] = useState(defaultEmail);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const handleClose = () => {
+    sent.clear();
     setToEmail(defaultEmail);
     setMessage("");
     setError(null);
@@ -48,13 +50,12 @@ export function SendQuoteModal({
     }
 
     try {
-      const res = await send.mutateAsync({
+      await send.mutateAsync({
         quoteId,
         toEmail: to,
         message: message.trim() || undefined,
       });
-      toast.success(`Quote sent to ${res.toEmail}`);
-      handleClose();
+      sent.show(handleClose);
     } catch (e) {
       setError(getApiErrorMessage(e));
     }
@@ -73,6 +74,9 @@ export function SendQuoteModal({
       }}
       isSubmitting={send.isPending}
       submitLabel="Send quote"
+      busyLabel="Sending"
+      doneLabel="Sent"
+      isDone={sent.isDone}
       contentClassName="max-w-md"
     >
       <div className="space-y-4">

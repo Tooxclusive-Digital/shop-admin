@@ -237,15 +237,14 @@ export function useGenerateInvoicePublicLink(
 
 export function useRecordInvoicePayment(
   invoiceId: string,
-  form: any,
-  setSubmitError: any,
-  onClose: any,
+  setSubmitError: (message: string | null) => void,
+  onRecorded: () => void,
 ) {
   const queryClient = useQueryClient();
   // useCreateMutation returns: (data, setError?, resetForm?, onClose?) => Promise<any>
   return useCreateMutation<RecordInvoicePaymentInput>({
     endpoint: `/api/invoices/${invoiceId}/payments`,
-    successMessage: "Payment recorded successfully.",
+    successMessage: null,
     refetchKey: [
       { key: "billing", params: undefined },
       { key: "billing", params: ["payments"] },
@@ -266,9 +265,8 @@ export function useRecordInvoicePayment(
       for (const key of ["billing", "customers", "orders"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
-      form.reset();
       setSubmitError(null);
-      onClose();
+      onRecorded();
     },
     onError: (errorMessage: string) => {
       setSubmitError(errorMessage);

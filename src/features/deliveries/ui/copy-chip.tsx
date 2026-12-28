@@ -16,7 +16,7 @@ export function CopyChip({
   className,
 }: {
   value: string;
-  /** What it is, for the toast and screen readers: "Tracking number". */
+  /** What it is, for screen readers: "Tracking number". */
   label: string;
   className?: string;
 }) {
@@ -26,7 +26,6 @@ export function CopyChip({
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      toast.success(`${label} copied`, { description: value });
       setTimeout(() => setCopied(false), 1500);
     } catch {
       toast(label, { description: value });
@@ -42,7 +41,9 @@ export function CopyChip({
       }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      aria-label={`Copy ${label.toLowerCase()} ${value}`}
+      aria-label={
+        copied ? `${label} copied` : `Copy ${label.toLowerCase()} ${value}`
+      }
       title={`Copy ${label.toLowerCase()}`}
       className={cn(
         "group inline-flex h-7 items-center gap-1.5 rounded-md border bg-background px-2 font-mono text-[12.5px] font-medium tracking-wide text-foreground transition-colors hover:bg-muted",

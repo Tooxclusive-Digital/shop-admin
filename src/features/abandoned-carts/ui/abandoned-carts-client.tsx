@@ -7,6 +7,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { DataTable } from "@/shared/ui/data-table";
+import { useDone } from "@/shared/hooks/use-done";
 import { Button } from "@/shared/ui/button";
 import { Separator } from "@/shared/ui/separator";
 import GenericSheet from "@/shared/ui/generic-sheet";
@@ -47,6 +48,7 @@ function CartDetailSheetContent({
     session,
     axios,
   );
+  const sent = useDone();
   const { money } = useFormatMoney();
 
   if (isLoading) return <Loading />;
@@ -135,9 +137,11 @@ function CartDetailSheetContent({
         <Button
           className="w-full"
           data-tour="cart-send-recovery"
-          onClick={() => sendRecovery(cartId)}
+          onClick={() => sendRecovery(cartId, { onSuccess: () => sent.show() })}
           isLoading={isPending}
-          disabled={isPending}
+          busyLabel="Sending"
+          doneLabel="Sent"
+          isDone={sent.isDone}
         >
           {data.recoverySentAt
             ? "Resend recovery email"

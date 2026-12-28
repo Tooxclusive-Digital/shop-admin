@@ -5,7 +5,6 @@ import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -18,6 +17,7 @@ import { Button } from "@/shared/ui/button";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { usePublishDraftOverride } from "../../core/hooks/use-storefront-overrides";
+import { useDone } from "@/shared/hooks/use-done";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useProductCountsForTabs } from "@/features/products/core/hooks/use-product-counts";
 import { useGetStorePaymentMethods } from "@/features/finance/payments/hooks/use-store-payment-methods";
@@ -40,6 +40,17 @@ export function PublishConfirmDialog({
   const axios = useAxiosAuth();
 
   const publish = usePublishDraftOverride(session, axios, storeId);
+  const published = useDone();
+  // Opening the shop ends its first time; the button keeps its words until
+  // the dialog closes.
+  const [startedFirst, setStartedFirst] = React.useState(firstTime);
+  const busy = publish.isPending || published.isDone;
+  const wasFirst = busy ? startedFirst : firstTime;
+
+  const changeOpen = (next: boolean) => {
+    if (!next) published.clear();
+    onOpenChange(next);
+  };
 
   const { counts: productCounts, isLoading: productsLoading } =
     useProductCountsForTabs(open ? session : null, axios, { storeId });
@@ -53,12 +64,10 @@ export function PublishConfirmDialog({
   const showReadinessWarning = hasNoProducts || hasNoPaymentMethod;
 
   async function handlePublish() {
+    setStartedFirst(firstTime);
     try {
       await publish.mutateAsync();
-      toast.success(
-        firstTime ? "Your shop is open" : "Changes published successfully",
-      );
-      onOpenChange(false); // ✅ CLOSE DIALOG
+      published.show(() => onOpenChange(false));
     } catch (err: any) {
       toast.error(err?.message ?? "Failed to publish changes");
       // ❌ keep dialog open on error
@@ -66,7 +75,7 @@ export function PublishConfirmDialog({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
         {children ?? (
           <Button
@@ -82,16 +91,16 @@ export function PublishConfirmDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {firstTime ? "Open your shop?" : "Publish changes?"}
+            {wasFirst ? "Open your shop?" : "Publish changes?"}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>
-              {firstTime
+              {wasFirst
                 ? "Visitors will be able to buy and book. Only your own products and services will show: the samples go away."
                 : "This will make all saved draft changes live on your site."}
               <br />
               <span className="text-sm text-muted-foreground">
-                {firstTime
+                {wasFirst
                   ? "You can keep editing, or take it offline, at any time."
                   : "You can continue editing after publishing."}
               </span>
@@ -119,21 +128,17 @@ export function PublishConfirmDialog({
             Cancel
           </AlertDialogCancel>
 
-          <AlertDialogAction
-            disabled={publish.isPending}
-            onClick={(e) => {
-              e.preventDefault(); // ✅ REQUIRED
-              handlePublish();
-            }}
+          {/* Not AlertDialogAction, which closes at once: this shows how it
+              went first. */}
+          <Button
+            onClick={handlePublish}
+            isLoading={publish.isPending}
+            busyLabel={wasFirst ? "Opening" : "Publishing"}
+            doneLabel={wasFirst ? "Your shop is open" : "Published"}
+            isDone={published.isDone}
           >
-            {publish.isPending
-              ? firstTime
-                ? "Opening…"
-                : "Publishing…"
-              : firstTime
-                ? "Open my shop"
-                : "Publish"}
-          </AlertDialogAction>
+            {wasFirst ? "Open my shop" : "Publish"}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
