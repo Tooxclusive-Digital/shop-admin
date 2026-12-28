@@ -20,6 +20,11 @@ type FormModalProps = {
   onClose: () => void;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   isSubmitting?: boolean;
+  /** What the submit button says while it works, and once it has: see
+   * Button's `doneLabel`. */
+  busyLabel?: string;
+  doneLabel?: string;
+  isDone?: boolean;
   submitLabel?: string;
   cancelLabel?: string;
   showFooter?: boolean;
@@ -35,6 +40,9 @@ export function FormModal({
   onClose,
   onSubmit,
   isSubmitting,
+  busyLabel,
+  doneLabel,
+  isDone,
   submitLabel,
   cancelLabel = "Cancel",
   showFooter = true,
@@ -86,7 +94,13 @@ export function FormModal({
               >
                 {cancelLabel}
               </Button>
-              <Button type="submit" isLoading={isSubmitting}>
+              <Button
+                type="submit"
+                isLoading={isSubmitting}
+                busyLabel={busyLabel}
+                doneLabel={doneLabel}
+                isDone={isDone}
+              >
                 {finalSubmitLabel}
               </Button>
             </DialogFooter>

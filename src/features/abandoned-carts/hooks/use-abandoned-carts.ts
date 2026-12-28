@@ -64,7 +64,6 @@ export function useSendCartRecovery(
       return res.data.data;
     },
     onSuccess: (_, cartId) => {
-      toast.success("Recovery email sent");
       qc.invalidateQueries({ queryKey: ["abandoned-carts"] });
       qc.invalidateQueries({ queryKey: ["abandoned-carts", "detail", cartId] });
     },
