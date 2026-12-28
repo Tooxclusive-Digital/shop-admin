@@ -10,7 +10,7 @@ import { buildMenu } from "../helpers/header-editor";
 import { isNavItemVisible } from "../helpers/nav-items";
 import { fieldHighlightClass } from "../helpers/helpers";
 import type { PreviewBreakpoint } from "../types/customiser.type";
-import { isBalogun } from "../editor/theme-parts";
+import { isAsiko, isBalogun, isSuku } from "../editor/theme-parts";
 import { BalogunHeaderPreview } from "./balogun-preview";
 
 const BREAKPOINT_WIDTH: Record<PreviewBreakpoint, string> = {
@@ -52,7 +52,26 @@ export function PreviewShell({
 }) {
   const previewLogo = section === "appearance" ? draft.logoUrl : logoUrl;
 
-  const previewTopBarEnabled = draft.announcementEnabled ?? !!topBar?.enabled;
+  // Suku's header and footer are in the shop's colour. Asiko's header is in
+  // its soft colour, its footer dark. Neither has a bar or newsletter box.
+  const suku = isSuku(themeKey);
+  const booking = suku || isAsiko(themeKey);
+  const bandStyle: React.CSSProperties | undefined = suku
+    ? {
+        backgroundColor: "hsl(var(--preview-primary))",
+        color: "hsl(var(--preview-primary-foreground))",
+      }
+    : undefined;
+  const headerStyle: React.CSSProperties | undefined =
+    booking && !suku
+      ? {
+          backgroundColor: "hsl(var(--preview-accent))",
+          color: "hsl(var(--preview-accent-foreground))",
+        }
+      : bandStyle;
+
+  const previewTopBarEnabled =
+    !booking && (draft.announcementEnabled ?? !!topBar?.enabled);
 
   const previewTopBarText =
     draft.announcementText ?? topBar?.slides?.[0]?.text ?? "Announcement";
@@ -160,9 +179,11 @@ export function PreviewShell({
               <div
                 className={cn(
                   "flex items-center px-4 py-3 gap-4",
+                  booking && "[&_button]:text-inherit [&_nav]:text-inherit",
                   section === "header" &&
                     "ring-inset ring-2 ring-muted-foreground/30",
                 )}
+                style={headerStyle}
               >
                 {/* Left: Logo */}
                 <div className="flex items-center gap-3 shrink-0">
@@ -172,8 +193,10 @@ export function PreviewShell({
                       height={28}
                       src={previewLogo}
                       alt={`${storeName} logo`}
-                      className="h-7 w-auto"
+                      className={cn("h-7 w-auto", suku && "bg-white p-1")}
                     />
+                  ) : booking ? (
+                    <div className="text-sm font-semibold">{storeName}</div>
                   ) : (
                     <div className="h-7 w-24 rounded bg-muted" />
                   )}
@@ -210,9 +233,11 @@ export function PreviewShell({
 
                 {/* Right: Icons */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <HeaderIcon label="Search">
-                    <Search className="size-4" />
-                  </HeaderIcon>
+                  {booking ? null : (
+                    <HeaderIcon label="Search">
+                      <Search className="size-4" />
+                    </HeaderIcon>
+                  )}
 
                   <HeaderIcon label="Account">
                     <User className="size-4" />
@@ -227,6 +252,19 @@ export function PreviewShell({
                       <Heart className="size-4" />
                     </HeaderIcon>
                   )}
+
+                  {booking && breakpoint !== "mobile" ? (
+                    <span
+                      className={cn(
+                        "px-3 py-1.5 text-xs font-medium",
+                        suku
+                          ? "bg-white text-neutral-900"
+                          : "rounded bg-neutral-900 text-white",
+                      )}
+                    >
+                      {suku ? "Book" : "Book now"}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             )}
@@ -238,14 +276,18 @@ export function PreviewShell({
             <div
               className={cn(
                 "border-t px-4 py-4 space-y-3",
+                booking && "[&_.text-muted-foreground]:text-inherit",
+                booking && !suku && "bg-neutral-900 text-white",
                 section === "footer" &&
                   "ring-inset ring-2 ring-muted-foreground/30",
               )}
+              style={bandStyle}
             >
               <div className="text-sm font-semibold">
                 {(section === "footer"
                   ? draft.footerBlurb
-                  : footer?.brand?.blurb) || "Footer description..."}
+                  : footer?.brand?.blurb) ||
+                  (booking ? storeName : "Footer description...")}
               </div>
 
               <div
@@ -278,9 +320,10 @@ export function PreviewShell({
               </div>
 
               {/* Newsletter signup */}
-              {(section === "footer"
-                ? draft.footerNewsletterEnabled
-                : !!footer?.newsletter?.enabled) && (
+              {!booking &&
+                (section === "footer"
+                  ? draft.footerNewsletterEnabled
+                  : !!footer?.newsletter?.enabled) && (
                 <div
                   className={cn(
                     "space-y-2 rounded-lg border bg-muted/30 p-3",
@@ -323,11 +366,13 @@ export function PreviewShell({
                     String(new Date().getFullYear()),
                   )}
                 </span>
-                <span>
-                  {footer?.bottomBar?.payments?.enabled
-                    ? "Payments on"
-                    : "Payments off"}
-                </span>
+                {booking ? null : (
+                  <span>
+                    {footer?.bottomBar?.payments?.enabled
+                      ? "Payments on"
+                      : "Payments off"}
+                  </span>
+                )}
               </div>
             </div>
           </div>

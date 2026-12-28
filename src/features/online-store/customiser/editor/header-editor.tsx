@@ -11,7 +11,7 @@ import {
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
 import { NavItemsEditor } from "./nav-items-editor";
-import { isBalogun } from "./theme-parts";
+import { isBalogun, isBookingTheme } from "./theme-parts";
 
 export function HeaderEditor({
   resolved,
@@ -24,6 +24,9 @@ export function HeaderEditor({
 }) {
   const { autosave } = useAutosaveDraft();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
+  // Suku and Asiko have no bar of their own; messages from Announcements
+  // still show above their header.
+  const hasBar = !isBookingTheme(resolved.meta?.themeKey);
 
   // Mirrors the storefront's rule (client: buildDisplayCurrency): the
   // selector needs currencies chosen in Store settings and a theme with a
@@ -41,7 +44,10 @@ export function HeaderEditor({
   const setPlace = (changes: Partial<DraftState["headerPlace"]>) => {
     const place = { ...draft.headerPlace, ...changes };
     setDraft((d) => ({ ...d, headerPlace: place }));
-    autosave({ ui: { account: { headerNav: { place } } } }, { debounceMs: 800 });
+    autosave(
+      { ui: { account: { headerNav: { place } } } },
+      { debounceMs: 800 },
+    );
   };
 
   return (
@@ -87,59 +93,67 @@ export function HeaderEditor({
       ) : null}
       <Panel
         title="Header"
-        description="Your top announcement bar, navigation, and menu links."
+        description={
+          hasBar
+            ? "Your top announcement bar, navigation, and menu links."
+            : "Your navigation and menu links."
+        }
       >
-        <LabeledSwitch
-          label="Show announcement bar"
-          description="While a top bar message in Announcements runs, it takes this bar’s place."
-          checked={draft.announcementEnabled}
-          onCheckedChange={(v) => {
-            const nav = resolved.header.nav;
+        {hasBar ? (
+          <>
+            <LabeledSwitch
+              label="Show announcement bar"
+              description="While a top bar message in Announcements runs, it takes this bar’s place."
+              checked={draft.announcementEnabled}
+              onCheckedChange={(v) => {
+                const nav = resolved.header.nav;
 
-            setDraft((d) => ({ ...d, announcementEnabled: v }));
+                setDraft((d) => ({ ...d, announcementEnabled: v }));
 
-            autosave(
-              {
-                header: {
-                  topBar: { enabled: v },
-                  nav: {
-                    enabled: nav.enabled,
-                    items: nav.items,
-                    icons: nav.icons,
+                autosave(
+                  {
+                    header: {
+                      topBar: { enabled: v },
+                      nav: {
+                        enabled: nav.enabled,
+                        items: nav.items,
+                        icons: nav.icons,
+                      },
+                    },
                   },
-                },
-              },
-              { debounceMs: 500 }
-            );
-          }}
-        />
+                  { debounceMs: 500 },
+                );
+              }}
+            />
 
-        <LabeledInput
-          label="Announcement text"
-          value={draft.announcementText}
-          onChange={(v) => {
-            const nav = resolved.header.nav;
-            setDraft((d) => ({ ...d, announcementText: v }));
-            autosave(
-              {
-                header: {
-                  topBar: { slides: [{ text: v }] },
-                  nav: {
-                    enabled: nav.enabled,
-                    items: nav.items,
-                    icons: nav.icons,
+            <LabeledInput
+              label="Announcement text"
+              value={draft.announcementText}
+              onChange={(v) => {
+                const nav = resolved.header.nav;
+                setDraft((d) => ({ ...d, announcementText: v }));
+                autosave(
+                  {
+                    header: {
+                      topBar: { slides: [{ text: v }] },
+                      nav: {
+                        enabled: nav.enabled,
+                        items: nav.items,
+                        icons: nav.icons,
+                      },
+                    },
                   },
-                },
-              },
-              { debounceMs: 800 }
-            );
-          }}
-          disabled={!draft.announcementEnabled}
-          placeholder="e.g. Free shipping on orders over £50"
-          fieldId="header.announcementText"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
+                  { debounceMs: 800 },
+                );
+              }}
+              disabled={!draft.announcementEnabled}
+              placeholder="e.g. Free shipping on orders over £50"
+              fieldId="header.announcementText"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
+          </>
+        ) : null}
 
         <LabeledSwitch
           label="Show navigation"
@@ -154,7 +168,7 @@ export function HeaderEditor({
                   },
                 },
               },
-              { debounceMs: 500 }
+              { debounceMs: 500 },
             );
           }}
         />
@@ -170,7 +184,7 @@ export function HeaderEditor({
             // which left the wishlist setting unsaved.)
             autosave(
               { header: { nav: { icons: { wishlist: v } } } },
-              { debounceMs: 500 }
+              { debounceMs: 500 },
             );
           }}
         />
@@ -184,7 +198,7 @@ export function HeaderEditor({
             setDraft((d) => ({ ...d, currencySelectorEnabled: v }));
             autosave(
               { header: { nav: { icons: { currency: v } } } },
-              { debounceMs: 500 }
+              { debounceMs: 500 },
             );
           }}
         />

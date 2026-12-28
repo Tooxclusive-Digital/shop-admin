@@ -14,13 +14,10 @@ import {
   FaLinkedinIn,
   FaYoutube,
 } from "react-icons/fa";
+import { isBookingTheme } from "./theme-parts";
 
 type SocialPlatform =
-  | "facebook"
-  | "instagram"
-  | "twitter"
-  | "linkedin"
-  | "youtube";
+  "facebook" | "instagram" | "twitter" | "linkedin" | "youtube";
 type SocialLink = { platform: SocialPlatform; href: string };
 
 function buildSocialArray(draft: DraftState): SocialLink[] {
@@ -85,7 +82,7 @@ export function FooterEditor({
       footerYoutubeHref: string;
       footerContactsLines: string[];
     }>,
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     const merged: DraftState = { ...draft, ...overrides };
     const nextSocial = buildSocialArray(merged);
@@ -123,7 +120,7 @@ export function FooterEditor({
           },
         },
       },
-      { debounceMs: opts?.debounceMs ?? 800 }
+      { debounceMs: opts?.debounceMs ?? 800 },
     );
   }
 
@@ -134,25 +131,30 @@ export function FooterEditor({
     >
       {/* Newsletter + WhatsApp toggles */}
       <div className="space-y-3">
-        <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
-          <div>
-            <div className="text-sm font-medium">Newsletter signup</div>
-            <div className="text-xs text-muted-foreground">
-              Show the email subscription box in the footer.
+        {isBookingTheme(resolved.meta?.themeKey) ? null : (
+          <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
+            <div>
+              <div className="text-sm font-medium">Newsletter signup</div>
+              <div className="text-xs text-muted-foreground">
+                Show the email subscription box in the footer.
+              </div>
             </div>
-          </div>
 
-          <input
-            type="checkbox"
-            className="h-4 w-4"
-            checked={!!draft.footerNewsletterEnabled}
-            onChange={(e) => {
-              const v = e.target.checked;
-              setDraft((d) => ({ ...d, footerNewsletterEnabled: v }));
-              autosaveFooter({ footerNewsletterEnabled: v }, { debounceMs: 0 });
-            }}
-          />
-        </label>
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={!!draft.footerNewsletterEnabled}
+              onChange={(e) => {
+                const v = e.target.checked;
+                setDraft((d) => ({ ...d, footerNewsletterEnabled: v }));
+                autosaveFooter(
+                  { footerNewsletterEnabled: v },
+                  { debounceMs: 0 },
+                );
+              }}
+            />
+          </label>
+        )}
 
         <label className="flex items-center justify-between gap-3 rounded-lg border p-3">
           <div>
@@ -301,14 +303,14 @@ export function FooterEditor({
                     setDraft((d) => ({ ...d, footerContactsLines: lines }));
                     autosaveFooter(
                       { footerContactsLines: lines },
-                      { debounceMs: 0 }
+                      { debounceMs: 0 },
                     );
                   }}
                 >
                   Remove
                 </Button>
               </div>
-            )
+            ),
           )}
         </div>
 

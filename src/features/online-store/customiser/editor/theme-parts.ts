@@ -35,3 +35,10 @@ export const showsProductBesidePhoto = hasOwnProductPage;
 
 export const themeDraws = (type: string, themeKey: ThemeKey) =>
   !ONLY_IN[type] || ONLY_IN[type].includes(themeKey ?? "");
+
+export const isSuku = (themeKey: ThemeKey) => themeKey === "calla";
+export const isAsiko = (themeKey: ThemeKey) => themeKey === "clair";
+
+/** The booking themes, whose hero carries a way to book. */
+export const isBookingTheme = (themeKey: ThemeKey) =>
+  isSuku(themeKey) || isAsiko(themeKey);

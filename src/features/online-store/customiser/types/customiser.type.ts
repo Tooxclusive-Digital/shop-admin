@@ -2,7 +2,9 @@ import type {
   HeroAlign,
   HeroCtaStyle,
   HeroHeadingSize,
-  HeroTextSize, UiProductPage } from "./storefront-config.types";
+  HeroTextSize,
+  UiProductPage,
+} from "./storefront-config.types";
 import type { AboutFeature } from "../editor/about-feature-icons";
 import type { Announcement } from "../announcements/announcements";
 import type { SavedProduct } from "../editor/product-field";
@@ -131,7 +133,7 @@ export type DraftState = {
   heroCtaStyle?: HeroCtaStyle;
   /** modave/venam heroes only; others place their text themselves. */
   heroAlign?: HeroAlign;
-  /** Clair de Lune's split hero: which side the photo sits on. */
+  /** Asiko's hero: which side the photo sits on. */
   heroImageSide?: "left" | "right";
 
   /* ---------------- NEW: About (MVP) ---------------- */

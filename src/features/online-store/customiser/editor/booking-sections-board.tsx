@@ -18,7 +18,7 @@ import { LabeledChoice, LabeledInput, LabeledSwitch } from "../helpers/helpers";
 import { useSection, type SaveSections } from "./use-section";
 
 /**
- * The booking themes' homepage sections (Calla, Clair de Lune). Most of
+ * The booking themes' homepage sections (Suku, Asiko). Most of
  * what they show is live: services and prices, staff, the address and
  * opening hours all come from Bookings. These panels only hold the words
  * and photos the merchant writes, and each shows only when the theme has
@@ -281,16 +281,19 @@ function whatsappUrl(input: string) {
 }
 
 function VisitPanel({ sections, autosaveSections }: Props) {
+  const { data: session } = useSession();
+  const [picking, setPicking] = React.useState(false);
   const { section, patch } = useSection(sections, "visit", autosaveSections);
   const [number, setNumber] = React.useState(
     () => section?.whatsappUrl?.replace("https://wa.me/", "") ?? "",
   );
   if (!section) return null;
+  const photo: string | undefined = section.image?.src;
 
   return (
     <SectionPanel
       title="Find us"
-      description="Your address, a map and opening hours"
+      description="Your address, a photo or map, and opening hours"
       live="The address comes from Settings › Bookings; hours from each person's working hours."
       enabled={section.enabled !== false}
       onEnabledChange={(v) => patch({ enabled: v }, { debounceMs: 0 })}
@@ -310,6 +313,56 @@ function VisitPanel({ sections, autosaveSections }: Props) {
           setNumber(v);
           patch({ whatsappUrl: whatsappUrl(v) });
         }}
+      />
+      <div className="space-y-1.5">
+        <div className="text-xs font-medium">Photo of your place</div>
+        {photo ? (
+          <div className="group relative aspect-4/3 w-40 overflow-hidden rounded-md border bg-muted">
+            <Image
+              src={photo}
+              alt=""
+              fill
+              sizes="160px"
+              className="object-cover"
+            />
+            <button
+              type="button"
+              aria-label="Remove photo"
+              onClick={() => patch({ image: undefined }, { debounceMs: 0 })}
+              className={cn(
+                "absolute top-1 right-1 inline-flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm",
+                REVEAL_ON_HOVER,
+              )}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            className="flex aspect-4/3 w-40 items-center justify-center rounded-md border border-dashed text-muted-foreground hover:border-primary hover:text-foreground"
+            aria-label="Add a photo of your place"
+          >
+            <ImagePlus className="size-5" />
+          </button>
+        )}
+        <div className="text-xs text-muted-foreground">
+          Shows instead of the map on the homepage. Your contact page keeps the
+          map.
+        </div>
+      </div>
+      <MediaLibrary
+        open={picking}
+        onClose={() => setPicking(false)}
+        onSelect={(picked) => {
+          const src = picked[0]?.url;
+          if (src) patch({ image: { src, alt: "" } }, { debounceMs: 0 });
+          setPicking(false);
+        }}
+        companyId={session?.user?.companyId ?? ""}
+        accept="images"
+        session={session}
       />
     </SectionPanel>
   );

@@ -31,7 +31,7 @@ import {
 import { useSession } from "next-auth/react";
 import { HeroSlideCard } from "./hero-slide-card";
 import { NO_PRODUCT } from "./product-field";
-import { isAdire } from "./theme-parts";
+import { isAdire, isAsiko, isBookingTheme } from "./theme-parts";
 import { BandProducts } from "./band-products";
 import { useStableKeys } from "./use-stable-keys";
 
@@ -148,7 +148,7 @@ function heroPayload(d: DraftState) {
       ctaStyle: d.heroCtaStyle,
       // Other themes' heroes keep their own placement.
       align: d.heroSlidesSupported ? d.heroAlign : undefined,
-      // Clair de Lune's split hero; unset keeps the theme's own side.
+      // Asiko's hero; unset keeps the theme's own side.
       imagePosition: d.heroImageSide,
     },
   };
@@ -181,7 +181,7 @@ export function HomepageEditor({
   draft,
   setDraft,
 }: {
-  // Read for the theme key: Clair de Lune's hero has a photo side.
+  // Read for the theme key: Asiko's hero has a photo side.
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
@@ -200,6 +200,11 @@ export function HomepageEditor({
   const supported = !!draft.heroSlidesSupported;
   const activeSlide = Math.min(draft.heroActiveSlide ?? 0, slides.length - 1);
   const disabled = !draft.heroEnabled;
+  // Suku and Asiko set their own subtext and button; the button's words go
+  // on the booking bar or the free times card. Asiko shows one photo.
+  const booking = isBookingTheme(resolved.meta?.themeKey);
+  const asiko = isAsiko(resolved.meta?.themeKey);
+  const slideshow = supported && !asiko;
   // Balogun's hero is a band: words, with products or photos beside them.
   const band = draft.heroBand;
   // Adire and Balogun set their photos side by side with one set of words.
@@ -302,7 +307,8 @@ export function HomepageEditor({
           }
         />
 
-        {supported ? (
+        {/* Suku and Asiko place their own words. */}
+        {supported && !booking ? (
           <LabeledChoice<HeroAlign>
             label="Text position"
             hint={
@@ -327,10 +333,10 @@ export function HomepageEditor({
           />
         ) : null}
 
-        {resolved.meta?.themeKey === "clair" ? (
+        {asiko ? (
           <LabeledChoice<"left" | "right">
             label="Photo side"
-            hint="The photo sits beside your text."
+            hint="The photo sits beside your text and free times."
             value={draft.heroImageSide ?? "right"}
             options={[
               { value: "left", label: "Left" },
@@ -354,34 +360,40 @@ export function HomepageEditor({
           disabled={disabled}
         />
 
-        <LabeledChoice<HeroTextSize>
-          label="Subtext size"
-          value={draft.heroTextSize ?? "md"}
-          options={[
-            { value: "sm", label: "S" },
-            { value: "md", label: "M" },
-            { value: "lg", label: "L" },
-          ]}
-          onChange={(v) => commit((d) => ({ ...d, heroTextSize: v }), 300)}
-          disabled={disabled}
-        />
+        {booking ? null : (
+          <>
+            <LabeledChoice<HeroTextSize>
+              label="Subtext size"
+              value={draft.heroTextSize ?? "md"}
+              options={[
+                { value: "sm", label: "S" },
+                { value: "md", label: "M" },
+                { value: "lg", label: "L" },
+              ]}
+              onChange={(v) => commit((d) => ({ ...d, heroTextSize: v }), 300)}
+              disabled={disabled}
+            />
 
-        <LabeledChoice<HeroCtaStyle>
-          label="Button style"
-          hint="Outline has no fill, which sits lighter on a busy photo."
-          value={
-            band && draft.heroCtaStyle !== "outline"
-              ? "solid"
-              : (draft.heroCtaStyle ?? "solid")
-          }
-          options={[
-            { value: "solid", label: "Solid" },
-            ...(band ? [] : [{ value: "arrow" as const, label: "With arrow" }]),
-            { value: "outline", label: "Outline" },
-          ]}
-          onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
-          disabled={disabled}
-        />
+            <LabeledChoice<HeroCtaStyle>
+              label="Button style"
+              hint="Outline has no fill, which sits lighter on a busy photo."
+              value={
+                band && draft.heroCtaStyle !== "outline"
+                  ? "solid"
+                  : (draft.heroCtaStyle ?? "solid")
+              }
+              options={[
+                { value: "solid", label: "Solid" },
+                ...(band
+                  ? []
+                  : [{ value: "arrow" as const, label: "With arrow" }]),
+                { value: "outline", label: "Outline" },
+              ]}
+              onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
+              disabled={disabled}
+            />
+          </>
+        )}
       </Panel>
 
       {band ? (
@@ -465,17 +477,19 @@ export function HomepageEditor({
 
       {band?.show === "products" ? null : (
         <Panel
-          title={photos ? "Photos" : supported ? "Slides" : "Hero image & text"}
+          title={photos ? "Photos" : slideshow ? "Slides" : "Hero image & text"}
           description={
             photos
               ? "Up to three stand side by side; more slide in. On a phone, shoppers swipe through them."
-              : supported
+              : slideshow
                 ? "One slide is a still banner. Add more and they rotate."
-                : "The photo, wording and button on the hero."
+                : asiko
+                  ? "The photo and wording. A button that leads to your services gives the free times card its link."
+                  : "The photo, wording and button on the hero."
           }
         >
           <div className="space-y-2">
-            {slides.map((slide, i) => (
+            {(asiko ? slides.slice(0, 1) : slides).map((slide, i) => (
               <motion.div
                 key={keys[i] ?? i}
                 layout
@@ -484,8 +498,8 @@ export function HomepageEditor({
                 <HeroSlideCard
                   slide={slide}
                   index={i}
-                  count={slides.length}
-                  open={i === activeSlide}
+                  count={asiko ? 1 : slides.length}
+                  open={asiko || i === activeSlide}
                   disabled={disabled}
                   isUploading={isUploading}
                   photos={photos}
@@ -511,7 +525,7 @@ export function HomepageEditor({
             ))}
           </div>
 
-          {supported ? (
+          {slideshow ? (
             <Button
               type="button"
               variant="secondary"
@@ -524,7 +538,7 @@ export function HomepageEditor({
             </Button>
           ) : null}
 
-          {supported && !photos && slides.length > 1 ? (
+          {slideshow && !photos && slides.length > 1 ? (
             <div className="space-y-4 border-t pt-4">
               <LabeledSwitch
                 label="Rotate automatically"
@@ -632,15 +646,17 @@ export function HomepageEditor({
         }}
       />
 
-      <LabeledSwitch
-        label="Show bottom strip"
-        checked={draft.heroBottomStripEnabled}
-        onCheckedChange={(v) =>
-          commit((d) => ({ ...d, heroBottomStripEnabled: v }), 500)
-        }
-      />
+      {booking ? null : (
+        <LabeledSwitch
+          label="Show bottom strip"
+          checked={draft.heroBottomStripEnabled}
+          onCheckedChange={(v) =>
+            commit((d) => ({ ...d, heroBottomStripEnabled: v }), 500)
+          }
+        />
+      )}
 
-      {draft.heroBottomStripEnabled && (
+      {!booking && draft.heroBottomStripEnabled && (
         <LabeledInput
           label="Bottom strip text"
           value={draft.heroBottomStripText}

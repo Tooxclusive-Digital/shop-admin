@@ -27,7 +27,12 @@ import { ShopTheLookBoard } from "./shop-the-look-board";
 import { TextColumnsBoard } from "./text-columns-board";
 import { ShopByPriceBoard } from "./shop-by-price-board";
 import { BedHomeBoards } from "./bed-home-boards";
-import { isAdire, showsProductBesidePhoto, themeDraws } from "./theme-parts";
+import {
+  isAdire,
+  showsProductBesidePhoto,
+  themeDraws,
+  isBookingTheme,
+} from "./theme-parts";
 
 /**
  * Categories shown on the storefront come from the store's real catalog —
@@ -95,7 +100,8 @@ function TopCategoriesEditor({
 function normalizeSectionOrder(sections: any[]): any[] {
   const showcaseIdx = sections.findIndex((s) => s?.type === "categoryShowcase");
   const tabsOrRailIdx = sections.findIndex(
-    (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+    (s) =>
+      s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
   );
   if (showcaseIdx === -1 || tabsOrRailIdx === -1) return sections;
   if (showcaseIdx < tabsOrRailIdx) return sections;
@@ -103,7 +109,8 @@ function normalizeSectionOrder(sections: any[]): any[] {
   const showcases = sections.filter((s) => s?.type === "categoryShowcase");
   const rest = sections.filter((s) => s?.type !== "categoryShowcase");
   const restTabsOrRailIdx = rest.findIndex(
-    (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+    (s) =>
+      s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
   );
   return [
     ...rest.slice(0, restTabsOrRailIdx),
@@ -167,9 +174,12 @@ export function HomepageSectionsEditor({
   }
 
   const hasCategorySection = findSectionIndex(sections, "topCategories") >= 0;
-  const hasTabsCandidate = sections.some(
-    (s) => s?.type && RAIL_TYPES.includes(s.type),
-  );
+  // Suku and Asiko draw their shop as one section, so tabs are offered only
+  // to a shop that already has them on, as the way back.
+  const hasTabsCandidate =
+    (!isBookingTheme(themeKey) ||
+      sections.some((s) => s?.type === "productTabs" && s.enabled !== false)) &&
+    sections.some((s) => s?.type && RAIL_TYPES.includes(s.type));
 
   // Category display: rail (topCategories) vs grid (productCategoryGrid) —
   // both present the same category links, so the editor exposes them as a
