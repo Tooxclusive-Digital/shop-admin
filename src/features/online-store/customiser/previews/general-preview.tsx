@@ -11,10 +11,13 @@ import { ProductThumb } from "@/features/marketing/campaigns/email-builder/ui/pr
 import { productLabel } from "../editor/product-field";
 import {
   isAdire,
+  isBookingTheme,
+  isSuku,
   showsProductBesidePhoto,
   themeDraws,
 } from "../editor/theme-parts";
 import { BalogunBandPreview, ShopByPricePreview } from "./balogun-preview";
+import { BookingHeroPreview } from "./booking-hero-preview";
 import { BedHomePreview } from "./bed-home-preview";
 import {
   AdireHeroPreview,
@@ -45,6 +48,7 @@ const GeneralPreview = ({
   themeKey?: string | null;
 }) => {
   const adire = isAdire(themeKey);
+  const booking = isBookingTheme(themeKey);
   // Balogun's band. The draft starts as what is saved, so it is right on
   // every tab.
   const band: DraftState["heroBand"] = draft?.heroBand;
@@ -242,7 +246,27 @@ const GeneralPreview = ({
             focusedField={focusedField}
           />
         ) : null}
-        {previewHeroEnabled && !adire && !band && (
+        {previewHeroEnabled && booking ? (
+          <BookingHeroPreview
+            theme={isSuku(themeKey) ? "suku" : "asiko"}
+            heading={previewHeroHeading}
+            subtext={previewHeroSubtext}
+            ctaLabel={previewHeroCtaLabel}
+            ctaHref={previewHeroCtaHref}
+            imageSrc={previewHeroImageSrc}
+            imageAlt={previewHeroImageAlt}
+            photoLeft={
+              (isHeroTab ? draft.heroImageSide : hero?.layout?.imagePosition) ===
+              "left"
+            }
+            slideCount={slideCount}
+            activeSlide={activeSlideIndex}
+            headingClass={headingClass}
+            phone={phone}
+            focusedField={focusedField}
+          />
+        ) : null}
+        {previewHeroEnabled && !adire && !band && !booking && (
           <div
             className={cn(
               "relative",
@@ -373,7 +397,7 @@ const GeneralPreview = ({
           </div>
         )}
 
-        {previewBottomStripEnabled && previewBottomStripText && (
+        {!booking && previewBottomStripEnabled && previewBottomStripText && (
           <div
             className={cn(
               "px-4 py-3 text-xs border-t text-center font-medium",
@@ -1012,7 +1036,17 @@ function BookingSectionPreview({
               Address and hours from Bookings
             </div>
           </div>
-          <div className="h-24 rounded bg-muted" />
+          <div className="relative h-24 overflow-hidden rounded bg-muted">
+            {section.image?.src ? (
+              <AppImage
+                fill
+                sizes="400px"
+                src={section.image.src}
+                alt=""
+                className="object-cover"
+              />
+            ) : null}
+          </div>
         </div>
       );
     case "policies": {
