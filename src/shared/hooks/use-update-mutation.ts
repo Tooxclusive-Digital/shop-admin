@@ -15,7 +15,8 @@ type RefetchKey =
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 type UpdateMutationParams<T> = {
   endpoint: string;
-  successMessage?: string;
+  /** Null for no toast, where the button shows it worked. */
+  successMessage?: string | null;
   refetchKey?: RefetchKey;
   onSuccess?: (updated: unknown) => void;
   onError?: (errorMsg: string) => void;
@@ -57,8 +58,8 @@ export function useUpdateMutation<T>({
         },
       });
 
-      if (res.data && successMessage) {
-        toast.success(successMessage || "Update successful");
+      if (res.data) {
+        if (successMessage) toast.success(successMessage);
 
         onClose?.(); // Close modal if provided
 

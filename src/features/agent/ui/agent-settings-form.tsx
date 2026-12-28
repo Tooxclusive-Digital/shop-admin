@@ -14,6 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -174,6 +175,7 @@ export function AgentSettingsForm({
   settings: AgentSettings | null;
 }) {
   const router = useRouter();
+  const saved = useDone();
   const save = useSaveAgentSettings();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -250,7 +252,8 @@ export function AgentSettingsForm({
       },
     });
     // Set up: straight to Train, to try it and tell it what to know.
-    if (settingUp) router.push(agentPaths.train);
+    if (settingUp) saved.leave(() => router.push(agentPaths.train));
+    else saved.show();
   });
 
   return (
@@ -522,6 +525,10 @@ export function AgentSettingsForm({
               form.formState.isSubmitting ||
               (!!settings && !form.formState.isDirty)
             }
+            isLoading={form.formState.isSubmitting}
+            busyLabel={settings ? "Saving" : "Setting up"}
+            doneLabel={settings ? "Saved" : "Set up"}
+            isDone={saved.isDone}
           >
             {settings ? "Save changes" : `Set up ${name}`}
           </Button>

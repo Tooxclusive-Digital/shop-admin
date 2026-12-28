@@ -10,6 +10,7 @@ import { AppImage } from "@/shared/ui/app-image";
 import { Badge } from "@/shared/ui/badge";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import FormError from "@/shared/ui/form-error";
@@ -71,6 +72,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
   const [locationIds, setLocationIds] = useState<string[]>([]);
   const [homeLocationId, setHomeLocationId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const saved = useDone();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -142,7 +144,7 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
           queryKey: ["member-locations", user.id],
         }),
       ]);
-      router.push(TEAM_HREF);
+      saved.leave(() => router.push(TEAM_HREF));
     } catch (err: unknown) {
       const e = err as {
         response?: {
@@ -255,7 +257,14 @@ export function EditTeamMemberClient({ userId }: { userId: string }) {
 
         <FormActionBar>
           {!isOwner && (
-            <Button type="submit" isLoading={isSubmitting} disabled={!ready}>
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              busyLabel="Saving"
+              doneLabel="Saved"
+              isDone={saved.isDone}
+              disabled={!ready}
+            >
               Save changes
             </Button>
           )}

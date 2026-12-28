@@ -58,7 +58,7 @@ export function useCreateCustomer() {
 
   const create = useCreateMutation<CreateCustomerPayload>({
     endpoint,
-    successMessage: "Customer created",
+    successMessage: null,
     refetchKey: "admin customers",
   });
 

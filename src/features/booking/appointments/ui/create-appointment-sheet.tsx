@@ -9,6 +9,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Calendar } from "@/shared/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
@@ -90,8 +91,9 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
     },
   );
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    await createAppointment({
+    const created = await createAppointment({
       storeId,
       serviceId: values.serviceId,
       resourceId: values.resourceId,
@@ -103,8 +105,11 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
       partySize: values.partySize,
       customerNote: values.customerNote,
     });
-    form.reset();
-    onClose();
+    if (!created) return;
+    saved.show(() => {
+      form.reset();
+      onClose();
+    });
   });
 
   return (
@@ -112,6 +117,7 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
       open={open}
       onClose={() => {
         if (!isSubmitting) {
+          saved.clear();
           form.reset();
           onClose();
         }
@@ -124,6 +130,9 @@ export function CreateAppointmentSheet({ open, onClose, storeId }: Props) {
         void submit();
       }}
       isSubmitting={isSubmitting}
+      busyLabel="Creating"
+      doneLabel="Created"
+      isDone={saved.isDone}
       submitLabel="Create appointment"
     >
       <Form {...form}>

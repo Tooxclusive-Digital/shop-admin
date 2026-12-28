@@ -52,7 +52,7 @@ export function useCreateServiceAddon() {
   const qc = useQueryClient();
   return useCreateMutation<CreateServiceAddonPayload>({
     endpoint: "/api/booking/service-addons",
-    successMessage: "Add-on created",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-service-addons"] }),
   });
@@ -62,7 +62,7 @@ export function useUpdateServiceAddon(addonId: string) {
   const qc = useQueryClient();
   return useUpdateMutation<UpdateServiceAddonPayload>({
     endpoint: `/api/booking/service-addons/${addonId}`,
-    successMessage: "Add-on updated",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-service-addons"] }),
   });

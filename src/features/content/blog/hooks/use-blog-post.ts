@@ -21,7 +21,7 @@ export type GetBlogPostsParams = {
 export function useCreateBlogPost() {
   const createBlogPost = useCreateMutation<CreateBlogPostPayload>({
     endpoint: `/api/blog-posts`,
-    successMessage: "Blog post created successfully",
+    successMessage: null,
     refetchKey: "blog-posts",
   });
 

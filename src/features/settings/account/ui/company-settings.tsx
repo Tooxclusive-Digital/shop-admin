@@ -7,6 +7,7 @@ import { format } from "date-fns";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
@@ -55,6 +56,7 @@ function mapCompanyToForm(company: CompanyAccount): CompanyAccountValues {
 export default function CompanyAccountSection() {
   const { company, isLoading, fetchError, updateCompany } = useCompanyAccount();
 
+  const saved = useDone();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<CompanyAccountValues>({
@@ -96,6 +98,7 @@ export default function CompanyAccountSection() {
         plan: values.plan,
       },
       setSubmitError,
+      () => saved.show(),
     );
   }
 
@@ -290,7 +293,13 @@ export default function CompanyAccountSection() {
           )}
 
           <FormActionBar>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting}
+              busyLabel="Saving"
+              doneLabel="Saved"
+              isDone={saved.isDone}
+            >
               Save changes
             </Button>
           </FormActionBar>

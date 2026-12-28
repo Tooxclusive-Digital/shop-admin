@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
@@ -74,6 +75,7 @@ export function DiscountForm({ discount }: { discount?: DiscountCode | null }) {
   const createDiscount = useCreateDiscountCode(session, axios);
   const updateDiscount = useUpdateDiscountCode(session, axios);
 
+  const saved = useDone();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<DiscountValues>({
@@ -148,7 +150,7 @@ export function DiscountForm({ discount }: { discount?: DiscountCode | null }) {
         });
       }
 
-      router.push(LIST_HREF);
+      saved.leave(() => router.push(LIST_HREF));
     } catch (err: any) {
       // Stays on the filled-in form: losing twelve fields to a duplicate
       // code is worse than the error itself.
@@ -442,7 +444,13 @@ export function DiscountForm({ discount }: { discount?: DiscountCode | null }) {
           {submitError && <p className="text-sm text-red-600">{submitError}</p>}
         </div>
         <FormActionBar>
-          <Button type="submit" isLoading={isSubmitting}>
+          <Button
+            type="submit"
+            isLoading={isSubmitting}
+            busyLabel={mode === "edit" ? "Saving" : "Creating"}
+            doneLabel={mode === "edit" ? "Saved" : "Created"}
+            isDone={saved.isDone}
+          >
             {mode === "edit" ? "Save changes" : "Create discount"}
           </Button>
           <Button

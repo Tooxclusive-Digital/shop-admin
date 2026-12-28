@@ -34,7 +34,7 @@ export function useCompanyAccount() {
 
   const updateCompany = useUpdateMutation<UpdateCompanyAccountPayload>({
     endpoint: "/api/companies",
-    successMessage: "Company updated successfully",
+    successMessage: null,
     refetchKey: "company-account",
   });
 

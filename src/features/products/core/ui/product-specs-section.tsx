@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import {
@@ -129,6 +130,7 @@ export function ProductSpecsSection({
       return copy;
     });
 
+  const saved = useDone();
   const onSave = async () => {
     // Blank rows are the natural state of a row you just added, so they
     // are dropped rather than failing the save.
@@ -155,11 +157,7 @@ export function ProductSpecsSection({
         })),
       );
       setEdits(null); // fall back through to the server's canonical rows
-      toast.success(
-        filled.length
-          ? `Saved ${filled.length} spec${filled.length === 1 ? "" : "s"}`
-          : "Specifications cleared",
-      );
+      saved.show();
     } catch (e: unknown) {
       const message = (e as { response?: { data?: { message?: unknown } } })
         ?.response?.data?.message;
@@ -188,13 +186,16 @@ export function ProductSpecsSection({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <SectionHeading>Specifications</SectionHeading>
-        {dirty && (
+        {(dirty || saved.isDone) && (
           <Button
             type="button"
             size="sm"
             onClick={onSave}
             disabled={save.isPending}
             isLoading={save.isPending}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
           >
             Save specs
           </Button>

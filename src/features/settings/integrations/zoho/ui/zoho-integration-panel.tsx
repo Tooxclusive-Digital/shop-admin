@@ -8,6 +8,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Switch } from "@/shared/ui/switch";
 import {
   FeatureCard,
@@ -103,6 +104,7 @@ export function ZohoIntegrationPanel(props: {
     },
   });
 
+  const saved = useDone();
   const updateMutation = useMutation({
     mutationFn: async (payload: {
       region?: ZohoRegion;
@@ -117,8 +119,7 @@ export function ZohoIntegrationPanel(props: {
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey });
-      setOpen(false);
-      toast.success("Zoho settings saved");
+      saved.show(() => setOpen(false));
     },
   });
 
@@ -309,6 +310,9 @@ export function ZohoIntegrationPanel(props: {
                   type="button"
                   onClick={save}
                   isLoading={updateMutation.isPending}
+                  busyLabel="Saving"
+                  doneLabel="Saved"
+                  isDone={saved.isDone}
                 >
                   Save changes
                 </Button>

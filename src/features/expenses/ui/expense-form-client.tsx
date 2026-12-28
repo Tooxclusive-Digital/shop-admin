@@ -15,6 +15,7 @@ import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
@@ -231,6 +232,7 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
 
   const isSubmitting = createExpense.isPending || updateExpense.isPending;
 
+  const saved = useDone();
   const save = async () => {
     // Validated here rather than by a schema: three fields, and the
     // message is more useful pointing at the specific one.
@@ -268,11 +270,10 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
     try {
       if (isEdit && expenseId) {
         await updateExpense.mutateAsync({ id: expenseId, payload: values });
-        toast.success("Expense updated");
       } else {
         await createExpense.mutateAsync(values);
       }
-      router.push(LIST_HREF);
+      saved.leave(() => router.push(LIST_HREF));
     } catch {
       // The hooks already toast the backend's message; this only stops
       // the navigation.
@@ -595,6 +596,9 @@ export function ExpenseFormClient({ expenseId }: { expenseId?: string }) {
           onClick={save}
           disabled={!canSubmit || isSubmitting || uploading}
           isLoading={isSubmitting}
+          busyLabel={isEdit ? "Saving" : "Recording"}
+          doneLabel={isEdit ? "Saved" : "Recorded"}
+          isDone={saved.isDone}
         >
           {isEdit ? "Save changes" : "Record expense"}
         </Button>

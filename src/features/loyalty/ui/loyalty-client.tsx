@@ -11,6 +11,7 @@ import { Switch } from "@/shared/ui/switch";
 import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Gift, Trophy, TrendingUp } from "lucide-react";
@@ -97,6 +98,7 @@ function SettingsForm() {
     setEditing(true);
   };
 
+  const saved = useDone();
   const handleSave = () => {
     save(
       {
@@ -105,7 +107,7 @@ function SettingsForm() {
         pointValueMinor: Math.round(Number(pointValue) * 100),
         minRedemptionPoints: Number(minPoints),
       },
-      { onSuccess: () => setEditing(false) },
+      { onSuccess: () => saved.show(() => setEditing(false)) },
     );
   };
 
@@ -187,8 +189,15 @@ function SettingsForm() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" onClick={handleSave} disabled={isPending}>
-              {isPending ? "Saving…" : "Save rates"}
+            <Button
+              size="sm"
+              onClick={handleSave}
+              isLoading={isPending}
+              busyLabel="Saving"
+              doneLabel="Saved"
+              isDone={saved.isDone}
+            >
+              Save rates
             </Button>
             <Button
               size="sm"

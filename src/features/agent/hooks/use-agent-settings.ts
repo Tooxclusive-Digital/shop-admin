@@ -41,7 +41,6 @@ export function useSaveAgentSettings() {
     },
     onSuccess: (saved, payload) => {
       queryClient.setQueryData(agentSettingsKey(payload.storeId), saved);
-      toast.success(`${saved.name} saved`);
     },
     onError: (err) => {
       toast.error(extractErrorMessage(err));

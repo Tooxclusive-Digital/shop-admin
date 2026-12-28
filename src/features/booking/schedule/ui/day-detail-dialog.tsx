@@ -13,6 +13,7 @@ import {
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Trash2 } from "lucide-react";
 import {
@@ -57,6 +58,7 @@ export function DayDetailDialog({
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("18:00");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const saved = useDone();
 
   if (!date) {
     return (
@@ -99,14 +101,14 @@ export function DayDetailDialog({
 
   const saveCustomHours = async () => {
     setIsSubmitting(true);
-    await createOverride({
+    const done = await createOverride({
       date: dateStr,
       isClosed: false,
       startTime,
       endTime,
     });
     setIsSubmitting(false);
-    setCustomHoursOpen(false);
+    if (done) saved.show(() => setCustomHoursOpen(false));
   };
 
   return (
@@ -241,6 +243,8 @@ export function DayDetailDialog({
                         size="sm"
                         onClick={saveCustomHours}
                         disabled={isSubmitting}
+                        doneLabel="Saved"
+                        isDone={saved.isDone}
                       >
                         Save
                       </Button>

@@ -16,6 +16,7 @@ import {
 } from "@/shared/ui/feature-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Label } from "@/shared/ui/label";
 import { SettingsHint, SwitchRow } from "@/shared/ui/settings-group";
 
@@ -108,6 +109,7 @@ export function AnalyticsIntegrationsPanel(props: {
     setConsentByProvider(next.consentByProvider);
   }, [rows]);
 
+  const saved = useDone();
   const upsertMutation = useMutation({
     mutationFn: async (payload: {
       provider: AnalyticsProvider;
@@ -191,7 +193,9 @@ export function AnalyticsIntegrationsPanel(props: {
       },
       {
         onSuccess: () => {
-          setOpenByProvider((p) => ({ ...p, [provider]: false }));
+          saved.show(() =>
+            setOpenByProvider((p) => ({ ...p, [provider]: false })),
+          );
         },
       },
     );
@@ -318,6 +322,9 @@ export function AnalyticsIntegrationsPanel(props: {
                       type="button"
                       onClick={() => save(provider)}
                       isLoading={upsertMutation.isPending}
+                      busyLabel="Saving"
+                      doneLabel="Saved"
+                      isDone={saved.isDone}
                     >
                       Save changes
                     </Button>

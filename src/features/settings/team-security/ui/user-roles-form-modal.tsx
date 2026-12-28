@@ -30,6 +30,7 @@ import { useCreateMutation } from "@/shared/hooks/use-create-mutation";
 import { useUpdateMutation } from "@/shared/hooks/use-update-mutation";
 import Loading from "@/shared/ui/loading";
 import { useUserRoles } from "../hooks/use-user-roles";
+import { useDone } from "@/shared/hooks/use-done";
 
 type Props = {
   open: boolean;
@@ -79,15 +80,16 @@ export default function UsersAndRoleFormModal({
     });
   }, [isEditing, user, form]);
 
+  const saved = useDone();
   const createInvite = useCreateMutation({
     endpoint: "/api/auth/invite",
-    successMessage: "User invite sent successfully",
+    successMessage: null,
     refetchKey: "users",
   });
 
   const updateRole = useUpdateMutation<{ role: string }>({
     endpoint: `/api/auth/edit-user-role/${user?.id}`,
-    successMessage: "User role updated successfully",
+    successMessage: null,
     refetchKey: "users",
     method: "PATCH",
   });
@@ -103,12 +105,19 @@ export default function UsersAndRoleFormModal({
       }
 
       // edit mode: update role only
-      await updateRole({ role: values.companyRoleId }, setError, onClose);
+      await updateRole({ role: values.companyRoleId }, setError, () =>
+        saved.show(onClose),
+      );
       return;
     }
 
     // create mode: invite user
-    await createInvite(values, setError, form.reset, onClose);
+    await createInvite(values, setError, undefined, () =>
+      saved.show(() => {
+        form.reset();
+        onClose();
+      }),
+    );
   });
 
   if (rolesLoading) return <Loading />;
@@ -127,6 +136,9 @@ export default function UsersAndRoleFormModal({
       mode={isEditing ? "edit" : "create"}
       submitLabel={isEditing ? "Save" : "Send invite"}
       isSubmitting={form.formState.isSubmitting}
+      busyLabel={isEditing ? "Saving" : "Sending"}
+      doneLabel={isEditing ? "Saved" : "Sent"}
+      isDone={saved.isDone}
       onSubmit={onSubmit}
     >
       <Form {...form}>

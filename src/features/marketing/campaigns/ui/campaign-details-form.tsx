@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { getApiErrorMessage } from "@/shared/lib/get-api-error-message";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { SectionHeading } from "@/shared/ui/section-heading";
@@ -96,10 +97,11 @@ export function CampaignDetailsForm({ details }: { details: CampaignDetails }) {
     dirty,
   } = details;
 
+  const saved = useDone();
   const save = async () => {
     try {
       await details.save();
-      toast.success("Saved");
+      saved.show();
     } catch (err) {
       toast.error(getApiErrorMessage(err) || "Couldn't save");
     }
@@ -159,11 +161,14 @@ export function CampaignDetailsForm({ details }: { details: CampaignDetails }) {
         </p>
       </div>
 
-      {dirty && (
+      {(dirty || saved.isDone) && (
         <div className="flex justify-end">
           <Button
             onClick={save}
             isLoading={details.saving}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
             disabled={details.saving}
           >
             Save

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -97,6 +98,7 @@ export function ServiceAddonForm({
     onSubmittingChange?.(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
     const { price, requiresAddonId, ...rest } = values;
     const payload = {
@@ -105,13 +107,10 @@ export function ServiceAddonForm({
       requiresAddonId: requiresAddonId === NONE ? undefined : requiresAddonId,
     };
 
-    if (mode === "create") {
-      await createAddon({ storeId, ...payload });
-    } else {
-      await updateAddon(payload);
-    }
-
-    router.push(LIST_HREF);
+    const done = await (mode === "create"
+      ? createAddon({ storeId, ...payload })
+      : updateAddon(payload));
+    if (done) saved.leave(() => router.push(LIST_HREF));
   });
 
   return (
@@ -334,6 +333,9 @@ export function ServiceAddonForm({
           type="submit"
           form={SERVICE_ADDON_FORM_ID}
           isLoading={isSubmitting}
+          busyLabel={mode === "create" ? "Creating" : "Saving"}
+          doneLabel={mode === "create" ? "Created" : "Saved"}
+          isDone={saved.isDone}
         >
           {mode === "create" ? "Create add-on" : "Save changes"}
         </Button>

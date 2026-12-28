@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Switch } from "@/shared/ui/switch";
 import { CreateProductSchema } from "../schema/create-product.schema";
 import { CreateProductPayload } from "../types/product.type";
@@ -104,6 +105,7 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const router = useRouter();
+  const created = useDone();
   const { createProduct } = useCreateProduct();
   const { createCategory, categories } = useCategories(
     session,
@@ -511,13 +513,10 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
       // 2) create product with keys/urls
       const payload = buildPayload(values, imagesDto);
 
-      const created = await createProduct(
-        payload,
-        (msg) => setSubmitError(msg),
-        form.reset,
-      );
+      const res = await createProduct(payload, (msg) => setSubmitError(msg));
+      if (!res) return;
 
-      const productId = created?.id ?? created?.data?.id;
+      const productId = res?.id ?? res?.data?.id;
 
       if (productId) {
         // Saved after the product exists, and deliberately not allowed to
@@ -570,11 +569,11 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
             ? `/products`
             : `/products/${productId}/variants`;
 
-        router.push(next);
+        created.leave(() => router.push(next));
         return;
       }
 
-      router.push(`/products`);
+      created.leave(() => router.push(`/products`));
     } catch (error: any) {
       setSubmitError(error?.message ?? "Failed to create product");
     } finally {
@@ -1254,12 +1253,13 @@ export function AddProduct({ afterCreatePath }: AddProductPageProps) {
           form="add-product-form"
           disabled={isSubmitting || preparing > 0}
           isLoading={isSubmitting || preparing > 0}
+          busyLabel={
+            preparing > 0 && !isSubmitting ? "Preparing photos" : "Creating"
+          }
+          doneLabel="Created"
+          isDone={created.isDone}
         >
-          {isSubmitting
-            ? "Creating..."
-            : preparing
-              ? "Preparing photos..."
-              : "Create & continue"}
+          Create & continue
         </Button>
         <ProductStatusSelect
           value={statusValue}

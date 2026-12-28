@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import Loading from "@/shared/ui/loading";
@@ -244,6 +245,7 @@ export function NewTransferPage({
     setPickerOpen(false);
   };
 
+  const saved = useDone();
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -299,9 +301,8 @@ export function NewTransferPage({
         await axios.post("/api/inventory/transfers", payload);
       }
 
-      toast.success(isRequest ? "Request sent" : "Transfer created");
       queryClient.invalidateQueries({ queryKey: ["inventory"] });
-      router.push(TRANSFERS_HREF);
+      saved.leave(() => router.push(TRANSFERS_HREF));
     } catch (err: any) {
       const data = err?.response?.data;
       const msg =
@@ -491,14 +492,14 @@ export function NewTransferPage({
         )}
 
         <FormActionBar>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting
-              ? isRequest
-                ? "Sending…"
-                : "Creating…"
-              : isRequest
-                ? "Send request"
-                : "Create transfer"}
+          <Button
+            type="submit"
+            isLoading={isSubmitting}
+            busyLabel={isRequest ? "Sending" : "Creating"}
+            doneLabel={isRequest ? "Sent" : "Created"}
+            isDone={saved.isDone}
+          >
+            {isRequest ? "Send request" : "Create transfer"}
           </Button>
           <Button
             type="button"

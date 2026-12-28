@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { useFormatMoney } from "@/shared/utils/format-money";
@@ -20,6 +21,9 @@ type Props = {
   currency?: string;
   onSubmit: (unitPrice: number) => Promise<void> | void;
   isSubmitting?: boolean;
+  /** Say "Saved" on the button before closing, where the save went to the
+   * server. The till's cart leaves it out: it closes at once. */
+  showDone?: boolean;
 };
 
 /**
@@ -39,6 +43,7 @@ export function EditPriceModal({
   currency,
   onSubmit,
   isSubmitting,
+  showDone,
 }: Props) {
   const { money } = useFormatMoney();
   const [value, setValue] = useState("");
@@ -51,7 +56,9 @@ export function EditPriceModal({
   const saving = hasChange && newPrice < originalPrice;
   const savingAmount = saving ? originalPrice - newPrice : 0;
 
+  const saved = useDone();
   const handleClose = () => {
+    saved.clear();
     setValue("");
     setError(null);
     onClose();
@@ -65,7 +72,8 @@ export function EditPriceModal({
     }
     try {
       await onSubmit(num);
-      handleClose();
+      if (showDone) saved.show(handleClose);
+      else handleClose();
     } catch (e) {
       setError((e as Error).message ?? "Failed to update price");
     }
@@ -156,6 +164,9 @@ export function EditPriceModal({
             type="button"
             onClick={handleSubmit}
             isLoading={isSubmitting}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
             disabled={isSubmitting || !hasChange}
           >
             Save

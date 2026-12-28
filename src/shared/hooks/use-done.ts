@@ -6,11 +6,15 @@ const STAYS_MS = 1800;
 const CLOSES_MS = 900;
 /** A closing dialog fades: its button keeps its words until it's gone. */
 const FADES_MS = 500;
+/** The next page never came: give the button back. */
+const LEAVES_MS = 15_000;
 
 /**
  * The moment after a button's job is done, for Button's `isDone`: `show()`
  * starts it, and `show(close)` runs `close` when it ends. Call `clear()`
  * when a dialog is dismissed by hand, so it isn't closed a second time.
+ * `leave(go)` is for a button that goes to another page: it keeps its words
+ * until that page is up, so a slow one can't be pressed twice.
  */
 export function useDone() {
   const [isDone, setIsDone] = useState(false);
@@ -37,7 +41,16 @@ export function useDone() {
     [clear],
   );
 
+  const leave = useCallback((go: () => void) => {
+    clearTimeout(timer.current);
+    setIsDone(true);
+    timer.current = setTimeout(() => {
+      timer.current = setTimeout(() => setIsDone(false), LEAVES_MS);
+      go();
+    }, CLOSES_MS);
+  }, []);
+
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  return { isDone, show, clear };
+  return { isDone, show, leave, clear };
 }

@@ -35,7 +35,7 @@ export function useInventoryLocations() {
 
   const createLocation = useCreateMutation<CreateInventoryLocationPayload>({
     endpoint: "/api/inventory/locations",
-    successMessage: "Location created successfully",
+    successMessage: null,
     refetchKey: "inventory-locations",
   });
 

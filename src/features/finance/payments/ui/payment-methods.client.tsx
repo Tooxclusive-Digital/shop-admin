@@ -18,6 +18,7 @@ import { offeredCurrencies } from "@/features/settings/stores/core/config/displa
 import { PaystackCard } from "./paystack-card";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import {
@@ -132,6 +133,7 @@ function PaymentMethodCard(props: {
   save: (key: string) => void;
   togglePending: boolean;
   savePending: boolean;
+  saveDone: boolean;
   canWrite: boolean;
   /** Rendered inside the card, below the actions row — used by Paystack to
    * point at the payout account without opening a form here. */
@@ -154,6 +156,7 @@ function PaymentMethodCard(props: {
     save,
     togglePending,
     savePending,
+    saveDone,
     canWrite,
     footer,
     enableBlockedReason,
@@ -292,6 +295,9 @@ function PaymentMethodCard(props: {
                     type="button"
                     onClick={() => save(key)}
                     isLoading={savePending}
+                    busyLabel="Saving"
+                    doneLabel="Saved"
+                    isDone={saveDone}
                   >
                     Save changes
                   </Button>
@@ -342,6 +348,7 @@ export function PaymentMethodsClient() {
   // The currencies the active store offers besides its own: what turns
   // international payments on.
   const { stores, isLoading: storesLoading } = useStores();
+  const saved = useDone();
   const activeStore = stores.find((st) => st.id === activeStoreId);
   const internationalCurrencies = offeredCurrencies(
     activeStore?.defaultCurrency,
@@ -472,8 +479,7 @@ export function PaymentMethodsClient() {
       }
 
       await qc.invalidateQueries({ queryKey });
-      setOpenByKey((p) => ({ ...p, [key]: false }));
-      toast.success("Saved");
+      saved.show(() => setOpenByKey((p) => ({ ...p, [key]: false })));
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? e?.message ?? "Failed to save");
     }
@@ -558,6 +564,7 @@ export function PaymentMethodsClient() {
         upsertBank.isPending ||
         upsertWhatsApp.isPending
       }
+      saveDone={saved.isDone}
       canWrite={canWrite}
     />
   );

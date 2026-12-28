@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
@@ -65,6 +66,7 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
     [accounts, accountId, isEdit],
   );
 
+  const saved = useDone();
   const createMut = useCreateBankAccount();
   const updateMut = useUpdateBankAccount();
   const resolveMut = useResolveAccount();
@@ -213,7 +215,6 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
     try {
       if (isEdit && accountId) {
         await updateMut.mutateAsync({ id: accountId, ...payload });
-        toast.success("Account updated");
       } else {
         // Added to the store being looked at; each store has its own.
         if (!activeStoreId) {
@@ -221,9 +222,8 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
           return;
         }
         await createMut.mutateAsync({ ...payload, storeId: activeStoreId });
-        toast.success("Account added");
       }
-      router.push("/settings/bank-accounts");
+      saved.leave(() => router.push("/settings/bank-accounts"));
     } catch (e: unknown) {
       toast.error(
         (e as { response?: { data?: { message?: string } } })?.response?.data
@@ -566,7 +566,13 @@ export function BankAccountFormClient({ accountId }: { accountId?: string }) {
           )}
 
           <FormActionBar>
-            <Button type="submit" isLoading={isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              busyLabel={isEdit ? "Saving" : "Adding"}
+              doneLabel={isEdit ? "Saved" : "Added"}
+              isDone={saved.isDone}
+            >
               {isEdit ? "Save changes" : "Add account"}
             </Button>
             <Button

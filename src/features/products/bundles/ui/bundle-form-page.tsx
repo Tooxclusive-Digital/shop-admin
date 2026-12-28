@@ -23,6 +23,7 @@ import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { TiptapEditor } from "@/shared/ui/tiptap-editor";
@@ -273,6 +274,7 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
     setComponents((prev) => prev.filter((c) => c.key !== key));
   };
 
+  const saved = useDone();
   const goBack = () => router.push("/products/bundles");
 
   const handleGenerateContent = async () => {
@@ -404,7 +406,6 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
             },
           });
         }
-        toast.success("Bundle created");
       } else if (bundleId) {
         await updateBundle.mutateAsync({
           bundleId,
@@ -434,10 +435,11 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
             },
           });
         }
-        toast.success("Bundle updated");
       }
-      images.reset();
-      goBack();
+      saved.leave(() => {
+        images.reset();
+        goBack();
+      });
     } catch (err: any) {
       // The backend's reason, e.g. which item was refused — reading
       // data.message showed only "Request failed with status code 400".
@@ -692,7 +694,13 @@ export function BundleFormPage({ bundleId }: { bundleId?: string }) {
                 {/* In the bar rather than this column: the actions apply
                     to the whole form, not just the half they sat in. */}
                 <FormActionBar contentClassName="flex-wrap">
-                  <Button type="submit" isLoading={isSubmitting}>
+                  <Button
+                    type="submit"
+                    isLoading={isSubmitting}
+                    busyLabel={mode === "create" ? "Creating" : "Saving"}
+                    doneLabel={mode === "create" ? "Created" : "Saved"}
+                    isDone={saved.isDone}
+                  >
                     {mode === "create" ? "Create bundle" : "Save"}
                   </Button>
                   <ProductStatusSelect

@@ -14,6 +14,7 @@ import {
 } from "@/shared/ui/settings-group";
 import { useInvoiceTemplateLogoUpload } from "../hooks/use-template-logo";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import {
   MediaLibrary,
   type MediaItem,
@@ -61,6 +62,7 @@ export default function InvoiceTemplateLogoUploader({
     return initialLogoUrl ?? "";
   }, [pickedPreview, initialLogoUrl]);
 
+  const { isDone, show } = useDone();
   const handleSubmit = useCallback(async () => {
     setError(null);
 
@@ -69,10 +71,11 @@ export default function InvoiceTemplateLogoUploader({
       storeId,
       setError: (msg) => setError(msg || null),
       onDone: () => {
+        show();
         clear();
       },
     });
-  }, [altText, clear, storeId, submit]);
+  }, [altText, clear, show, storeId, submit]);
 
   const clearSelected = useCallback(() => {
     setError(null);
@@ -147,6 +150,9 @@ export default function InvoiceTemplateLogoUploader({
           type="button"
           onClick={handleSubmit}
           isLoading={isUploading}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={isDone}
           disabled={isUploading || !hasSelection}
         >
           Save logo

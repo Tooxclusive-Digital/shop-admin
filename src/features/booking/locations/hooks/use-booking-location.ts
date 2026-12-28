@@ -49,7 +49,6 @@ export function useUpsertBookingLocation(storeId: string | null) {
       qc.invalidateQueries({
         queryKey: ["booking-location", storeId ?? "no-store"],
       });
-      toast.success("Location saved");
     },
     onError: (err) => {
       const e = err as { response?: { data?: { message?: string } } };

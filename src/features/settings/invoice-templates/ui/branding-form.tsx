@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -42,6 +43,7 @@ export function BrandingForm({
   loading?: boolean;
   isSubmitting?: boolean;
 }) {
+  const saved = useDone();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<InvoiceBrandingValues>({
@@ -88,6 +90,7 @@ export function BrandingForm({
     try {
       setSubmitError(null);
       await onSubmit(values);
+      saved.show();
     } catch (err: any) {
       setSubmitError(err?.message ?? "Failed to update invoice branding");
     }
@@ -347,7 +350,13 @@ export function BrandingForm({
         <FormError message={submitError ?? undefined} />
 
         <FormActionBar spacerClassName="hidden">
-          <Button type="submit" isLoading={isSubmitting}>
+          <Button
+            type="submit"
+            isLoading={isSubmitting}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
+          >
             Save changes
           </Button>
         </FormActionBar>

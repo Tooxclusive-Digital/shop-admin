@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import Loading from "@/shared/ui/loading";
 import FormError from "@/shared/ui/form-error";
@@ -52,6 +53,7 @@ export default function UserProfileForm() {
 
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const saved = useDone();
   const [avatarVersion, setAvatarVersion] = useState<number>(() => Date.now());
 
   const withVersion = (url?: string) => {
@@ -159,10 +161,13 @@ export default function UserProfileForm() {
                   onClick={form.handleSubmit(async (values) => {
                     await submit(values, setError, () => {
                       setAvatarVersion(Date.now()); // ✅ cache-bust after save
-                      setIsEditing(false);
+                      saved.show(() => setIsEditing(false));
                     });
                   })}
                   isLoading={form.formState.isSubmitting}
+                  busyLabel="Saving"
+                  doneLabel="Saved"
+                  isDone={saved.isDone}
                 >
                   Save changes
                 </Button>

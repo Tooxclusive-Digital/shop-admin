@@ -31,6 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
+import { useDone } from "@/shared/hooks/use-done";
 
 type Props = {
   open: boolean;
@@ -115,15 +116,16 @@ export function AdjustInventoryModal({
 
   const adjust = useUpdateMutation({
     endpoint: `/api/inventory/items/adjust`,
-    successMessage: "Inventory adjusted successfully.",
+    successMessage: null,
     refetchKey: "inventory", // keep consistent with your cache keys
   });
 
   const isSubmitting = form.formState.isSubmitting;
   const reason = useWatch({ control: form.control, name: "reason" });
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    await adjust({
+    const done = await adjust({
       productVariantId,
       locationId,
       delta: values.delta,
@@ -131,8 +133,11 @@ export function AdjustInventoryModal({
       notes: values.notes?.trim() || undefined,
     });
 
-    form.reset(EMPTY);
-    onClose();
+    if (!done) return;
+    saved.show(() => {
+      form.reset(EMPTY);
+      onClose();
+    });
   });
 
   return (
@@ -140,6 +145,7 @@ export function AdjustInventoryModal({
       open={open}
       onClose={() => {
         if (!isSubmitting) {
+          saved.clear();
           form.reset(EMPTY);
           onClose();
         }
@@ -158,6 +164,9 @@ export function AdjustInventoryModal({
         void submit();
       }}
       isSubmitting={isSubmitting}
+      busyLabel="Applying"
+      doneLabel="Applied"
+      isDone={saved.isDone}
       submitLabel="Apply"
       cancelLabel="Cancel"
     >

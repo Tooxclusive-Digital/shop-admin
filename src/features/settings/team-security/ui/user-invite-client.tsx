@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import FormError from "@/shared/ui/form-error";
 
@@ -121,9 +122,10 @@ export default function UserInviteClient() {
 
   const mode = watchedMode || "existing";
 
+  const saved = useDone();
   const inviteUser = useCreateMutation({
     endpoint: "/api/auth/invite",
-    successMessage: "User invite sent successfully",
+    successMessage: null,
     refetchKey: ["users", "roles"],
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -183,9 +185,9 @@ export default function UserInviteClient() {
             ...locationFields,
           };
 
-    await inviteUser(payload, setError, () => {
-      router.push("/settings/access-control?tab=roles");
-    });
+    await inviteUser(payload, setError, undefined, () =>
+      saved.leave(() => router.push("/settings/access-control?tab=roles")),
+    );
   });
 
   return (
@@ -321,7 +323,13 @@ export default function UserInviteClient() {
           <FormError message={error ?? undefined} />
 
           <FormActionBar>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting}
+              busyLabel="Sending"
+              doneLabel="Sent"
+              isDone={saved.isDone}
+            >
               Send invite
             </Button>
             <Button

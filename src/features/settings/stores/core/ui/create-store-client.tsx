@@ -12,6 +12,7 @@ import { CalendarCheck, ImagePlus, ShoppingBag, Trash2 } from "lucide-react";
 
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Checkbox } from "@/shared/ui/checkbox";
 import {
   Form,
@@ -120,9 +121,10 @@ export function CreateStoreClient() {
     }
   }, [nameValue, form, subdomainEdited]);
 
+  const saved = useDone();
   const createStore = useCreateMutation<CreateStorePayload>({
     endpoint: "/api/stores",
-    successMessage: "Store created",
+    successMessage: null,
     refetchKey: "stores accessible-stores",
     // Hitting maxStores opens the upgrade dialog instead of just the
     // generic error toast — an account owner can act on this immediately.
@@ -192,7 +194,7 @@ export function CreateStoreClient() {
       await queryClient.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
     }
     await setActiveStoreId(id);
-    router.push(LIST_HREF);
+    saved.leave(() => router.push(LIST_HREF));
   };
 
   return (
@@ -457,7 +459,13 @@ export function CreateStoreClient() {
           <FormError message={submitError ?? undefined} />
 
           <FormActionBar>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting}
+              busyLabel="Creating"
+              doneLabel="Created"
+              isDone={saved.isDone}
+            >
               Create store
             </Button>
             <Button

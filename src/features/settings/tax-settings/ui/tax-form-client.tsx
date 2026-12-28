@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
   Form,
@@ -87,6 +88,7 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
 
   const createTax = useCreateTax(session, axios);
   const updateTax = useUpdateTax(session, axios);
+  const saved = useDone();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const form = useForm<TaxValues>({
@@ -135,12 +137,10 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
       setSubmitError(null);
       if (isEdit && taxId) {
         await updateTax.mutateAsync({ taxId, input: payload });
-        toast.success("Tax updated");
       } else {
         await createTax.mutateAsync(payload);
-        toast.success("Tax created");
       }
-      router.push(LIST_HREF);
+      saved.leave(() => router.push(LIST_HREF));
     } catch (err: any) {
       // The backend's message, not err.message: the axios interceptor
       // rejects the raw error, so err.message is only "Request failed
@@ -330,6 +330,9 @@ export function TaxFormClient({ taxId }: { taxId?: string }) {
               type="submit"
               disabled={!canSubmit || isSubmitting}
               isLoading={isSubmitting}
+              busyLabel={isEdit ? "Saving" : "Creating"}
+              doneLabel={isEdit ? "Saved" : "Created"}
+              isDone={saved.isDone}
             >
               {isEdit ? "Save changes" : "Create tax"}
             </Button>

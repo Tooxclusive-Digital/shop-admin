@@ -2,7 +2,6 @@
 
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { toast } from "sonner";
 import {
   CustomItemModal,
   CustomItemValue,
@@ -66,7 +65,6 @@ export function EditOrderCustomItemSheet({
         unitPrice: item.unitPrice,
         quantity: item.quantity,
       });
-      toast.success("Custom item updated");
     } else {
       const add = (acceptOwing?: boolean) =>
         addItem.mutateAsync({
@@ -78,11 +76,10 @@ export function EditOrderCustomItemSheet({
         });
       try {
         await add();
-        toast.success("Custom item added");
       } catch (e) {
         if (e instanceof OrderWillOweError && onWillOwe) {
           onWillOwe(e, item.name, () => add(true));
-          return;
+          return false;
         }
         throw e;
       }
@@ -105,6 +102,7 @@ export function EditOrderCustomItemSheet({
       }
       onSubmit={handleSubmit}
       isSubmitting={isPending}
+      showDone
     />
   );
 }

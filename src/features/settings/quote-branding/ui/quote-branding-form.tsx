@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
@@ -76,6 +77,7 @@ function QuoteBrandingFormInner({
   );
   const [footerNote, setFooterNote] = useState(branding?.footerNote ?? "");
 
+  const saved = useDone();
   const handleSave = async () => {
     try {
       await upsert.mutateAsync({
@@ -86,7 +88,7 @@ function QuoteBrandingFormInner({
             : null,
         footerNote: footerNote.trim() || null,
       });
-      toast.success("Quote branding saved");
+      saved.show();
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save quote branding",
@@ -168,7 +170,13 @@ function QuoteBrandingFormInner({
       </div>
 
       <FormActionBar>
-        <Button onClick={handleSave} isLoading={upsert.isPending}>
+        <Button
+          onClick={handleSave}
+          isLoading={upsert.isPending}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={saved.isDone}
+        >
           Save changes
         </Button>
       </FormActionBar>

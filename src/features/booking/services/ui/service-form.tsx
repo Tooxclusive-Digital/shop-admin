@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -119,6 +120,7 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
         : [],
   );
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
     const { price, ...rest } = values;
     // imageIds wins over the form's old imageId field on the backend.
@@ -128,13 +130,10 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
         ? undefined
         : Math.round(price * 100);
 
-    if (mode === "create") {
-      await createService({ storeId, ...rest, priceMinor, imageIds });
-    } else {
-      await updateService({ ...rest, priceMinor, imageIds });
-    }
-
-    router.push("/bookings/services");
+    const done = await (mode === "create"
+      ? createService({ storeId, ...rest, priceMinor, imageIds })
+      : updateService({ ...rest, priceMinor, imageIds }));
+    if (done) saved.leave(() => router.push("/bookings/services"));
   });
 
   return (
@@ -575,7 +574,14 @@ export function ServiceForm({ service, storeId, onSubmittingChange }: Props) {
           changes the first field should not travel to the bottom to
           commit it. */}
       <FormActionBar>
-        <Button type="submit" form={SERVICE_FORM_ID} isLoading={isSubmitting}>
+        <Button
+          type="submit"
+          form={SERVICE_FORM_ID}
+          isLoading={isSubmitting}
+          busyLabel={mode === "create" ? "Creating" : "Saving"}
+          doneLabel={mode === "create" ? "Created" : "Saved"}
+          isDone={saved.isDone}
+        >
           {mode === "create" ? "Create service" : "Save changes"}
         </Button>
         <Button
