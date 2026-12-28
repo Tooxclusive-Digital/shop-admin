@@ -5,6 +5,7 @@
  */
 const ONLY_IN: Record<string, string[]> = {
   shopTheLook: ["adire", "balogun"],
+  getTheLook: ["calla"],
   textColumns: ["adire", "balogun"],
   shopByPrice: ["balogun"],
   bedSizeSection: ["lsahome"],

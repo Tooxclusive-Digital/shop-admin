@@ -23,6 +23,7 @@ import { ImageTextBoard } from "./image-text-board";
 import { TestimonialsBoard } from "./testimonials-board";
 import { BookingSectionsBoard } from "./booking-sections-board";
 import { SectionOrderList } from "./section-order-list";
+import { GetTheLookBoard } from "./get-the-look-board";
 import { ShopTheLookBoard } from "./shop-the-look-board";
 import { TextColumnsBoard } from "./text-columns-board";
 import { ShopByPriceBoard } from "./shop-by-price-board";
@@ -345,6 +346,13 @@ export function HomepageSectionsEditor({
         sections={sections}
         autosaveSections={autosaveSections}
       />
+
+      {themeDraws("getTheLook", themeKey) ? (
+        <GetTheLookBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
 
       {themeDraws("shopByPrice", themeKey) ? (
         <ShopByPriceBoard
