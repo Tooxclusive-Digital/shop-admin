@@ -4,6 +4,7 @@ import { Badge } from "@/shared/ui/badge";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreThemeStatusWithId } from "../../core/hooks/use-store-theme-status";
+import { useStoreThemeStatus } from "../../core/hooks/use-storefront-overrides";
 import { getThemeLiveVariant } from "@/shared/lib/status-variants";
 
 export function ThemeLiveBadge({
@@ -16,6 +17,7 @@ export function ThemeLiveBadge({
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   const q = useStoreThemeStatusWithId(session, axios, storeId);
+  const status = useStoreThemeStatus(session, axios, storeId);
 
   const variant = getThemeLiveVariant({
     isLoading: q.isLoading,
@@ -30,6 +32,8 @@ export function ThemeLiveBadge({
   if (q.isError) {
     return <Badge variant={variant}>Status unknown</Badge>;
   }
+
+  if (status.data?.isPaused) return <Badge variant="muted">Offline</Badge>;
 
   if (q.data?.hasPublishedTheme) {
     return (

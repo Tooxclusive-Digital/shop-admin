@@ -12,11 +12,11 @@ import { OnboardingTaskKey } from "../types/onboarding.types";
 import { onboardingTaskLabels } from "../config/onboarding-tasks";
 
 const TASK_ORDER: OnboardingTaskKey[] = [
-  "online_store_customization",
   "products_added",
   "payment_setup",
   "shipping_setup",
   "tax_review",
+  "online_store_customization",
 ];
 
 export function OnboardingStepper() {

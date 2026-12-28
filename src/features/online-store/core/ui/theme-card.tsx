@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/shared/ui/button";
 
 type Props = {
   title: string;
@@ -17,6 +19,8 @@ type Props = {
   lockedReason?: string;
   selected?: boolean; // active
   onClick?: () => void;
+  /** A finished shop wearing this theme, to look around in. */
+  demoUrl?: string;
 };
 
 export function ThemeCard({
@@ -27,8 +31,9 @@ export function ThemeCard({
   lockedReason,
   selected,
   onClick,
+  demoUrl,
 }: Props) {
-  return (
+  const card = (
     <button
       type="button"
       onClick={disabled ? undefined : onClick}
@@ -113,5 +118,25 @@ export function ThemeCard({
         </div>
       </div>
     </button>
+  );
+
+  if (!demoUrl) return card;
+
+  // Beside the card rather than in it: a link can't sit inside a button.
+  return (
+    <div className="space-y-2">
+      {card}
+      <Button variant="ghost" size="sm" asChild>
+        <a
+          href={demoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`View demo of ${title}`}
+        >
+          <ExternalLink className="size-4" />
+          View demo
+        </a>
+      </Button>
+    </div>
   );
 }

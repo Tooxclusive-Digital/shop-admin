@@ -27,8 +27,11 @@ export function PublishConfirmDialog({
   children,
   open,
   onOpenChange,
+  firstTime = false,
 }: {
   storeId: string;
+  /** The shop has never been open: publishing opens it. */
+  firstTime?: boolean;
   children?: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,7 +55,9 @@ export function PublishConfirmDialog({
   async function handlePublish() {
     try {
       await publish.mutateAsync();
-      toast.success("Changes published successfully");
+      toast.success(
+        firstTime ? "Your shop is open" : "Changes published successfully",
+      );
       onOpenChange(false); // ✅ CLOSE DIALOG
     } catch (err: any) {
       toast.error(err?.message ?? "Failed to publish changes");
@@ -76,13 +81,19 @@ export function PublishConfirmDialog({
 
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Publish changes?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {firstTime ? "Open your shop?" : "Publish changes?"}
+          </AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>
-              This will make all saved draft changes live on your site.
+              {firstTime
+                ? "Visitors will be able to buy and book. Only your own products and services will show: the samples go away."
+                : "This will make all saved draft changes live on your site."}
               <br />
               <span className="text-sm text-muted-foreground">
-                You can continue editing after publishing.
+                {firstTime
+                  ? "You can keep editing, or take it offline, at any time."
+                  : "You can continue editing after publishing."}
               </span>
             </div>
           </AlertDialogDescription>
@@ -115,7 +126,13 @@ export function PublishConfirmDialog({
               handlePublish();
             }}
           >
-            {publish.isPending ? "Publishing…" : "Publish"}
+            {publish.isPending
+              ? firstTime
+                ? "Opening…"
+                : "Publishing…"
+              : firstTime
+                ? "Open my shop"
+                : "Publish"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
