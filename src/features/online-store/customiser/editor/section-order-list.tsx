@@ -34,6 +34,7 @@ const NAMES: Record<string, string> = {
   pricingCards: "Pricing",
   intro: "Intro",
   servicesMenu: "Services menu",
+  getTheLook: "Get the look",
   team: "Team",
   workGallery: "Our work",
   visit: "Find us",

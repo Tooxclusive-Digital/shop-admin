@@ -459,6 +459,7 @@ type Props = { sections: any[]; autosaveSections: SaveSections };
 export const BOOKING_SECTION_TYPES = new Set([
   "intro",
   "servicesMenu",
+  "getTheLook",
   "team",
   "workGallery",
   "visit",

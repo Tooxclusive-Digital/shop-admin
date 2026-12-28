@@ -978,6 +978,77 @@ function BookingSectionPreview({
           </div>
         </div>
       );
+    case "getTheLook": {
+      const items: any[] = Array.isArray(section.items) ? section.items : [];
+      return (
+        <div
+          className={cn(
+            "-mx-4 grid bg-muted/50",
+            stacked ? "grid-cols-1" : "grid-cols-2",
+          )}
+        >
+          <div className="relative min-h-56 overflow-hidden bg-muted">
+            {section.image?.src ? (
+              <AppImage
+                fill
+                sizes="450px"
+                src={section.image.src}
+                alt=""
+                className="object-cover object-[50%_25%]"
+              />
+            ) : (
+              <div className="grid h-full place-items-center p-4 text-center text-[12px] text-muted-foreground">
+                Your service&rsquo;s photo
+              </div>
+            )}
+          </div>
+          <div className="space-y-2 self-center p-4">
+            {title("Get the look")}
+            {section.subtitle ? (
+              <p className="text-xs">{section.subtitle}</p>
+            ) : null}
+            <div className="bg-background px-3 py-2 text-xs font-medium">
+              {section.serviceSlug
+                ? productLabel({ productSlug: section.serviceSlug })
+                : "Choose a service"}
+            </div>
+            {items.map((it) => (
+              <div
+                key={it.productSlug}
+                className="flex items-center gap-2.5 border-t pt-2"
+              >
+                <div className="relative size-8 shrink-0 overflow-hidden bg-muted">
+                  {it.productImage ? (
+                    <AppImage
+                      fill
+                      sizes="32px"
+                      src={it.productImage}
+                      alt=""
+                      className="object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-medium">
+                    {productLabel(it)}
+                  </div>
+                  {it.note ? (
+                    <div className="truncate text-[12px] text-muted-foreground">
+                      {it.note}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+            {items.length ? null : (
+              <div className="text-[12px] text-muted-foreground">
+                Add the products that go with it.
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
     case "team":
       return (
         <div className="space-y-3">
