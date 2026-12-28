@@ -23,6 +23,7 @@ import {
 } from "../schema/review.schema";
 import { useUpdateReview } from "../hooks/use-reviews";
 import type { Review } from "../types/review.type";
+import { useDone } from "@/shared/hooks/use-done";
 
 type Props = {
   open: boolean;
@@ -44,26 +45,28 @@ export function UpdateReviewModal({ open, onClose, review }: Props) {
     },
   });
 
+  const saved = useDone();
   const isSubmitting = form.formState.isSubmitting;
 
   const submit = form.handleSubmit(async (values) => {
     if (!review) return;
 
-    await updateReview({
+    const updated = await updateReview({
       isApproved: values.isApproved,
       rating: values.rating,
       review: values.review,
       moderationNote: values.moderationNote,
     });
-
-    onClose();
+    if (updated) saved.show(onClose);
   });
 
   return (
     <FormModal
       open={open}
       onClose={() => {
-        if (!isSubmitting) onClose();
+        if (isSubmitting) return;
+        saved.clear();
+        onClose();
       }}
       mode="edit"
       title="Moderate review"
@@ -73,6 +76,9 @@ export function UpdateReviewModal({ open, onClose, review }: Props) {
         void submit();
       }}
       isSubmitting={isSubmitting}
+      busyLabel="Saving"
+      doneLabel="Saved"
+      isDone={saved.isDone}
       submitLabel="Save"
       cancelLabel="Back"
     >

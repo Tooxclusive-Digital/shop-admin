@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { Trash2, Plus } from "lucide-react";
@@ -56,8 +57,10 @@ export function WeeklyHoursEditor({
 
   const isSubmitting = form.formState.isSubmitting;
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    await setWeeklyHours(values);
+    if (!(await setWeeklyHours(values))) return;
+    saved.show();
     onSaved?.();
   });
 
@@ -221,7 +224,13 @@ export function WeeklyHoursEditor({
       </Button>
 
       <div className="flex justify-end pt-2 border-t">
-        <Button type="submit" isLoading={isSubmitting}>
+        <Button
+          type="submit"
+          isLoading={isSubmitting}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={saved.isDone}
+        >
           Save hours
         </Button>
       </div>

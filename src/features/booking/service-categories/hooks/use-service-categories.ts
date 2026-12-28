@@ -52,7 +52,7 @@ export function useCreateServiceCategory() {
   const qc = useQueryClient();
   return useCreateMutation<CreateServiceCategoryPayload>({
     endpoint: "/api/booking/service-categories",
-    successMessage: "Category created",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-service-categories"] }),
   });
@@ -62,7 +62,7 @@ export function useUpdateServiceCategory(categoryId: string) {
   const qc = useQueryClient();
   return useUpdateMutation<UpdateServiceCategoryPayload>({
     endpoint: `/api/booking/service-categories/${categoryId}`,
-    successMessage: "Category updated",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-service-categories"] }),
   });

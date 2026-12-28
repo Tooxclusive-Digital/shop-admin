@@ -34,7 +34,7 @@ export function useProfile() {
 
   const updateProfile = useUpdateMutation({
     endpoint: "/api/auth/profile",
-    successMessage: "Profile Updated",
+    successMessage: null,
     refetchKey: "user",
     method: "PATCH",
   });
@@ -61,7 +61,7 @@ export function useProfile() {
 
     try {
       // ✅ do update
-      await updateProfile(values, setError);
+      if (!(await updateProfile(values, setError))) return;
 
       // ✅ refresh next-auth session so new avatar/name reflects everywhere
       await update();

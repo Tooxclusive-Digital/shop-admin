@@ -4,12 +4,12 @@ import { FormEvent, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { AppImage } from "@/shared/ui/app-image";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import PageHeader from "@/shared/ui/page-header";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Separator } from "@/shared/ui/separator";
@@ -115,6 +115,7 @@ export function NewManualOrderPage() {
   const [customOpen, setCustomOpen] = useState(false);
   // A fresh dialog each time it opens (it keeps what was typed otherwise).
   const [customKey, setCustomKey] = useState(0);
+  const saved = useDone();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -235,9 +236,8 @@ export function NewManualOrderPage() {
         })),
       });
       const created = res.data?.data ?? res.data;
-      toast.success("Order created");
       queryClient.invalidateQueries({ queryKey: ["orders"] });
-      router.push(`/sales/orders/${created.id}`);
+      saved.leave(() => router.push(`/sales/orders/${created.id}`));
     } catch (err: unknown) {
       const data = (
         err as {
@@ -578,8 +578,12 @@ export function NewManualOrderPage() {
             type="submit"
             disabled={isSubmitting || !origin}
             data-tour="new-order-create"
+            isLoading={isSubmitting}
+            busyLabel="Creating"
+            doneLabel="Created"
+            isDone={saved.isDone}
           >
-            {isSubmitting ? "Creating…" : "Create order"}
+            Create order
           </Button>
           <Button
             type="button"

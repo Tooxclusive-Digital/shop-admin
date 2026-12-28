@@ -46,10 +46,7 @@ export function useExpenses(filters: ExpenseFilters) {
 
   const createExpense = useMutation({
     mutationFn: (payload: ExpenseInput) => createExpenseApi(axios, payload),
-    onSuccess: () => {
-      toast.success("Expense recorded");
-      invalidate();
-    },
+    onSuccess: invalidate,
     onError: (err) => toast.error(apiMessage(err, "Could not save")),
   });
 

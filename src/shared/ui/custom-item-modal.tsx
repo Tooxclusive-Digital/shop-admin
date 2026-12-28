@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
@@ -22,8 +23,12 @@ type Props = {
   onClose: () => void;
   currency?: string;
   editing?: CustomItemValue | null;
-  onSubmit: (item: CustomItemValue) => Promise<void> | void;
+  /** False when it wasn't added after all (it asks something first). */
+  onSubmit: (item: CustomItemValue) => Promise<void | false> | void;
   isSubmitting?: boolean;
+  /** Say "Added" on the button before closing, where it went to the server.
+   * A list still being filled in leaves it out: it closes at once. */
+  showDone?: boolean;
   /** The add button's label; "Add to order" unless given. */
   submitLabel?: string;
 };
@@ -44,6 +49,7 @@ export function CustomItemModal({
   editing,
   onSubmit,
   isSubmitting,
+  showDone,
   submitLabel = "Add to order",
 }: Props) {
   const [name, setName] = useState(editing?.name ?? "");
@@ -55,7 +61,9 @@ export function CustomItemModal({
 
   const isEditing = !!editing;
 
+  const saved = useDone();
   const handleClose = () => {
+    saved.clear();
     setName("");
     setPrice("");
     setQuantity("1");
@@ -80,8 +88,13 @@ export function CustomItemModal({
     }
 
     try {
-      await onSubmit({ name: name.trim(), unitPrice: priceNum, quantity: qtyNum });
-      handleClose();
+      const done = await onSubmit({
+        name: name.trim(),
+        unitPrice: priceNum,
+        quantity: qtyNum,
+      });
+      if (showDone && done !== false) saved.show(handleClose);
+      else handleClose();
     } catch (e) {
       setError((e as Error).message ?? "Failed to save custom item");
     }
@@ -162,6 +175,9 @@ export function CustomItemModal({
             type="button"
             onClick={handleSubmit}
             isLoading={isSubmitting}
+            busyLabel={isEditing ? "Saving" : "Adding"}
+            doneLabel={isEditing ? "Saved" : "Added"}
+            isDone={saved.isDone}
             disabled={isSubmitting}
           >
             {isEditing ? "Save" : submitLabel}

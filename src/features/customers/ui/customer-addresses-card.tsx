@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Badge } from "@/shared/ui/badge";
 import { Form } from "@/shared/ui/form";
 import { FormSheet } from "@/shared/ui/form-sheet";
@@ -118,9 +119,10 @@ export function CustomerAddressesCard({ customer }: Props) {
     setSheetOpen(true);
   };
 
+  const saved = useDone();
   const createAddress = useCreateMutation({
     endpoint: `/api/admin/customers/${customer.id}/addresses`,
-    successMessage: "Address created successfully.",
+    successMessage: null,
     refetchKey: "admin customers detail",
   });
 
@@ -128,7 +130,7 @@ export function CustomerAddressesCard({ customer }: Props) {
     endpoint: editingId
       ? `/api/admin/customers/${customer.id}/addresses/${editingId}`
       : "",
-    successMessage: "Address updated successfully.",
+    successMessage: null,
     refetchKey: "admin customers detail",
   });
 
@@ -153,7 +155,7 @@ export function CustomerAddressesCard({ customer }: Props) {
       isDefaultBilling: !!values.isDefaultBilling,
       isDefaultShipping: !!values.isDefaultShipping,
     };
-    const done = () => setSheetOpen(false);
+    const done = () => saved.show(() => setSheetOpen(false));
 
     if (mode === "create") {
       await createAddress(payload, setServerError, undefined, done);
@@ -246,7 +248,9 @@ export function CustomerAddressesCard({ customer }: Props) {
       <FormSheet
         open={sheetOpen}
         onClose={() => {
-          if (!form.formState.isSubmitting) setSheetOpen(false);
+          if (form.formState.isSubmitting) return;
+          saved.clear();
+          setSheetOpen(false);
         }}
         title={mode === "create" ? "Add address" : "Edit address"}
         onSubmit={(e) => {
@@ -254,6 +258,9 @@ export function CustomerAddressesCard({ customer }: Props) {
           void form.handleSubmit(submit)();
         }}
         isSubmitting={form.formState.isSubmitting}
+        busyLabel={mode === "create" ? "Adding" : "Saving"}
+        doneLabel={mode === "create" ? "Added" : "Saved"}
+        isDone={saved.isDone}
         submitLabel={mode === "create" ? "Add address" : "Save changes"}
       >
         <Form {...form}>

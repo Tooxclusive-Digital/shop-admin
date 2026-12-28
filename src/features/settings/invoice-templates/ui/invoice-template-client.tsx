@@ -6,6 +6,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { cn } from "@/lib/utils";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { SwitchRow } from "@/shared/ui/settings-group";
@@ -83,10 +84,11 @@ export function InvoiceTemplateClient() {
   const templateUnsaved =
     selectedTemplateId !== null &&
     selectedTemplateId !== (branding?.templateId ?? null);
+  const saved = useDone();
   const saveTemplate = async () => {
     try {
       await upsert.mutateAsync({ templateId: selectedTemplateId });
-      toast.success("Template saved");
+      saved.show();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Couldn't save the template",
@@ -143,9 +145,15 @@ export function InvoiceTemplateClient() {
               onChange={setSelectedTemplateId}
             />
 
-            {templateUnsaved && (
+            {(templateUnsaved || saved.isDone) && (
               <FormActionBar>
-                <Button onClick={saveTemplate} isLoading={upsert.isPending}>
+                <Button
+                  onClick={saveTemplate}
+                  isLoading={upsert.isPending}
+                  busyLabel="Saving"
+                  doneLabel="Saved"
+                  isDone={saved.isDone}
+                >
                   Save template
                 </Button>
                 <span className="text-sm text-muted-foreground">

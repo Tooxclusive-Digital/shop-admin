@@ -76,7 +76,8 @@ export function useCategories(
 
   const createCategory = useCreateMutation<CreateCategoryPayload>({
     endpoint: "/api/catalog/categories",
-    successMessage: "Category created successfully",
+    // The new category shows picked, or its page's button says "Created".
+    successMessage: null,
     onSuccess: async () => {
       await qc.invalidateQueries({
         queryKey: ["categories", "admin", storeKey],

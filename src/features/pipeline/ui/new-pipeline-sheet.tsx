@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { FormSheet } from "@/shared/ui/form-sheet";
 import { Input } from "@/shared/ui/input";
@@ -9,6 +8,7 @@ import { Label } from "@/shared/ui/label";
 import { colorsInOrder } from "../config/stage-colors";
 import { usePipelineMutations } from "../hooks/use-pipeline";
 import type { PipelineSummary, PipelineTemplate } from "../types/pipeline.type";
+import { useDone } from "@/shared/hooks/use-done";
 
 type From = { kind: "template"; key: string } | { kind: "copy"; id: string };
 
@@ -43,6 +43,7 @@ export function NewPipelineSheet({
   onCreated,
 }: Props) {
   const m = usePipelineMutations(storeId);
+  const saved = useDone();
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [from, setFrom] = useState<From | null>(null);
@@ -53,6 +54,7 @@ export function NewPipelineSheet({
       : null);
 
   const close = () => {
+    saved.clear();
     onOpenChange(false);
     setName("");
     setNameError(null);
@@ -76,9 +78,10 @@ export function NewPipelineSheet({
       },
       {
         onSuccess: (data) => {
-          toast.success(`${trimmed} created.`);
-          close();
-          if (data.pipelineId) onCreated(data.pipelineId);
+          saved.show(() => {
+            close();
+            if (data.pipelineId) onCreated(data.pipelineId);
+          });
         },
       },
     );
@@ -92,6 +95,9 @@ export function NewPipelineSheet({
       onClose={close}
       onSubmit={submit}
       isSubmitting={m.createPipeline.isPending}
+      busyLabel="Creating"
+      doneLabel="Created"
+      isDone={saved.isDone}
       submitLabel="Create pipeline"
     >
       <div className="flex flex-col gap-[22px] pb-2">

@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { Trash2 } from "lucide-react";
@@ -47,8 +48,10 @@ export function DateOverridesEditor({ resourceId }: { resourceId: string }) {
   const isClosed = form.watch("isClosed");
   const isSubmitting = form.formState.isSubmitting;
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    await createOverride(values);
+    if (!(await createOverride(values))) return;
+    saved.show();
     form.reset({
       date: "",
       isClosed: true,
@@ -188,7 +191,14 @@ export function DateOverridesEditor({ resourceId }: { resourceId: string }) {
           />
 
           <div className="flex justify-end">
-            <Button type="submit" isLoading={isSubmitting} size="sm">
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              busyLabel="Adding"
+              doneLabel="Added"
+              isDone={saved.isDone}
+              size="sm"
+            >
               Add override
             </Button>
           </div>

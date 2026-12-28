@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import {
@@ -47,6 +48,7 @@ const EMPTY: FormState = {
  */
 function LocationFields({ data }: { data: BookingLocation | null }) {
   const { activeStoreId } = useStoreScope();
+  const saved = useDone();
   const upsert = useUpsertBookingLocation(activeStoreId);
 
   // Seeded from the saved location via a key on the wrapper rather than
@@ -72,7 +74,7 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        upsert.mutate(form);
+        upsert.mutate(form, { onSuccess: () => saved.show() });
       }}
     >
       <BookingLocationGroup>
@@ -141,7 +143,13 @@ function LocationFields({ data }: { data: BookingLocation | null }) {
       </BookingLocationGroup>
 
       <FormActionBar>
-        <Button type="submit" isLoading={upsert.isPending}>
+        <Button
+          type="submit"
+          isLoading={upsert.isPending}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={saved.isDone}
+        >
           Save location
         </Button>
       </FormActionBar>
@@ -182,5 +190,5 @@ export function BookingLocationForm() {
     );
   }
 
-  return <LocationFields key={data?.id ?? "new"} data={data ?? null} />;
+  return <LocationFields key={activeStoreId} data={data ?? null} />;
 }

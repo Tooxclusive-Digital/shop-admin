@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
@@ -95,21 +96,19 @@ export function ResourceForm({
     onSubmittingChange?.(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    if (mode === "create") {
-      await createResource({
-        storeId,
-        ...values,
-        avatarMediaId: photo?.id,
-      });
-    } else {
-      await updateResource({
-        ...values,
-        ...(photoChanged ? { avatarMediaId: photo?.id ?? null } : {}),
-      });
-    }
-
-    router.push(LIST_HREF);
+    const done = await (mode === "create"
+      ? createResource({
+          storeId,
+          ...values,
+          avatarMediaId: photo?.id,
+        })
+      : updateResource({
+          ...values,
+          ...(photoChanged ? { avatarMediaId: photo?.id ?? null } : {}),
+        }));
+    if (done) saved.leave(() => router.push(LIST_HREF));
   });
 
   return (
@@ -274,7 +273,14 @@ export function ResourceForm({
           changes the first field should not travel to the bottom to
           commit it. */}
       <FormActionBar>
-        <Button type="submit" form={RESOURCE_FORM_ID} isLoading={isSubmitting}>
+        <Button
+          type="submit"
+          form={RESOURCE_FORM_ID}
+          isLoading={isSubmitting}
+          busyLabel={mode === "create" ? "Creating" : "Saving"}
+          doneLabel={mode === "create" ? "Created" : "Saved"}
+          isDone={saved.isDone}
+        >
           {mode === "create" ? "Create staff member" : "Save changes"}
         </Button>
         <Button

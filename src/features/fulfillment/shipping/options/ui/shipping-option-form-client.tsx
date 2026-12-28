@@ -15,6 +15,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { extractErrorMessage } from "@/shared/utils/error-handler";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { EmptyState } from "@/shared/ui/empty-state";
 import {
   Form,
@@ -131,6 +132,7 @@ export function ShippingOptionFormClient({ optionId }: { optionId?: string }) {
 
   const canSubmit = isEdit ? canUpdate : canCreate && !!activeStoreId;
 
+  const saved = useDone();
   const onSubmit = async (values: ShippingOptionValues) => {
     const payload = toShippingOptionInput(values);
     try {
@@ -138,16 +140,14 @@ export function ShippingOptionFormClient({ optionId }: { optionId?: string }) {
       if (existing) {
         // No isActive here: editing shouldn't switch a paused option back on.
         await updateOption.mutateAsync({ id: existing.id, ...payload });
-        toast.success("Shipping option updated");
       } else {
         await createOption.mutateAsync({
           storeId: activeStoreId!,
           ...payload,
           isActive: true,
         });
-        toast.success("Shipping option added");
       }
-      router.push(SHIPPING_HREF);
+      saved.leave(() => router.push(SHIPPING_HREF));
     } catch (err) {
       const message = extractErrorMessage(err);
       setSubmitError(message);
@@ -483,6 +483,9 @@ export function ShippingOptionFormClient({ optionId }: { optionId?: string }) {
               type="submit"
               disabled={!canSubmit || isSubmitting}
               isLoading={isSubmitting}
+              busyLabel={isEdit ? "Saving" : "Adding"}
+              doneLabel={isEdit ? "Saved" : "Added"}
+              isDone={saved.isDone}
             >
               {isEdit ? "Save changes" : "Add option"}
             </Button>

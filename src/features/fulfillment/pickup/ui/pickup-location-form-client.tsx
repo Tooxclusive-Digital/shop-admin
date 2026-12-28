@@ -14,6 +14,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { extractErrorMessage } from "@/shared/utils/error-handler";
 import { BackButton } from "@/shared/ui/back-button";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { RegionsInput } from "@/shared/ui/country-state-select";
 import { EmptyState } from "@/shared/ui/empty-state";
 import {
@@ -138,6 +139,7 @@ export function PickupLocationFormClient({
 
   const canSubmit = isEdit ? canUpdate : canCreate && !!activeStoreId;
 
+  const saved = useDone();
   const onSubmit = async (values: PickupLocationValues) => {
     const payload = {
       name: values.name,
@@ -153,12 +155,10 @@ export function PickupLocationFormClient({
       setSubmitError(null);
       if (existing) {
         await updateLocation.mutateAsync({ id: existing.id, input: payload });
-        toast.success("Pickup location updated");
       } else {
         await createLocation.mutateAsync(payload);
-        toast.success("Pickup location created");
       }
-      router.push(PICKUP_LIST_HREF);
+      saved.leave(() => router.push(PICKUP_LIST_HREF));
     } catch (err) {
       const message = extractErrorMessage(err);
       setSubmitError(message);
@@ -309,6 +309,9 @@ export function PickupLocationFormClient({
               type="submit"
               disabled={!canSubmit || isSubmitting}
               isLoading={isSubmitting}
+              busyLabel={isEdit ? "Saving" : "Creating"}
+              doneLabel={isEdit ? "Saved" : "Created"}
+              isDone={saved.isDone}
             >
               {isEdit ? "Save changes" : "Create pickup location"}
             </Button>

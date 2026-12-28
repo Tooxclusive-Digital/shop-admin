@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -56,14 +57,19 @@ export function RescheduleAppointmentSheet({
   const reschedule = useRescheduleAppointment(appointment.id);
   const [isPending, setIsPending] = useState(false);
 
+  const saved = useDone();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const [startAt, resourceId] = choice.split("|");
     if (!startAt) return;
     setIsPending(true);
     try {
-      await reschedule({ startAt, resourceId: resourceId || undefined, force });
-      onClose();
+      const moved = await reschedule({
+        startAt,
+        resourceId: resourceId || undefined,
+        force,
+      });
+      if (moved) saved.show(onClose);
     } finally {
       setIsPending(false);
     }
@@ -72,11 +78,17 @@ export function RescheduleAppointmentSheet({
   return (
     <FormSheet
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        saved.clear();
+        onClose();
+      }}
       title="Reschedule appointment"
       description={`Currently ${format(new Date(appointment.startAt), "EEE d MMM, HH:mm")}`}
       onSubmit={submit}
       isSubmitting={isPending}
+      busyLabel="Rescheduling"
+      doneLabel="Rescheduled"
+      isDone={saved.isDone}
       submitLabel="Reschedule"
     >
       <div className="space-y-4">

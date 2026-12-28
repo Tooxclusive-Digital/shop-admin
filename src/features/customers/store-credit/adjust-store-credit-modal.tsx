@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
-import { toast } from "sonner";
 import { FormModal } from "@/shared/ui/form-modal";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -21,6 +20,7 @@ import {
   type AdjustStoreCreditInput,
 } from "./use-store-credit";
 import { ReceivedIntoField } from "@/features/finance/payments/ui/received-into-field";
+import { useDone } from "@/shared/hooks/use-done";
 
 type Method = NonNullable<AdjustStoreCreditInput["moneyReceived"]>["method"];
 
@@ -77,6 +77,7 @@ export function AdjustStoreCreditModal({
 
   const value = Number(amount);
 
+  const saved = useDone();
   const submit = () => {
     if (!(value > 0)) return setError("Enter an amount more than 0.");
     if (!reason.trim()) return setError("Give a reason.");
@@ -105,10 +106,7 @@ export function AdjustStoreCreditModal({
       },
       {
         onSuccess: () => {
-          toast.success(
-            direction === "add" ? "Store credit added" : "Store credit taken away",
-          );
-          onClose();
+          saved.show(onClose);
         },
         onError: (err) => setError((err as Error).message),
       },
@@ -120,12 +118,18 @@ export function AdjustStoreCreditModal({
       open={open}
       title="Adjust store credit"
       submitLabel={direction === "add" ? "Add credit" : "Take away credit"}
-      onClose={onClose}
+      onClose={() => {
+        saved.clear();
+        onClose();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
       isSubmitting={adjust.isPending}
+      busyLabel={direction === "add" ? "Adding" : "Taking away"}
+      doneLabel={direction === "add" ? "Added" : "Taken away"}
+      isDone={saved.isDone}
     >
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">

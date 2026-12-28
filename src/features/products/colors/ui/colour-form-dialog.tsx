@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { ColourPickerField, Swatch } from "./colour-picker-field";
@@ -65,6 +66,7 @@ function ColourFormBody({
   const hexValid = HEX.test(hex);
   const canSubmit = nameValid && hexValid && !busy;
 
+  const saved = useDone();
   const submit = async () => {
     if (!canSubmit) return;
 
@@ -76,9 +78,11 @@ function ColourFormBody({
     } else {
       const result = await create.mutateAsync({ name: name.trim(), hex });
       onCreated?.(result.color.id);
+      // It was already there: a toast says so, so not "Added".
+      if (!result.created) return onOpenChange(false);
     }
 
-    onOpenChange(false);
+    saved.show(() => onOpenChange(false));
   };
 
   return (
@@ -140,8 +144,15 @@ function ColourFormBody({
         >
           Cancel
         </Button>
-        <Button onClick={submit} disabled={!canSubmit}>
-          {busy ? "Saving…" : isEdit ? "Save" : "Add colour"}
+        <Button
+          onClick={submit}
+          disabled={!canSubmit}
+          isLoading={busy}
+          busyLabel={isEdit ? "Saving" : "Adding"}
+          doneLabel={isEdit ? "Saved" : "Added"}
+          isDone={saved.isDone}
+        >
+          {isEdit ? "Save" : "Add colour"}
         </Button>
       </DialogFooter>
     </DialogContent>

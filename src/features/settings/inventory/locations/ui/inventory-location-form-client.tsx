@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { MapPin } from "lucide-react";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Form } from "@/shared/ui/form";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
@@ -112,9 +113,10 @@ export function InventoryLocationFormClient({
     });
   }, [existing, isEdit, form]);
 
+  const saved = useDone();
   const updateLocation = useUpdateMutation<UpdateInventoryLocationPayload>({
     endpoint: `/api/inventory/locations/${locationId}`,
-    successMessage: "Location updated successfully",
+    successMessage: null,
     refetchKey: "inventory-locations",
     method: "PATCH",
   });
@@ -141,7 +143,9 @@ export function InventoryLocationFormClient({
     };
 
     if (isEdit) {
-      await updateLocation(payload, setSubmitError, backToList);
+      await updateLocation(payload, setSubmitError, () =>
+        saved.leave(backToList),
+      );
       return;
     }
 
@@ -149,7 +153,7 @@ export function InventoryLocationFormClient({
       { ...payload, storeId: activeStoreId },
       setSubmitError,
       undefined,
-      backToList,
+      () => saved.leave(backToList),
     );
   };
 
@@ -188,7 +192,13 @@ export function InventoryLocationFormClient({
           <FormError message={submitError ?? undefined} />
 
           <FormActionBar>
-            <Button type="submit" isLoading={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              isLoading={form.formState.isSubmitting}
+              busyLabel={isEdit ? "Saving" : "Creating"}
+              doneLabel={isEdit ? "Saved" : "Created"}
+              isDone={saved.isDone}
+            >
               {isEdit ? "Save changes" : "Create location"}
             </Button>
             <Button

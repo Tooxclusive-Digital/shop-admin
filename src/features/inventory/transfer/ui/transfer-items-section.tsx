@@ -3,12 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import {
@@ -132,6 +132,7 @@ export function TransferItemsSection({
     setStockErrors([]);
   };
 
+  const saved = useDone();
   const save = async () => {
     const cleaned = lines
       .map((l) => ({
@@ -157,7 +158,7 @@ export function TransferItemsSection({
       });
       await queryClient.invalidateQueries({ queryKey: ["inventory"] });
       setDraft(null);
-      toast.success("Items saved");
+      saved.show();
     } catch (err) {
       const data = (
         err as {
@@ -312,10 +313,17 @@ export function TransferItemsSection({
         )}
       </div>
 
-      {can.edit && dirty && (
+      {can.edit && (dirty || saved.isDone) && (
         <FormActionBar>
-          <Button type="button" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save items"}
+          <Button
+            type="button"
+            onClick={save}
+            isLoading={saving}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
+          >
+            Save items
           </Button>
           <Button
             type="button"

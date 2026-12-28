@@ -96,7 +96,7 @@ export function usePermissions() {
 
   const saveMutation = useUpdateMutation<UpdateCompanyPermissionsPayload>({
     endpoint: "/api/permissions",
-    successMessage: "Permissions updated successfully!",
+    successMessage: null,
     refetchKey: "permissions",
     method: "PATCH",
   });

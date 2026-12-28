@@ -34,7 +34,6 @@ export function useUpsertLoyaltySettings(axios: AxiosInstance) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["loyalty", "settings"] });
-      toast.success("Loyalty settings saved");
     },
     onError: () => toast.error("Failed to save settings"),
   });

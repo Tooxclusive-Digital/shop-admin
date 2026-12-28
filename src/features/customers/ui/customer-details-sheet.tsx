@@ -22,6 +22,7 @@ import {
   customerDetailsSchema,
 } from "../schema/customer.schema";
 import { Field } from "./field-row";
+import { useDone } from "@/shared/hooks/use-done";
 
 type Props = {
   customer: CustomerDetail;
@@ -36,11 +37,12 @@ type Props = {
  */
 export function CustomerDetailsSheet({ customer, open, onClose }: Props) {
   const [serverError, setServerError] = useState("");
+  const saved = useDone();
   const [saving, setSaving] = useState(false);
 
   const editCustomerDetails = useUpdateMutation({
     endpoint: `/api/admin/customers/${customer.id}`,
-    successMessage: "Customer updated successfully.",
+    successMessage: null,
     refetchKey: "admin customers",
   });
 
@@ -73,7 +75,9 @@ export function CustomerDetailsSheet({ customer, open, onClose }: Props) {
   ]);
 
   const close = () => {
-    if (!saving) onClose();
+    if (saving) return;
+    saved.clear();
+    onClose();
   };
 
   const submit = async (values: CustomerDetailsFormValues) => {
@@ -81,7 +85,7 @@ export function CustomerDetailsSheet({ customer, open, onClose }: Props) {
     try {
       await editCustomerDetails(values, setServerError, () => {
         setServerError("");
-        onClose();
+        saved.show(onClose);
       });
     } finally {
       setSaving(false);
@@ -98,6 +102,9 @@ export function CustomerDetailsSheet({ customer, open, onClose }: Props) {
         void form.handleSubmit(submit)();
       }}
       isSubmitting={saving}
+      busyLabel="Saving"
+      doneLabel="Saved"
+      isDone={saved.isDone}
       submitLabel="Save changes"
     >
       <Form {...form}>

@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Label } from "@/shared/ui/label";
 import {
   Select,
@@ -20,7 +21,6 @@ import {
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
-import { toast } from "sonner";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { usePersonLocations } from "@/features/location-access/use-person-locations";
 import { useUpdateOrderOriginLocation } from "../hooks/use-update-order-customer-shipping";
@@ -62,7 +62,9 @@ export function EditOriginLocationModal({
   const [value, setValue] = useState(currentLocationId ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  const saved = useDone();
   const handleClose = () => {
+    saved.clear();
     setValue(currentLocationId ?? "");
     setError(null);
     onClose();
@@ -76,8 +78,7 @@ export function EditOriginLocationModal({
 
     try {
       await updateLocation.mutateAsync({ orderId, locationId: value });
-      toast.success("Fulfillment location updated");
-      handleClose();
+      saved.show(handleClose);
     } catch (e) {
       setError((e as Error).message ?? "Failed to update location");
     }
@@ -143,8 +144,14 @@ export function EditOriginLocationModal({
           >
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={updateLocation.isPending}>
-            {updateLocation.isPending ? "Saving..." : "Save"}
+          <Button
+            onClick={handleSubmit}
+            isLoading={updateLocation.isPending}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
+          >
+            Save
           </Button>
         </div>
       </DialogContent>

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -143,6 +144,7 @@ export function CreateCustomerClient() {
   const router = useRouter();
   const [serverError, setServerError] = useState("");
   const [saving, setSaving] = useState(false);
+  const saved = useDone();
   const { createCustomer } = useCreateCustomer();
   const { activeStoreId } = useStoreScope();
 
@@ -194,7 +196,7 @@ export function CreateCustomerClient() {
       // create leaves the merchant on their own filled-in form rather
       // than back at the list with the work gone.
       await createCustomer(payload, setServerError, undefined, () =>
-        router.push(LIST_HREF),
+        saved.leave(() => router.push(LIST_HREF)),
       );
     } finally {
       setSaving(false);
@@ -384,7 +386,13 @@ export function CreateCustomerClient() {
           {/* Pinned: the address section makes this long enough that the
               action would otherwise sit past a scroll. */}
           <FormActionBar>
-            <Button type="submit" isLoading={saving}>
+            <Button
+              type="submit"
+              isLoading={saving}
+              busyLabel="Creating"
+              doneLabel="Created"
+              isDone={saved.isDone}
+            >
               Create customer
             </Button>
             <Button

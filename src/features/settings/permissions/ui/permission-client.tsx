@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePermissions } from "@/features/settings/permissions/hooks/use-permissions";
 import FormError from "@/shared/ui/form-error";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { RolesList } from "./roles-list";
 import { PermissionsGrid } from "./permissions-grid";
 import Loading from "@/shared/ui/loading";
@@ -24,6 +25,7 @@ export default function PermissionClient() {
   } = usePermissions();
 
   const [error, setError] = useState<string | null>(null);
+  const saved = useDone();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (sessionStatus === "loading" || isLoading) return <Loading />;
@@ -31,7 +33,7 @@ export default function PermissionClient() {
 
   const handleSave = async () => {
     setIsSubmitting(true);
-    await save(setError, () => setIsSubmitting(false));
+    await save(setError, () => saved.show());
     setIsSubmitting(false);
   };
 
@@ -55,8 +57,14 @@ export default function PermissionClient() {
       </div>
 
       <div className="flex justify-end mt-10">
-        <Button onClick={handleSave} isLoading={isSubmitting}>
-          Save Changes
+        <Button
+          onClick={handleSave}
+          isLoading={isSubmitting}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={saved.isDone}
+        >
+          Save changes
         </Button>
       </div>
 

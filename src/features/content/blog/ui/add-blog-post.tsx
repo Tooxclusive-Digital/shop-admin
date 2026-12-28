@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import {
   Select,
   SelectContent,
@@ -60,6 +61,7 @@ type AddBlogPostProps = {
 export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
   const router = useRouter();
   const { activeStoreId } = useStoreScope();
+  const saved = useDone();
   const { createBlogPost } = useCreateBlogPost();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { data: session } = useSession();
@@ -204,14 +206,15 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
 
     const payload = buildPayload(values);
     const created = await createBlogPost(payload, (msg) => setSubmitError(msg));
+    // Not created: the draft stays on the page, with the error.
+    if (!created) return;
     const id = created?.id ?? created?.data?.id;
 
-    if (id) {
-      router.push(afterCreatePath ? afterCreatePath(id) : "/content/blog");
-      return;
-    }
-
-    router.push("/content/blog");
+    saved.leave(() =>
+      router.push(
+        id && afterCreatePath ? afterCreatePath(id) : "/content/blog",
+      ),
+    );
   };
 
   return (
@@ -493,8 +496,15 @@ export function AddBlogPost({ afterCreatePath }: AddBlogPostProps) {
       {/* Pinned rather than in the header: a post is long enough that the
           action would otherwise scroll away as soon as writing starts. */}
       <FormActionBar>
-        <Button type="submit" form="add-blog-post-form" disabled={isSubmitting}>
-          {isSubmitting ? "Creating..." : "Create post"}
+        <Button
+          type="submit"
+          form="add-blog-post-form"
+          isLoading={isSubmitting}
+          busyLabel="Creating"
+          doneLabel="Created"
+          isDone={saved.isDone}
+        >
+          Create post
         </Button>
       </FormActionBar>
     </div>

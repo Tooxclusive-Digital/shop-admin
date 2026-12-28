@@ -3,7 +3,6 @@
 
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { toast } from "sonner";
 import { EditPriceModal } from "@/shared/ui/edit-price-modal";
 import { useUpdateOrderItem } from "../hooks/use-orders";
 
@@ -39,7 +38,6 @@ export function EditOrderItemPriceSheet({
 
   const handleSubmit = async (unitPrice: number) => {
     await updateItem.mutateAsync({ orderId, itemId, unitPrice });
-    toast.success("Price updated");
   };
 
   return (
@@ -51,6 +49,7 @@ export function EditOrderItemPriceSheet({
       currency={currency}
       onSubmit={handleSubmit}
       isSubmitting={updateItem.isPending}
+      showDone
     />
   );
 }

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import PageHeader from "@/shared/ui/page-header";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Textarea } from "@/shared/ui/textarea";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -80,6 +81,7 @@ function KnowledgeForm({
   settings: AgentSettings | null;
 }) {
   const name = settings?.name ?? "Temi";
+  const saved = useDone();
   const save = useSaveAgentSettings();
   const [text, setText] = useState(settings?.knowledge ?? "");
   const changed = text.trim() !== (settings?.knowledge ?? "").trim();
@@ -106,17 +108,24 @@ function KnowledgeForm({
         <Button
           type="button"
           disabled={!changed || save.isPending}
+          isLoading={save.isPending}
+          busyLabel="Saving"
+          doneLabel="Saved"
+          isDone={saved.isDone}
           onClick={() =>
-            save.mutate({
-              storeId,
-              name: settings.name,
-              persona: settings.persona,
-              tone: settings.tone,
-              voice: settings.voice,
-              greeting: settings.greeting,
-              ownerReference: settings.ownerReference,
-              knowledge: text.trim(),
-            })
+            save.mutate(
+              {
+                storeId,
+                name: settings.name,
+                persona: settings.persona,
+                tone: settings.tone,
+                voice: settings.voice,
+                greeting: settings.greeting,
+                ownerReference: settings.ownerReference,
+                knowledge: text.trim(),
+              },
+              { onSuccess: () => saved.show() },
+            )
           }
         >
           Save

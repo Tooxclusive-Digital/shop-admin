@@ -99,7 +99,7 @@ export function useCreateAppointment() {
   const qc = useQueryClient();
   return useCreateMutation<CreateAppointmentPayload>({
     endpoint: "/api/booking/appointments",
-    successMessage: "Appointment created",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-appointments"] }),
   });
@@ -123,7 +123,7 @@ export function useRescheduleAppointment(appointmentId: string) {
     force?: boolean;
   }>({
     endpoint: `/api/booking/appointments/${appointmentId}/reschedule`,
-    successMessage: "Appointment rescheduled",
+    successMessage: null,
     onSuccess: () => {
       // The calendar view reads the same query, so this covers both the
       // old slot being vacated and the new one filling.

@@ -71,13 +71,7 @@ export function useCreateColor() {
       // Resolving to an existing colour is the feature working, not a
       // failure — say so plainly rather than claiming a new one was made.
       const name = result?.color?.name;
-      if (!name) {
-        toast.success("Colour saved");
-        return;
-      }
-      toast[result.created ? "success" : "info"](
-        result.created ? `Added ${name}` : `You already have ${name}`,
-      );
+      if (name && !result.created) toast.info(`You already have ${name}`);
     },
     onError: (err: unknown) =>
       toast.error(apiMessage(err, "Could not add that colour.")),
@@ -107,7 +101,6 @@ export function useUpdateColor() {
       // Products read the palette live, so every storefront using this
       // colour has already changed.
       qc.invalidateQueries({ queryKey: ["products"] });
-      toast.success("Colour updated");
     },
     onError: (err: unknown) =>
       toast.error(apiMessage(err, "Could not update that colour.")),

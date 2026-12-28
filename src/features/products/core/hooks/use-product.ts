@@ -23,7 +23,7 @@ export type GetProductsParams = {
 export function useCreateProduct() {
   const createProduct = useCreateMutation<CreateProductPayload>({
     endpoint: `/api/catalog/products`,
-    successMessage: "Product created successfully",
+    successMessage: null,
     refetchKey: "products onboarding",
   });
 

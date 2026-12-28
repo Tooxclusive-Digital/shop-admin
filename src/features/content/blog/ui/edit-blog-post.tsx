@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import {
   Select,
   SelectContent,
@@ -66,6 +67,7 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
   const { data: session } = useSession();
   const { activeStoreId } = useStoreScope();
   const { data: post, isLoading } = useGetBlogPost(postId, session);
+  const saved = useDone();
   const { updateBlogPost } = useUpdateBlogPost(postId);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useBlogPermissions(permissions);
@@ -234,8 +236,12 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
       setSubmitError(msg),
     );
 
-    const id = updated?.id ?? postId;
-    router.push(afterSavePath ? afterSavePath(id) : "/content/blog");
+    // Not saved: the edits stay on the page, with the error.
+    if (!updated) return;
+    const id = updated.id ?? postId;
+    saved.leave(() =>
+      router.push(afterSavePath ? afterSavePath(id) : "/content/blog"),
+    );
   };
 
   if (isLoading || !post) {
@@ -543,9 +549,12 @@ export function EditBlogPost({ postId, afterSavePath }: EditBlogPostProps) {
           <Button
             type="submit"
             form="edit-blog-post-form"
-            disabled={isSubmitting}
+            isLoading={isSubmitting}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
           >
-            {isSubmitting ? "Saving..." : "Save changes"}
+            Save changes
           </Button>
         </FormActionBar>
       )}

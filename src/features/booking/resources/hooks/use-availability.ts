@@ -39,7 +39,7 @@ export function useSetWeeklyHours(resourceId: string) {
   const qc = useQueryClient();
   return useCreateMutation<SetWeeklyHoursPayload>({
     endpoint: `/api/booking/resources/${resourceId}/weekly-hours`,
-    successMessage: "Working hours saved",
+    successMessage: null,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["booking-weekly-hours", resourceId] });
       // Saving hours completes the availability_set onboarding step on the
@@ -71,7 +71,7 @@ export function useCreateDateOverride(resourceId: string) {
   const qc = useQueryClient();
   return useCreateMutation<CreateDateOverridePayload>({
     endpoint: `/api/booking/resources/${resourceId}/date-overrides`,
-    successMessage: "Date override added",
+    successMessage: null,
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ["booking-date-overrides", resourceId] }),
   });

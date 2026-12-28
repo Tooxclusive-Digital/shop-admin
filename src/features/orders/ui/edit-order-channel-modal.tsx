@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Label } from "@/shared/ui/label";
 import {
   Select,
@@ -70,6 +70,7 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
   const soldAtTill = !!order.soldAtTill;
   const choices = channelChoices(soldAtTill);
 
+  const saved = useDone();
   const handleSubmit = async () => {
     if (channel === order.channel) {
       onClose();
@@ -77,8 +78,7 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
     }
     try {
       await setChannel.mutateAsync({ orderId: order.id, channel });
-      toast.success("Channel updated");
-      onClose();
+      saved.show(onClose);
     } catch (e) {
       setError((e as Error).message ?? "Failed to update the channel");
     }
@@ -138,8 +138,14 @@ export function EditOrderChannelModal({ onClose, order }: Props) {
           >
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={setChannel.isPending}>
-            {setChannel.isPending ? "Saving..." : "Save"}
+          <Button
+            onClick={handleSubmit}
+            isLoading={setChannel.isPending}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
+          >
+            Save
           </Button>
         </div>
       </DialogContent>

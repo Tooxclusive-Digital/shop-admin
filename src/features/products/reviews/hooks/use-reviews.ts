@@ -67,7 +67,7 @@ export function useGetReviews(
 export function useUpdateReview(reviewId: string) {
   const update = useUpdateMutation<UpdateReviewPayload>({
     endpoint: `/api/catalog/reviews/${reviewId}`,
-    successMessage: "Review updated successfully.",
+    successMessage: null,
     refetchKey: ["reviews", "reviews-count"],
   });
 

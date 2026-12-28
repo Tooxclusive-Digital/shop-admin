@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import FormError from "@/shared/ui/form-error";
 import { Input } from "@/shared/ui/input";
@@ -89,9 +90,10 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
     [stores, storeId],
   );
 
+  const saved = useDone();
   const updateStore = useUpdateMutation<UpdateStorePayload>({
     endpoint: store ? `/api/stores/${store.id}` : "/api/stores/__placeholder",
-    successMessage: "Store updated successfully",
+    successMessage: null,
     refetchKey: "stores accessible-stores",
     method: "PATCH",
   });
@@ -247,6 +249,7 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
         storeEmail: values.storeEmail,
       } as any,
       setSubmitError,
+      () => saved.show(),
     );
   };
 
@@ -561,6 +564,9 @@ export default function StoreGeneralClient({ storeId }: { storeId: string }) {
             onClick={form.handleSubmit(onSubmit)}
             disabled={!isDirty || saving}
             isLoading={saving}
+            busyLabel="Saving"
+            doneLabel="Saved"
+            isDone={saved.isDone}
           >
             Save changes
           </Button>

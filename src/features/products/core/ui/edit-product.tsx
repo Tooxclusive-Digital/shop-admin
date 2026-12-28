@@ -17,6 +17,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { Switch } from "@/shared/ui/switch";
 import { CreateProductSchema } from "../schema/create-product.schema";
 import type { CreateProductPayload } from "../types/product.type";
@@ -398,9 +399,10 @@ export function EditProduct({ productId }: Props) {
     maxFiles: maxImages,
   });
 
+  const saved = useDone();
   const updateProduct = useUpdateMutation({
     endpoint: `/api/catalog/products/${productId}`,
-    successMessage: "Product updated successfully",
+    successMessage: null,
     refetchKey: "product products",
   });
 
@@ -648,7 +650,9 @@ export function EditProduct({ productId }: Props) {
 
       const payload = buildPayload(values, imagesDto);
 
-      await updateProduct(payload, setSubmitError);
+      // Not saved: the picked photos stay, to try again.
+      if (!(await updateProduct(payload, setSubmitError))) return;
+      saved.show();
 
       // clear after save
       setLocalImages((prev) => {
@@ -1138,12 +1142,13 @@ export function EditProduct({ productId }: Props) {
           form="edit-product-form"
           disabled={isSubmitting || preparing > 0}
           isLoading={isSubmitting || preparing > 0}
+          busyLabel={
+            preparing > 0 && !isSubmitting ? "Preparing photos" : "Saving"
+          }
+          doneLabel="Saved"
+          isDone={saved.isDone}
         >
-          {isSubmitting
-            ? "Saving..."
-            : preparing
-              ? "Preparing photos..."
-              : "Save changes"}
+          Save changes
         </Button>
         <ProductStatusSelect
           value={watchedStatus}

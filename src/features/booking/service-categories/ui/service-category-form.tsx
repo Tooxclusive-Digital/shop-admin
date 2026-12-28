@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -79,14 +80,12 @@ export function ServiceCategoryForm({
     onSubmittingChange?.(isSubmitting);
   }, [isSubmitting, onSubmittingChange]);
 
+  const saved = useDone();
   const submit = form.handleSubmit(async (values) => {
-    if (mode === "create") {
-      await createCategory({ storeId, ...values });
-    } else {
-      await updateCategory(values);
-    }
-
-    router.push(LIST_HREF);
+    const done = await (mode === "create"
+      ? createCategory({ storeId, ...values })
+      : updateCategory(values));
+    if (done) saved.leave(() => router.push(LIST_HREF));
   });
 
   return (
@@ -165,6 +164,9 @@ export function ServiceCategoryForm({
           type="submit"
           form={SERVICE_CATEGORY_FORM_ID}
           isLoading={isSubmitting}
+          busyLabel={mode === "create" ? "Creating" : "Saving"}
+          doneLabel={mode === "create" ? "Created" : "Saved"}
+          isDone={saved.isDone}
         >
           {mode === "create" ? "Create category" : "Save changes"}
         </Button>

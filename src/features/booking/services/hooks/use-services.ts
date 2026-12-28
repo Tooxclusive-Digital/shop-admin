@@ -76,7 +76,7 @@ export function useCreateService() {
   const qc = useQueryClient();
   return useCreateMutation<CreateServicePayload>({
     endpoint: "/api/booking/services",
-    successMessage: "Service created",
+    successMessage: null,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["booking-services"] });
       // Creating a service completes the services_added onboarding step on
@@ -90,7 +90,7 @@ export function useUpdateService(serviceId: string) {
   const qc = useQueryClient();
   return useUpdateMutation<UpdateServicePayload>({
     endpoint: `/api/booking/services/${serviceId}`,
-    successMessage: "Service updated",
+    successMessage: null,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["booking-services"] }),
   });
 }

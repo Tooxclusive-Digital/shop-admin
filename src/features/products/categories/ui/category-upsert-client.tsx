@@ -21,6 +21,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
 import Image from "next/image";
@@ -357,9 +358,10 @@ export function CategoryUpsertClient({
     multiple: false,
   });
 
+  const saved = useDone();
   const updateCategory = useUpdateMutation<UpdateCategoryPayload>({
     endpoint: `/api/catalog/categories/${categoryId}`,
-    successMessage: "Category updated successfully",
+    successMessage: null,
     method: "PATCH",
     refetchKey: ["categories", "admin", storeKey] as any,
   });
@@ -482,11 +484,14 @@ export function CategoryUpsertClient({
     if (mode === "create") {
       try {
         setIsSubmitting(true);
-        const created = await createCategory(payload as any);
+        const created = await createCategory(payload as any, setSubmitError);
+        if (!created) return;
         const id = created?.id ?? created?.data?.id;
         if (!id) throw new Error("Category created but no id returned.");
 
-        router.push(afterSubmitPath ? afterSubmitPath(id) : "/collections");
+        saved.leave(() =>
+          router.push(afterSubmitPath ? afterSubmitPath(id) : "/collections"),
+        );
         return;
       } catch (err: any) {
         setSubmitError(err?.message ?? "Failed to create category");
@@ -505,9 +510,12 @@ export function CategoryUpsertClient({
 
     try {
       setIsSubmitting(true);
-      await updateCategory(payload as any, (msg) => setSubmitError(msg));
-      router.push(
-        afterSubmitPath ? afterSubmitPath(categoryId) : "/collections",
+      const updated = await updateCategory(payload as any, setSubmitError);
+      if (!updated) return;
+      saved.leave(() =>
+        router.push(
+          afterSubmitPath ? afterSubmitPath(categoryId) : "/collections",
+        ),
       );
       return;
     } catch (err: any) {
@@ -859,9 +867,11 @@ export function CategoryUpsertClient({
           form="category-upsert-form"
           disabled={isSubmitting}
           isLoading={isSubmitting}
+          busyLabel={mode === "create" ? "Creating" : "Saving"}
+          doneLabel={mode === "create" ? "Created" : "Saved"}
+          isDone={saved.isDone}
         >
-          <FaPlus />{" "}
-          {isSubmitting ? "Saving..." : mode === "create" ? "Create" : "Save"}
+          <FaPlus /> {mode === "create" ? "Create" : "Save"}
         </Button>
       </FormActionBar>
     </div>

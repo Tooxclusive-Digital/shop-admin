@@ -14,6 +14,7 @@ import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { SettingsGroup, SettingsHint } from "@/shared/ui/settings-group";
 import { Button } from "@/shared/ui/button";
+import { useDone } from "@/shared/hooks/use-done";
 import { FormActionBar } from "@/shared/ui/form-action-bar";
 import { Input } from "@/shared/ui/input";
 import {
@@ -107,6 +108,7 @@ export function EmailSenderConfigClient() {
     });
   }, [config, isLoading, form, activeStoreId]);
 
+  const saved = useDone();
   const onSubmit = async (values: EmailSenderConfigValues) => {
     const socialLinks: SocialLinks = {
       twitter: values.twitter || null,
@@ -128,7 +130,7 @@ export function EmailSenderConfigClient() {
         footerTagline: values.footerTagline ?? null,
         socialLinks: hasSocial ? JSON.stringify(socialLinks) : null,
       });
-      toast.success("Email settings saved");
+      saved.show();
     } catch (err: unknown) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save settings",
@@ -406,7 +408,13 @@ export function EmailSenderConfigClient() {
           </aside>
 
           <FormActionBar>
-            <Button type="submit" isLoading={upsert.isPending}>
+            <Button
+              type="submit"
+              isLoading={upsert.isPending}
+              busyLabel="Saving"
+              doneLabel="Saved"
+              isDone={saved.isDone}
+            >
               Save changes
             </Button>
           </FormActionBar>

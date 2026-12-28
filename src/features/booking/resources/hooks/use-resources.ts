@@ -67,7 +67,7 @@ export function useCreateResource() {
   const qc = useQueryClient();
   return useCreateMutation<CreateResourcePayload>({
     endpoint: "/api/booking/resources",
-    successMessage: "Staff member added",
+    successMessage: null,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["booking-resources"] }),
   });
 }
@@ -76,7 +76,7 @@ export function useUpdateResource(resourceId: string) {
   const qc = useQueryClient();
   return useUpdateMutation<UpdateResourcePayload>({
     endpoint: `/api/booking/resources/${resourceId}`,
-    successMessage: "Staff member updated",
+    successMessage: null,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["booking-resources"] });
       qc.invalidateQueries({ queryKey: ["booking-resource", resourceId] });

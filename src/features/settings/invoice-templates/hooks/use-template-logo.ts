@@ -55,7 +55,7 @@ export function useInvoiceTemplateLogoUpload() {
   // ✅ calls your Nest endpoint (now expects storageKey/url)
   const updateLogo = useCreateMutation<UpdateInvoiceLogoPayload>({
     endpoint: "/api/invoice-templates/branding/logo",
-    successMessage: "Logo updated",
+    successMessage: null,
     refetchKey: [
       "invoiceTemplateBranding",
       "billing",
