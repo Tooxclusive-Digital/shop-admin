@@ -12,16 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { leavingRow } from "@/shared/lib/row-leaves";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchVariants } from "../api/product-variants.api";
@@ -52,7 +44,6 @@ export function ProductRowActions({
   const generatePdf = useGenerateLabelsPdf();
 
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [printing, setPrinting] = useState(false);
 
   /**
@@ -89,22 +80,8 @@ export function ProductRowActions({
     }
   };
 
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      await axios.delete(`/api/catalog/products/${productId}`);
-      qc.invalidateQueries({ queryKey: ["products"] });
-      toast.success("Product deleted");
-    } catch {
-      toast.error("Could not delete that product.");
-    } finally {
-      setDeleting(false);
-      setConfirmDelete(false);
-    }
-  };
-
   return (
-    <div className="text-center">
+    <div {...leavingRow(productId)} className="text-center">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -153,27 +130,15 @@ export function ProductRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {productName}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This deletes the product and all of its variants. This action
-              cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              {deleting ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDelete
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete ${productName}?`}
+        description="This deletes the product and all of its variants. This action cannot be undone."
+        onConfirm={() => axios.delete(`/api/catalog/products/${productId}`)}
+        onDeleted={() => qc.invalidateQueries({ queryKey: ["products"] })}
+        rowKey={productId}
+      />
     </div>
   );
 }

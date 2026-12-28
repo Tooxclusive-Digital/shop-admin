@@ -14,6 +14,7 @@ import {
   FiCreditCard,
 } from "react-icons/fi";
 import { Badge } from "@/shared/ui/badge";
+import { leavingRow } from "@/shared/lib/row-leaves";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -70,6 +71,7 @@ export function PaymentLinkMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          {...leavingRow(link.id)}
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground"

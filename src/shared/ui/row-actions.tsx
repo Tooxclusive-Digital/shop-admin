@@ -12,25 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
-import { useDeleteMutation } from "../hooks/use-delete-mutation";
-
-type RefetchKey =
-  | string
-  | string[]
-  | Array<{
-      key: string;
-      params?: unknown;
-    }>;
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
+import { useDelete, type RefetchKey } from "../hooks/use-delete-mutation";
+import { leavingRow } from "../lib/row-leaves";
 
 type RowActionsProps<T> = {
   editHref?: string;
@@ -48,7 +32,8 @@ type RowActionsProps<T> = {
    *  needs to be ("Delete this discount?"). */
   deleteTitle?: string;
   deleteDescription?: string;
-  successMessage?: string;
+  /** The box's button, where "Delete" is the wrong word for it. */
+  deleteWords?: { label: string; busyLabel: string; doneLabel: string };
 
   /** Defaults to true so existing callers are unaffected. */
   canEdit?: boolean;
@@ -66,36 +51,21 @@ export function RowActions<T>({
   editHref,
   deleteTitle = "Are you sure?",
   deleteDescription = "This action cannot be undone.",
-  successMessage = "Item deleted",
+  deleteWords,
   canEdit = true,
   canDelete = true,
 }: RowActionsProps<T>) {
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-
-  const deleteMutation = useDeleteMutation({
-    endpoint: deleteEndpoint,
-    successMessage,
-    refetchKey,
-  });
+  const { remove, refresh } = useDelete(deleteEndpoint, refetchKey);
 
   if (!canEdit && !canDelete) return null;
 
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      await deleteMutation();
-      setConfirmDelete(false);
-    } catch (error) {
-      console.error("Delete failed:", error);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   return (
-    <div className={`flex items-center justify-end pr-4 ${className ?? ""}`}>
+    <div
+      {...leavingRow(deleteEndpoint)}
+      className={`flex items-center justify-end pr-4 ${className ?? ""}`}
+    >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -150,24 +120,16 @@ export function RowActions<T>({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{deleteTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{deleteDescription}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              {isDeleting ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDelete
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={deleteTitle}
+        description={deleteDescription}
+        {...deleteWords}
+        onConfirm={remove}
+        onDeleted={refresh}
+        rowKey={deleteEndpoint}
+      />
     </div>
   );
 }

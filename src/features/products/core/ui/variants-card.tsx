@@ -32,16 +32,8 @@ import { InlineEditCell } from "./inline-edit-cell";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { leavingRow } from "@/shared/lib/row-leaves";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 
 /**
  * The variant's name, with the grouping option first.
@@ -149,7 +141,7 @@ export function VariantsCard({
    *  send the merchant looking for one. */
   isSimple?: boolean;
 }) {
-  const { variants, isLoading, updateVariant, deleteVariant } =
+  const { variants, isLoading, updateVariant, deleteVariant, refetch } =
     useProductVariants(productId);
   const { symbol, money } = useFormatMoney();
 
@@ -509,7 +501,10 @@ export function VariantsCard({
                               and stock are edited in the row now, so what
                               is left here is occasional and does not need
                               to take column width from them. */}
-                        <div className="flex items-center justify-end">
+                        <div
+                          {...leavingRow(v.id)}
+                          className="flex items-center justify-end"
+                        >
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -562,43 +557,19 @@ export function VariantsCard({
         </>
       )}
 
-      <AlertDialog
+      <ConfirmDelete
         open={!!deleting}
         onOpenChange={(open) => !open && setDeleting(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete{" "}
-              {deleting ? variantLabel(deleting, groupOptionIndex) : "variant"}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the variant and its inventory. It cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteVariant.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleteVariant.isPending}
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={async () => {
-                if (!deleting) return;
-                try {
-                  await deleteVariant.mutateAsync(deleting.id);
-                  toast.success("Variant deleted");
-                  setDeleting(null);
-                } catch {
-                  toast.error("Could not delete variant");
-                }
-              }}
-            >
-              {deleteVariant.isPending ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={`Delete ${
+          deleting ? variantLabel(deleting, groupOptionIndex) : "variant"
+        }?`}
+        description="This removes the variant and its inventory. It cannot be undone."
+        onConfirm={async () => {
+          if (deleting) await deleteVariant.mutateAsync(deleting.id);
+        }}
+        onDeleted={() => void refetch()}
+        rowKey={deleting?.id}
+      />
 
       <VariantPhotoDialog
         open={!!pickingPhotoFor}

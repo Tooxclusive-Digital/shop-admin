@@ -78,7 +78,6 @@ export function usePaymentLinks() {
     mutationFn: async (id: string) => {
       await axios.delete(`/api/payment-links/${id}`);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["payment-links"] }),
   });
 
   return { list, create, deactivate, activate, remove };

@@ -101,16 +101,15 @@ export function useUpdateShippingOption(
   });
 }
 
+/** Refreshes nothing itself: ConfirmDelete does, once the box has closed. */
 export function useDeleteShippingOption(
   session: Session | null,
   axios: AxiosInstance,
 ) {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string): Promise<void> => {
       await axios.delete(`/api/shipping/options/${id}`);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
   });
 }
 

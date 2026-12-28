@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +23,7 @@ import {
   FormControl,
   FormMessage,
 } from "@/shared/ui/form";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 import { FormModal } from "@/shared/ui/form-modal";
 import type { OrderWithItems } from "../types/order.type";
 import {
@@ -351,6 +353,7 @@ export function OrderActions({
   /** Shown first in the row: the page's Edit order menu. */
   leading?: React.ReactNode;
 }) {
+  const router = useRouter();
   const payMut = usePayOrder(session, axios);
   const recordPaymentMut = useRecordOrderPayment(session, axios);
   const recorded = useDone();
@@ -843,21 +846,16 @@ export function OrderActions({
         }
       />
 
-      <ConfirmOrderActionDialog
+      <ConfirmDelete
         open={openDelete}
         onOpenChange={setOpenDelete}
         title="Delete this order?"
         description="This draft order will be permanently deleted and cannot be recovered. No stock or payments are affected."
-        confirmLabel="Yes, delete order"
-        confirmVariant="destructive"
+        label="Yes, delete order"
         requireText={order.orderNumber}
-        isLoading={deleteMut.isPending}
-        error={(deleteMut.error as Error)?.message}
-        onConfirm={() =>
-          deleteMut.mutate(order.id, {
-            onSuccess: () => setOpenDelete(false),
-          })
-        }
+        onConfirm={() => deleteMut.mutateAsync(order.id)}
+        onDeleted={() => router.push("/sales/orders")}
+        leavesPage
       />
 
       <ConfirmOrderActionDialog

@@ -46,7 +46,11 @@ export function ResourceActions({ r }: { r: BookingResource }) {
       deleteLabel="Remove"
       deleteTitle="Remove this staff member?"
       deleteDescription={`${r.name} will no longer be bookable. Existing appointments are not affected.`}
-      successMessage="Staff member removed"
+      deleteWords={{
+        label: "Remove",
+        busyLabel: "Removing",
+        doneLabel: "Removed",
+      }}
     />
   );
 }

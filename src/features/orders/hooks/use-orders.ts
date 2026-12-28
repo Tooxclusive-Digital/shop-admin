@@ -14,7 +14,6 @@ import type {
   OrderWithItems,
 } from "../types/order.type";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 
 type ApiError = {
   status: "error";
@@ -640,7 +639,6 @@ export function useDeleteManualOrder(
   axios: AxiosInstance,
 ) {
   const qc = useQueryClient();
-  const router = useRouter();
   return useMutation({
     mutationFn: async (orderId: string) => {
       try {
@@ -655,10 +653,10 @@ export function useDeleteManualOrder(
         throw new Error(msg);
       }
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["orders"] });
-      router.push("/sales/orders");
-    },
+    // Marked stale, not fetched: the page is still on the order that has
+    // just gone, and leaves once its button has said so.
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["orders"], refetchType: "none" }),
   });
 }
 

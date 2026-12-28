@@ -107,26 +107,15 @@ export function useUpdateColor() {
   });
 }
 
+/** No toasts, and it refreshes nothing: ConfirmDelete does, once it's read. */
 export function useDeleteColor() {
   const axios = useAxiosAuth();
-  const qc = useQueryClient();
 
   return useMutation({
     mutationFn: async (colorId: string) => {
       const res = await axios.delete(`/api/catalog/product-colors/${colorId}`);
       return res.data.data as { id: string; affectedOptionValues: number };
     },
-    onSuccess: (result) => {
-      qc.invalidateQueries({ queryKey: KEY });
-      qc.invalidateQueries({ queryKey: ["products"] });
-      toast.success(
-        result.affectedOptionValues
-          ? `Colour deleted — ${result.affectedOptionValues} product option(s) fall back to the default swatch`
-          : "Colour deleted",
-      );
-    },
-    onError: (err: unknown) =>
-      toast.error(apiMessage(err, "Could not delete that colour.")),
   });
 }
 

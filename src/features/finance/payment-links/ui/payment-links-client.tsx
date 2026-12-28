@@ -31,16 +31,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/shared/ui/select";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from "@/shared/ui/alert-dialog";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 
 type CreateFormState = {
   title: string;
@@ -269,36 +260,21 @@ export function PaymentLinksClient() {
       </FormModal>
 
       {/* Delete confirm */}
-      <AlertDialog
+      <ConfirmDelete
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete payment link?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget &&
-                `"${deleteTarget.title}" will be permanently removed. This can't be undone.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={async () => {
-                if (!deleteTarget) return;
-                await remove.mutateAsync(deleteTarget.id);
-                setDeleteTarget(null);
-              }}
-              disabled={remove.isPending}
-              className="bg-destructive hover:bg-destructive/90 text-white"
-            >
-              {remove.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title="Delete payment link?"
+        description={
+          deleteTarget
+            ? `"${deleteTarget.title}" will be permanently removed. This can't be undone.`
+            : ""
+        }
+        onConfirm={async () => {
+          if (deleteTarget) await remove.mutateAsync(deleteTarget.id);
+        }}
+        onDeleted={() => void list.refetch()}
+        rowKey={deleteTarget?.id}
+      />
 
       {/* Payments panel */}
       <PaymentLinkPaymentsSheet

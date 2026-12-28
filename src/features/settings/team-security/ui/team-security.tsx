@@ -9,16 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
 import { useSession } from "next-auth/react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 
 import { useUsersAndRoles } from "../hooks/use-users-and-roles";
 import { useUserRoles } from "../hooks/use-user-roles";
@@ -74,7 +65,7 @@ export default function TeamAndSecurity() {
     removingUser,
     setRemovingUser,
     confirmRemove,
-    isRemoving,
+    refreshUsers,
     restoreUser,
   } = useUsersAndRoles();
 
@@ -173,33 +164,23 @@ export default function TeamAndSecurity() {
           </TabsContent>
         </Tabs>
 
-        <AlertDialog
+        <ConfirmDelete
           open={!!removingUser}
           onOpenChange={(open) => {
             if (!open) setRemovingUser(null);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remove this user?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {removingUser?.first_name} {removingUser?.last_name} will lose
-                access to this account immediately. Their record and past
-                activity are kept, and you can restore access later.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmRemove}
-                disabled={isRemoving}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              >
-                {isRemoving ? "Removing…" : "Yes, remove"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title="Remove this user?"
+          description={`${
+            [removingUser?.first_name, removingUser?.last_name]
+              .filter(Boolean)
+              .join(" ") || removingUser?.email
+          } will lose access to this account immediately. Their record and past activity are kept, and you can restore access later.`}
+          label="Yes, remove"
+          busyLabel="Removing"
+          doneLabel="Removed"
+          onConfirm={confirmRemove}
+          onDeleted={refreshUsers}
+        />
       </div>
     </div>
   );

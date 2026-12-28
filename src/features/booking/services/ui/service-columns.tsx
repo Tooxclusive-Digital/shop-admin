@@ -42,7 +42,6 @@ export function ServiceActions({ s }: { s: Service }) {
       refetchKey={["booking-services"]}
       deleteTitle="Delete this service?"
       deleteDescription={`${s.name} will no longer be bookable from your storefront. This cannot be undone.`}
-      successMessage="Service deleted"
     />
   );
 }

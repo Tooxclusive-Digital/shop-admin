@@ -133,7 +133,6 @@ function ReorderRow({
           canDelete={item.serviceCount === 0}
           deleteTitle="Delete this category?"
           deleteDescription={`${item.name} will be removed.`}
-          successMessage="Category deleted"
           className="pr-0"
         />
       </TableCell>

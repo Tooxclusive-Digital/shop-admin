@@ -91,7 +91,6 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
 
   const [testEmail, setTestEmail] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
   // Sending, or booking a time, waits for a yes in a dialog.
   const [plan, setPlan] = useState<SendPlan | null>(null);
 
@@ -223,22 +222,6 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
       );
     } finally {
       setIsDownloading(false);
-    }
-  };
-
-  // ── Delete ───────────────────────────────────────────────
-  // features/campaigns/components/campaign-detail-client.tsx
-  const handleDelete = async () => {
-    setIsDeleting(true);
-    try {
-      await deleteCampaign.mutateAsync(campaign.id);
-      toast.success("Campaign deleted");
-      router.push("/marketing/campaigns"); // ← this unmounts the component
-    } catch (err: unknown) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to delete campaign",
-      );
-      setIsDeleting(false); // ← only reset if it fails
     }
   };
 
@@ -466,8 +449,8 @@ function CampaignDetail({ campaign }: { campaign: Campaign }) {
                 Permanently delete this draft campaign. This cannot be undone.
               </p>
               <DeleteCampaignAlert
-                onConfirm={handleDelete}
-                isLoading={isDeleting}
+                onConfirm={() => deleteCampaign.mutateAsync(campaign.id)}
+                onDeleted={() => router.push("/marketing/campaigns")}
               />
             </div>
           )}

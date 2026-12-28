@@ -101,6 +101,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (doneLabel && !asChild) {
       const working = isLoading && !isDone;
       const solid = !variant || variant === "default";
+      // A red button stays red: green right after a delete reads wrong.
+      const staysRed = variant === "destructive";
       return (
         <>
           <button
@@ -112,6 +114,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               "overflow-hidden duration-200",
               (working || isDone) && "disabled:opacity-100",
               isDone &&
+                !staysRed &&
                 (solid
                   ? "bg-[var(--toast-success)] text-[var(--toast-foreground)]"
                   : "text-emerald-700 dark:text-emerald-400"),
