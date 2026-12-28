@@ -48,9 +48,6 @@ export function useProductVariants(productId: string) {
     mutationFn: async (variantId: string) => {
       await axios.delete(`/api/catalog/variants/${variantId}`);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey });
-    },
   });
 
   return {

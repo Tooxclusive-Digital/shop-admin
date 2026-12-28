@@ -396,7 +396,7 @@ export function DataTable<TData, TValue>({
                 ))}
               </div>
             ) : rows.length ? (
-              <div className="divide-y">
+              <div className="divide-y" data-rows>
                 {rows.map((row) => (
                   <MobileRow
                     key={row.id}

@@ -97,13 +97,10 @@ export function useDeleteCampaign(
       const res = await axios.delete(`/api/campaigns/${id}`);
       return res.data.data;
     },
-    onSuccess: (_, id) => {
-      qc.invalidateQueries({ queryKey: ["campaigns"] });
-      qc.removeQueries({ queryKey: ["campaigns", id] }); // ← removes the cached campaign immediately
-    },
-    onError: (err) => {
-      throw new Error(getApiErrorMessage(err));
-    },
+    // Marked stale, not fetched: the page is still on the campaign that
+    // has just gone, and leaves once its button has said so.
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["campaigns"], refetchType: "none" }),
   });
 }
 

@@ -1,16 +1,52 @@
 import { toast } from "sonner";
 import useAxiosAuth from "./use-axios-auth";
 import { extractErrorMessage } from "../utils/error-handler";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
-type RefetchKey =
+export type RefetchKey =
   | string
   | string[]
   | Array<{
       key: string;
       params?: unknown;
     }>;
+
+function refetch(queryClient: QueryClient, refetchKey?: RefetchKey) {
+  if (!refetchKey) return;
+  if (typeof refetchKey === "string") {
+    // backward compatible: "reviews products"
+    refetchKey.split(" ").forEach((key) => {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    });
+    return;
+  }
+  refetchKey.forEach((item) => {
+    queryClient.invalidateQueries({
+      queryKey: typeof item === "string" ? [item] : [item.key, item.params],
+    });
+  });
+}
+
+/**
+ * A delete for ConfirmDelete: `remove` throws if it didn't work, and
+ * `refresh` is for once the box has closed. No toasts.
+ */
+export function useDelete(endpoint: string, refetchKey?: RefetchKey) {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const axiosInstance = useAxiosAuth();
+
+  return {
+    remove: () =>
+      axiosInstance.delete(endpoint, {
+        headers: {
+          Authorization: `Bearer ${session?.backendTokens.accessToken}`,
+        },
+      }),
+    refresh: () => refetch(queryClient, refetchKey),
+  };
+}
 
 type DeleteMutationParams = {
   endpoint: string;
@@ -54,24 +90,7 @@ export function useDeleteMutation({
 
         onClose?.(); // Close modal if provided
 
-        if (refetchKey) {
-          if (typeof refetchKey === "string") {
-            // backward compatible: "reviews products"
-            refetchKey.split(" ").forEach((key) => {
-              queryClient.invalidateQueries({ queryKey: [key] });
-            });
-          } else if (Array.isArray(refetchKey)) {
-            refetchKey.forEach((item) => {
-              if (typeof item === "string") {
-                queryClient.invalidateQueries({ queryKey: [item] });
-              } else {
-                queryClient.invalidateQueries({
-                  queryKey: [item.key, item.params],
-                });
-              }
-            });
-          }
-        }
+        refetch(queryClient, refetchKey);
 
         onSuccess?.();
       }

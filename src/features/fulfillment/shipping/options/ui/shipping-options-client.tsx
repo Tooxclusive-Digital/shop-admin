@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -18,16 +19,7 @@ import { useFormatMoney } from "@/shared/utils/format-money";
 
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import {
   SHIPPING_HREF,
@@ -46,6 +38,7 @@ export default function ShippingOptionsClient({
   onTabChange: (t: ShippingTab) => void;
 }) {
   const router = useRouter();
+  const qc = useQueryClient();
   const { data: session } = useSession();
   const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
@@ -64,25 +57,10 @@ export default function ShippingOptionsClient({
 
   // Asked before it goes: a delete from the row used to be instant.
   const [deleting, setDeleting] = useState<ShippingOption | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const openCreate = () => router.push(`${SHIPPING_HREF}/new`);
   const openEdit = (opt: ShippingOption) =>
     router.push(`${SHIPPING_HREF}/${opt.id}`);
-
-  const handleDelete = async () => {
-    if (!deleting) return;
-    setIsDeleting(true);
-    try {
-      await remove(deleting.id);
-      toast.success("Option deleted");
-      setDeleting(null);
-    } catch {
-      toast.error("Failed to delete");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   const handleToggle = async (opt: ShippingOption) => {
     try {
@@ -145,36 +123,19 @@ export default function ShippingOptionsClient({
         }
       />
 
-      <AlertDialog
+      <ConfirmDelete
         open={!!deleting}
-        onOpenChange={(open) => !open && !isDeleting && setDeleting(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {deleting?.name ?? "option"}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Customers can no longer choose it at checkout. To stop offering
-              it for now, deactivate it instead.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isDeleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={(e) => {
-                // Kept open until the delete lands, so a failure is seen.
-                e.preventDefault();
-                void handleDelete();
-              }}
-            >
-              {isDeleting ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={`Delete ${deleting?.name ?? "option"}?`}
+        description="Customers can no longer choose it at checkout. To stop offering it for now, deactivate it instead."
+        onConfirm={async () => {
+          if (deleting) await remove(deleting.id);
+        }}
+        onDeleted={() =>
+          void qc.invalidateQueries({ queryKey: ["shipping", "options"] })
+        }
+        rowKey={deleting?.id}
+      />
     </>
   );
 }

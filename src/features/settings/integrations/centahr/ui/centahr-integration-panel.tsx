@@ -2,8 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Button } from "@/shared/ui/button";
 import {
@@ -14,16 +13,7 @@ import {
   FeatureCardStatus,
   FeatureCardTitle,
 } from "@/shared/ui/feature-card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 
 type CentahrSettings = {
   connection: {
@@ -62,18 +52,6 @@ export function CentahrIntegrationPanel() {
     },
   });
 
-  const disconnect = useMutation({
-    mutationFn: async () => {
-      await axios.delete("/api/integrations/centahr/settings");
-    },
-    onSuccess: async () => {
-      setConfirming(false);
-      await qc.invalidateQueries({ queryKey: QUERY_KEY });
-      toast.success("CentaHR disconnected");
-    },
-    onError: () => toast.error("CentaHR couldn't be disconnected. Try again."),
-  });
-
   const connection = data?.connection ?? null;
 
   return (
@@ -104,7 +82,6 @@ export function CentahrIntegrationPanel() {
                 variant="outline"
                 className="text-destructive hover:text-destructive"
                 onClick={() => setConfirming(true)}
-                disabled={disconnect.isPending}
               >
                 Disconnect
               </Button>
@@ -120,31 +97,17 @@ export function CentahrIntegrationPanel() {
         </FeatureCardFooter>
       </FeatureCard>
 
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect CentaHR?</AlertDialogTitle>
-            <AlertDialogDescription>
-              CentaHR stops changing access here straight away, so people who
-              leave won&apos;t be switched off for you. Nobody loses access
-              because of this, and the owner can connect it again from CentaHR.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={(e) => {
-                e.preventDefault();
-                disconnect.mutate();
-              }}
-              disabled={disconnect.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {disconnect.isPending ? "Disconnecting…" : "Yes, disconnect"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDelete
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Disconnect CentaHR?"
+        description="CentaHR stops changing access here straight away, so people who leave won't be switched off for you. Nobody loses access because of this, and the owner can connect it again from CentaHR."
+        label="Yes, disconnect"
+        busyLabel="Disconnecting"
+        doneLabel="Disconnected"
+        onConfirm={() => axios.delete("/api/integrations/centahr/settings")}
+        onDeleted={() => void qc.invalidateQueries({ queryKey: QUERY_KEY })}
+      />
     </>
   );
 }

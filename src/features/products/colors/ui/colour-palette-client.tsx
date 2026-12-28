@@ -1,20 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Sparkles, Trash2, Palette } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import Loading from "@/shared/ui/loading";
 import { EmptyState } from "@/shared/ui/empty-state";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/ui/alert-dialog";
+import { leavingRow } from "@/shared/lib/row-leaves";
+import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { useProductPermissions } from "@/features/products/core/hooks/use-product-permissions";
 import {
@@ -35,6 +28,7 @@ export function ColourPaletteClient() {
   const { data: colors, isLoading } = useColors();
   const bulkCreate = useBulkCreateColors();
   const remove = useDeleteColor();
+  const qc = useQueryClient();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ProductColorWithUsage | null>(null);
@@ -112,6 +106,7 @@ export function ColourPaletteClient() {
         {colors.map((colour) => (
           <li
             key={colour.id}
+            {...leavingRow(colour.id)}
             className="flex items-center gap-3 rounded-lg border border-border bg-background p-3"
           >
             <Swatch hex={colour.hex} size="lg" />
@@ -151,34 +146,26 @@ export function ColourPaletteClient() {
         editing={editing}
       />
 
-      <AlertDialog
+      <ConfirmDelete
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {pendingDelete?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDelete?.usageCount
-                ? `${pendingDelete.usageCount} product option${
-                    pendingDelete.usageCount === 1 ? "" : "s"
-                  } use this colour. They'll keep working, but the swatch falls back to a guess from the name.`
-                : "This colour isn't used by any product yet."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingDelete) remove.mutate(pendingDelete.id);
-                setPendingDelete(null);
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={`Delete ${pendingDelete?.name}?`}
+        description={
+          pendingDelete?.usageCount
+            ? `${pendingDelete.usageCount} product option${
+                pendingDelete.usageCount === 1 ? "" : "s"
+              } use this colour. They'll keep working, but the swatch falls back to a guess from the name.`
+            : "This colour isn't used by any product yet."
+        }
+        onConfirm={async () => {
+          if (pendingDelete) await remove.mutateAsync(pendingDelete.id);
+        }}
+        onDeleted={() => {
+          void qc.invalidateQueries({ queryKey: ["product-colors"] });
+          void qc.invalidateQueries({ queryKey: ["products"] });
+        }}
+        rowKey={pendingDelete?.id}
+      />
     </div>
   );
 }

@@ -140,7 +140,6 @@ function ReorderRow({
           refetchKey={["booking-service-addons"]}
           deleteTitle="Delete this add-on?"
           deleteDescription={`${item.name} will be removed and will no longer be selectable on the storefront booking form.`}
-          successMessage="Add-on deleted"
           className="pr-0"
         />
       </TableCell>

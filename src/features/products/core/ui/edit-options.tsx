@@ -183,7 +183,6 @@ export const EditableOption = ({
               <DeleteIconDialog
                 endpoint={`/api/catalog/options/${opt.id}`}
                 refetchKey="product-options"
-                successMessage="Option deleted"
                 title={`Delete ${opt.name}?`}
                 description={
                   valueCount
@@ -249,7 +248,6 @@ export const EditableOption = ({
                             <DeleteIconDialog
                               endpoint={`/api/catalog/option-values/${v.id}`}
                               refetchKey="product-options"
-                              successMessage="Value deleted"
                               title="Delete value?"
                               description="This removes the value from the option."
                               disabled={deleteValueDisabled || isBusy}

@@ -7,6 +7,7 @@ import {
   ToggleRight,
   Trash2,
 } from "lucide-react";
+import { leavingRow } from "@/shared/lib/row-leaves";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +44,7 @@ export function ShippingOptionActions({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          {...leavingRow(opt.id)}
           variant="ghost"
           size="icon"
           aria-label={`Actions for ${opt.name}`}
