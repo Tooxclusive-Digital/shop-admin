@@ -37,6 +37,7 @@ const FALLBACK_PREVIEW_IMAGE = "/images/theme-placeholder.svg";
  * are switched on per store in Store settings. Matched by theme key.
  * (Andrea is Emilia Duncan's own, hidden from the gallery altogether.)
  */
+// Suku and Asiko, by the keys of their first names (Calla, Clair de Lune).
 const BOOKING_THEME_KEYS = new Set(["calla", "clair"]);
 
 /**

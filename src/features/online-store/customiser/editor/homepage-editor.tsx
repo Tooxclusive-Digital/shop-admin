@@ -148,7 +148,7 @@ function heroPayload(d: DraftState) {
       ctaStyle: d.heroCtaStyle,
       // Other themes' heroes keep their own placement.
       align: d.heroSlidesSupported ? d.heroAlign : undefined,
-      // Clair de Lune's split hero; unset keeps the theme's own side.
+      // Asiko's hero; unset keeps the theme's own side.
       imagePosition: d.heroImageSide,
     },
   };
@@ -181,7 +181,7 @@ export function HomepageEditor({
   draft,
   setDraft,
 }: {
-  // Read for the theme key: Clair de Lune's hero has a photo side.
+  // Read for the theme key: Asiko's hero has a photo side.
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
@@ -302,7 +302,9 @@ export function HomepageEditor({
           }
         />
 
-        {supported ? (
+        {/* Suku and Asiko place their own words. */}
+        {supported &&
+        !["calla", "clair"].includes(resolved.meta?.themeKey ?? "") ? (
           <LabeledChoice<HeroAlign>
             label="Text position"
             hint={
@@ -330,7 +332,7 @@ export function HomepageEditor({
         {resolved.meta?.themeKey === "clair" ? (
           <LabeledChoice<"left" | "right">
             label="Photo side"
-            hint="The photo sits beside your text."
+            hint="The photo sits beside your text and free times."
             value={draft.heroImageSide ?? "right"}
             options={[
               { value: "left", label: "Left" },
