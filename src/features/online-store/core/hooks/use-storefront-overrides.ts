@@ -14,6 +14,7 @@ import {
   fetchAvailableThemes,
   fetchThemeById,
   publishDraftApi,
+  setShopOfflineApi,
   upsertDraftOverrideApi,
   type StoreThemeStatus, // ✅ NEW
 } from "../config/api";
@@ -194,6 +195,34 @@ export function useUpsertDraftOverride(
       });
       await qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
+  });
+}
+
+/** Takes the online shop offline (true), or opens it again (false). */
+export function useSetShopOffline(
+  session: Session | null,
+  axios: AxiosInstance,
+  storeId: string,
+) {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (paused: boolean) => {
+      if (!session?.backendTokens?.accessToken)
+        throw new Error("Missing access token");
+      try {
+        return await setShopOfflineApi(axios, storeId, paused);
+      } catch (err) {
+        const e = err as AxiosError<ApiError>;
+        throw new Error(
+          e.response?.data?.error?.message ??
+            e.response?.data?.message ??
+            e.message,
+        );
+      }
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: storefrontKeys.themeStatus(storeId) }),
   });
 }
 

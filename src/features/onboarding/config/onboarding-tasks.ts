@@ -22,8 +22,9 @@ export const onboardingTaskLabels: Record<
   },
 
   online_store_customization: {
-    label: "Customize your online store",
-    description: "Add your logo, brand name, and storefront details.",
+    label: "Open your shop",
+    description:
+      "Choose a theme, add your logo, then press Open my shop. Until then visitors can look, but not buy.",
     url: "/online-store",
     icon: Palette,
   },

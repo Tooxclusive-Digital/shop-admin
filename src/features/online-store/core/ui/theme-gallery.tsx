@@ -65,8 +65,9 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
   // theme would show no visible change until Publish, which is confusing.
   const draftThemeId = themeStatusQ.data?.draftThemeId ?? null;
   const publishedThemeId = themeStatusQ.data?.publishedThemeId ?? null;
+  // A shop that has never opened already shows its draft to visitors.
   const hasUnpublishedThemeChange =
-    !!draftThemeId && draftThemeId !== publishedThemeId;
+    !!publishedThemeId && !!draftThemeId && draftThemeId !== publishedThemeId;
 
   // The store's current (draft) theme may be a hidden custom build
   // (showInGallery false) that never appears in themesQ.data — fetched
@@ -120,6 +121,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
           ? "Only stores already using this theme can keep it."
           : (t.description ?? undefined),
         imageSrc: t.previewImageUrl || FALLBACK_PREVIEW_IMAGE,
+        demoUrl: t.demoUrl ?? undefined,
         disabled: t.isPremium && t.id !== draftThemeId,
       }));
 
@@ -252,6 +254,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
                   title={t.name}
                   subtitle={t.description}
                   imageSrc={t.imageSrc}
+                  demoUrl={t.demoUrl}
                   selected={draftThemeId === t.id}
                   onClick={() => handleSelect(t)}
                 />
@@ -272,6 +275,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
                     title={t.name}
                     subtitle={t.description}
                     imageSrc={t.imageSrc}
+                    demoUrl={t.demoUrl}
                     disabled
                   />
                 ))}

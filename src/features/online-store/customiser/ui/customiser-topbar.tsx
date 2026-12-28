@@ -3,17 +3,25 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ArrowLeft, ExternalLink, Eye, Monitor, Tablet, Smartphone } from "lucide-react";
+import { ArrowLeft, ExternalLink, Eye, Monitor, MoreHorizontal, Tablet, Smartphone } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { friendlyTitle } from "../helpers/helpers";
 import type { StorefrontSectionId } from "./customiser-sidebar";
 import { SaveStatus } from "../helpers/save-status";
 import { ThemeLiveBadge } from "./theme-live-badge";
+import { ShopOfflineDialog } from "./shop-offline-dialog";
 import { PublishConfirmDialog } from "./publish-confirm-dialog";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
 import {
   useDraftPreviewToken,
+  useSetShopOffline,
   useStoreThemeStatus,
 } from "../../core/hooks/use-storefront-overrides";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -48,6 +56,24 @@ export function CustomiserTopBar({
   // published — "View live site" already shows exactly that.
   const showPreviewDraft = themeStatus.data?.hasDraftChanges ?? true;
 
+  // Never published: the first publish opens the shop. Not said until the
+  // status is known, so the button doesn't change its words.
+  const neverOpened = themeStatus.data?.published.exists === false;
+  const isPaused = !!themeStatus.data?.isPaused;
+  const [offlineOpen, setOfflineOpen] = React.useState(false);
+  const setOffline = useSetShopOffline(session, axios, storeId);
+
+  async function handleOpenAgain() {
+    try {
+      await setOffline.mutateAsync(false);
+      toast.success("Your shop is open again");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't open your shop",
+      );
+    }
+  }
+
   async function handlePreviewDraft() {
     if (!liveStoreUrl) return;
     try {
@@ -57,8 +83,10 @@ export function CustomiserTopBar({
         "_blank",
         "noopener,noreferrer",
       );
-    } catch (err: any) {
-      toast.error(err?.message ?? "Couldn't create a preview link");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't create a preview link",
+      );
     }
   }
 
@@ -117,7 +145,7 @@ export function CustomiserTopBar({
 
       {/* Global actions */}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        {liveStoreUrl && showPreviewDraft && (
+        {liveStoreUrl && (showPreviewDraft || neverOpened || isPaused) && (
           <Button
             size="sm"
             variant="secondary"
@@ -125,13 +153,21 @@ export function CustomiserTopBar({
             disabled={previewToken.isPending}
           >
             <Eye className="size-4" />
-            {previewToken.isPending ? "Opening…" : "Preview draft"}
+            {previewToken.isPending
+              ? "Opening…"
+              : neverOpened || isPaused
+                ? "Preview"
+                : "Preview draft"}
           </Button>
         )}
 
-        {liveStoreUrl && (
+        {liveStoreUrl && !neverOpened && !isPaused && (
           <Button size="sm" variant="secondary" asChild>
-            <a href={liveStoreUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              // Leaves any preview open in this browser, which would show
+              // the draft instead.
+              href={`${liveStoreUrl}?exit_preview=1`}
+              target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-4" />
               View live site
             </a>
@@ -143,10 +179,48 @@ export function CustomiserTopBar({
             storeId={storeId}
             open={publishOpen}
             onOpenChange={setPublishOpen}
+            firstTime={neverOpened}
           >
-            <Button size="sm">Publish</Button>
+            <Button size="sm" variant={isPaused ? "secondary" : "default"}>
+              {neverOpened ? "Open my shop" : "Publish"}
+            </Button>
           </PublishConfirmDialog>
         </div>
+
+        {isPaused && (
+          <Button
+            size="sm"
+            onClick={handleOpenAgain}
+            disabled={setOffline.isPending}
+          >
+            {setOffline.isPending ? "Opening…" : "Open my shop"}
+          </Button>
+        )}
+
+        {themeStatus.data?.published.exists && !isPaused && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="size-8 p-0"
+                aria-label="More actions"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setOfflineOpen(true)}>
+                Take my shop offline
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        <ShopOfflineDialog
+          storeId={storeId}
+          open={offlineOpen}
+          onOpenChange={setOfflineOpen}
+        />
       </div>
     </div>
   );

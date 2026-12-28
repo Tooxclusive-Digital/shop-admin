@@ -18,13 +18,13 @@ import type { OnboardingTaskKey } from "../types/onboarding.types";
 // The backend returns only the tasks that apply to this business, so a
 // bookings merchant never sees "add your first products".
 const TASK_ORDER: OnboardingTaskKey[] = [
-  "online_store_customization",
   "products_added",
   "services_added",
   "payment_setup",
   "shipping_setup",
   "availability_set",
   "tax_review",
+  "online_store_customization",
 ];
 
 const HELP_URL =

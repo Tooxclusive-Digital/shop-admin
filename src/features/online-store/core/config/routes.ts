@@ -10,6 +10,9 @@ export const storefrontConfigRoutes = {
   publishDraft: (storeId: string) =>
     `/api/storefront-config/admin/stores/${storeId}/override/publish`,
 
+  paused: (storeId: string) =>
+    `/api/storefront-config/admin/stores/${storeId}/paused`,
+
   // ✅ NEW
   themeStatus: (storeId: string) =>
     `/api/storefront-config/admin/stores/${storeId}/theme-status`,

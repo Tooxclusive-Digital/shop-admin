@@ -12,6 +12,8 @@ export type StoreThemeStatus = {
   storeId: string;
   requireTheme: boolean;
   isLive: boolean;
+  /** Published, but taken offline by the merchant. */
+  isPaused?: boolean;
   hasDraftChanges: boolean;
   publishedThemeId: string | null;
   draftThemeId: string | null;
@@ -86,6 +88,17 @@ export async function publishDraftApi(
     }
   );
   return (res.data?.data ?? res.data) as { ok: true };
+}
+
+export async function setShopOfflineApi(
+  axios: AxiosInstance,
+  storeId: string,
+  paused: boolean,
+): Promise<{ paused: boolean }> {
+  const res = await axios.post(storefrontConfigRoutes.paused(storeId), {
+    paused,
+  });
+  return (res.data?.data ?? res.data) as { paused: boolean };
 }
 
 // ✅ NEW fetcher
