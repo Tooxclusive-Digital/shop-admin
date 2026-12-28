@@ -83,8 +83,10 @@ export function CustomiserTopBar({
         "_blank",
         "noopener,noreferrer",
       );
-    } catch (err: any) {
-      toast.error(err?.message ?? "Couldn't create a preview link");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't create a preview link",
+      );
     }
   }
 
