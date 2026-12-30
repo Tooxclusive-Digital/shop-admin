@@ -82,7 +82,6 @@ export function GetTheLookBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">Get the look</div>
           <div className="mt-1 text-xs text-muted-foreground">
             A service and the products that go with it, booked and added to the
             basket together
@@ -99,7 +98,7 @@ export function GetTheLookBoard({
       {section ? (
         <div className="space-y-3 rounded-lg border bg-muted/20 p-3.5">
           <LabeledSwitch
-            label="Show on homepage"
+            label="Show on your home page"
             description={isLoading ? undefined : missing}
             checked={section.enabled !== false}
             onCheckedChange={(v) => patch({ enabled: v }, NOW)}

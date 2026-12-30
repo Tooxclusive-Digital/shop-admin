@@ -22,7 +22,15 @@ import { FeaturedServicesBoard } from "./featured-services-board";
 import { ImageTextBoard } from "./image-text-board";
 import { TestimonialsBoard } from "./testimonials-board";
 import { BookingSectionsBoard } from "./booking-sections-board";
-import { SectionOrderList } from "./section-order-list";
+import { HomeList } from "./home-list";
+import { useEditing } from "../context/editing-context";
+import { heroPayload } from "../draft/hero-draft";
+import {
+  HERO,
+  isEditable,
+  sectionTypeOf,
+  type HomeRow,
+} from "../helpers/home-parts";
 import { GetTheLookBoard } from "./get-the-look-board";
 import { ShopTheLookBoard } from "./shop-the-look-board";
 import { TextColumnsBoard } from "./text-columns-board";
@@ -31,7 +39,6 @@ import { BedHomeBoards } from "./bed-home-boards";
 import {
   isAdire,
   showsProductBesidePhoto,
-  themeDraws,
   isBookingTheme,
 } from "./theme-parts";
 
@@ -70,10 +77,7 @@ function TopCategoriesEditor({
   }
 
   return (
-    <Panel
-      title="Shop by category"
-      description="Your real categories show automatically on the storefront — this just controls the heading."
-    >
+    <Panel description="Your categories show here by themselves. Change their photos in Products.">
       <LabeledInput
         label="Title"
         value={title}
@@ -83,7 +87,7 @@ function TopCategoriesEditor({
         }}
       />
       <LabeledInput
-        label="Subtitle"
+        label="Line under it"
         value={subtitle}
         onChange={(v) => {
           onDraftChange({ subtitle: v });
@@ -132,6 +136,7 @@ export function HomepageSectionsEditor({
   const { autosave } = useAutosaveDraft();
   const themeKey = resolved.meta?.themeKey;
   const adire = isAdire(themeKey);
+  const { homePart } = useEditing();
 
   const resolvedSections: any[] = Array.isArray(resolved?.pages?.home?.sections)
     ? (resolved.pages.home.sections as any[])
@@ -282,31 +287,54 @@ export function HomepageSectionsEditor({
     autosaveSections(next, { debounceMs: 0 });
   }
 
-  if (!sections.length) return null;
+  const group = homePart?.group;
 
-  return (
-    <div className="space-y-10">
-      <SectionOrderList
+  const setHeroShown = (heroEnabled: boolean) => {
+    setDraft((d) => ({ ...d, heroEnabled }));
+    autosave(
+      { pages: { home: { hero: heroPayload({ ...draft, heroEnabled }) } } },
+      { debounceMs: 0 },
+    );
+  };
+
+  const setShown = (row: HomeRow, enabled: boolean) => {
+    patchSectionDraft(row.type, { enabled });
+    autosaveSections(
+      sections.map((s, i) => (i === row.index ? { ...s, enabled } : s)),
+      { debounceMs: 0 },
+    );
+  };
+
+  if (!group || (group !== HERO && !isEditable(sectionTypeOf(group))))
+    return (
+      <HomeList
         sections={sections}
         autosaveSections={autosaveSections}
         themeKey={themeKey}
+        heroShown={draft.heroEnabled}
+        onHeroShown={setHeroShown}
+        onShown={setShown}
+      />
+    );
+
+  return (
+    <div className="space-y-6">
+      <BedHomeBoards
+        only={group}
+        sections={sections}
+        autosaveSections={autosaveSections}
       />
 
-      {themeDraws("bedSizeSection", themeKey) ? (
-        <BedHomeBoards
+      {group === "topCategories" ? (
+        <TopCategoriesEditor
           sections={sections}
+          draftOverride={sectionsDraft.topCategories}
+          onDraftChange={(patch) => patchSectionDraft("topCategories", patch)}
           autosaveSections={autosaveSections}
         />
       ) : null}
 
-      <TopCategoriesEditor
-        sections={sections}
-        draftOverride={sectionsDraft.topCategories}
-        onDraftChange={(patch) => patchSectionDraft("topCategories", patch)}
-        autosaveSections={autosaveSections}
-      />
-
-      {hasCategorySection && (
+      {group === "topCategories" && hasCategorySection && (
         <div className="space-y-2">
           <div className="text-xs font-medium">How categories are shown</div>
           <LayoutChoiceCards
@@ -328,14 +356,14 @@ export function HomepageSectionsEditor({
         </div>
       )}
 
-      <CategoryShowcaseBoard
-        sections={sections}
-        autosaveSections={autosaveSections}
-      />
+      {group === "categoryShowcase" ? (
+        <CategoryShowcaseBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
 
-      {/* A booking theme's Services menu already lists every service, so
-          hand-picked featured services would only repeat it. */}
-      {!sections.some((s) => s?.type === "servicesMenu") && (
+      {group === "featuredServices" && (
         <FeaturedServicesBoard
           sections={sections}
           autosaveSections={autosaveSections}
@@ -343,66 +371,69 @@ export function HomepageSectionsEditor({
       )}
 
       <BookingSectionsBoard
+        only={group}
         sections={sections}
         autosaveSections={autosaveSections}
       />
 
-      {themeDraws("getTheLook", themeKey) ? (
+      {group === "getTheLook" ? (
         <GetTheLookBoard
           sections={sections}
           autosaveSections={autosaveSections}
         />
       ) : null}
 
-      {themeDraws("shopByPrice", themeKey) ? (
+      {group === "shopByPrice" ? (
         <ShopByPriceBoard
           sections={sections}
           autosaveSections={autosaveSections}
         />
       ) : null}
 
-      {themeDraws("shopTheLook", themeKey) ? (
+      {group === "shopTheLook" ? (
         <ShopTheLookBoard
           sections={sections}
           autosaveSections={autosaveSections}
         />
       ) : null}
 
-      <ImageTextBoard
-        sections={sections}
-        autosaveSections={autosaveSections}
-        withProduct={showsProductBesidePhoto(themeKey)}
-      />
+      {group === "featureShowcase" ? (
+        <ImageTextBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+          withProduct={showsProductBesidePhoto(themeKey)}
+        />
+      ) : null}
 
-      {themeDraws("textColumns", themeKey) ? (
+      {group === "textColumns" ? (
         <TextColumnsBoard
           sections={sections}
           autosaveSections={autosaveSections}
         />
       ) : null}
 
-      <TestimonialsBoard
-        sections={sections}
-        autosaveSections={autosaveSections}
-      />
+      {group === "testimonials" ? (
+        <TestimonialsBoard
+          sections={sections}
+          autosaveSections={autosaveSections}
+        />
+      ) : null}
 
-      {hasTabsCandidate && (
+      {group === "productRows" && hasTabsCandidate && (
         <div
           className={`space-y-4 ${presentationMode === "stacked" ? "" : "pb-10"}`}
         >
-          <div className="text-xs font-medium">
-            How New arrivals, Sales &amp; Best sellers are shown
-          </div>
+          <div className="text-xs font-medium">How your products are shown</div>
           <LayoutChoiceCards
             options={[
               {
                 value: "stacked" as const,
-                label: "Own sections",
+                label: "One row each",
                 diagram: "stacked",
               },
               {
                 value: "tabs" as const,
-                label: "One with tabs",
+                label: "One row with tabs",
                 diagram: "tabs",
               },
             ]}
@@ -412,7 +443,7 @@ export function HomepageSectionsEditor({
         </div>
       )}
 
-      {presentationMode === "stacked" && (
+      {group === "productRows" && presentationMode === "stacked" && (
         <HomepageSectionBoard
           sections={sections}
           draftBySections={sectionsDraft}

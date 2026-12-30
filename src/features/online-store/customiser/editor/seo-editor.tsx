@@ -112,7 +112,7 @@ export function SeoEditor({
   async function uploadAndGetUrl(
     file: File,
     fileName: string,
-    mimeType?: string
+    mimeType?: string,
   ) {
     const uniqueName = `${Date.now()}-${fileName}`;
 
@@ -153,7 +153,7 @@ export function SeoEditor({
   }
 
   async function generateFavicons(
-    sourceUrl: string
+    sourceUrl: string,
   ): Promise<GeneratedFavicons> {
     const { data } = await axios.post("/api/seo/generate-favicons", {
       storeId: activeStoreId,
@@ -192,17 +192,15 @@ export function SeoEditor({
           },
         },
       },
-      { debounceMs: 800 }
+      { debounceMs: 800 },
     );
   }
 
   return (
-    <Panel
-      title="SEO basics"
-      description="How your site appears in Google and browser tabs."
-    >
+    <Panel>
       <LabeledInput
-        label="Site title"
+        label="Name on Google"
+        hint="Your shop’s name, and a word or two on what you sell."
         value={draft.seoTitle}
         onChange={(v) => {
           setDraft((d) => ({ ...d, seoTitle: v }));
@@ -214,7 +212,7 @@ export function SeoEditor({
       />
 
       <LabeledInput
-        label="Site description"
+        label="What you sell, in a sentence"
         value={draft.seoDescription}
         onChange={(v) => {
           setDraft((d) => ({ ...d, seoDescription: v }));
@@ -227,7 +225,9 @@ export function SeoEditor({
 
       {/* -------- Site Icon -------- */}
       <div className="pt-5 space-y-2">
-        <div className="text-sm font-semibold">Site icon</div>
+        <div className="text-sm font-semibold">
+          Small picture beside your name
+        </div>
 
         <ImagePreview
           src={previewFaviconPng}
@@ -241,7 +241,7 @@ export function SeoEditor({
           disabled={isUploading}
           onClick={() => setUploadOpen("siteIcon")}
         >
-          Upload site icon
+          Upload picture
         </Button>
         <Button
           type="button"
@@ -264,7 +264,7 @@ export function SeoEditor({
         />
 
         <div className="text-xs text-muted-foreground">
-          Upload one square image. We’ll generate favicons automatically.
+          Shows in browser tabs too. A square picture works best.
         </div>
       </div>
 
@@ -274,8 +274,8 @@ export function SeoEditor({
         onClose={() => setUploadOpen(null)}
         isSubmitting={isUploading}
         defaultFileName="site-icon.png"
-        title="Upload site icon"
-        description="Upload one square PNG or JPG. Favicons will be generated automatically."
+        title="Upload picture"
+        description="A square PNG or JPG. It shows beside your name on Google and in browser tabs."
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);
           try {

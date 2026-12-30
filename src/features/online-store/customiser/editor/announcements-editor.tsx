@@ -36,8 +36,13 @@ import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useCategories } from "@/features/products/categories/hooks/use-categories";
 import { useGetDiscountCodes } from "@/features/marketing/discounts/hooks/use-discounts";
 import { useAutosaveDraft } from "../context/autosave-context";
-import { LabeledChoice, LabeledInput, LabeledSwitch, Panel } from "../helpers/helpers";
-import { collectionHref } from "../helpers/nav-items";
+import {
+  LabeledChoice,
+  LabeledInput,
+  LabeledSwitch,
+  Panel,
+} from "../helpers/helpers";
+import { LinkField } from "./link-field";
 import type { DraftState } from "../types/customiser.type";
 import {
   KIND_HINT,
@@ -64,7 +69,12 @@ import { ImageField } from "./image-field";
 const GROUPS: AnnouncementStatus[] = ["live", "scheduled", "off", "ended"];
 const KINDS: AnnouncementKind[] = ["offer", "emails", "bar"];
 
-type Category = { id: string; name: string; slug: string; parentId: string | null };
+type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+};
 
 /**
  * Announcements (workspace/docs/storefront-announcements/plan.md): offer
@@ -83,7 +93,10 @@ export function AnnouncementsEditor({
   const { activeStoreId } = useStoreScope();
   const { data: results } = useAnnouncementResults(activeStoreId);
 
-  const list = React.useMemo(() => draft.announcements ?? [], [draft.announcements]);
+  const list = React.useMemo(
+    () => draft.announcements ?? [],
+    [draft.announcements],
+  );
   const open = list.find((a) => a.id === draft.announcementOpenId) ?? null;
 
   const save = (next: Announcement[], debounceMs = 600) => {
@@ -147,10 +160,7 @@ export function AnnouncementsEditor({
   }
 
   return (
-    <Panel
-      title="Announcements"
-      description="Popups and top bar messages for sales and news. Each one runs between its dates once you publish."
-    >
+    <Panel description="Popups and messages across the top of your shop, for sales and news. Each one runs between its dates once you publish.">
       <NewAnnouncementMenu onPick={add} />
 
       {list.length === 0 ? (
@@ -301,7 +311,9 @@ function AnnouncementForm({
           </div>
           <div className="truncate text-sm font-semibold">{nameOf(a)}</div>
           {results ? (
-            <div className="mt-0.5 text-xs text-muted-foreground">{results}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">
+              {results}
+            </div>
           ) : null}
         </div>
       </div>
@@ -349,8 +361,8 @@ function AnnouncementForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{nameOf(a)}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              It comes off your store when you next publish, and its results
-              go with it.
+              It comes off your store when you next publish, and its results go
+              with it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -397,7 +409,9 @@ function PopupFields({ announcement: a, onChange }: FieldsProps) {
       <LabeledInput
         label="Title"
         value={a.title ?? ""}
-        placeholder={emails ? "e.g. Join our list" : "e.g. Black Friday: 20% off sofas"}
+        placeholder={
+          emails ? "e.g. Join our list" : "e.g. Black Friday: 20% off sofas"
+        }
         onChange={(v) => onChange({ title: v })}
       />
       <div className="space-y-1">
@@ -450,11 +464,6 @@ function LinkFields({
   labelText,
   labelPlaceholder,
 }: FieldsProps & { labelText: string; labelPlaceholder: string }) {
-  const authAxios = useAxiosAuth();
-  const { data: session } = useSession();
-  const { activeStoreId } = useStoreScope();
-  const { categories } = useCategories(session, authAxios, activeStoreId);
-  const all = (categories ?? []) as Category[];
   const label = a.button?.label ?? "";
   const href = a.button?.href ?? "";
 
@@ -471,36 +480,11 @@ function LinkFields({
         placeholder={labelPlaceholder}
         onChange={(v) => set({ label: v, href })}
       />
-      <div className="space-y-1">
-        <div className="text-xs font-medium">Goes to</div>
-        <div className="flex gap-2">
-          <Input
-            value={href}
-            placeholder="/collections/sale"
-            onChange={(e) => set({ label, href: e.target.value })}
-          />
-          {all.length ? (
-            <Select
-              value=""
-              onValueChange={(id) => {
-                const c = all.find((x) => x.id === id);
-                if (c) set({ label, href: collectionHref(c, all) });
-              }}
-            >
-              <SelectTrigger className="w-40 shrink-0">
-                <SelectValue placeholder="A collection" />
-              </SelectTrigger>
-              <SelectContent>
-                {all.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
-        </div>
-      </div>
+      <LinkField
+        clearable
+        value={href}
+        onChange={(next) => set({ label, href: next })}
+      />
     </div>
   );
 }
@@ -571,7 +555,9 @@ function DateFields({ announcement: a, onChange }: FieldsProps) {
           <Input
             type="date"
             value={toDateInput(a.startsAt)}
-            onChange={(e) => onChange({ startsAt: startOfDayIso(e.target.value) }, 0)}
+            onChange={(e) =>
+              onChange({ startsAt: startOfDayIso(e.target.value) }, 0)
+            }
           />
         </div>
         <div className="space-y-1">
@@ -579,7 +565,9 @@ function DateFields({ announcement: a, onChange }: FieldsProps) {
           <Input
             type="date"
             value={toDateInput(a.endsAt)}
-            onChange={(e) => onChange({ endsAt: endOfDayIso(e.target.value) }, 0)}
+            onChange={(e) =>
+              onChange({ endsAt: endOfDayIso(e.target.value) }, 0)
+            }
           />
         </div>
       </div>
@@ -642,8 +630,8 @@ function PageFields({ announcement: a, onChange }: FieldsProps) {
         </div>
       ) : null}
       <p className={cn("text-[12px] text-muted-foreground")}>
-        Never on checkout, cart, payment or account pages. On phones it shows
-        as a card at the bottom of the screen.
+        Never on checkout, cart, payment or account pages. On phones it shows as
+        a card at the bottom of the screen.
       </p>
     </Panel>
   );

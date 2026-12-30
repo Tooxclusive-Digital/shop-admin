@@ -8,6 +8,7 @@ import { AppImage } from "@/shared/ui/app-image";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import { MediaLibrary } from "@/features/content/files/ui/media-library";
+import { useEditing } from "../context/editing-context";
 import { useShopPicture } from "../hooks/use-shop-picture";
 
 /** What the cards for the bed homepage and the mattress pages share. */
@@ -204,6 +205,8 @@ export function TextField({
   placeholder?: string;
   onChange: (v: string) => void;
 }) {
+  const id = React.useId();
+  const { changeWords } = useEditing();
   return (
     <div className="space-y-1">
       <div className="text-xs font-medium">{label}</div>
@@ -212,7 +215,10 @@ export function TextField({
         rows={rows}
         placeholder={placeholder}
         value={value ?? ""}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          changeWords(id, value ?? "", e.target.value);
+          onChange(e.target.value);
+        }}
       />
       {hint ? (
         <div className="text-[12px] text-muted-foreground">{hint}</div>

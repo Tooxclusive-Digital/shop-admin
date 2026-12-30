@@ -91,7 +91,6 @@ export function ShopTheLookBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">Shop the look</div>
           <div className="mt-1 text-xs text-muted-foreground">
             One photo and the products in it, with a button to add them all
           </div>
@@ -157,7 +156,7 @@ export function ShopTheLookBoard({
             </div>
 
             <LabeledSwitch
-              label="Show on homepage"
+              label="Show on your home page"
               description={
                 ready ? undefined : "Choose a photo and a product first."
               }
@@ -172,7 +171,7 @@ export function ShopTheLookBoard({
               onChange={(v) => patch(i, { title: v })}
             />
             <LabeledInput
-              label="Subtitle"
+              label="Line under it"
               value={s.subtitle ?? ""}
               placeholder="Optional"
               onChange={(v) => patch(i, { subtitle: v })}

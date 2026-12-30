@@ -113,7 +113,7 @@ export function ContactEditor({
           },
         },
       },
-      { debounceMs: 800 }
+      { debounceMs: 800 },
     );
   }
 
@@ -124,7 +124,7 @@ export function ContactEditor({
       bgSrc?: string;
       bgAlt?: string;
     },
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     const prevSections = resolved?.pages?.contact?.sections ?? [];
     const nextSections = [...prevSections];
@@ -156,14 +156,14 @@ export function ContactEditor({
           },
         },
       },
-      { debounceMs: opts?.debounceMs ?? 800 }
+      { debounceMs: opts?.debounceMs ?? 800 },
     );
   }
 
   async function uploadAndGetUrl(
     file: File,
     fileName: string,
-    mimeType?: string
+    mimeType?: string,
   ) {
     const uniqueName = `${Date.now()}-${fileName}`;
 
@@ -213,7 +213,7 @@ export function ContactEditor({
     }));
     autosaveHero0(
       { bgSrc: url, bgAlt: "Contact hero background" },
-      { debounceMs: 0 }
+      { debounceMs: 0 },
     );
     flush({ toastOnSuccess: true });
   };
@@ -223,7 +223,7 @@ export function ContactEditor({
       {/* ---------------------------------- */}
       {/* Contact Hero (index 0)             */}
       {/* ---------------------------------- */}
-      <Panel title="Contact hero" description="Top section on the Contact page.">
+      <Panel title="Top of the page">
         <LabeledInput
           label="Title"
           value={draft.contactHero0Title}
@@ -237,7 +237,7 @@ export function ContactEditor({
         />
 
         <LabeledInput
-          label="Description"
+          label="Line under it"
           value={draft.contactHero0Description}
           onChange={(v) => {
             setDraft((d) => ({ ...d, contactHero0Description: v }));
@@ -261,7 +261,7 @@ export function ContactEditor({
           </div>
         ) : (
           <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
-            No image selected
+            No photo yet
           </div>
         )}
 
@@ -272,7 +272,7 @@ export function ContactEditor({
             disabled={isUploading}
             onClick={() => setUploadOpen(true)}
           >
-            Upload background image
+            Upload photo
           </Button>
 
           <Button
@@ -300,8 +300,8 @@ export function ContactEditor({
         onClose={() => setUploadOpen(false)}
         isSubmitting={isUploading}
         defaultFileName="contact-hero.jpg"
-        title="Upload Contact hero background"
-        description="Upload the background image used behind the Contact hero."
+        title="Upload photo"
+        description="The photo behind the top of your Contact page."
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);
           try {
@@ -313,7 +313,7 @@ export function ContactEditor({
             }));
             autosaveHero0(
               { bgSrc: url, bgAlt: "Contact hero background" },
-              { debounceMs: 0 }
+              { debounceMs: 0 },
             );
           } finally {
             setIsUploading(false);
@@ -325,49 +325,49 @@ export function ContactEditor({
         title="Contact details"
         description="How customers can reach you. Used on the Contact page and map."
       >
-      <LabeledInput
-        label="Phone"
-        value={draft.contactPhone}
-        onChange={(v) => {
-          setDraft((d) => ({ ...d, contactPhone: v }));
-          autosaveContact({ phone: v });
-        }}
-        placeholder="+234 816 529 5314"
-      />
+        <LabeledInput
+          label="Phone"
+          value={draft.contactPhone}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, contactPhone: v }));
+            autosaveContact({ phone: v });
+          }}
+          placeholder="+234 816 529 5314"
+        />
 
-      <LabeledInput
-        label="Email"
-        value={draft.contactEmail}
-        onChange={(v) => {
-          setDraft((d) => ({ ...d, contactEmail: v }));
-          autosaveContact({ email: v });
-        }}
-        placeholder="info@yourcompany.com"
-      />
+        <LabeledInput
+          label="Email"
+          value={draft.contactEmail}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, contactEmail: v }));
+            autosaveContact({ email: v });
+          }}
+          placeholder="info@yourcompany.com"
+        />
 
-      <LabeledInput
-        label="Address"
-        value={draft.contactAddress}
-        onChange={(v) => {
-          setDraft((d) => ({ ...d, contactAddress: v }));
-          autosaveContact({ address: v });
-        }}
-        placeholder="Plot 8, Omorinre Johnson Street, Lekki Phase 1, Lagos"
-      />
+        <LabeledInput
+          label="Address"
+          value={draft.contactAddress}
+          onChange={(v) => {
+            setDraft((d) => ({ ...d, contactAddress: v }));
+            autosaveContact({ address: v });
+          }}
+          placeholder="Plot 8, Omorinre Johnson Street, Lekki Phase 1, Lagos"
+        />
 
-      <LabeledInput
-        label="Instagram"
-        value={draft.contactInstagram}
-        onChange={(v) => {
-          const normalized = normalizeInstagramHandle(v);
-          setDraft((d) => ({
-            ...d,
-            contactInstagram: normalized,
-          }));
-          autosaveContact({ instagram: normalized });
-        }}
-        placeholder="@yourcompany"
-      />
+        <LabeledInput
+          label="Instagram"
+          value={draft.contactInstagram}
+          onChange={(v) => {
+            const normalized = normalizeInstagramHandle(v);
+            setDraft((d) => ({
+              ...d,
+              contactInstagram: normalized,
+            }));
+            autosaveContact({ instagram: normalized });
+          }}
+          placeholder="@yourcompany"
+        />
       </Panel>
     </div>
   );

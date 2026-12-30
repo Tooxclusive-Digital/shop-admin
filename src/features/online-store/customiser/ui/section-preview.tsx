@@ -3,9 +3,8 @@
 "use client";
 
 import * as React from "react";
-import type { StorefrontSectionId } from "./customiser-sidebar";
+import type { StorefrontSectionId } from "./customiser-nav";
 import GeneralPreview from "../previews/general-preview";
-import { EditorPanel } from "../editor/editor-panel";
 import type { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { hexToHslParts, pickForegroundForHex } from "../helpers/color";
 import type { DraftState, PreviewBreakpoint } from "../types/customiser.type";
@@ -22,30 +21,20 @@ import { PreviewShell } from "../previews/preview-shell";
 import { GoogleSerpPreview } from "../previews/google-serp-preview";
 import { AnnouncementPreview } from "../previews/announcement-preview";
 import { useLiveStoreUrl } from "../hooks/use-live-store-url";
-import { Button } from "@/shared/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@/shared/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
 
+/**
+ * A drawing of the shop from the draft. It stands in where the shop itself
+ * can't be shown, and is all there is for popups and Google.
+ */
 export function SectionPreview({
   section,
   resolved,
   draft,
-  setDraft,
-  editorOpen,
-  setEditorOpen,
   breakpoint = "desktop",
 }: {
   section: StorefrontSectionId;
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
-  setDraft: React.Dispatch<React.SetStateAction<DraftState | null>>;
-  editorOpen: boolean;
-  setEditorOpen: (open: boolean) => void;
   breakpoint?: PreviewBreakpoint;
 }) {
   const storeName = resolved?.store?.name ?? "Store";
@@ -177,106 +166,23 @@ export function SectionPreview({
     />
   );
 
-  const editor = (
-    <EditorPanel
-      section={section}
-      resolved={resolved}
-      draft={draft}
-      setDraft={(updater) => {
-        setDraft((prev) => {
-          if (!prev) return prev;
-          return typeof updater === "function"
-            ? (updater as any)(prev)
-            : updater;
-        });
-      }}
-    />
-  );
-
   return (
-    <div className="h-full w-full">
-      {/* DESKTOP: split */}
-      <div className="hidden md:grid h-full w-full grid-cols-12">
-        {editor}
-
-        <PreviewShell
-          section={section}
-          draft={draft}
-          storeName={storeName}
-          logoUrl={logoUrl}
-          topBar={topBar}
-          headerItems={headerItems}
-          footer={footer}
-          previewThemeVars={previewThemeVars}
-          wishlistEnabled={!!draft.wishlistEnabled}
-          navEnabled={navEnabled}
-          themeKey={resolved.meta?.themeKey}
-          seoCard={seoCard}
-          breakpoint={breakpoint}
-        >
-          {body}
-        </PreviewShell>
-      </div>
-
-      {/* MOBILE: preview first + bottom sheet editor */}
-      <div className="md:hidden h-full w-full flex flex-col">
-        {/* Top bar */}
-        <div className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
-          <div className="flex items-center justify-end px-3 py-2">
-            <Sheet open={editorOpen} onOpenChange={setEditorOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="clean"
-                  className="h-9 w-9"
-                  aria-label={editorOpen ? "Close editor" : "Open editor"}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                </Button>
-              </SheetTrigger>
-
-              <SheetTitle className="sr-only">Edit section</SheetTitle>
-
-              <SheetContent
-                side="bottom"
-                className={[
-                  "p-0",
-                  "h-[clamp(22rem,85dvh,44rem)]",
-                  "pb-[calc(env(safe-area-inset-bottom)+0px)]",
-                  "bg-white",
-                ].join(" ")}
-              >
-                <div className="px-4 pt-3">
-                  <div className="mx-auto h-1.5 w-10 rounded-full bg-muted" />
-                </div>
-
-                <div className="h-full pt-8">
-                  <div className="h-full overflow-auto px-0">{editor}</div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </div>
-
-        {/* Preview */}
-        <div className="flex-1 overflow-auto">
-          <PreviewShell
-            section={section}
-            draft={draft}
-            storeName={storeName}
-            logoUrl={logoUrl}
-            topBar={topBar}
-            headerItems={headerItems}
-            footer={footer}
-            previewThemeVars={previewThemeVars}
-            wishlistEnabled={!!draft.wishlistEnabled}
-            navEnabled={navEnabled}
-            themeKey={resolved.meta?.themeKey}
-            seoCard={seoCard}
-          >
-            {body}
-          </PreviewShell>
-        </div>
-      </div>
-    </div>
+    <PreviewShell
+      section={section}
+      draft={draft}
+      storeName={storeName}
+      logoUrl={logoUrl}
+      topBar={topBar}
+      headerItems={headerItems}
+      footer={footer}
+      previewThemeVars={previewThemeVars}
+      wishlistEnabled={!!draft.wishlistEnabled}
+      navEnabled={navEnabled}
+      themeKey={resolved.meta?.themeKey}
+      seoCard={seoCard}
+      breakpoint={breakpoint}
+    >
+      {body}
+    </PreviewShell>
   );
 }

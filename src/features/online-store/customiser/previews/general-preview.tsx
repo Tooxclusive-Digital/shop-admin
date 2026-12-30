@@ -63,12 +63,12 @@ const GeneralPreview = ({
   // Denser than the regular product grid — a category showcase's grid mode
   // is meant to feel like a compact "browse all" strip, not a full-size
   // product listing.
-  const showcaseGridCols = breakpoint === "mobile" ? "grid-cols-3" : "grid-cols-4";
-  // Hero fields are edited on the Homepage tab; the content blocks are
-  // edited on Home sections. Each reads live draft state only while its
-  // own tab is active, and falls back to saved config otherwise.
+  const showcaseGridCols =
+    breakpoint === "mobile" ? "grid-cols-3" : "grid-cols-4";
+  // Reads what is being typed while Home is open, and what is saved
+  // otherwise.
   const isHeroTab = section === "homepage";
-  const isSectionsTab = section === "homeSections";
+  const isSectionsTab = isHeroTab;
 
   // A slideshow shows the slide open in the editor (its first slide when
   // saved), with a dot per slide.
@@ -109,15 +109,13 @@ const GeneralPreview = ({
     ? draftSlide?.imageAlt
     : (savedSlide?.image?.alt ?? hero?.image?.alt);
 
-  const previewBottomStripEnabled =
-    isHeroTab
-      ? !!draft.heroBottomStripEnabled
-      : !!hero?.bottomStrip?.enabled;
+  const previewBottomStripEnabled = isHeroTab
+    ? !!draft.heroBottomStripEnabled
+    : !!hero?.bottomStrip?.enabled;
 
-  const previewBottomStripText =
-    isHeroTab
-      ? draft.heroBottomStripText ?? ""
-      : hero?.bottomStrip?.text ?? "";
+  const previewBottomStripText = isHeroTab
+    ? (draft.heroBottomStripText ?? "")
+    : (hero?.bottomStrip?.text ?? "");
 
   const previewHeroCtaLabel = isHeroTab
     ? draftSlide?.ctaLabel
@@ -163,21 +161,17 @@ const GeneralPreview = ({
   // Live edits from the sections editor (enable toggles, title/subtitle)
   // aren't saved until the merchant hits Save, but should still show up
   // here immediately — same as hero fields do — while on the Homepage tab.
-  const sectionsDraft: Record<string, any> =
-    isSectionsTab ? (draft?.homeSectionsDraft ?? {}) : {};
+  const sectionsDraft: Record<string, any> = isSectionsTab
+    ? (draft?.homeSectionsDraft ?? {})
+    : {};
 
   // The live storefront always fetches real categories itself — it never
   // reads `topCategories.categories`/`productCategoryGrid.categories` from
   // config. These slots are filled with preview-only demo images
   // (draft.topCategoriesDemoImages) so the section doesn't look empty
   // before the merchant has real categories.
-  const topCategoryImages: (string | null)[] = draft?.topCategoriesDemoImages ?? [
-    null,
-    null,
-    null,
-    null,
-    null,
-  ];
+  const topCategoryImages: (string | null)[] =
+    draft?.topCategoriesDemoImages ?? [null, null, null, null, null];
 
   // Render strictly in array order — this is exactly the order the live
   // storefront renders sections in, so the preview reflects real structure
@@ -256,8 +250,9 @@ const GeneralPreview = ({
             imageSrc={previewHeroImageSrc}
             imageAlt={previewHeroImageAlt}
             photoLeft={
-              (isHeroTab ? draft.heroImageSide : hero?.layout?.imagePosition) ===
-              "left"
+              (isHeroTab
+                ? draft.heroImageSide
+                : hero?.layout?.imagePosition) === "left"
             }
             slideCount={slideCount}
             activeSlide={activeSlideIndex}
@@ -270,8 +265,7 @@ const GeneralPreview = ({
           <div
             className={cn(
               "relative",
-              isHeroTab &&
-                "ring-inset ring-2 ring-muted-foreground/30"
+              isHeroTab && "ring-inset ring-2 ring-muted-foreground/30",
             )}
           >
             <div className="aspect-16/6 w-full bg-black/10 relative">
@@ -309,14 +303,14 @@ const GeneralPreview = ({
                 className={cn(
                   "absolute inset-0 flex items-center",
                   alignBox,
-                  breakpoint === "mobile" ? "p-4" : "p-8"
+                  breakpoint === "mobile" ? "p-4" : "p-8",
                 )}
               >
                 <div
                   className={cn(
                     "text-white space-y-2 relative z-10",
                     alignText,
-                    breakpoint === "mobile" ? "max-w-xs" : "max-w-xl"
+                    breakpoint === "mobile" ? "max-w-xs" : "max-w-xl",
                   )}
                 >
                   <div
@@ -324,7 +318,7 @@ const GeneralPreview = ({
                       "font-semibold w-fit",
                       alignItem,
                       headingClass,
-                      fieldHighlightClass(focusedField, "hero.heading")
+                      fieldHighlightClass(focusedField, "hero.heading"),
                     )}
                   >
                     {previewHeroHeading || "Headline"}
@@ -335,7 +329,7 @@ const GeneralPreview = ({
                       "opacity-90 w-fit",
                       alignItem,
                       subtextClass,
-                      fieldHighlightClass(focusedField, "hero.subtext")
+                      fieldHighlightClass(focusedField, "hero.subtext"),
                     )}
                   >
                     {previewHeroSubtext || "Subtext"}
@@ -353,8 +347,8 @@ const GeneralPreview = ({
                           fieldHighlightClass(focusedField, "hero.cta"),
                           fieldHighlightClass(
                             focusedField,
-                            "theme.primaryColor"
-                          )
+                            "theme.primaryColor",
+                          ),
                         )}
                         style={
                           previewCtaStyle === "outline"
@@ -401,9 +395,8 @@ const GeneralPreview = ({
           <div
             className={cn(
               "px-4 py-3 text-xs border-t text-center font-medium",
-              isHeroTab &&
-                "ring-inset ring-2 ring-muted-foreground/30",
-              fieldHighlightClass(focusedField, "hero.bottomStrip")
+              isHeroTab && "ring-inset ring-2 ring-muted-foreground/30",
+              fieldHighlightClass(focusedField, "hero.bottomStrip"),
             )}
             style={{
               backgroundColor: "hsl(var(--preview-primary))",
@@ -420,7 +413,7 @@ const GeneralPreview = ({
             "px-4 py-6 space-y-8",
             // Same "you're editing this" affordance the hero gets on its
             // own tab, now that blocks are edited separately.
-            isSectionsTab && "ring-inset ring-2 ring-muted-foreground/30"
+            isSectionsTab && "ring-inset ring-2 ring-muted-foreground/30",
           )}
         >
           {previewSections.map((s: any, i: number) => (
@@ -648,10 +641,7 @@ function ProductGrid({
     <div className={cn("grid gap-3", cols)}>
       {Array.from({ length: Math.min(limit ?? 4, small ? 8 : 4) }).map(
         (_, idx) => (
-          <div
-            key={idx}
-            className="rounded-xl border bg-white overflow-hidden"
-          >
+          <div key={idx} className="rounded-xl border bg-white overflow-hidden">
             <div className="aspect-square bg-muted relative">
               <SkeletonBlock />
             </div>
@@ -822,10 +812,15 @@ function ImageTextPreview({
       <div className="space-y-2">
         <div className="text-sm font-semibold">{content.title || "Title"}</div>
         {content.subtitle ? (
-          <div className="text-xs text-muted-foreground">{content.subtitle}</div>
+          <div className="text-xs text-muted-foreground">
+            {content.subtitle}
+          </div>
         ) : null}
         {(content.paragraphs ?? []).slice(0, 2).map((p: string, i: number) => (
-          <div key={i} className="line-clamp-3 text-[12px] text-muted-foreground">
+          <div
+            key={i}
+            className="line-clamp-3 text-[12px] text-muted-foreground"
+          >
             {p}
           </div>
         ))}
@@ -871,7 +866,9 @@ function TestimonialsPreview({
           {section?.title || "What our customers say"}
         </div>
         {section?.subtitle ? (
-          <div className="text-xs text-muted-foreground">{section.subtitle}</div>
+          <div className="text-xs text-muted-foreground">
+            {section.subtitle}
+          </div>
         ) : null}
       </div>
       {items.length === 0 ? (
@@ -959,7 +956,12 @@ function BookingSectionPreview({
       return (
         <div className="space-y-3">
           {title("Services")}
-          <div className={cn("grid gap-4", stacked ? "grid-cols-1" : "grid-cols-2")}>
+          <div
+            className={cn(
+              "grid gap-4",
+              stacked ? "grid-cols-1" : "grid-cols-2",
+            )}
+          >
             {[0, 1].map((col) => (
               <div key={col} className="space-y-2.5">
                 <SketchLine className="w-16" />
@@ -1053,7 +1055,12 @@ function BookingSectionPreview({
       return (
         <div className="space-y-3">
           {title("Team")}
-          <div className={cn("grid gap-3", stacked ? "grid-cols-2" : "grid-cols-4")}>
+          <div
+            className={cn(
+              "grid gap-3",
+              stacked ? "grid-cols-2" : "grid-cols-4",
+            )}
+          >
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="space-y-1.5">
                 <div className="aspect-3/4 rounded bg-muted" />
@@ -1097,7 +1104,9 @@ function BookingSectionPreview({
     }
     case "visit":
       return (
-        <div className={cn("grid gap-3", stacked ? "grid-cols-1" : "grid-cols-2")}>
+        <div
+          className={cn("grid gap-3", stacked ? "grid-cols-1" : "grid-cols-2")}
+        >
           <div className="space-y-2">
             {title("Find us")}
             <SketchLine className="w-32" />
@@ -1121,11 +1130,18 @@ function BookingSectionPreview({
         </div>
       );
     case "policies": {
-      const items = (section.items ?? []).filter((i: any) => i?.title || i?.text);
+      const items = (section.items ?? []).filter(
+        (i: any) => i?.title || i?.text,
+      );
       return (
         <div className="space-y-3">
           {title("Before you come")}
-          <div className={cn("grid gap-3", stacked ? "grid-cols-1" : "grid-cols-3")}>
+          <div
+            className={cn(
+              "grid gap-3",
+              stacked ? "grid-cols-1" : "grid-cols-3",
+            )}
+          >
             {items.map((it: any, i: number) => (
               <div key={i} className="space-y-1">
                 <div className="text-xs font-semibold">{it.title}</div>

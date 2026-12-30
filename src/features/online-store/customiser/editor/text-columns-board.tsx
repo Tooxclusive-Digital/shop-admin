@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { LinkField } from "./link-field";
 import { motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -76,7 +77,6 @@ export function TextColumnsBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">Text columns</div>
           <div className="mt-1 text-xs text-muted-foreground">
             Short notes side by side, such as delivery and returns
           </div>
@@ -113,7 +113,7 @@ export function TextColumnsBoard({
           </div>
 
           <LabeledSwitch
-            label="Show on homepage"
+            label="Show on your home page"
             description={written ? undefined : "Write in a column first."}
             checked={section.enabled !== false && written}
             disabled={!written}
@@ -191,7 +191,7 @@ export function TextColumnsBoard({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <LabeledInput
-                  label="Link label"
+                  label="Words on the link"
                   value={column.cta?.label ?? ""}
                   placeholder="Optional"
                   onChange={(v) =>
@@ -202,10 +202,9 @@ export function TextColumnsBoard({
                     })
                   }
                 />
-                <LabeledInput
-                  label="Link"
+                <LinkField
+                  label="Link opens"
                   value={column.cta?.href ?? ""}
-                  placeholder="/contact"
                   disabled={!column.cta?.label}
                   onChange={(v) =>
                     column.cta &&

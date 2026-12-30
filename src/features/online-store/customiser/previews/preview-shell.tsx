@@ -98,7 +98,7 @@ export function PreviewShell({
   if (section === "announcements") {
     return (
       <div
-        className="light-scope col-span-7 bg-muted/30 overflow-auto"
+        className="light-scope min-h-full bg-muted/30"
         style={previewThemeVars}
       >
         {children}
@@ -112,7 +112,7 @@ export function PreviewShell({
   if (section === "seo") {
     return (
       <div
-        className="light-scope col-span-7 bg-muted/30 overflow-auto"
+        className="light-scope min-h-full bg-muted/30"
         style={previewThemeVars}
       >
         <div className="p-2">
@@ -124,7 +124,7 @@ export function PreviewShell({
 
   return (
     <div
-      className="light-scope relative col-span-7 bg-muted/30 overflow-auto"
+      className="light-scope relative min-h-full bg-muted/30"
       style={previewThemeVars}
     >
       <div className="p-2">
@@ -147,10 +147,7 @@ export function PreviewShell({
                   "px-4 py-3 text-xs border-b text-center font-bold",
                   section === "header" &&
                     "ring-inset ring-2 ring-muted-foreground/30 ",
-                  fieldHighlightClass(
-                    focusedField,
-                    "header.announcementText",
-                  ),
+                  fieldHighlightClass(focusedField, "header.announcementText"),
                   fieldHighlightClass(focusedField, "theme.primaryColor"),
                 )}
                 style={{
@@ -324,40 +321,40 @@ export function PreviewShell({
                 (section === "footer"
                   ? draft.footerNewsletterEnabled
                   : !!footer?.newsletter?.enabled) && (
-                <div
-                  className={cn(
-                    "space-y-2 rounded-lg border bg-muted/30 p-3",
-                    section === "footer" &&
-                      "ring-inset ring-2 ring-muted-foreground/30",
-                  )}
-                >
-                  <div className="text-xs font-medium">
-                    {footer?.newsletter?.title || "Subscribe to our emails"}
-                  </div>
-                  <div className="text-[12px] text-muted-foreground">
-                    {footer?.newsletter?.description ||
-                      "Get news and updates."}
-                  </div>
+                  <div
+                    className={cn(
+                      "space-y-2 rounded-lg border bg-muted/30 p-3",
+                      section === "footer" &&
+                        "ring-inset ring-2 ring-muted-foreground/30",
+                    )}
+                  >
+                    <div className="text-xs font-medium">
+                      {footer?.newsletter?.title || "Subscribe to our emails"}
+                    </div>
+                    <div className="text-[12px] text-muted-foreground">
+                      {footer?.newsletter?.description ||
+                        "Get news and updates."}
+                    </div>
 
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 flex items-center gap-2 rounded-md border bg-white px-3 py-2">
-                      <Mail className="size-3.5 text-muted-foreground shrink-0" />
-                      <span className="text-xs text-muted-foreground">
-                        {footer?.newsletter?.placeholder || "Email"}
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 flex items-center gap-2 rounded-md border bg-white px-3 py-2">
+                        <Mail className="size-3.5 text-muted-foreground shrink-0" />
+                        <span className="text-xs text-muted-foreground">
+                          {footer?.newsletter?.placeholder || "Email"}
+                        </span>
+                      </div>
+                      <span
+                        className="shrink-0 rounded-md px-3 py-2 text-[12px] font-medium"
+                        style={{
+                          backgroundColor: "hsl(var(--preview-primary))",
+                          color: "hsl(var(--preview-primary-foreground))",
+                        }}
+                      >
+                        {footer?.newsletter?.ctaLabel || "Subscribe"}
                       </span>
                     </div>
-                    <span
-                      className="shrink-0 rounded-md px-3 py-2 text-[12px] font-medium"
-                      style={{
-                        backgroundColor: "hsl(var(--preview-primary))",
-                        color: "hsl(var(--preview-primary-foreground))",
-                      }}
-                    >
-                      {footer?.newsletter?.ctaLabel || "Subscribe"}
-                    </span>
                   </div>
-                </div>
-              )}
+                )}
 
               <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t">
                 <span>

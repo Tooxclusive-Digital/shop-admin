@@ -43,7 +43,7 @@ export function ServicesEditor({
       bgSrc?: string;
       bgAlt?: string;
     },
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     const prevSections = resolved?.pages?.services?.sections ?? [];
     const nextSections = [...prevSections];
@@ -75,7 +75,7 @@ export function ServicesEditor({
           },
         },
       },
-      { debounceMs: opts?.debounceMs ?? 800 }
+      { debounceMs: opts?.debounceMs ?? 800 },
     );
   }
 
@@ -99,14 +99,14 @@ export function ServicesEditor({
           },
         },
       },
-      { debounceMs: opts?.debounceMs ?? 1200 }
+      { debounceMs: opts?.debounceMs ?? 1200 },
     );
   }
 
   async function uploadAndGetUrl(
     file: File,
     fileName: string,
-    mimeType?: string
+    mimeType?: string,
   ) {
     const uniqueName = `${Date.now()}-${fileName}`;
 
@@ -156,7 +156,7 @@ export function ServicesEditor({
     }));
     autosaveHero0(
       { bgSrc: url, bgAlt: "Services hero background" },
-      { debounceMs: 0 }
+      { debounceMs: 0 },
     );
     flush({ toastOnSuccess: true });
   };
@@ -166,10 +166,7 @@ export function ServicesEditor({
       {/* ---------------------------------- */}
       {/* Services Hero (index 0)            */}
       {/* ---------------------------------- */}
-      <Panel
-        title="Services hero"
-        description="Top section on the Services & Pricing page."
-      >
+      <Panel title="Top of the page">
         <LabeledInput
           label="Title"
           value={draft.servicesHero0Title}
@@ -183,7 +180,7 @@ export function ServicesEditor({
         />
 
         <LabeledInput
-          label="Description"
+          label="Line under it"
           value={draft.servicesHero0Description}
           onChange={(v) => {
             setDraft((d) => ({ ...d, servicesHero0Description: v }));
@@ -207,7 +204,7 @@ export function ServicesEditor({
           </div>
         ) : (
           <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
-            No image selected
+            No photo yet
           </div>
         )}
 
@@ -218,7 +215,7 @@ export function ServicesEditor({
             disabled={isUploading}
             onClick={() => setUploadOpen(true)}
           >
-            Upload background image
+            Upload photo
           </Button>
 
           <Button
@@ -246,8 +243,8 @@ export function ServicesEditor({
         onClose={() => setUploadOpen(false)}
         isSubmitting={isUploading}
         defaultFileName="services-hero.jpg"
-        title="Upload Services hero background"
-        description="Upload the background image used behind the Services hero."
+        title="Upload photo"
+        description="The photo behind the top of your Services page."
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);
           try {
@@ -259,7 +256,7 @@ export function ServicesEditor({
             }));
             autosaveHero0(
               { bgSrc: url, bgAlt: "Services hero background" },
-              { debounceMs: 0 }
+              { debounceMs: 0 },
             );
           } finally {
             setIsUploading(false);
@@ -282,7 +279,8 @@ export function ServicesEditor({
             storefront shows a &ldquo;Draft&rdquo; banner on these terms.
           </p>
           <p className="mt-2">
-            Type <code className="rounded bg-amber-100 px-1">{"{{storeName}}"}</code>{" "}
+            Type{" "}
+            <code className="rounded bg-amber-100 px-1">{"{{storeName}}"}</code>{" "}
             anywhere your business name should appear — it&apos;s filled in
             automatically.
           </p>

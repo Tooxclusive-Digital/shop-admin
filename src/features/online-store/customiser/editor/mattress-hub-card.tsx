@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkField } from "./link-field";
 import {
   HUB_WORDS,
   hubNow,
@@ -107,8 +108,8 @@ export function MattressHubCard({
           onChange={(extrasTitle) => save({ extrasTitle })}
         />
         <div className="text-[12px] text-muted-foreground">
-          Everything in the category that isn&apos;t a mattress is shown.
-          These come first, in this order.
+          Everything in the category that isn&apos;t a mattress is shown. These
+          come first, in this order.
         </div>
         {extras.map((extra, i) => (
           <Fold
@@ -166,9 +167,7 @@ export function MattressHubCard({
               value={link.label ?? ""}
               onChange={(label) => setLink(i, { label })}
             />
-            <LabeledInput
-              label="Link"
-              placeholder="/collections/throws"
+            <LinkField
               hint="A category with nothing on sale isn't shown."
               value={
                 link.href ??

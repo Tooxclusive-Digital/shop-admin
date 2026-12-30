@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { StorefrontSectionId } from "../ui/customiser-sidebar";
+import { ChevronLeft } from "lucide-react";
+import { sectionLabel, type StorefrontSectionId } from "../ui/customiser-nav";
+import { useEditing } from "../context/editing-context";
+import {
+  groupName,
+  HERO,
+  isEditable,
+  sectionTypeOf,
+} from "../helpers/home-parts";
 import { DraftState } from "../types/customiser.type";
 import { AppearanceEditor } from "./appearance-editor";
 import { HeaderEditor } from "./header-editor";
@@ -31,9 +39,40 @@ export function EditorPanel({
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
 }) {
+  const { homePart, setHomePart } = useEditing();
+  const group = section === "homepage" ? homePart?.group : undefined;
+  // A part of the home page opens in place of the list; one with nothing to
+  // change stays in it.
+  const inPart =
+    group && (group === HERO || isEditable(sectionTypeOf(group)))
+      ? group
+      : null;
+  const top = React.useRef<HTMLDivElement>(null);
+  const place = `${section}/${inPart ?? ""}`;
+  React.useEffect(() => {
+    top.current?.scrollIntoView({ block: "nearest" });
+  }, [place]);
+
   return (
-    <div className="col-span-5 border-r bg-card overflow-auto">
-      <div className="p-4 space-y-4">
+    <div>
+      <div ref={top} />
+      {/* A new part starts afresh: open folds and typed text are its own. */}
+      <div key={place} className="space-y-5 p-4 md:p-5">
+        <div>
+          {inPart ? (
+            <button
+              type="button"
+              onClick={() => setHomePart(null)}
+              className="-ml-1 flex items-center gap-0.5 pb-2 text-sm font-medium text-primary"
+            >
+              <ChevronLeft className="size-4" />
+              Home
+            </button>
+          ) : null}
+          <h2 className="text-lg font-semibold">
+            {inPart ? groupName(inPart) : sectionLabel(section)}
+          </h2>
+        </div>
         {section === "appearance" && (
           <AppearanceEditor
             resolved={resolved}
@@ -47,14 +86,14 @@ export function EditorPanel({
         {section === "announcements" && (
           <AnnouncementsEditor draft={draft} setDraft={setDraft} />
         )}
-        {section === "homepage" && (
+        {section === "homepage" && inPart === HERO && (
           <HomepageEditor
             resolved={resolved}
             draft={draft}
             setDraft={setDraft}
           />
         )}
-        {section === "homeSections" && (
+        {section === "homepage" && inPart !== HERO && (
           <HomepageSectionsEditor
             resolved={resolved}
             draft={draft}

@@ -16,9 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
  */
 
 export type RailKind =
-  | "latestProducts"
-  | "onSaleProducts"
-  | "bestSellersProducts";
+  "latestProducts" | "onSaleProducts" | "bestSellersProducts";
 
 export const RAIL_TYPES: RailKind[] = [
   "latestProducts",
@@ -32,19 +30,19 @@ export const RAIL_META: Record<
 > = {
   latestProducts: {
     title: "New arrivals",
-    description: "A rail of your most recently added products.",
+    description: "Your newest products show here by themselves.",
     defaultTitle: "The Latest",
     accent: "border-l-amber-400",
   },
   onSaleProducts: {
     title: "On sale",
-    description: "A rail of products currently discounted.",
+    description: "Products with a lower price show here by themselves.",
     defaultTitle: "Deals & Discounts",
     accent: "border-l-rose-400",
   },
   bestSellersProducts: {
     title: "Best sellers",
-    description: "A rail of your top-selling products.",
+    description: "Your most sold products show here by themselves.",
     defaultTitle: "Best Sellers",
     accent: "border-l-emerald-400",
   },
@@ -93,7 +91,7 @@ export function HomepageSectionBoard({
     const d = draftBySections[kind] ?? {};
     return {
       kind,
-      enabled: d.enabled ?? !!base.enabled,
+      enabled: d.enabled ?? base.enabled !== false,
       title: d.title ?? base.title ?? "",
       subtitle: d.subtitle ?? base.subtitle ?? "",
       limit: d.limit ?? base.limit ?? 6,
@@ -166,7 +164,7 @@ export function HomepageSectionBoard({
                       <ChevronUp className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move up on the homepage</TooltipContent>
+                  <TooltipContent>Move up on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -181,7 +179,7 @@ export function HomepageSectionBoard({
                       <ChevronDown className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move down on the homepage</TooltipContent>
+                  <TooltipContent>Move down on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -190,12 +188,12 @@ export function HomepageSectionBoard({
                       type="button"
                       className="rounded p-1.5 text-red-600 transition-colors hover:bg-red-50 active:scale-90"
                       onClick={() => setEnabled(kind, false)}
-                      aria-label="Remove from homepage"
+                      aria-label="Take off the page"
                     >
                       <X className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Remove from homepage</TooltipContent>
+                  <TooltipContent>Take off the page</TooltipContent>
                 </Tooltip>
               </div>
             </div>
@@ -213,7 +211,7 @@ export function HomepageSectionBoard({
               placeholder={meta.defaultTitle}
             />
             <LabeledInput
-              label="Subtitle"
+              label="Line under it"
               value={item.subtitle}
               onChange={(v) => {
                 onDraftChange(kind, { subtitle: v });
@@ -224,7 +222,7 @@ export function HomepageSectionBoard({
               }}
             />
             <LabeledInput
-              label="Number of products to show"
+              label="How many products to show"
               value={String(item.limit)}
               onChange={(v) => {
                 const n = Math.max(1, Math.min(24, Number(v) || 6));
@@ -242,7 +240,7 @@ export function HomepageSectionBoard({
       {inactive.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium text-muted-foreground">
-            Not on homepage
+            Not on the page
           </div>
           {inactive.map((kind) => {
             const meta = RAIL_META[kind];

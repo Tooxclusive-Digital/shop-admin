@@ -28,10 +28,13 @@ export function PublishConfirmDialog({
   open,
   onOpenChange,
   firstTime = false,
+  onPublished,
 }: {
   storeId: string;
   /** The shop has never been open: publishing opens it. */
   firstTime?: boolean;
+  /** Once it is live and the dialog has closed. */
+  onPublished?: () => void;
   children?: React.ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -59,15 +62,17 @@ export function PublishConfirmDialog({
 
   const hasNoProducts = !productsLoading && productCounts.all === 0;
   const hasNoPaymentMethod =
-    !paymentsLoading &&
-    !(paymentMethods ?? []).some((m) => m.isEnabled);
+    !paymentsLoading && !(paymentMethods ?? []).some((m) => m.isEnabled);
   const showReadinessWarning = hasNoProducts || hasNoPaymentMethod;
 
   async function handlePublish() {
     setStartedFirst(firstTime);
     try {
       await publish.mutateAsync();
-      published.show(() => onOpenChange(false));
+      published.show(() => {
+        onOpenChange(false);
+        onPublished?.();
+      });
     } catch (err: any) {
       toast.error(err?.message ?? "Failed to publish changes");
       // ❌ keep dialog open on error
@@ -97,12 +102,12 @@ export function PublishConfirmDialog({
             <div>
               {wasFirst
                 ? "Visitors will be able to buy and book. Only your own products and services will show: the samples go away."
-                : "This will make all saved draft changes live on your site."}
+                : "Shoppers will see everything you have changed."}
               <br />
               <span className="text-sm text-muted-foreground">
                 {wasFirst
                   ? "You can keep editing, or take it offline, at any time."
-                  : "You can continue editing after publishing."}
+                  : "You can keep changing things after."}
               </span>
             </div>
           </AlertDialogDescription>
@@ -112,11 +117,16 @@ export function PublishConfirmDialog({
           <div className="flex animate-in fade-in slide-in-from-top-1 gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 duration-300">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 animate-pulse" />
             <div>
-              <p className="font-medium">Your store may not be ready for visitors</p>
+              <p className="font-medium">
+                Your store may not be ready for visitors
+              </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {hasNoProducts && <li>No products have been added yet.</li>}
                 {hasNoPaymentMethod && (
-                  <li>No payment method is enabled — customers won&apos;t be able to check out.</li>
+                  <li>
+                    No payment method is enabled — customers won&apos;t be able
+                    to check out.
+                  </li>
                 )}
               </ul>
             </div>
