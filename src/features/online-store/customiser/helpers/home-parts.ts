@@ -40,6 +40,15 @@ const NAMES: Record<string, string> = {
   towelWallSection: "Towels",
   roomTilesSection: "Rest of the room",
   homeStoresSection: "Stores",
+  categoryBrowserSection: "Categories with photos",
+  editorialStorySection: "Your story",
+  trustPressSection: "What people say",
+  colorSwatchSection: "Shop by colour",
+  fabricGuideTeaserSection: "Fabric guide",
+  fabricBrowserSection: "Shop by fabric",
+  blogTeaserSection: "From your blog",
+  localGallery: "Photos of your work",
+  shopCollection: "Products from a category",
 };
 
 export const HERO = "hero";

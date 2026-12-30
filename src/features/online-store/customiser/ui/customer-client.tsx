@@ -40,7 +40,7 @@ export function CustomiserClient() {
   const storeId = activeStoreId ?? "";
   const enabled = !!session?.backendTokens?.accessToken && !!storeId;
 
-  const { data, isLoading, error } = useStorefrontResolvedConfig(
+  const { data, isLoading } = useStorefrontResolvedConfig(
     session,
     axios,
     storeId,
@@ -82,7 +82,8 @@ export function CustomiserClient() {
   if (!enabled) return <div className="p-6">Select a store to continue.</div>;
   if (isLoading || first?.storeId !== storeId)
     return <div className="p-6">Opening your website…</div>;
-  if (error || !resolved)
+  // A re-read that fails leaves what is open as it is.
+  if (!resolved)
     return (
       <div className="p-6">
         Your website couldn&apos;t be opened. Refresh the page to try again.
@@ -250,16 +251,18 @@ function Customiser({
       breakpoint={width}
     />
   );
-  const frame = (
+  const frame = (onPick: (part: string) => void, tip = true) => (
     <ShopFrame
       storeId={storeId}
       path={path}
       part={picked.part}
-      scroll={!picked.onShop}
+      // On a phone the editor opens over the lower half of the shop.
+      scroll={!picked.onShop || !wide}
       names={names}
       colours={colours}
       breakpoint={width}
-      onPick={pick}
+      onPick={onPick}
+      tip={tip}
       handle={shop}
       fallback={drawing}
     />
@@ -278,7 +281,7 @@ function Customiser({
             onOwnWay();
           }}
         >
-          {frame}
+          {(onPick) => frame(onPick, false)}
         </FirstTime>
       </EditingProvider>
     );
@@ -288,7 +291,7 @@ function Customiser({
     section === "seo" || section === "announcements" ? (
       <div className="h-full overflow-auto">{drawing}</div>
     ) : (
-      frame
+      frame(pick)
     );
   const editor = (
     <EditorPanel

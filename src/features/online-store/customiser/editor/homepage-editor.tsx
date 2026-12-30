@@ -369,7 +369,9 @@ export function HomepageEditor({
             options={[
               { value: "left", label: "Left" },
               { value: "center", label: "Centre" },
-              ...(photos ? [] : [{ value: "right" as const, label: "Right" }]),
+              ...(photos || draft.heroPictures
+                ? []
+                : [{ value: "right" as const, label: "Right" }]),
             ]}
             onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
             disabled={disabled}

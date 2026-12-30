@@ -76,6 +76,15 @@ function toSlide(s: HeroSlideDraft) {
   };
 }
 
+/** A banner as the LSA design reads it: a photo with its words inside, and
+ *  what the editor doesn't show (its label, where the words sit). */
+function toPicture(s: HeroSlideDraft) {
+  const { image, content } = toSlide(s);
+  const changed = (s.raw as any)?.image?.src !== s.imageSrc;
+  // A new photo takes the place of a video too.
+  return { ...image, content, ...(changed ? { video: undefined } : {}) };
+}
+
 /**
  * The FULL hero payload, every time, so a partial update can't wipe other
  * fields. Where the theme's hero can be a slideshow, two or more slides
@@ -124,6 +133,16 @@ export function heroPayload(d: DraftState) {
   if (!d.heroSlidesSupported) return base;
 
   const ready = slidesOf(d).filter((s) => s.imageSrc);
+  const autoplay = {
+    enabled: d.heroAutoplay ?? true,
+    intervalMs: d.heroIntervalMs ?? 6000,
+  };
+
+  if (d.heroPictures)
+    return ready.length
+      ? { ...base, variant: "V5", images: ready.map(toPicture), autoplay }
+      : base;
+
   if (ready.length < 2) return { ...base, variant: "V2", slides: [] };
 
   const first = toSlide(ready[0]);
@@ -135,9 +154,6 @@ export function heroPayload(d: DraftState) {
     content: { ...base.content, ...first.content },
     image: { ...base.image, ...first.image },
     slides: ready.map(toSlide),
-    autoplay: {
-      enabled: d.heroAutoplay ?? true,
-      intervalMs: d.heroIntervalMs ?? 6000,
-    },
+    autoplay,
   };
 }

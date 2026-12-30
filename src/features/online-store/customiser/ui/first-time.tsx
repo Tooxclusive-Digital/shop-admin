@@ -44,8 +44,8 @@ export function FirstTime({
   /** The part of the shop the open step changes. */
   onStep: (part: string | null) => void;
   onOwnWay: () => void;
-  /** The shop itself. */
-  children: React.ReactNode;
+  /** The shop itself. Clicking a part of it opens its step. */
+  children: (onPick: (part: string) => void) => React.ReactNode;
 }) {
   const router = useRouter();
   const { autosave } = useAutosaveDraft();
@@ -87,14 +87,26 @@ export function FirstTime({
       id: "logo",
       label: "Your logo",
       part: "header",
-      body: <LogoPanel resolved={resolved} draft={draft} setDraft={setDraft} />,
+      body: (
+        <LogoPanel
+          resolved={resolved}
+          draft={draft}
+          setDraft={setDraft}
+          untitled
+        />
+      ),
     },
     {
       id: "colour",
       label: "Your colour",
       part: null,
       body: (
-        <ColourPanel resolved={resolved} draft={draft} setDraft={setDraft} />
+        <ColourPanel
+          resolved={resolved}
+          draft={draft}
+          setDraft={setDraft}
+          untitled
+        />
       ),
     },
     // Where the banner shows products, there is no photo to choose.
@@ -254,7 +266,10 @@ export function FirstTime({
         </div>
       </section>
       <main className="h-[80dvh] shrink-0 md:h-auto md:min-w-0 md:flex-1">
-        {children}
+        {children((part) => {
+          const step = steps.find((s) => s.part === part);
+          if (step) setOpen(step.id);
+        })}
       </main>
     </div>
   );

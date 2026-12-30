@@ -2,6 +2,7 @@
 
 import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
+import { isOwnPicture } from "../helpers/pictures";
 import { DraftState } from "../types/customiser.type";
 import { LabeledColorInput, Panel, useFieldFocus } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
@@ -22,6 +23,8 @@ type Props = {
   resolved: ResolvedStorefrontConfig;
   draft: DraftState;
   setDraft: React.Dispatch<React.SetStateAction<DraftState>>;
+  /** Where the place it sits in says what it is. */
+  untitled?: boolean;
 };
 
 /** Colours that read well behind white words, to start from. */
@@ -43,7 +46,7 @@ export function AppearanceEditor(props: Props) {
   );
 }
 
-export function LogoPanel({ resolved, draft, setDraft }: Props) {
+export function LogoPanel({ resolved, draft, setDraft, untitled }: Props) {
   const { autosave, flush } = useAutosaveDraft();
   const { data: session } = useSession();
   const [libraryOpen, setLibraryOpen] = React.useState(false);
@@ -69,11 +72,11 @@ export function LogoPanel({ resolved, draft, setDraft }: Props) {
 
   return (
     <Panel
-      title="Your logo"
+      title={untitled ? undefined : "Your logo"}
       description="No logo yet? Your shop’s name shows instead."
     >
       {/* Preview */}
-      {draft.logoUrl ? (
+      {isOwnPicture(draft.logoUrl) ? (
         <div className="relative mb-3 h-40 w-full overflow-hidden rounded-xl border bg-muted flex items-center justify-center">
           <AppImage
             width={220}
@@ -197,7 +200,7 @@ export function LogoPanel({ resolved, draft, setDraft }: Props) {
   );
 }
 
-export function ColourPanel({ draft, setDraft, resolved }: Props) {
+export function ColourPanel({ draft, setDraft, resolved, untitled }: Props) {
   const { autosave } = useAutosaveDraft();
   const { onFocusField, onBlurField } = useFieldFocus(setDraft);
   // Balogun fills its header and its band with the shop's colours, so the
@@ -227,7 +230,7 @@ export function ColourPanel({ draft, setDraft, resolved }: Props) {
 
   return (
     <Panel
-      title={balogun ? "Your colours" : "Your colour"}
+      title={untitled ? undefined : balogun ? "Your colours" : "Your colour"}
       description={
         balogun
           ? "The first fills your header and buttons, the second your opening band and badges. The words on them turn dark or light to stay readable."

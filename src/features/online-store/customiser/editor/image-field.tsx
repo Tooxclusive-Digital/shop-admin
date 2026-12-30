@@ -61,7 +61,7 @@ export function ImageField({
           disabled={isUploading}
           onClick={() => setUploadOpen(true)}
         >
-          Upload image
+          Upload photo
         </Button>
         <Button
           type="button"
@@ -96,7 +96,7 @@ export function ImageField({
         onClose={() => setUploadOpen(false)}
         isSubmitting={isUploading}
         defaultFileName={`${tag}.jpg`}
-        title="Upload image"
+        title="Upload photo"
         description={description}
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);

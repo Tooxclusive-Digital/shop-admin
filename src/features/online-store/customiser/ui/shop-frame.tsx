@@ -43,6 +43,7 @@ export function ShopFrame({
   colours,
   breakpoint,
   onPick,
+  tip,
   handle,
   fallback,
 }: {
@@ -58,6 +59,8 @@ export function ShopFrame({
   colours: Record<string, string> | null;
   breakpoint: PreviewBreakpoint;
   onPick: (part: string) => void;
+  /** Says that the shop can be clicked. */
+  tip: boolean;
   handle: React.RefObject<ShopHandle | null>;
   fallback: React.ReactNode;
 }) {
@@ -193,12 +196,15 @@ export function ShopFrame({
 
   return (
     <div className="flex h-full flex-col px-3 pb-3 md:px-5 md:pb-5">
-      <p className="hidden py-2.5 text-center text-sm text-muted-foreground md:block">
-        Click any part of your shop to change it
-      </p>
-      <p className="py-2 text-center text-sm text-muted-foreground md:hidden">
-        Tap any part of your shop to change it
-      </p>
+      {tip ? (
+        <p className="py-2 text-center text-sm text-muted-foreground md:py-2.5">
+          <span className="hidden md:inline">Click</span>
+          <span className="md:hidden">Tap</span> any part of your shop to change
+          it
+        </p>
+      ) : (
+        <div className="h-3 shrink-0 md:h-5" />
+      )}
       <div ref={measure} className="relative min-h-0 flex-1 overflow-hidden">
         {src && box.width ? (
           <div

@@ -274,9 +274,12 @@ export function LabeledColorInput({
 
         <input
           type="text"
-          value={value}
+          // A design's own colour can be written another way; the square
+          // shows it, and the code is only worth reading as a hex.
+          value={value?.includes("(") ? "" : value}
+          aria-label={`${label} code`}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="#000000"
+          placeholder="Or a code, like #1f4d3a"
           className="w-full px-3 text-sm border rounded-md h-9 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
         />
       </div>
