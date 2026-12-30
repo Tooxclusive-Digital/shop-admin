@@ -47,6 +47,7 @@ export function CustomiserTopBar({
   title,
   place,
   storeId,
+  path,
   breakpoint,
   onBreakpointChange,
   onPages,
@@ -56,6 +57,8 @@ export function CustomiserTopBar({
   /** What is open, which a phone shows instead of the name. */
   place: string;
   storeId: string;
+  /** The page that is open, which See my shop goes to. */
+  path: string;
   breakpoint: PreviewBreakpoint;
   onBreakpointChange: (bp: PreviewBreakpoint) => void;
   /** Opens the list of pages on a phone. */
@@ -97,7 +100,7 @@ export function CustomiserTopBar({
     try {
       const { token } = await previewToken.mutateAsync();
       window.open(
-        `${liveStoreUrl}?preview_token=${encodeURIComponent(token)}`,
+        `${liveStoreUrl}${path}?preview_token=${encodeURIComponent(token)}`,
         "_blank",
         "noopener,noreferrer",
       );
@@ -112,7 +115,7 @@ export function CustomiserTopBar({
   // instead.
   const visit = () =>
     window.open(
-      `${liveStoreUrl}?exit_preview=1`,
+      `${liveStoreUrl}${path}?exit_preview=1`,
       "_blank",
       "noopener,noreferrer",
     );

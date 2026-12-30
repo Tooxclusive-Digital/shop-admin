@@ -310,6 +310,8 @@ function Customiser({
           title={resolved.store.name}
           place={sectionLabel(section)}
           storeId={storeId}
+          // Home, for a product or category page with nothing to show.
+          path={path ?? "/"}
           breakpoint={breakpoint}
           onBreakpointChange={setBreakpoint}
           onPages={() => setPagesOpen(true)}
