@@ -18,6 +18,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 import { useOrdersTotalCount } from "@/features/orders/hooks/use-orders-total-count";
 import { useFollowUpsDueCount } from "@/features/pipeline/hooks/use-pipeline";
+import { useAutomationsWaiting } from "@/features/automations/hooks/use-automations";
 import { useQuotesTotalCount } from "@/features/quotes/hooks/use-quotes-total-count";
 import { useDispatchesCount } from "@/features/inventory/dispatches/hooks/use-dispatches-count";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -260,6 +261,17 @@ export function useAdminNavMenu() {
   const followUpsOn = nav?.plugins?.follow_ups === true && canReadDeals;
   const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
 
+  // Automations: a salesperson's are the ones that work on deals, so
+  // without the Sales CRM only whoever looks after everyone's has any.
+  const seesAutomations =
+    followUpsOn ||
+    userPermissions.includes("settings.manage_general") ||
+    userPermissions.includes("deals.read_all");
+  const { data: automationsWaiting = 0 } = useAutomationsWaiting(
+    activeStoreId,
+    seesAutomations,
+  );
+
   const planName =
     nav?.plan.status === "trialing" ? "Pro" : (nav?.plan.name ?? "Free");
 
@@ -365,6 +377,7 @@ export function useAdminNavMenu() {
       // A paid add-on most companies don't have, so it waits for the
       // answer rather than flashing up for everyone while it loads.
       if (title === "Sales CRM") return plugins?.follow_ups === true;
+      if (title === "Automations") return seesAutomations;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse
@@ -400,6 +413,7 @@ export function useAdminNavMenu() {
     hidesPayouts,
     plugins,
     hidesChats,
+    seesAutomations,
   ]);
 
   // Everything this person may open.
@@ -468,6 +482,7 @@ export function useAdminNavMenu() {
       quotesCount: canReadQuotes ? quotesCount : 0,
       dispatchesCount: canReadInventory ? dispatchesCount : 0,
       followUpsDue: followUpsOn ? followUpsDue : 0,
+      automationsWaiting: seesAutomations ? automationsWaiting : 0,
       chatsNeedingYou: canReadInbox ? (inbox?.needs ?? 0) : 0,
     }),
     [
@@ -479,6 +494,8 @@ export function useAdminNavMenu() {
       dispatchesCount,
       followUpsOn,
       followUpsDue,
+      seesAutomations,
+      automationsWaiting,
       canReadInbox,
       inbox?.needs,
     ],

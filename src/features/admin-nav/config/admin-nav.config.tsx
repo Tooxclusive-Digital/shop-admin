@@ -35,6 +35,7 @@ import {
   PiSealPercent,
   PiHandshake,
   PiHandshakeFill,
+  PiLightning,
   PiShoppingCart,
   PiShoppingCartSimple,
   PiPuzzlePiece,
@@ -70,6 +71,7 @@ export type BadgeKey =
   | "quotesCount"
   | "dispatchesCount"
   | "followUpsDue"
+  | "automationsWaiting"
   | "chatsNeedingYou";
 
 export type NavItem = {
@@ -562,6 +564,17 @@ export const main: readonly MenuItem[] = [
         permissions: ["expenses.read"],
       },
     ],
+  },
+
+  // What SalesCenta does by itself, and what it needs someone for (the
+  // count). Its own access rules are the page's: anyone with deals sees
+  // theirs, and whoever runs the store sees the shop's (useAdminNavMenu).
+  {
+    title: "Automations",
+    link: "/automations",
+    icon: <PiLightning size={22} />,
+    anyPermissions: ["settings.manage_general", "deals.read"],
+    badgeKey: "automationsWaiting",
   },
 
   // Plugins: the features a merchant turns on rather than works in all

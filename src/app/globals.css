@@ -485,8 +485,8 @@
    is md:flex/hidden, so there's nothing to clear on mobile. */
 @media (min-width: 768px) {
   .admin-main {
-    margin-left: var(--admin-main-ml, 227px);
-    width: calc(100% - var(--admin-main-ml, 227px));
+    margin-left: var(--admin-main-ml, 200px);
+    width: calc(100% - var(--admin-main-ml, 200px));
   }
 }
 
@@ -496,7 +496,7 @@
 @media (min-width: 768px) {
   .admin-main {
     width: calc(
-      100% - var(--admin-main-ml, 227px) - var(--assistant-panel-push, 0px)
+      100% - var(--admin-main-ml, 200px) - var(--assistant-panel-push, 0px)
     );
   }
 }
@@ -702,6 +702,103 @@
   .assistant-mark-glint-fast,
   .assistant-mark-orbit,
   .assistant-shimmer {
+    animation: none;
+  }
+}
+
+/* Automations (features/automations/ui/automations-board.tsx): one navy
+   board whatever the theme, a shade deeper in dark mode, so it keeps its
+   own colours rather than the page's. Pink only marks what's waiting for
+   a person. */
+.automations-stage {
+  --auto-stage: #04244a;
+  --auto-slab: #0b3a72;
+  --auto-chip: #0c3767;
+  --auto-edge: #3b78bd;
+  --auto-wire: #2b5f9b;
+  --auto-glow: #a9d8ff;
+  --auto-hot: #ff7587;
+  --auto-on: #3f93ea;
+  --auto-dim: #48719f;
+  --auto-low: #8aabcf;
+  --auto-soft: #c3d8ef;
+  --auto-rule: #123c6c;
+  background: var(--auto-stage);
+  color: #fff;
+}
+.dark .automations-stage {
+  --auto-stage: #0a1423;
+  --auto-slab: #132c4d;
+  --auto-chip: #11243f;
+  --auto-edge: #2f5d92;
+  --auto-wire: #27496f;
+  --auto-dim: #3c5877;
+  --auto-low: #7f9cbd;
+  --auto-rule: #1b2c44;
+}
+.automations-stage :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.automations-quiet {
+  color: var(--auto-soft);
+  transition: color 0.15s;
+}
+.automations-quiet:hover {
+  color: #fff;
+}
+.automations-waiting {
+  background: rgb(255 117 135 / 0.17);
+  transition: background-color 0.15s;
+}
+.automations-waiting:hover {
+  background: rgb(255 117 135 / 0.3);
+}
+@keyframes automations-run {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: -101;
+  }
+}
+.automations-run-in {
+  animation: automations-run 1.1s cubic-bezier(0.4, 0, 0.7, 0.7) both;
+}
+.automations-run-out {
+  animation: automations-run 0.8s cubic-bezier(0.3, 0.3, 0.4, 1) 1.9s both;
+}
+@keyframes automations-think {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(120 190 255 / 0);
+  }
+  30% {
+    box-shadow: 0 0 0 5px rgb(120 190 255 / 0.3);
+    border-color: var(--auto-glow);
+  }
+}
+.automations-think {
+  animation: automations-think 1.2s ease-out both;
+}
+@keyframes automations-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.automations-rise {
+  animation: automations-rise 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .automations-run-in,
+  .automations-run-out,
+  .automations-think,
+  .automations-rise {
     animation: none;
   }
 }
