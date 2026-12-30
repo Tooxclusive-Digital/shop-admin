@@ -18,7 +18,7 @@ import {
 import type { DealActions } from "./deal-actions";
 import { DealActionSheet } from "./deal-action-sheet";
 import { initials } from "./deal-card";
-import { NextStep } from "./next-step";
+import { FollowUpDay } from "./follow-up-day";
 import { boardColumns, type ColumnSpec } from "./pipeline-board";
 
 type ReadyBoard = Extract<Board, { isSetUp: true }>;
@@ -283,8 +283,12 @@ function PhoneDealCard({
         </div>
       )}
 
-      <div className="mt-2.5 flex items-center gap-1.5">
-        <NextStep deal={deal} className="text-[13.5px]" />
+      {deal.nextStep && (
+        <div className="mt-2 truncate text-[14px]">{deal.nextStep}</div>
+      )}
+
+      <div className="mt-1.5 flex items-center gap-1.5">
+        <FollowUpDay at={deal.nextFollowUpAt} className="text-[13.5px]" />
         <span className="flex-1" />
         {column.kind === "live" && inStage >= STALE_AFTER_DAYS && (
           <span className="text-xs text-muted-foreground tabular-nums">
@@ -294,7 +298,7 @@ function PhoneDealCard({
         <span
           title={deal.owner?.name ?? "Nobody yet"}
           className={cn(
-            "inline-flex size-6 items-center justify-center rounded-full text-[11px] font-semibold",
+            "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
             deal.owner
               ? "bg-secondary"
               : "border border-dashed text-muted-foreground",

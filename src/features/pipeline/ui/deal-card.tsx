@@ -10,7 +10,7 @@ import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import type { DealCard as Deal } from "../types/pipeline.type";
 import { onHoldLabel } from "../config/pipeline-labels";
 import { DealMenu, type DealActions } from "./deal-actions";
-import { NextStep } from "./next-step";
+import { FollowUpDay } from "./follow-up-day";
 import {
   daysBetween,
   daysSince,
@@ -154,10 +154,15 @@ export function DealCardBody({
         </div>
       )}
 
-      {/* Three lines: who, what and its value, then the next step and
-          whose it is. */}
-      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-        <NextStep deal={deal} className="text-xs" />
+      {/* What to do next, when someone wrote it; then when, how long it
+          has sat in the stage, and whose it is. */}
+      {deal.nextStep && (
+        <div title={deal.nextStep} className="truncate text-[13px]">
+          {deal.nextStep}
+        </div>
+      )}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <FollowUpDay at={deal.nextFollowUpAt} className="text-xs" />
         <span className="flex-1" />
         {inStage >= STALE_AFTER_DAYS && (
           <span
