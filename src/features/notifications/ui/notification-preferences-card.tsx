@@ -64,13 +64,15 @@ export function NotificationPreferencesCard() {
                       </p>
                     </div>
                     <div className="flex justify-center">
-                      <Switch
-                        checked={pref.email}
-                        aria-label={`${pref.label} by email`}
-                        onCheckedChange={(email) =>
-                          update.mutate({ category: pref.category, email })
-                        }
-                      />
+                      {pref.email !== null && (
+                        <Switch
+                          checked={pref.email}
+                          aria-label={`${pref.label} by email`}
+                          onCheckedChange={(email) =>
+                            update.mutate({ category: pref.category, email })
+                          }
+                        />
+                      )}
                     </div>
                     <div className="flex justify-center">
                       {pref.push !== null && (

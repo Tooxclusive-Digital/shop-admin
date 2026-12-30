@@ -14,7 +14,8 @@ export type NotificationPreference = {
   category: NotificationCategory;
   label: string;
   description: string;
-  email: boolean;
+  /** Null where it never emails (Follow-ups): no Email switch. */
+  email: boolean | null;
   /** Null where it never pushes (Chats): no Push switch. */
   push: boolean | null;
 };

@@ -62,7 +62,7 @@ export function notificationRoute(
       return transferId ? `/inventory/transfers/${transferId}` : null;
     }
 
-    // The 8:00 summary.
+    // The 8:00 summary, stopped on 2026-12-30: older ones still link here.
     case "follow_ups_due":
       return "/sales/follow-ups";
 

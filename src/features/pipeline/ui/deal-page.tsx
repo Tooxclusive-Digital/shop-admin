@@ -274,7 +274,7 @@ function DealView({ detail }: { detail: DealDetail }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border bg-muted px-4 py-3 text-sm">
           <span>
             Archived on {formatDay(lagosDayOf(deal.archivedAt!), today)}.
-            It&apos;s off the board and nobody is reminded about it.
+            It&apos;s off the board.
           </span>
           {detail.can.update && (
             <Button

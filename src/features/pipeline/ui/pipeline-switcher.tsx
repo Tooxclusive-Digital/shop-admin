@@ -33,10 +33,13 @@ type Props = {
 
 const deals = (n: number) => `${n} ${n === 1 ? "deal" : "deals"}`;
 
+/** Quiet, beside the title: it names the board more than it acts on it. */
+const TRIGGER =
+  "inline-flex h-9 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted data-[state=open]:text-foreground";
+
 /**
  * Which of the store's pipelines the board shows, beside the title: each
- * with its live deals. New pipeline and Manage pipelines are in the
- * board's footer.
+ * with its live deals. New pipeline and the stages are in the page's "⋯".
  */
 export function PipelineSwitcher({
   pipelines,
@@ -51,12 +54,9 @@ export function PipelineSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex h-[38px] max-w-[260px] items-center gap-2 rounded-md border bg-background px-3 text-sm font-semibold transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-primary"
-        >
+        <button type="button" className={cn(TRIGGER, "max-w-[240px]")}>
           <span className="truncate">{current?.name ?? "Pipeline"}</span>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+          <ChevronDown className="size-4 shrink-0" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-80">
@@ -89,11 +89,7 @@ export function PipelineSwitcher({
   );
 }
 
-/**
- * The phone's version, as in the mockup: a full-width button above the
- * stage tabs, opening the pipelines as a sheet from the bottom. A phone
- * has no footer, so New pipeline stays in the sheet.
- */
+/** The phone's version: the pipelines open as a sheet from the bottom. */
 export function PhonePipelineSwitcher({
   pipelines,
   currentId,
@@ -112,17 +108,10 @@ export function PhonePipelineSwitcher({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-full items-center gap-2 rounded-lg border bg-background px-3 text-left text-base font-semibold"
+        className={cn(TRIGGER, "max-w-[46vw]")}
       >
-        <span className="min-w-0 flex-1 truncate">
-          {current?.name ?? "Pipeline"}
-        </span>
-        {pipelines.length > 1 && (
-          <span className="text-[13.5px] font-medium text-muted-foreground">
-            {pipelines.length} pipelines
-          </span>
-        )}
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">{current?.name ?? "Pipeline"}</span>
+        <ChevronDown className="size-4 shrink-0" />
       </button>
 
       <Drawer open={open} onOpenChange={setOpen}>

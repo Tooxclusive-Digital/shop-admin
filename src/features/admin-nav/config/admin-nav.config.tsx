@@ -35,9 +35,6 @@ import {
   PiSealPercent,
   PiHandshake,
   PiHandshakeFill,
-  PiKanban,
-  PiPulse,
-  PiListChecks,
   PiShoppingCart,
   PiShoppingCartSimple,
   PiPuzzlePiece,
@@ -89,10 +86,12 @@ export type NavItem = {
   requiredPlan?: string;
   lockReason?: "plan" | "suspended" | "permission";
   exact?: boolean;
+  /** Pages outside `link` that are still this row's, so it stays lit. */
+  alsoActiveOn?: readonly string[];
   /**
    * Drawn as a filled panel rather than a plain row: Sales CRM, which we
-   * want people to find (Tyler, 2026-12-01). Its pages still show only
-   * while you're in it, like any other row's.
+   * want people to find (Tyler, 2026-12-01). One row, with no pages of its
+   * own under it.
    */
   panel?: boolean;
   /** The panel header's icon, when it differs from the rail's. */
@@ -575,13 +574,14 @@ export const main: readonly MenuItem[] = [
   // Sales CRM (was Deals): the work before a sale. Under Plugins, below
   // the screens staff open all day (Tyler, 2026-12-01: "too high, POS,
   // orders, invoices are day to day"), and drawn as a filled panel so
-  // it's still found down here; its pages are tucked under it until
-  // you're in Sales CRM. A paid add-on, so it shows only once the company
-  // has Follow-ups on (see useAdminNavMenu), and only to roles that can
-  // see deals. The pages keep their /sales addresses, which emails and
-  // notifications link to.
+  // it's still found down here. One row that opens the Pipeline: activity
+  // and what's due are on the board itself (Tyler, 2026-12-30). A paid
+  // add-on, so it shows only once the company has Follow-ups on (see
+  // useAdminNavMenu), and only to roles that can see deals.
   {
     title: "Sales CRM",
+    link: "/sales/pipeline",
+    alsoActiveOn: ["/sales/follow-ups"],
     icon: <PiHandshake size={22} />,
     panelIcon: <PiHandshakeFill size={22} />,
     panel: true,
@@ -592,30 +592,8 @@ export const main: readonly MenuItem[] = [
       permissions: ["deals.create"],
     },
     permissions: ["deals.read"],
-    subItems: [
-      {
-        title: "Pipeline",
-        link: "/sales/pipeline",
-        icon: <PiKanban size={22} />,
-        permissions: ["deals.read"],
-      },
-      // Yours due today, overdue included, on the badge.
-      {
-        title: "Follow-ups",
-        link: "/sales/follow-ups",
-        icon: <PiListChecks size={22} />,
-        permissions: ["deals.read"],
-        badgeKey: "followUpsDue",
-      },
-      // What the team logged across the store's deals: owners and
-      // managers only, the people who see every deal.
-      {
-        title: "Activities",
-        link: "/sales/activities",
-        icon: <PiPulse size={22} />,
-        permissions: ["deals.read_all"],
-      },
-    ],
+    // Due today, overdue included.
+    badgeKey: "followUpsDue",
   },
 
   // Selling something ad hoc, outside the shop: turned on rather than

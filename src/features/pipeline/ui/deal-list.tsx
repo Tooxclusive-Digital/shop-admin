@@ -396,8 +396,7 @@ export function DealList({
             ? {
                 icon: <Archive />,
                 title: "Nothing archived",
-                description:
-                  "Deals you archive land here, out of the way and off everyone's reminders.",
+                description: "Deals you archive land here, out of the way.",
               }
             : {
                 icon: <ListFilter />,

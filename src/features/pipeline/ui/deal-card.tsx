@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { personTone } from "@/shared/utils/person-tone";
 import { useDraggable } from "@dnd-kit/core";
-import { CalendarDays, Clock, Flag, PauseCircle } from "lucide-react";
+import { Flag, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import type { DealCard as Deal } from "../types/pipeline.type";
 import { onHoldLabel } from "../config/pipeline-labels";
 import { DealMenu, type DealActions } from "./deal-actions";
+import { FollowUpDay } from "./follow-up-day";
 import {
   daysBetween,
   daysSince,
-  followUpState,
   formatShortDay,
   lagosToday,
 } from "../utils/follow-up-dates";
@@ -104,7 +104,6 @@ export function DealCardBody({
 }) {
   const { wholeFromMinor } = useFormatMoney();
   const today = lagosToday();
-  const fu = followUpState(deal.nextFollowUpAt, today);
   const inStage = daysSince(deal.stageEnteredAt, today);
   const neededIn = deal.neededBy ? daysBetween(today, deal.neededBy) : null;
   const neededSoon =
@@ -126,8 +125,13 @@ export function DealCardBody({
       <div className="truncate pr-6 text-sm font-semibold">
         {deal.customer.name}
       </div>
-      <div className="-mt-1 truncate text-[13.5px] text-muted-foreground">
-        {deal.title}
+      <div className="-mt-1 flex min-w-0 items-baseline gap-2">
+        <span className="min-w-0 flex-1 truncate text-[13.5px] text-muted-foreground">
+          {deal.title}
+        </span>
+        <span className="shrink-0 text-[14px] font-semibold tabular-nums">
+          {wholeFromMinor(deal.valueMinor, deal.currency)}
+        </span>
       </div>
 
       {deal.neededBy && (
@@ -150,35 +154,15 @@ export function DealCardBody({
         </div>
       )}
 
-      {/* Three lines: who, what, then the value, the follow-up and
-          whose it is on one. */}
-      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-        <span className="shrink-0 text-[14px] font-semibold tabular-nums">
-          {wholeFromMinor(deal.valueMinor, deal.currency)}
-        </span>
-        {fu && (
-          <span aria-hidden className="text-xs text-muted-foreground">
-            ·
-          </span>
-        )}
-        {fu?.kind === "overdue" && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-destructive">
-            <Clock className="size-[13px] shrink-0" aria-hidden />
-            <span className="truncate">{fu.label}</span>
-          </span>
-        )}
-        {fu?.kind === "today" && (
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-            <span className="size-[7px] shrink-0 rounded-full bg-orange-500 dark:bg-orange-400" />
-            Today
-          </span>
-        )}
-        {fu?.kind === "upcoming" && (
-          <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            <CalendarDays className="size-[13px] shrink-0" aria-hidden />
-            <span className="truncate">{fu.label}</span>
-          </span>
-        )}
+      {/* What to do next, when someone wrote it; then when, how long it
+          has sat in the stage, and whose it is. */}
+      {deal.nextStep && (
+        <div title={deal.nextStep} className="truncate text-[13px]">
+          {deal.nextStep}
+        </div>
+      )}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <FollowUpDay at={deal.nextFollowUpAt} className="text-xs" />
         <span className="flex-1" />
         {inStage >= STALE_AFTER_DAYS && (
           <span

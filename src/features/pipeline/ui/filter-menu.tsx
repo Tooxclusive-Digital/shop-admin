@@ -1,29 +1,21 @@
 "use client";
 
+import { useId, useState } from "react";
 import { ListFilter } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuTrigger,
-} from "@/shared/ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
 import { SOURCE_LABELS } from "../config/pipeline-labels";
-import type {
-  BoardSort,
-  DealSource,
-  FollowUpFilter,
-  Stage,
-} from "../types/pipeline.type";
+import type { BoardSort, DealSource, Stage } from "../types/pipeline.type";
+import { ALL_MONTHS, monthLabel, shiftMonth, thisMonth } from "../utils/months";
 
 export const ANY = "all";
 export const ARCHIVED = "archived";
@@ -35,219 +27,199 @@ export const SORT_LABELS: Record<BoardSort, string> = {
   needed_by: "Needed by",
 };
 
-export const FOLLOW_UP_LABELS: Record<FollowUpFilter, string> = {
-  overdue: "Overdue",
-  today: "Due today",
-  upcoming: "Upcoming",
-};
+export type Whose = "mine" | "everyone";
+
+/** How many months back "Opened" lists. */
+const MENU_MONTHS = 12;
 
 type Props = {
   view: "board" | "list";
+  /** Null for someone who only ever sees their own deals: no choice. */
+  whose: Whose | null;
+  onWhose: (whose: Whose) => void;
+  /** YYYY-MM the deals were opened in, or ALL_MONTHS. */
+  month: string;
+  onMonth: (month: string) => void;
+  source: DealSource | typeof ANY;
+  onSource: (s: DealSource | typeof ANY) => void;
   /** Board only; the list sorts by its column headings. */
   sort: BoardSort;
   onSort: (sort: BoardSort) => void;
-  /** Won, lost and archived deals have no follow-ups to filter by. */
-  followUpApplies: boolean;
-  followUp: FollowUpFilter | typeof ANY;
-  onFollowUp: (f: FollowUpFilter | typeof ANY) => void;
-  source: DealSource | typeof ANY;
-  onSource: (s: DealSource | typeof ANY) => void;
   /** List only: a stage id, "all" or "archived". */
   stage: string;
   stages: Stage[];
   onStage: (stage: string) => void;
+  onClear: () => void;
   className?: string;
 };
 
 /**
- * Every way to narrow or order the deals, behind one button, so the
- * toolbar stays quiet. The menu stays open while choices are made; the
- * button counts the filters in force.
+ * Every way to narrow or order the deals, behind one button: whose, when
+ * they were opened, where they came from, and the order. The button
+ * counts the filters in force; the order isn't one.
  */
 export function FilterMenu({
   view,
-  sort,
-  onSort,
-  followUpApplies,
-  followUp,
-  onFollowUp,
+  whose,
+  onWhose,
+  month,
+  onMonth,
   source,
   onSource,
+  sort,
+  onSort,
   stage,
   stages,
   onStage,
+  onClear,
   className,
 }: Props) {
+  const [open, setOpen] = useState(false);
   const live = stages.filter((s) => s.type === "open" || s.type === "on_hold");
   const closed = stages.filter((s) => s.type === "won" || s.type === "lost");
-  const stageLabel =
-    stage === ANY
-      ? "Every open stage"
-      : stage === ARCHIVED
-        ? "Archived"
-        : (stages.find((s) => s.id === stage)?.name ?? "Every open stage");
+
+  const current = thisMonth();
+  const months = Array.from({ length: MENU_MONTHS }, (_, i) =>
+    shiftMonth(current, -i),
+  );
+  // A link to an older month still shows which one it is.
+  if (month !== ALL_MONTHS && !months.includes(month)) months.push(month);
 
   const active =
+    (whose === "mine" ? 1 : 0) +
+    (month !== ALL_MONTHS ? 1 : 0) +
     (source !== ANY ? 1 : 0) +
-    (followUpApplies && followUp !== ANY ? 1 : 0) +
     (view === "list" && stage !== ANY ? 1 : 0);
 
-  const clear = () => {
-    onSource(ANY);
-    onFollowUp(ANY);
-    if (view === "list") onStage(ANY);
-  };
-
-  // Picking one thing shouldn't close the menu on the next.
-  const keepOpen = (e: Event) => e.preventDefault();
-
   return (
-    <DropdownMenu>
-      {/* An icon, with what it does in a tooltip; the badge counts the
-          filters in force. */}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={
-                (view === "board" ? "Filter and sort" : "Filter") +
-                (active ? `, ${active} on` : "")
-              }
-              className={cn("relative size-[38px]", className)}
-            >
-              <ListFilter />
-              {active > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 inline-flex size-[18px] items-center justify-center rounded-full bg-primary text-[12px] font-semibold text-primary-foreground tabular-nums ring-2 ring-background">
-                  {active}
-                </span>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>
-          {view === "board" ? "Filter & sort" : "Filter"}
-        </TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="start" className="w-60">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          aria-label={active ? `Filter, ${active} on` : "Filter"}
+          className={className}
+        >
+          <ListFilter />
+          <span className="max-xl:hidden">Filter</span>
+          {active > 0 && <Badge variant="count">{active}</Badge>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        collisionPadding={12}
+        aria-label="Filter deals"
+        className="flex w-[260px] flex-col gap-3 p-3.5"
+      >
+        {whose && (
+          <Field
+            label="Whose deals"
+            value={whose}
+            onChange={(v) => onWhose(v as Whose)}
+            options={[
+              { value: "everyone", label: "Everyone" },
+              { value: "mine", label: "Mine" },
+            ]}
+          />
+        )}
+        <Field
+          label="Opened"
+          value={month}
+          onChange={onMonth}
+          options={[
+            { value: ALL_MONTHS, label: "Any time" },
+            ...months.map((m) => ({
+              value: m,
+              label: m === current ? "This month" : monthLabel(m),
+            })),
+          ]}
+        />
+        <Field
+          label="Source"
+          value={source}
+          onChange={(v) => onSource(v as DealSource | typeof ANY)}
+          options={[
+            { value: ANY, label: "Any source" },
+            ...(Object.keys(SOURCE_LABELS) as DealSource[]).map((s) => ({
+              value: s,
+              label: SOURCE_LABELS[s],
+            })),
+          ]}
+        />
         {view === "board" ? (
-          <>
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Sort by
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(v) => onSort(v as BoardSort)}
-            >
-              {(Object.keys(SORT_LABELS) as BoardSort[]).map((k) => (
-                <DropdownMenuRadioItem key={k} value={k} onSelect={keepOpen}>
-                  {SORT_LABELS[k]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </>
+          <Field
+            label="Sort by"
+            value={sort}
+            onChange={(v) => onSort(v as BoardSort)}
+            options={(Object.keys(SORT_LABELS) as BoardSort[]).map((k) => ({
+              value: k,
+              label: SORT_LABELS[k],
+            }))}
+          />
         ) : (
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              Stage
-              <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
-                {stageLabel}
-              </span>
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-52">
-              <DropdownMenuRadioGroup value={stage} onValueChange={onStage}>
-                <DropdownMenuRadioItem value={ANY} onSelect={keepOpen}>
-                  Every open stage
-                </DropdownMenuRadioItem>
-                {live.map((s) => (
-                  <DropdownMenuRadioItem
-                    key={s.id}
-                    value={s.id}
-                    onSelect={keepOpen}
-                  >
-                    {s.name}
-                  </DropdownMenuRadioItem>
-                ))}
-                <DropdownMenuSeparator />
-                {closed.map((s) => (
-                  <DropdownMenuRadioItem
-                    key={s.id}
-                    value={s.id}
-                    onSelect={keepOpen}
-                  >
-                    {s.name}
-                  </DropdownMenuRadioItem>
-                ))}
-                <DropdownMenuRadioItem value={ARCHIVED} onSelect={keepOpen}>
-                  Archived
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+          <Field
+            label="Stage"
+            value={stage}
+            onChange={onStage}
+            options={[
+              { value: ANY, label: "Every open stage" },
+              ...[...live, ...closed].map((s) => ({
+                value: s.id,
+                label: s.name,
+              })),
+              { value: ARCHIVED, label: "Archived" },
+            ]}
+          />
         )}
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={onClear}
+            className={cn(
+              "rounded text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+              !active && "invisible",
+            )}
+          >
+            Clear filters
+          </button>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Done
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
-        {followUpApplies && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs text-muted-foreground">
-              Follow-up
-            </DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={followUp}
-              onValueChange={(v) =>
-                onFollowUp(v as FollowUpFilter | typeof ANY)
-              }
-            >
-              <DropdownMenuRadioItem value={ANY} onSelect={keepOpen}>
-                Any
-              </DropdownMenuRadioItem>
-              {(Object.keys(FOLLOW_UP_LABELS) as FollowUpFilter[]).map((f) => (
-                <DropdownMenuRadioItem key={f} value={f} onSelect={keepOpen}>
-                  {FOLLOW_UP_LABELS[f]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </>
-        )}
-
-        <DropdownMenuSeparator />
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            Source
-            <span className="ml-auto truncate pl-3 text-xs text-muted-foreground">
-              {source === ANY ? "Any" : SOURCE_LABELS[source]}
-            </span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent className="w-44">
-            <DropdownMenuRadioGroup
-              value={source}
-              onValueChange={(v) => onSource(v as DealSource | typeof ANY)}
-            >
-              <DropdownMenuRadioItem value={ANY} onSelect={keepOpen}>
-                Any source
-              </DropdownMenuRadioItem>
-              {(Object.keys(SOURCE_LABELS) as DealSource[]).map((s) => (
-                <DropdownMenuRadioItem key={s} value={s} onSelect={keepOpen}>
-                  {SOURCE_LABELS[s]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-
-        {active > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={clear}
-              className="font-semibold text-primary focus:text-primary"
-            >
-              Clear filters
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+function Field({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-[13.5px] text-muted-foreground">
+        {label}
+      </label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id} className="px-3">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

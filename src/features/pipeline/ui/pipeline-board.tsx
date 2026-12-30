@@ -53,6 +53,8 @@ type Props = {
   onLoadMore: (columnKey: string) => void;
   loadingMore: string | null;
   editing?: StageEditing;
+  /** A filter or a search is on, so an empty board isn't a new one. */
+  narrowed?: boolean;
 };
 
 // Cards first, then whatever the pointer is over: a drop on a column's
@@ -125,7 +127,7 @@ export function boardColumns(
             color: ARCHIVED_COLOR,
             icon: <Archive />,
             emptyText:
-              "Drag a deal here to take it off the board without closing it. Nobody is reminded about it.",
+              "Drag a deal here to take it off the board without closing it.",
           },
         ]
       : []),
@@ -141,6 +143,7 @@ export function PipelineBoard({
   onLoadMore,
   loadingMore,
   editing,
+  narrowed,
 }: Props) {
   const [active, setActive] = useState<Deal | null>(null);
 
@@ -155,7 +158,9 @@ export function PipelineBoard({
 
   // Nothing anywhere, as opposed to nothing matching a filter.
   const boardEmpty =
-    board.summary.openCount === 0 && board.stages.every((s) => !s.count);
+    !narrowed &&
+    board.summary.openCount === 0 &&
+    board.stages.every((s) => !s.count);
 
   const columns = boardColumns(board, actions, canCreate);
 

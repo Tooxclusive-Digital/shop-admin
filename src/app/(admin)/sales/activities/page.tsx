@@ -1,7 +1,6 @@
-import { TeamActivityClient } from "@/features/pipeline/ui/team-activity-client";
+import { redirect } from "next/navigation";
 
-const page = () => {
-  return <TeamActivityClient />;
-};
+/** Activity is a panel on the Pipeline now; the old address opens it. */
+const page = () => redirect("/sales/pipeline?activity=1");
 
 export default page;
