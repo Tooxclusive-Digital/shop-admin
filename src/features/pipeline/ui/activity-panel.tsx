@@ -6,8 +6,8 @@ import {
   Activity as ActivityIcon,
   CalendarCheck2,
   CalendarDays,
-  ChevronDown,
   Instagram,
+  ListFilter,
   Mail,
   MapPin,
   MessageCircle,
@@ -16,21 +16,32 @@ import {
   StickyNote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { FilterChips } from "@/shared/ui/filter-chips";
 import Loading from "@/shared/ui/loading";
-import { useAuthPermissions } from "@/lib/auth/use-permissions";
-import { hasPermission } from "@/lib/auth/has-permission";
-import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/shared/ui/sheet";
 import { useAssignableUsers, useTeamActivity } from "../hooks/use-pipeline";
 import type { TeamActivity, TeamActivityFilters } from "../api/pipeline.api";
 import { activityTone } from "../config/activity-colors";
@@ -43,7 +54,7 @@ const ALL = "all";
 const EVERYONE = "everyone";
 
 const KINDS: { value: Kind | typeof ALL; label: string }[] = [
-  { value: ALL, label: "All" },
+  { value: ALL, label: "Everything" },
   { value: "follow_up", label: "Follow-ups" },
   { value: "call", label: "Calls" },
   { value: "whatsapp", label: "WhatsApp" },
@@ -54,7 +65,7 @@ const KINDS: { value: Kind | typeof ALL; label: string }[] = [
 ];
 
 const PERIODS: { value: Period | typeof ALL; label: string }[] = [
-  { value: ALL, label: "All time" },
+  { value: ALL, label: "Any time" },
   { value: "today", label: "Today" },
   { value: "this_week", label: "This week" },
   { value: "last_week", label: "Last week" },
@@ -110,33 +121,51 @@ function when(at: string) {
 }
 
 /**
- * What the team did across the store's deals, newest first: follow-ups
- * set and ticked off, and calls, WhatsApps, visits, emails and notes
- * logged, by who did them. For owners and managers, to see the work
- * being done without opening each deal. The store is the one picked at
- * the top, as on the board.
+ * What the team did across the store's deals, newest first, in a panel
+ * over the board: follow-ups set and ticked off, and calls, WhatsApps,
+ * visits, emails and notes logged, by who did them. For owners and
+ * managers, to see the work being done without opening each deal.
  */
-export function TeamActivityClient() {
-  const { activeStoreId } = useStoreScope();
-  const { permissions } = useAuthPermissions();
-  const canSee = hasPermission(permissions, ["deals.read_all"]);
-  const people = useAssignableUsers(canSee ? activeStoreId : null);
+export function ActivityPanel({
+  open,
+  onOpenChange,
+  storeId,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  storeId: string;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        aria-describedby={undefined}
+        className="w-full gap-0 bg-background p-0 sm:max-w-[400px]"
+      >
+        <SheetHeader className="shrink-0 px-4 pt-3.5 pb-2.5">
+          <SheetTitle>Activity</SheetTitle>
+        </SheetHeader>
+        {/* Mounted only while open, so the board never fetches it. */}
+        <Feed storeId={storeId} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Feed({ storeId }: { storeId: string }) {
+  const people = useAssignableUsers(storeId);
 
   const [kind, setKind] = useState<Kind | typeof ALL>(ALL);
   const [person, setPerson] = useState<string>(EVERYONE);
   const [period, setPeriod] = useState<Period | typeof ALL>(ALL);
 
-  const filters = useMemo<TeamActivityFilters | null>(
-    () =>
-      canSee && activeStoreId
-        ? {
-            storeId: activeStoreId,
-            ...(kind !== ALL ? { type: kind } : {}),
-            ...(person !== EVERYONE ? { personId: person } : {}),
-            ...(period !== ALL ? { period } : {}),
-          }
-        : null,
-    [canSee, activeStoreId, kind, person, period],
+  const filters = useMemo<TeamActivityFilters>(
+    () => ({
+      storeId,
+      ...(kind !== ALL ? { type: kind } : {}),
+      ...(person !== EVERYONE ? { personId: person } : {}),
+      ...(period !== ALL ? { period } : {}),
+    }),
+    [storeId, kind, person, period],
   );
   const feed = useTeamActivity(filters);
   const rows = useMemo(
@@ -144,71 +173,78 @@ export function TeamActivityClient() {
     [feed.data],
   );
 
-  if (!activeStoreId) return <Loading />;
-  if (!canSee) {
-    return (
-      <EmptyState
-        icon={<ActivityIcon />}
-        title="Only owners and managers see the team's activity"
-        description="Your own work is on each deal and in Follow-ups."
-      />
-    );
-  }
-
-  const personName =
-    person === EVERYONE
-      ? "Everyone"
-      : (people.data?.find((p) => p.id === person)?.name ?? "Someone");
-  const periodName = PERIODS.find((p) => p.value === period)?.label;
-  const filtered = kind !== ALL || person !== EVERYONE || period !== ALL;
+  const narrowed = (kind !== ALL ? 1 : 0) + (period !== ALL ? 1 : 0);
+  const filtered = narrowed > 0 || person !== EVERYONE;
+  // Picking the kind shouldn't close the menu on the period.
+  const keepOpen = (e: Event) => e.preventDefault();
 
   return (
-    <section>
-      {/* As on Follow-ups: the title and the controls on one row. */}
-      <div className="mb-[22px] flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
-          Activities
-        </h1>
-        <span aria-hidden className="flex-1" />
+    <>
+      <div className="flex shrink-0 items-center gap-2 border-b px-4 pb-3">
+        <Select value={person} onValueChange={setPerson}>
+          <SelectTrigger aria-label="Whose activity" className="px-3">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="max-h-80">
+            <SelectItem value={EVERYONE}>Everyone</SelectItem>
+            {(people.data ?? []).map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.isYou ? `${p.name} (you)` : p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="max-w-[220px]">
-              <span className="truncate">{personName}</span>
-              <ChevronDown className="text-muted-foreground" />
+            <Button
+              variant="outline"
+              className="px-2.5"
+              aria-label={
+                narrowed
+                  ? `Filter by kind and time, ${narrowed} on`
+                  : "Filter by kind and time"
+              }
+            >
+              <ListFilter />
+              {narrowed > 0 && <Badge variant="count">{narrowed}</Badge>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="max-h-80 w-56 overflow-y-auto"
+            className="max-h-[70dvh] w-48 overflow-y-auto"
           >
-            <DropdownMenuRadioGroup value={person} onValueChange={setPerson}>
-              <DropdownMenuRadioItem value={EVERYONE}>
-                Everyone
-              </DropdownMenuRadioItem>
-              <DropdownMenuSeparator />
-              {(people.data ?? []).map((p) => (
-                <DropdownMenuRadioItem key={p.id} value={p.id}>
-                  {p.isYou ? `${p.name} (you)` : p.name}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              {periodName}
-              <ChevronDown className="text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              When
+            </DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={period}
               onValueChange={(v) => setPeriod(v as Period | typeof ALL)}
             >
               {PERIODS.map((p) => (
-                <DropdownMenuRadioItem key={p.value} value={p.value}>
+                <DropdownMenuRadioItem
+                  key={p.value}
+                  value={p.value}
+                  onSelect={keepOpen}
+                >
                   {p.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Kind
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={kind}
+              onValueChange={(v) => setKind(v as Kind | typeof ALL)}
+            >
+              {KINDS.map((k) => (
+                <DropdownMenuRadioItem
+                  key={k.value}
+                  value={k.value}
+                  onSelect={keepOpen}
+                >
+                  {k.label}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
@@ -216,46 +252,43 @@ export function TeamActivityClient() {
         </DropdownMenu>
       </div>
 
-      <FilterChips
-        className="mb-4"
-        value={kind}
-        onChange={(v) => setKind(v as Kind | typeof ALL)}
-        chips={KINDS}
-      />
-
-      {feed.isPending ? (
-        <Loading />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={<ActivityIcon />}
-          title={filtered ? "Nothing matches" : "Nothing logged yet"}
-          description={
-            filtered
-              ? "Try someone else, another kind, or a longer period."
-              : "Follow-ups your team sets and ticks off, and the calls, WhatsApps, visits and notes they log on deals, show here, newest first."
-          }
-        />
-      ) : (
-        <>
-          <ul className="divide-y rounded-[10px] border">
-            {rows.map((a) => (
-              <Row key={a.id} activity={a} />
-            ))}
-          </ul>
-          {feed.hasNextPage && (
-            <div className="mt-4 flex justify-center">
-              <Button
-                variant="outline"
-                onClick={() => feed.fetchNextPage()}
-                isLoading={feed.isFetchingNextPage}
-              >
-                Show older
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </section>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {feed.isPending ? (
+          <Loading />
+        ) : rows.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={<ActivityIcon />}
+              title={filtered ? "Nothing matches" : "Nothing logged yet"}
+              description={
+                filtered
+                  ? "Try someone else, another kind, or a longer period."
+                  : "The calls, WhatsApps, visits, notes and follow-ups your team logs on deals show here, newest first."
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <ul className="divide-y">
+              {rows.map((a) => (
+                <Row key={a.id} activity={a} />
+              ))}
+            </ul>
+            {feed.hasNextPage && (
+              <div className="flex justify-center border-t p-4">
+                <Button
+                  variant="outline"
+                  onClick={() => feed.fetchNextPage()}
+                  isLoading={feed.isFetchingNextPage}
+                >
+                  Show older
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

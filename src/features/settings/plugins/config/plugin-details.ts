@@ -40,16 +40,16 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
   follow_ups: {
     tagline: "A sales pipeline for businesses that sell through quotes.",
     about: [
-      "Every enquiry becomes a deal on a board, and every open deal has a dated next step. Your team gets a reminder each morning of who to follow up.",
+      "Every enquiry becomes a deal on a board, and every open deal has a dated next step. The board shows what needs attention first.",
       "Deals move on their own when a quote is sent or a deposit is paid, and an enquiry from your website opens one by itself.",
     ],
     adds: [
-      "Sales CRM in your sidebar: the deals board, follow-ups and activities",
-      "A morning email with the day's follow-ups",
+      "Sales CRM in your sidebar: the deals board, and what your team logs on each deal",
+      "A count of the follow-ups due today, beside it",
     ],
-    open: { label: "Open Follow-ups", href: "/sales/follow-ups" },
+    open: { label: "Open Pipeline", href: "/sales/pipeline" },
     cost: "A paid add-on, billed on top of your plan.",
-    whenOff: "Sales CRM leaves your sidebar and the morning reminders stop.",
+    whenOff: "Sales CRM leaves your sidebar. Your deals are kept.",
   },
   payment_links: {
     tagline: "Get paid with a link, without a shop visit.",

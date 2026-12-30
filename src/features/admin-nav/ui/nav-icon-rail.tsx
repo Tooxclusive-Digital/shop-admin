@@ -8,13 +8,13 @@ import {
   type MenuItem,
   type NavItem,
 } from "../config/admin-nav.config";
-import { isLinkOrDescendant } from "../hooks/use-admin-nav-menu";
+import { isLinkOrDescendant, isRowActive } from "../hooks/use-admin-nav-menu";
 import { cn } from "@/lib/utils";
 
 /**
  * The sidebar as icons only, with each row's name on hover: what the AI
  * Assistant and Point of Sale show while they're open. It keeps the whole
- * menu. A row with pages under it (Sales CRM, Finance) opens its
+ * menu. A row with pages under it (Finance) opens its
  * first page, as it does in the full sidebar, and counts as the current
  * row on any of them. Gaps stay where the full sidebar has them.
  */
@@ -43,16 +43,10 @@ export function NavIconRail({
         );
         const href = item.link ?? subs.find((s) => !s.locked && s.link)?.link;
         const isActive =
-          isLinkOrDescendant(pathname, item.link, item.exact) ||
+          isRowActive(pathname, item) ||
           subs.some((s) => isLinkOrDescendant(pathname, s.link, s.exact));
-        // A panel (Sales CRM) carries its pages' counts: they're not
-        // listed in the rail, so nothing waiting is hidden.
         const panel = !!item.panel && !item.locked;
-        const badge = item.locked
-          ? null
-          : panel
-            ? subs.reduce((n, s) => n + (getItemBadge(s) ?? 0), 0) || null
-            : getItemBadge(item);
+        const badge = item.locked ? null : getItemBadge(item);
 
         const iconClass =
           "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-[22px]";

@@ -15,6 +15,7 @@ import {
   ENTERPRISE_CONTACT_EMAIL,
   isEnterpriseLocked,
   isLinkOrDescendant,
+  isRowActive,
   lockTooltipText,
 } from "../hooks/use-admin-nav-menu";
 
@@ -156,7 +157,6 @@ export function NavMenuList({
             <NavPanel
               key={`${item.title}-${index}`}
               item={item}
-              subs={subs}
               index={index}
               pathname={pathname}
               getItemBadge={getItemBadge}
@@ -471,52 +471,25 @@ export function NavMenuList({
 
 /**
  * Sales CRM in the sidebar: a softly filled panel, its name and icon in
- * the brand blue, and a "+" for a new deal (the pipeline's quick-add).
- * Its pages are tucked under it and open while you're in Sales CRM, the
- * way every other section works (Tyler, 2026-12-01: "not showing it
- * full"); while tucked, the header carries their count, so a follow-up
- * due is never hidden. The page you're on is a white chip within the
- * fill, so it still reads as the one selected thing.
+ * the brand blue, and a "+" for a new deal (the pipeline's quick-add). It
+ * is one row that opens the Pipeline, with the count of what's due today
+ * or overdue, and fills a little more while you're there.
  */
 function NavPanel({
   item,
-  subs,
   index,
   pathname,
   getItemBadge,
   onNavigate,
 }: {
   item: NavItem;
-  subs: NavItem[];
   index: number;
   pathname: string;
   getItemBadge: (item: NavItem) => number | null;
   onNavigate?: () => void;
 }) {
-  const href =
-    item.link ?? subs.find((s) => !s.locked && s.link)?.link ?? undefined;
-  const inSection =
-    isLinkOrDescendant(pathname, item.link, item.exact) ||
-    subs.some((s) => isLinkOrDescendant(pathname, s.link, s.exact));
-  const tuckedBadge = inSection
-    ? 0
-    : subs.reduce((n, s) => n + (s.locked ? 0 : (getItemBadge(s) ?? 0)), 0);
-  const header = (
-    <>
-      <span className="flex shrink-0 [&_svg]:size-[18px]">
-        {item.panelIcon ?? item.icon}
-      </span>
-      <span className="flex-1 truncate">{item.title}</span>
-      {tuckedBadge ? <Badge variant="count">{tuckedBadge}</Badge> : null}
-    </>
-  );
-  const headerClass =
-    "flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-[5px] text-[13px] font-semibold text-primary";
-  // Icons 2px smaller than the header's, with 2px more gap, so the page
-  // names line up under "Sales CRM".
-  const rowClass =
-    "flex items-center gap-3.5 rounded-lg px-2 py-[5px] text-[13px] transition-colors";
-  const rowIcon = "flex shrink-0 [&_svg]:size-4";
+  const active = isRowActive(pathname, item);
+  const badge = getItemBadge(item);
 
   return (
     <motion.div
@@ -524,117 +497,40 @@ function NavPanel({
       initial="hidden"
       animate="visible"
       variants={navItemVariants}
-      className="my-1 rounded-xl border border-primary/15 bg-primary/[0.06] p-1"
+      className={cn(
+        "my-1 flex items-center gap-1 rounded-xl border p-1 transition-colors",
+        active
+          ? "border-primary/25 bg-primary/[0.12]"
+          : "border-primary/15 bg-primary/[0.06]",
+      )}
     >
-      <div className="flex items-center gap-1">
-        {href ? (
-          <Link
-            href={href}
-            onClick={() => onNavigate?.()}
-            className={cn(
-              headerClass,
-              "transition-colors hover:bg-primary/[0.06]",
-            )}
-          >
-            {header}
-          </Link>
-        ) : (
-          <div className={headerClass}>{header}</div>
-        )}
-        {item.quickAdd ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                href={item.quickAdd.href}
-                onClick={() => onNavigate?.()}
-                aria-label={item.quickAdd.label}
-                className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <Plus className="size-3.5" aria-hidden />
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="right">{item.quickAdd.label}</TooltipContent>
-          </Tooltip>
-        ) : null}
-      </div>
-
-      <AnimatePresence initial={false}>
-        {inSection && (
-          <motion.ul
-            key="pages"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: "easeInOut" }}
-            style={{ overflow: "hidden" }}
-            className="mt-0.5 flex flex-col gap-0.5"
-          >
-            {subs.map((sub, subIndex) => {
-              const active = isLinkOrDescendant(pathname, sub.link, sub.exact);
-              const badge = sub.locked ? null : getItemBadge(sub);
-              const icon = (
-                <span
-                  className={cn(
-                    rowIcon,
-                    active ? "text-coral" : "text-muted-foreground",
-                  )}
-                >
-                  {sub.icon}
-                </span>
-              );
-              return (
-                <motion.li
-                  key={sub.link ?? sub.title}
-                  custom={subIndex}
-                  initial="hidden"
-                  animate="visible"
-                  variants={subItemVariants}
-                >
-                  {sub.lockReason === "permission" ? (
-                    <div
-                      className={cn(
-                        rowClass,
-                        "cursor-not-allowed font-medium text-muted-foreground/60",
-                      )}
-                    >
-                      {icon}
-                      <span className="truncate">{sub.title}</span>
-                    </div>
-                  ) : sub.locked ? (
-                    <Link
-                      href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                      className={cn(
-                        rowClass,
-                        "font-medium text-muted-foreground/60 hover:bg-primary/[0.06]",
-                      )}
-                    >
-                      {icon}
-                      <span className="flex-1 truncate">{sub.title}</span>
-                      <Lock size={11} className="text-muted-foreground/40" />
-                    </Link>
-                  ) : (
-                    <Link
-                      href={sub.link!}
-                      onClick={() => onNavigate?.()}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        rowClass,
-                        active
-                          ? "-my-0.5 bg-background py-[7px] font-semibold text-primary shadow-sm ring-1 ring-primary/10 dark:bg-white/[0.08] dark:ring-0"
-                          : "font-medium text-sidebar-foreground/75 hover:bg-primary/[0.06] hover:text-sidebar-foreground",
-                      )}
-                    >
-                      {icon}
-                      <span className="flex-1 truncate">{sub.title}</span>
-                      {badge ? <Badge variant="count">{badge}</Badge> : null}
-                    </Link>
-                  )}
-                </motion.li>
-              );
-            })}
-          </motion.ul>
-        )}
-      </AnimatePresence>
+      <Link
+        href={item.link ?? "#"}
+        onClick={() => onNavigate?.()}
+        aria-current={active ? "page" : undefined}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-[5px] text-[13px] font-semibold text-primary transition-colors hover:bg-primary/[0.06]"
+      >
+        <span className="flex shrink-0 [&_svg]:size-[18px]">
+          {item.panelIcon ?? item.icon}
+        </span>
+        <span className="flex-1 truncate">{item.title}</span>
+        {badge ? <Badge variant="count">{badge}</Badge> : null}
+      </Link>
+      {item.quickAdd ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              href={item.quickAdd.href}
+              onClick={() => onNavigate?.()}
+              aria-label={item.quickAdd.label}
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <Plus className="size-3.5" aria-hidden />
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side="right">{item.quickAdd.label}</TooltipContent>
+        </Tooltip>
+      ) : null}
     </motion.div>
   );
 }

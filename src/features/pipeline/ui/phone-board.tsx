@@ -2,22 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock, Flag, PauseCircle } from "lucide-react";
+import { Flag, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
+import Loading from "@/shared/ui/loading";
 import { useFormatMoney } from "@/shared/utils/format-money";
 import { onHoldLabel } from "../config/pipeline-labels";
 import type { Board, DealCard as Deal } from "../types/pipeline.type";
 import {
   daysBetween,
   daysSince,
-  followUpState,
   formatShortDay,
   lagosToday,
 } from "../utils/follow-up-dates";
 import type { DealActions } from "./deal-actions";
 import { DealActionSheet } from "./deal-action-sheet";
 import { initials } from "./deal-card";
+import { NextStep } from "./next-step";
 import { boardColumns, type ColumnSpec } from "./pipeline-board";
 
 type ReadyBoard = Extract<Board, { isSetUp: true }>;
@@ -27,20 +28,31 @@ const HOLD_MS = 450;
 const STALE_AFTER_DAYS = 7;
 const NEEDED_BY_WARNING_DAYS = 7;
 
+/** The first tab: everything overdue or due today, whatever its stage. */
+export const DUE = "due";
+
 /**
- * The board at phone width, as in the approved mockup: the stages as tabs
- * along the top, one stage's deals below, and press-and-hold on a deal
- * for the sheet that moves it, since columns can't be dragged between
- * on a phone.
+ * The board at phone width: what needs attention first, then the stages,
+ * as tabs along the top, one tab's deals below, and press-and-hold on a
+ * deal for the sheet that moves it, since columns can't be dragged
+ * between on a phone.
  */
 export function PhoneBoard({
   board,
+  due,
+  tab,
+  onTab,
   actions,
   canMove,
   onLoadMore,
   loadingMore,
 }: {
   board: ReadyBoard;
+  /** What needs attention: how many, and its deals once they're asked for. */
+  due: { count: number; board: ReadyBoard | null };
+  /** DUE or a stage; anything else is the first stage. */
+  tab: string;
+  onTab: (tab: string) => void;
   actions: DealActions;
   canMove: boolean;
   onLoadMore: (columnKey: string) => void;
@@ -48,21 +60,40 @@ export function PhoneBoard({
 }) {
   const { wholeFromMinor } = useFormatMoney();
   const columns = boardColumns(board, actions, false);
-  const [picked, setPicked] = useState<string | null>(null);
+  const onDue = tab === DUE;
   // The first stage until one is picked; a removed stage falls back too.
-  const current = columns.find((c) => c.key === picked) ?? columns[0];
+  const current = columns.find((c) => c.key === tab) ?? columns[0];
   const [held, setHeld] = useState<Deal | null>(null);
 
   // Keep the picked tab in view when the row is wider than the phone.
   const tabsRef = useRef<HTMLDivElement>(null);
+  const selectedKey = onDue ? DUE : current?.key;
   useEffect(() => {
     tabsRef.current
       ?.querySelector<HTMLElement>('[aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [current?.key]);
+  }, [selectedKey]);
 
   if (!current) return null;
-  const { pile } = current;
+
+  // Every live stage's due deals in one list, the longest waiting first.
+  const dueColumns = due.board
+    ? boardColumns(due.board, actions, false).filter((c) => c.kind === "live")
+    : [];
+  const dueDeals = dueColumns
+    .flatMap((column) => column.pile.deals.map((deal) => ({ deal, column })))
+    .sort((a, b) =>
+      (a.deal.nextFollowUpAt ?? "").localeCompare(b.deal.nextFollowUpAt ?? ""),
+    );
+
+  const name = onDue ? "Needs attention" : current.name;
+  const shown = onDue
+    ? dueDeals
+    : current.pile.deals.map((deal) => ({ deal, column: current }));
+  const more = onDue ? dueColumns.find((c) => c.pile.hasMore) : current;
+  const totalMinor = onDue
+    ? dueColumns.reduce((n, c) => n + c.pile.totalMinor, 0)
+    : current.pile.totalMinor;
 
   return (
     <div>
@@ -72,86 +103,68 @@ export function PhoneBoard({
         aria-label="Stages"
         className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-3 sm:-mx-5 sm:px-5"
       >
-        {columns.map((c) => {
-          const selected = c.key === current.key;
-          return (
-            <button
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setPicked(c.key)}
-              className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[14px] font-medium transition-colors",
-                selected
-                  ? "border-primary bg-primary font-semibold text-primary-foreground"
-                  : "bg-background text-foreground",
-              )}
-            >
-              {c.color && (
-                <span
-                  aria-hidden
-                  className={cn("size-2 shrink-0 rounded-full", c.color)}
-                />
-              )}
-              {c.name}
-              <span
-                className={cn(
-                  "tabular-nums",
-                  selected
-                    ? "text-primary-foreground/80"
-                    : "text-muted-foreground",
-                )}
-              >
-                {c.pile.count}
-              </span>
-            </button>
-          );
-        })}
+        <Tab selected={onDue} onClick={() => onTab(DUE)}>
+          {`Needs attention (${due.count})`}
+        </Tab>
+        {columns.map((c) => (
+          <Tab
+            key={c.key}
+            selected={!onDue && c.key === current.key}
+            onClick={() => onTab(c.key)}
+            color={c.color}
+          >
+            {`${c.name} (${c.pile.count})`}
+          </Tab>
+        ))}
       </div>
 
       <section
         role="tabpanel"
-        aria-label={current.name}
+        aria-label={name}
         className="-mx-3 border-t bg-muted px-3 pb-4 sm:-mx-5 sm:px-5 dark:bg-background"
       >
         <div className="flex items-baseline justify-between px-0.5 pt-3 pb-2.5">
-          <span className="text-sm font-semibold">{current.name}</span>
+          <span className="text-sm font-semibold">{name}</span>
           <span className="text-[14px] text-muted-foreground tabular-nums">
-            {wholeFromMinor(pile.totalMinor, board.currency)}
+            {wholeFromMinor(totalMinor, board.currency)}
           </span>
         </div>
 
+        {onDue && !due.board && <Loading />}
+
         <div className="flex flex-col gap-2">
-          {pile.deals.map((deal) => (
+          {shown.map(({ deal, column }) => (
             <PhoneDealCard
               key={deal.id}
               deal={deal}
-              column={current}
+              column={column}
+              showStage={onDue}
               onHold={canMove ? () => setHeld(deal) : undefined}
             />
           ))}
         </div>
 
-        {pile.count === 0 && (
+        {shown.length === 0 && (!onDue || due.board) && (
           <p className="rounded-[10px] border border-dashed bg-background px-4 py-5 text-center text-[14px] text-muted-foreground">
-            Nothing in {current.name} yet.
+            {onDue
+              ? "Nothing is overdue or due today."
+              : `Nothing in ${current.name} yet.`}
           </p>
         )}
 
-        {pile.hasMore && (
+        {more?.pile.hasMore && (
           <Button
             variant="ghost"
             size="sm"
             className="mt-2 w-full text-muted-foreground"
-            onClick={() => onLoadMore(current.key)}
-            isLoading={loadingMore === current.key}
+            onClick={() => onLoadMore(more.key)}
+            isLoading={loadingMore === more.key}
           >
-            Show {Math.min(25, pile.count - pile.deals.length)} more
+            Show {Math.min(25, more.pile.count - more.pile.deals.length)} more
           </Button>
         )}
 
-        {canMove && pile.deals.length > 0 && (
+        {canMove && shown.length > 0 && (
           <p className="mt-3.5 text-center text-[13.5px] text-muted-foreground">
             Press and hold a deal to move it to another stage
           </p>
@@ -160,7 +173,7 @@ export function PhoneBoard({
 
       <DealActionSheet
         deal={held}
-        archived={current.kind === "archived"}
+        archived={!onDue && current.kind === "archived"}
         actions={actions}
         onClose={() => setHeld(null)}
       />
@@ -168,19 +181,57 @@ export function PhoneBoard({
   );
 }
 
+function Tab({
+  selected,
+  onClick,
+  color,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  /** The stage's colour, as a background class. */
+  color?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[14px] font-medium tabular-nums transition-colors",
+        selected
+          ? "border-primary bg-primary font-semibold text-primary-foreground"
+          : "bg-background text-foreground",
+      )}
+    >
+      {color && (
+        <span
+          aria-hidden
+          className={cn("size-2 shrink-0 rounded-full", color)}
+        />
+      )}
+      {children}
+    </button>
+  );
+}
+
 function PhoneDealCard({
   deal,
   column,
+  showStage,
   onHold,
 }: {
   deal: Deal;
   column: ColumnSpec;
+  /** In a list of deals from every stage, which one it's in. */
+  showStage?: boolean;
   onHold?: () => void;
 }) {
   const { wholeFromMinor } = useFormatMoney();
   const { pressing, ...holdHandlers } = useHold(onHold);
   const today = lagosToday();
-  const fu = followUpState(deal.nextFollowUpAt, today);
   const inStage = daysSince(deal.stageEnteredAt, today);
   const neededIn = deal.neededBy ? daysBetween(today, deal.neededBy) : null;
   const neededSoon =
@@ -209,7 +260,7 @@ function PhoneDealCard({
         </span>
       </div>
       <div className="mt-0.5 truncate text-[14px] text-muted-foreground">
-        {deal.title}
+        {showStage ? `${deal.title} · ${column.name}` : deal.title}
       </div>
 
       {deal.neededBy && (
@@ -233,24 +284,7 @@ function PhoneDealCard({
       )}
 
       <div className="mt-2.5 flex items-center gap-1.5">
-        {fu?.kind === "overdue" && (
-          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-destructive">
-            <Clock className="size-[13px]" aria-hidden />
-            {fu.label}
-          </span>
-        )}
-        {fu?.kind === "today" && (
-          <span className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold">
-            <span className="size-[7px] rounded-full bg-orange-500 dark:bg-orange-400" />
-            Today
-          </span>
-        )}
-        {fu?.kind === "upcoming" && (
-          <span className="inline-flex items-center gap-1.5 text-[13.5px] text-muted-foreground">
-            <CalendarDays className="size-[13px]" aria-hidden />
-            {fu.label}
-          </span>
-        )}
+        <NextStep deal={deal} className="text-[13.5px]" />
         <span className="flex-1" />
         {column.kind === "live" && inStage >= STALE_AFTER_DAYS && (
           <span className="text-xs text-muted-foreground tabular-nums">

@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BackButton } from "@/shared/ui/back-button";
 import { DataTable } from "@/shared/ui/data-table";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { FilterChips } from "@/shared/ui/filter-chips";
@@ -59,8 +60,8 @@ export function FollowUpsClient() {
   // store sees that store's follow-ups, never the rest of the company's.
   const { activeStoreId } = useStoreScope();
 
-  // The tab lives in the address, so the 8:00 email and the sidebar
-  // land on Due and a refresh stays where it was.
+  // The tab lives in the address, so a link
+  // lands on Due and a refresh stays where it was.
   const tabParam = searchParams.get("tab");
   const tab: FollowUpTab = isTab(tabParam) ? tabParam : "due";
 
@@ -185,6 +186,7 @@ export function FollowUpsClient() {
 
   return (
     <section>
+      <BackButton href="/sales/pipeline" label="Pipeline" />
       {/* As on Pipeline: the title and every control on one row. On a
           phone, the counts under the title, then the controls. */}
       <div className="mb-[22px] flex flex-wrap items-center gap-2">

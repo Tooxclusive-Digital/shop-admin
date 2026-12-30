@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Activity,
   Archive,
   CheckCircle2,
-  Kanban,
-  List,
+  ListChecks,
+  MoreHorizontal,
   Plus,
   Search,
   Settings2,
-  User,
-  Users,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -25,13 +23,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import Loading from "@/shared/ui/loading";
 import PageHeader from "@/shared/ui/page-header";
-import { FilterChips } from "@/shared/ui/filter-chips";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { hasPermission } from "@/lib/auth/has-permission";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
@@ -55,24 +53,25 @@ import type {
   DealListFilters,
   DealListSort,
   DealSource,
-  FollowUpFilter,
 } from "../types/pipeline.type";
-import { lagosToday } from "../utils/follow-up-dates";
 import { ALL_MONTHS, isMonth, monthName, thisMonth } from "../utils/months";
-import { MonthPicker } from "./month-picker";
+import { ActivityPanel } from "./activity-panel";
 import { useDealActions } from "./deal-actions";
 import { PhonePipelineSwitcher, PipelineSwitcher } from "./pipeline-switcher";
 import { NewPipelineSheet } from "./new-pipeline-sheet";
 import { DealList } from "./deal-list";
-import { ANY as ALL, ARCHIVED, FilterMenu } from "./filter-menu";
+import { ANY as ALL, ARCHIVED, FilterMenu, type Whose } from "./filter-menu";
 import { ARCHIVED_COLUMN, PipelineBoard } from "./pipeline-board";
-import { PhoneBoard } from "./phone-board";
+import { DUE, PhoneBoard } from "./phone-board";
 import { useIsPhone } from "../utils/use-is-phone";
 import { QuickAddSheet } from "./quick-add-sheet";
 import { TemplatePicker } from "./template-picker";
-import { MoreActionsButton } from "@/shared/ui/more-actions-button";
 
 type View = "board" | "list";
+
+/** Every control in the top row is a default button's height; a little
+ *  more to press on a phone. */
+const CONTROL = "h-9 max-md:h-10";
 
 export function PipelineClient() {
   const router = useRouter();
@@ -114,51 +113,58 @@ export function PipelineClient() {
   const stageMutations = useStageMutations(activeStoreId, pipelineId);
   const isPhone = useIsPhone();
 
-  // The view and the list's stage live in the address, so a link (or a
-  // refresh) opens the same thing.
-  const view: View = searchParams.get("view") === "list" ? "list" : "board";
-  const listStage = searchParams.get("stage") ?? ALL;
-  const go = (next: { view: View; stage?: string; pipeline?: string }) => {
+  // What's on screen lives in the address, so a link (or a refresh) opens
+  // the same thing.
+  const setParams = (change: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (next.pipeline) params.set("pipeline", next.pipeline);
-    if (next.view === "list") params.set("view", "list");
-    else params.delete("view");
-    if (next.view === "list" && next.stage && next.stage !== ALL) {
-      params.set("stage", next.stage);
-    } else {
-      params.delete("stage");
-    }
+    change(params);
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     });
   };
 
-  // The month lives in the address too. Left out, this month: the board
-  // always opens on what came in lately, however many deals are behind.
-  const monthParam = searchParams.get("month");
-  const month =
-    monthParam === ALL_MONTHS
-      ? ALL_MONTHS
-      : isMonth(monthParam)
-        ? monthParam
-        : thisMonth();
-  const setMonth = (next: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next === thisMonth()) params.delete("month");
-    else params.set("month", next);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
+  const view: View = searchParams.get("view") === "list" ? "list" : "board";
+  const listStage = searchParams.get("stage") ?? ALL;
+  const go = (next: { view: View; stage?: string; pipeline?: string }) =>
+    setParams((params) => {
+      if (next.pipeline) params.set("pipeline", next.pipeline);
+      if (next.view === "list") params.set("view", "list");
+      else params.delete("view");
+      if (next.view === "list" && next.stage && next.stage !== ALL) {
+        params.set("stage", next.stage);
+      } else {
+        params.delete("stage");
+      }
     });
-  };
+
+  // The month the deals were opened in. Left out, any: a deal from last
+  // month is still this month's work.
+  const monthParam = searchParams.get("month");
+  const month = isMonth(monthParam) ? monthParam : ALL_MONTHS;
+  const setMonth = (next: string) =>
+    setParams((params) => {
+      if (next === ALL_MONTHS) params.delete("month");
+      else params.set("month", next);
+    });
+
+  // The team's activity, over the board: for those who see every deal.
+  const activityOpen = canReadAll && searchParams.get("activity") === "1";
+  const setActivityOpen = (open: boolean) =>
+    setParams((params) => {
+      if (open) params.set("activity", "1");
+      else params.delete("activity");
+    });
 
   // Null until someone picks: permissions arrive after the first render,
   // so a default fixed then would open a manager's board on "Mine".
-  const [whoseChoice, setWhose] = useState<"mine" | "everyone" | null>(null);
+  const [whoseChoice, setWhose] = useState<Whose | null>(null);
   const whose = whoseChoice ?? (canReadAll ? "everyone" : "mine");
   const [source, setSource] = useState<DealSource | typeof ALL>(ALL);
-  const [followUp, setFollowUp] = useState<FollowUpFilter | typeof ALL>(ALL);
+  // Only what's overdue or due today.
+  const [attention, setAttention] = useState(false);
+  // The phone's tab; null until one is picked.
+  const [phoneTab, setPhoneTab] = useState<string | null>(null);
   const [sort, setSort] = useState<BoardSort>("next_follow_up");
   const [listSort, setListSort] = useState<{
     sort: DealListSort;
@@ -189,25 +195,28 @@ export function PipelineClient() {
             whose: canReadAll ? whose : "mine",
             ...(month !== ALL_MONTHS ? { month } : {}),
             ...(source !== ALL ? { source } : {}),
-            ...(followUp !== ALL ? { followUp } : {}),
             ...(q ? { q } : {}),
             sort,
           }
         : null,
-    [
-      activeStoreId,
-      pipelineId,
-      canReadAll,
-      whose,
-      month,
-      source,
-      followUp,
-      q,
-      sort,
-    ],
+    [activeStoreId, pipelineId, canReadAll, whose, month, source, q, sort],
   );
-  // Fetched in both views: the figures above either come from it.
-  const board = useBoard(filters);
+  const dueFilters: BoardFilters | null = useMemo(
+    () => (filters ? { ...filters, followUp: "due" } : null),
+    [filters],
+  );
+  // Fetched in both views: the figures below either come from it. A phone
+  // keeps the whole board, for its stage tabs' counts, and fetches what
+  // needs attention as a tab of its own.
+  const boardFilters = attention && !isPhone ? dueFilters : filters;
+  const board = useBoard(boardFilters);
+  const dueCount = board.data?.isSetUp
+    ? board.data.summary.overdue + board.data.summary.dueToday
+    : 0;
+  // A phone opens on what needs attention, when anything does.
+  const phoneOnDue =
+    isPhone && (phoneTab === DUE || (phoneTab === null && dueCount > 0));
+  const dueBoard = useBoard(phoneOnDue ? dueFilters : null);
 
   const listFilters: DealListFilters | null = useMemo(() => {
     if (!filters || view !== "list") return null;
@@ -217,9 +226,7 @@ export function PipelineClient() {
       ...(filters.month ? { month: filters.month } : {}),
       ...(filters.source ? { source: filters.source } : {}),
       ...(filters.q ? { q: filters.q } : {}),
-      ...(followUpApplies && filters.followUp
-        ? { followUp: filters.followUp }
-        : {}),
+      ...(followUpApplies && attention ? { followUp: "due" as const } : {}),
       ...(listStage === ARCHIVED
         ? { archived: true }
         : listStage !== ALL
@@ -228,7 +235,7 @@ export function PipelineClient() {
       sort: listSort.sort,
       dir: listSort.dir,
     };
-  }, [filters, view, followUpApplies, listStage, listSort]);
+  }, [filters, view, followUpApplies, attention, listStage, listSort]);
 
   const [newPipeline, setNewPipeline] = useState(false);
   const [quickAdd, setQuickAdd] = useState<{
@@ -275,9 +282,9 @@ export function PipelineClient() {
 
   // The next page of any column: a stage's, live or closed, or the
   // archived one.
-  const loadMore = async (columnKey: string) => {
-    if (!filters) return;
-    const key = ["pipeline", "board", filters];
+  const loadMore = async (columnKey: string, from = boardFilters) => {
+    if (!from) return;
+    const key = ["pipeline", "board", from];
     const current = qc.getQueryData<Board>(key);
     if (!current?.isSetUp) return;
     const isArchived = columnKey === ARCHIVED_COLUMN;
@@ -289,7 +296,7 @@ export function PipelineClient() {
     setLoadingMore(columnKey);
     try {
       const page = await fetchColumnPage(axios, {
-        ...filters,
+        ...from,
         ...(isArchived ? { archived: true } : { stageId: columnKey }),
         offset: pile.deals.length,
         limit: 25,
@@ -354,6 +361,21 @@ export function PipelineClient() {
   const data = board.data?.isSetUp ? board.data : null;
   const won = stages.find((st) => st.type === "won");
   const lost = stages.find((st) => st.type === "lost");
+  const clearFilters = () => {
+    setWhose(null);
+    setSource(ALL);
+    // One change to the address: two would overwrite each other.
+    setParams((params) => {
+      params.delete("month");
+      params.delete("stage");
+    });
+  };
+  const narrowed =
+    attention ||
+    !!q ||
+    source !== ALL ||
+    month !== ALL_MONTHS ||
+    (canReadAll && whose === "mine");
 
   return (
     // From md up the board's page is exactly the window's height, ending
@@ -368,109 +390,121 @@ export function PipelineClient() {
         view === "board" && "md:h-[calc(100dvh-129px)]",
       )}
     >
-      {/* The title and every control on one row, so the board gets the
-          height. On a phone, as in the mockup: the title and Add deal,
-          then the figures in a line, then the controls (the order classes
-          move them; the board/list switch and the stage choice in the
-          "⋯" menu give way to the phone board's stage tabs). */}
-      <div className="mb-[22px] flex flex-wrap items-center gap-2">
+      {/* One row: the title and pipeline, what needs attention, search,
+          and everything else behind Filter, Activity and "⋯". On a phone,
+          the title and Add deal, then the rest (the order classes move
+          them; what needs attention is the first of the stage tabs). */}
+      <div className="mb-[18px] flex flex-wrap items-center gap-2 max-md:mb-3">
         <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
           Pipeline
         </h1>
-        {pipelineId && (
-          <div className="ml-1 max-md:hidden">
-            <PipelineSwitcher
-              pipelines={pipelines}
-              currentId={pipelineId}
-              storeName={storeName}
-              currency={data?.currency}
-              onPick={(id) => go({ view, pipeline: id })}
-            />
-          </div>
+        {/* With one pipeline there's nothing to switch to. */}
+        {pipelineId && pipelines.length > 1 && (
+          <>
+            <div className="min-w-0 max-md:hidden">
+              <PipelineSwitcher
+                pipelines={pipelines}
+                currentId={pipelineId}
+                storeName={storeName}
+                currency={data?.currency}
+                onPick={(id) => go({ view, pipeline: id })}
+              />
+            </div>
+            <div className="min-w-0 md:hidden">
+              <PhonePipelineSwitcher
+                pipelines={pipelines}
+                currentId={pipelineId}
+                currency={data?.currency}
+                canManage={canSettings}
+                onPick={(id) => go({ view, pipeline: id })}
+                onNewPipeline={() => setNewPipeline(true)}
+              />
+            </div>
+          </>
         )}
-        <MonthPicker
-          className="max-md:order-3"
-          value={month}
-          onChange={setMonth}
-        />
         <span aria-hidden className="flex-1" />
         <span aria-hidden className="order-2 h-0 basis-full md:hidden" />
-        {data && (
-          <PhoneFigures
-            board={data}
-            className="order-2 -mt-1 mb-1 basis-full md:hidden"
-          />
+        {followUpApplies && (dueCount > 0 || attention) && (
+          <Button
+            variant="outline"
+            aria-pressed={attention}
+            onClick={() => setAttention((on) => !on)}
+            className={cn(
+              "tabular-nums max-md:hidden",
+              attention &&
+                "border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary",
+            )}
+          >
+            {`Needs attention (${dueCount})`}
+          </Button>
         )}
-        {pipelineId && (
-          <div className="order-2 mb-1 basis-full md:hidden">
-            <PhonePipelineSwitcher
-              pipelines={pipelines}
-              currentId={pipelineId}
-              currency={data?.currency}
-              canManage={canSettings}
-              onPick={(id) => go({ view, pipeline: id })}
-              onNewPipeline={() => setNewPipeline(true)}
-            />
-          </div>
-        )}
-        <FilterChips
-          className="max-md:hidden"
-          iconOnly
-          compact
-          value={view}
-          onChange={(v) => go({ view: v, stage: listStage })}
-          chips={[
-            { value: "board", label: "Board", icon: <Kanban /> },
-            { value: "list", label: "List", icon: <List /> },
-          ]}
-        />
-        {canReadAll && (
-          <FilterChips
-            className="max-md:order-3"
-            iconOnly
-            compact
-            value={whose}
-            onChange={setWhose}
-            chips={[
-              {
-                value: "mine",
-                label: "Deals I own or am on",
-                icon: <User />,
-              },
-              { value: "everyone", label: "Everyone's deals", icon: <Users /> },
-            ]}
-          />
-        )}
-        <FilterMenu
-          className="max-md:order-3"
-          view={view}
-          sort={sort}
-          onSort={setSort}
-          followUpApplies={followUpApplies}
-          followUp={followUp}
-          onFollowUp={setFollowUp}
-          source={source}
-          onSource={setSource}
-          stage={listStage}
-          stages={stages}
-          onStage={(stage) => go({ view: "list", stage })}
-        />
-        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground max-md:order-3 md:w-52 md:flex-none">
-          <Search className="size-3.5" aria-hidden />
+        <label
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground shadow-xs max-md:order-3 md:w-40 md:flex-none xl:w-52",
+            CONTROL,
+          )}
+        >
+          <Search className="size-3.5 shrink-0" aria-hidden />
           <input
             type="search"
             aria-label="Search deals"
-            placeholder="Search deals"
+            placeholder={isPhone ? "Search" : "Search deals"}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
           />
         </label>
+        <FilterMenu
+          className={cn(CONTROL, "max-md:order-3")}
+          view={view}
+          whose={canReadAll ? whose : null}
+          onWhose={setWhose}
+          month={month}
+          onMonth={setMonth}
+          source={source}
+          onSource={setSource}
+          sort={sort}
+          onSort={setSort}
+          stage={listStage}
+          stages={stages}
+          onStage={(stage) => go({ view: "list", stage })}
+          onClear={clearFilters}
+        />
+        {canReadAll && (
+          <Button
+            variant="outline"
+            className={cn(CONTROL, "max-md:order-3")}
+            onClick={() => setActivityOpen(true)}
+          >
+            <Activity />
+            Activity
+          </Button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <MoreActionsButton className="max-md:order-3" />
+            <Button
+              variant="outline"
+              aria-label="More actions"
+              className={cn(CONTROL, "px-2.5 max-md:order-3")}
+            >
+              <MoreHorizontal />
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuRadioGroup
+              className="max-md:hidden"
+              value={view}
+              onValueChange={(v) => go({ view: v as View })}
+            >
+              <DropdownMenuRadioItem value="board">Board</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator className="max-md:hidden" />
+            {/* Every follow-up in one list, to tick off or snooze. */}
+            <DropdownMenuItem onSelect={() => router.push("/sales/follow-ups")}>
+              <ListChecks />
+              Follow-ups list
+            </DropdownMenuItem>
             {won && (
               <DropdownMenuItem
                 className="max-md:hidden"
@@ -498,7 +532,11 @@ export function PipelineClient() {
             </DropdownMenuItem>
             {canSettings && (
               <>
-                <DropdownMenuSeparator className="max-md:hidden" />
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setNewPipeline(true)}>
+                  <Plus />
+                  New pipeline
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={() =>
                     router.push(
@@ -515,26 +553,17 @@ export function PipelineClient() {
         </DropdownMenu>
         {canCreate && (
           <Button
-            className="h-[38px] max-md:order-1"
+            className={cn(CONTROL, "max-md:order-1")}
             onClick={() => setQuickAdd({ stageId: null })}
+            aria-keyshortcuts="n"
+            title="Add deal (N)"
             data-tour="pipeline-add-deal"
           >
             <Plus />
             Add deal
-            <kbd className="rounded bg-white/20 px-1.5 font-sans text-[12px] font-semibold max-md:hidden">
-              N
-            </kbd>
           </Button>
         )}
       </div>
-
-      {data && (
-        <OtherMonths
-          board={data}
-          searching={!!q}
-          onShowAll={() => setMonth(ALL_MONTHS)}
-        />
-      )}
 
       <div className="md:min-h-0 md:flex-1">
         {view === "list" ? (
@@ -555,9 +584,17 @@ export function PipelineClient() {
         ) : data && isPhone ? (
           <PhoneBoard
             board={data}
+            due={{
+              count: dueCount,
+              board: dueBoard.data?.isSetUp ? dueBoard.data : null,
+            }}
+            tab={phoneOnDue ? DUE : (phoneTab ?? "")}
+            onTab={setPhoneTab}
             actions={actions}
             canMove={canMove}
-            onLoadMore={loadMore}
+            onLoadMore={(key) =>
+              loadMore(key, phoneOnDue ? dueFilters : boardFilters)
+            }
             loadingMore={loadingMore}
           />
         ) : data ? (
@@ -569,6 +606,7 @@ export function PipelineClient() {
             onAdd={(stageId) => setQuickAdd({ stageId })}
             onLoadMore={loadMore}
             loadingMore={loadingMore}
+            narrowed={narrowed}
             editing={
               canSettings ? { stages, mutations: stageMutations } : undefined
             }
@@ -580,37 +618,25 @@ export function PipelineClient() {
 
       {/* The pipeline's figures, pinned to the foot of the window like a
           form's save bar, so the top stays quiet. The left edge follows
-          the sidebar, which narrows to the icon rail on some pages; the page is sized to
-          end above it, so it needs no spacer. A phone shows the figures
-          under the title instead. New pipeline and Manage pipelines sit
-          at the left, as Bigin's "+" does. */}
+          the sidebar, which narrows to the icon rail on some pages; the
+          page is sized to end above it, so it needs no spacer. A phone
+          has each stage's total instead. */}
       {data && (
         <FormActionBar
           className="max-md:hidden md:left-[var(--admin-main-ml,227px)]"
           contentClassName="h-[52px] py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >
-          {canSettings && (
-            <>
-              <div className="-ml-1.5 flex shrink-0 items-center gap-0.5">
-                <FooterLink
-                  onClick={() => setNewPipeline(true)}
-                  label="New pipeline"
-                >
-                  <Plus />
-                </FooterLink>
-                <FooterLink
-                  href={`/sales/pipeline/settings${pipelineId ? `?pipeline=${pipelineId}` : ""}`}
-                  label="Manage pipelines"
-                >
-                  <Settings2 />
-                </FooterLink>
-              </div>
-              <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
-            </>
-          )}
           <Figures board={data} />
         </FormActionBar>
+      )}
+
+      {canReadAll && (
+        <ActivityPanel
+          open={activityOpen}
+          onOpenChange={setActivityOpen}
+          storeId={activeStoreId}
+        />
       )}
 
       {actions.dialogs}
@@ -651,74 +677,25 @@ export function PipelineClient() {
   );
 }
 
-/** An icon in the footer, named in a tooltip: a link, or an action. */
-function FooterLink({
-  href,
-  onClick,
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-} & (
-  { href: string; onClick?: never } | { onClick: () => void; href?: never }
-)) {
-  const className =
-    "size-7 text-muted-foreground hover:text-foreground [&_svg]:size-4";
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        {href ? (
-          <Button asChild variant="ghost" size="icon" className={className}>
-            <Link href={href} aria-label={label}>
-              {children}
-            </Link>
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={className}
-            aria-label={label}
-            onClick={onClick}
-          >
-            {children}
-          </Button>
-        )}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 /**
  * The pipeline's figures as one line: the number bold, what it is in grey.
- * Overdue turns red when there is any. A narrow window scrolls the line
- * sideways rather than stacking it.
+ * A narrow window scrolls the line sideways rather than stacking it.
  */
 function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
   const { wholeFromMinor } = useFormatMoney();
   const s = board.summary;
-  const month = new Date(`${lagosToday()}T12:00:00Z`).toLocaleDateString(
-    "en-GB",
-    { month: "long", timeZone: "UTC" },
-  );
-  const plural = (n: number) => (n === 1 ? "deal" : "deals");
   // A month's figures are its deals': won means won from them, whenever.
-  const shown = board.month ? monthName(board.month) : null;
+  const won = board.month
+    ? `won from ${monthName(board.month)}'s deals`
+    : `won in ${monthName(thisMonth())}`;
 
   return (
     <dl className="no-scrollbar flex min-w-0 items-baseline gap-x-5 overflow-x-auto text-sm whitespace-nowrap text-muted-foreground">
-      {shown && s.openedCount !== null && (
-        <Figure label={`Opened in ${shown}`} value={String(s.openedCount)}>
-          {plural(s.openedCount)} opened in {shown}
-        </Figure>
-      )}
       <Figure
         label="Open pipeline"
         value={wholeFromMinor(s.openTotalMinor, board.currency)}
       >
-        open · {s.openCount} {plural(s.openCount)}
+        open · {s.openCount} {s.openCount === 1 ? "deal" : "deals"}
       </Figure>
       <Figure
         label="Weighted"
@@ -726,26 +703,11 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
       >
         weighted
       </Figure>
-      {shown ? (
-        <Figure
-          label={`Won from ${shown}'s deals`}
-          value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
-        >
-          won · {s.wonThisMonthCount} {plural(s.wonThisMonthCount)}
-        </Figure>
-      ) : (
-        <Figure
-          label={`Won in ${month}`}
-          value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
-        >
-          won in {month}
-        </Figure>
-      )}
-      <Figure label="Due today" value={String(s.dueToday)}>
-        due today
-      </Figure>
-      <Figure label="Overdue" value={String(s.overdue)} danger={s.overdue > 0}>
-        overdue
+      <Figure
+        label={won.charAt(0).toUpperCase() + won.slice(1)}
+        value={wholeFromMinor(s.wonThisMonthMinor, board.currency)}
+      >
+        {won}
       </Figure>
     </dl>
   );
@@ -754,89 +716,21 @@ function Figures({ board }: { board: Extract<Board, { isSetUp: true }> }) {
 function Figure({
   label,
   value,
-  danger,
   children,
 }: {
   label: string;
   value: string;
-  danger?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="border-l pl-5 first:border-l-0 first:pl-0">
       <dt className="sr-only">{label}</dt>
       <dd>
-        <span
-          className={
-            danger
-              ? "font-semibold text-destructive tabular-nums"
-              : "font-semibold text-foreground tabular-nums"
-          }
-        >
+        <span className="font-semibold text-foreground tabular-nums">
           {value}
         </span>{" "}
         {children}
       </dd>
     </div>
-  );
-}
-
-/**
- * Live deals the month leaves out, one click from the whole board. At the
- * start of a month that's most of the work; while searching, matches
- * from other months.
- */
-function OtherMonths({
-  board,
-  searching,
-  onShowAll,
-}: {
-  board: Extract<Board, { isSetUp: true }>;
-  searching: boolean;
-  onShowAll: () => void;
-}) {
-  const n = board.otherMonthsOpen;
-  const current = board.month === thisMonth();
-  if (!board.month || !n || (!current && !searching)) return null;
-  const deals = `${n} ${n === 1 ? "open deal" : "open deals"}`;
-  return (
-    <p className="-mt-3 mb-3 text-[14px] text-muted-foreground">
-      {searching
-        ? `${n} more ${n === 1 ? "open deal matches" : "open deals match"} in other months.`
-        : `${deals} from before ${monthName(board.month)}.`}{" "}
-      <button
-        type="button"
-        onClick={onShowAll}
-        className="font-semibold text-primary hover:underline"
-      >
-        Show all deals
-      </button>
-    </p>
-  );
-}
-
-/** The phone's one line of figures: open, overdue (red when any), due today. */
-function PhoneFigures({
-  board,
-  className,
-}: {
-  board: Extract<Board, { isSetUp: true }>;
-  className?: string;
-}) {
-  const { wholeFromMinor } = useFormatMoney();
-  const s = board.summary;
-  return (
-    <p className={cn("text-[14px] text-muted-foreground", className)}>
-      <span className="font-semibold text-foreground tabular-nums">
-        {wholeFromMinor(s.openTotalMinor, board.currency)}
-      </span>{" "}
-      open ·{" "}
-      <span
-        className={s.overdue > 0 ? "font-semibold text-destructive" : undefined}
-      >
-        {s.overdue} overdue
-      </span>{" "}
-      · {s.dueToday} due today
-    </p>
   );
 }

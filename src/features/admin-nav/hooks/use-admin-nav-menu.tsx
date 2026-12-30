@@ -49,6 +49,12 @@ export const isLinkOrDescendant = (
     ? pathname === link
     : pathname === link || pathname.startsWith(link + "/"));
 
+/** Whether a row is the one you're on: its page, one under it, or another
+ *  page that's still its own (alsoActiveOn). */
+export const isRowActive = (pathname: string, item: NavItem) =>
+  isLinkOrDescendant(pathname, item.link, item.exact) ||
+  !!item.alsoActiveOn?.some((link) => isLinkOrDescendant(pathname, link));
+
 export const ENTERPRISE_CONTACT_EMAIL = "billing@salescenta.com";
 
 /** Where "← Settings" goes back to: the last page outside settings, kept
@@ -358,14 +364,7 @@ export function useAdminNavMenu() {
 
       // A paid add-on most companies don't have, so it waits for the
       // answer rather than flashing up for everyone while it loads.
-      if (
-        title === "Sales CRM" ||
-        title === "Pipeline" ||
-        title === "Follow-ups" ||
-        title === "Activities"
-      ) {
-        return plugins?.follow_ups === true;
-      }
+      if (title === "Sales CRM") return plugins?.follow_ups === true;
 
       // Undefined while the request is in flight, which keeps the entry
       // visible — a nav item that vanishes a beat after load is worse

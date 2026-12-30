@@ -170,6 +170,8 @@ export type DealCard = {
   customer: { id: string; name: string };
   owner: Person | null;
   nextFollowUpAt: string | null;
+  /** What the next follow-up says to do; null when it only has a date. */
+  nextStep?: string | null;
   neededBy: string | null;
   stageEnteredAt: string;
   onHoldReason: OnHoldReason | null;
@@ -236,7 +238,8 @@ export type Board =
     };
 
 export type BoardSort = "next_follow_up" | "value" | "newest" | "needed_by";
-export type FollowUpFilter = "overdue" | "today" | "upcoming";
+/** "due" is overdue and today together: what needs attention. */
+export type FollowUpFilter = "due" | "overdue" | "today" | "upcoming";
 
 export type BoardFilters = {
   storeId: string;
