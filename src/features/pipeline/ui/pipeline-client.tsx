@@ -394,7 +394,7 @@ export function PipelineClient() {
           and everything else behind Filter, Activity and "⋯". On a phone,
           the title and Add deal, then the rest (the order classes move
           them; what needs attention is the first of the stage tabs). */}
-      <div className="mb-[18px] flex flex-wrap items-center gap-2 max-md:mb-3">
+      <div className="mb-[18px] flex flex-wrap items-center justify-end gap-2 max-md:mb-3">
         <h1 className="text-xl font-semibold tracking-tight text-foreground md:text-[1.375rem]">
           Pipeline
         </h1>
@@ -440,7 +440,7 @@ export function PipelineClient() {
         )}
         <label
           className={cn(
-            "flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground shadow-xs max-md:order-3 md:w-40 md:flex-none xl:w-52",
+            "flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground shadow-xs max-md:order-3 md:max-w-52 md:basis-28",
             CONTROL,
           )}
         >
@@ -477,7 +477,8 @@ export function PipelineClient() {
             onClick={() => setActivityOpen(true)}
           >
             <Activity />
-            Activity
+            {/* A small laptop keeps the row to one line with the icon. */}
+            <span className="md:max-xl:sr-only">Activity</span>
           </Button>
         )}
         <DropdownMenu>

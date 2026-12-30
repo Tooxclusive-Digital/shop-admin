@@ -100,7 +100,7 @@ export function FilterMenu({
           className={className}
         >
           <ListFilter />
-          <span className="max-md:hidden">Filter</span>
+          <span className="max-xl:hidden">Filter</span>
           {active > 0 && <Badge variant="count">{active}</Badge>}
         </Button>
       </PopoverTrigger>
