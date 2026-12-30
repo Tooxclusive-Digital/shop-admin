@@ -241,7 +241,7 @@ export const PLAN_COMPARISON = {
         },
         {
           key: "facebookPixel",
-          label: "Facebook Pixel",
+          label: "Meta Pixel",
           Starter: true,
           Growth: true,
           Pro: true,

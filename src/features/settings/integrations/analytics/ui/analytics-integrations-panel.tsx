@@ -63,7 +63,7 @@ function buildDefaultStateFromRows(input: unknown) {
     rowsByProvider[cfg.provider] = row;
     formByProvider[cfg.provider] = cfg.fromPublicConfig(row?.publicConfig);
     enabledByProvider[cfg.provider] = row?.enabled ?? false;
-    consentByProvider[cfg.provider] = row?.requiresConsent ?? true;
+    consentByProvider[cfg.provider] = row?.requiresConsent ?? false;
   }
 
   return {
@@ -188,7 +188,7 @@ export function AnalyticsIntegrationsPanel(props: {
       {
         provider,
         enabled: !!enabledByProvider[provider],
-        requiresConsent: consentByProvider[provider] ?? true,
+        requiresConsent: consentByProvider[provider] ?? false,
         publicConfig: cfg.toPublicConfig(values),
       },
       {
@@ -217,7 +217,7 @@ export function AnalyticsIntegrationsPanel(props: {
       {INTEGRATIONS.map((cfg) => {
         const provider = cfg.provider;
         const enabledCard = !!enabledByProvider[provider];
-        const requiresConsent = consentByProvider[provider] ?? true;
+        const requiresConsent = consentByProvider[provider] ?? false;
         const values = formByProvider[provider] ?? {};
         const row = rowsByProvider[provider] ?? null;
 
@@ -302,7 +302,7 @@ export function AnalyticsIntegrationsPanel(props: {
                     <div className="border-t pt-4">
                       <SwitchRow
                         label="Ask customers first"
-                        description="Tracking starts only once a customer accepts cookies."
+                        description="Shows a cookie message on your website. Tracking starts only once a customer accepts, so you'll count fewer people."
                         checked={requiresConsent}
                         onCheckedChange={(v) =>
                           setConsentByProvider((p) => ({
@@ -312,6 +312,12 @@ export function AnalyticsIntegrationsPanel(props: {
                         }
                       />
                     </div>
+                    <SettingsHint>
+                      A card order counts as a sale once it's paid. A bank
+                      transfer or cash order counts when it's placed, so your
+                      totals here can be higher than what you receive. WhatsApp
+                      orders aren't counted.
+                    </SettingsHint>
                   </div>
 
                   <DialogFooter className="items-center gap-3">
