@@ -38,7 +38,7 @@ export const INTEGRATIONS: readonly IntegrationCardConfig[] = [
 
   {
     provider: "meta_pixel",
-    title: "Facebook Pixel",
+    title: "Meta Pixel",
     description:
       "See which Facebook and Instagram ads bring sales, and show ads to people who visited.",
     brandColor: "#1877F2",
