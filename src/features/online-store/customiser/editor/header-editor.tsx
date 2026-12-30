@@ -5,11 +5,13 @@ import { DraftState } from "../types/customiser.type";
 import {
   LabeledInput,
   LabeledSwitch,
+  MoreOptions,
   Panel,
   useFieldFocus,
 } from "../helpers/helpers";
 import { ResolvedStorefrontConfig } from "../types/storefront-config.types";
 import { useAutosaveDraft } from "../context/autosave-context";
+import { LinkField } from "./link-field";
 import { NavItemsEditor } from "./nav-items-editor";
 import { isBalogun, isBookingTheme } from "./theme-parts";
 
@@ -52,6 +54,62 @@ export function HeaderEditor({
 
   return (
     <div className="mb-10 space-y-6">
+      {hasBar ? (
+        <Panel>
+          <LabeledSwitch
+            label="Message at the very top"
+            description="A message from Offers and popups takes its place while it runs."
+            checked={draft.announcementEnabled}
+            onCheckedChange={(v) => {
+              const nav = resolved.header.nav;
+
+              setDraft((d) => ({ ...d, announcementEnabled: v }));
+
+              autosave(
+                {
+                  header: {
+                    topBar: { enabled: v },
+                    nav: {
+                      enabled: nav.enabled,
+                      items: nav.items,
+                      icons: nav.icons,
+                    },
+                  },
+                },
+                { debounceMs: 500 },
+              );
+            }}
+          />
+
+          <LabeledInput
+            label="The message"
+            value={draft.announcementText}
+            onChange={(v) => {
+              const nav = resolved.header.nav;
+              setDraft((d) => ({ ...d, announcementText: v }));
+              autosave(
+                {
+                  header: {
+                    topBar: { slides: [{ text: v }] },
+                    nav: {
+                      enabled: nav.enabled,
+                      items: nav.items,
+                      icons: nav.icons,
+                    },
+                  },
+                },
+                { debounceMs: 800 },
+              );
+            }}
+            disabled={!draft.announcementEnabled}
+            placeholder="e.g. Free delivery in Lagos this week"
+            fieldId="header.announcementText"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+        </Panel>
+      ) : null}
+
       {isBalogun(resolved.meta?.themeKey) ? (
         <Panel
           title="Beside the search"
@@ -66,16 +124,12 @@ export function HeaderEditor({
             onFocusField={onFocusField}
             onBlurField={onBlurField}
           />
-          <LabeledInput
-            label="Link"
+          <LinkField
             hint="Your delivery policy or your stores page works well."
+            clearable
             value={draft.headerPlace.href}
-            placeholder="/pages/faqs"
             disabled={!draft.headerPlace.text.trim()}
             onChange={(v) => setPlace({ href: v })}
-            fieldId="header.place"
-            onFocusField={onFocusField}
-            onBlurField={onBlurField}
           />
           <LabeledSwitch
             label="Light background behind the logo"
@@ -91,123 +145,7 @@ export function HeaderEditor({
           />
         </Panel>
       ) : null}
-      <Panel
-        title="Header"
-        description={
-          hasBar
-            ? "Your top announcement bar, navigation, and menu links."
-            : "Your navigation and menu links."
-        }
-      >
-        {hasBar ? (
-          <>
-            <LabeledSwitch
-              label="Show announcement bar"
-              description="While a top bar message in Announcements runs, it takes this bar’s place."
-              checked={draft.announcementEnabled}
-              onCheckedChange={(v) => {
-                const nav = resolved.header.nav;
-
-                setDraft((d) => ({ ...d, announcementEnabled: v }));
-
-                autosave(
-                  {
-                    header: {
-                      topBar: { enabled: v },
-                      nav: {
-                        enabled: nav.enabled,
-                        items: nav.items,
-                        icons: nav.icons,
-                      },
-                    },
-                  },
-                  { debounceMs: 500 },
-                );
-              }}
-            />
-
-            <LabeledInput
-              label="Announcement text"
-              value={draft.announcementText}
-              onChange={(v) => {
-                const nav = resolved.header.nav;
-                setDraft((d) => ({ ...d, announcementText: v }));
-                autosave(
-                  {
-                    header: {
-                      topBar: { slides: [{ text: v }] },
-                      nav: {
-                        enabled: nav.enabled,
-                        items: nav.items,
-                        icons: nav.icons,
-                      },
-                    },
-                  },
-                  { debounceMs: 800 },
-                );
-              }}
-              disabled={!draft.announcementEnabled}
-              placeholder="e.g. Free shipping on orders over £50"
-              fieldId="header.announcementText"
-              onFocusField={onFocusField}
-              onBlurField={onBlurField}
-            />
-          </>
-        ) : null}
-
-        <LabeledSwitch
-          label="Show navigation"
-          checked={resolved.header.nav.enabled}
-          onCheckedChange={(v) => {
-            autosave(
-              {
-                header: {
-                  nav: {
-                    enabled: v,
-                    icons: resolved.header.nav.icons, // ✅ preserve wishlist
-                  },
-                },
-              },
-              { debounceMs: 500 },
-            );
-          }}
-        />
-
-        <LabeledSwitch
-          label="Show wishlist icon"
-          checked={draft.wishlistEnabled}
-          onCheckedChange={(v) => {
-            setDraft((d) => ({ ...d, wishlistEnabled: v }));
-
-            // Saves deep-merge into the stored override, so sending just
-            // the flag is enough. (This used to send only nav.enabled,
-            // which left the wishlist setting unsaved.)
-            autosave(
-              { header: { nav: { icons: { wishlist: v } } } },
-              { debounceMs: 500 },
-            );
-          }}
-        />
-
-        <LabeledSwitch
-          label="Show currency selector"
-          description={currencySelectorNote}
-          checked={draft.currencySelectorEnabled && currencySelectorAvailable}
-          disabled={!currencySelectorAvailable}
-          onCheckedChange={(v) => {
-            setDraft((d) => ({ ...d, currencySelectorEnabled: v }));
-            autosave(
-              { header: { nav: { icons: { currency: v } } } },
-              { debounceMs: 500 },
-            );
-          }}
-        />
-
-        <div className="text-xs font-medium pt-2">Menu links</div>
-        <div className="text-[12px] text-muted-foreground">
-          Home is always shown.
-        </div>
-
+      <Panel title="Links in your menu" description="Home is always there.">
         <LabeledSwitch
           label="Shop"
           checked={draft.headerMenu.shop}
@@ -227,7 +165,7 @@ export function HeaderEditor({
         />
 
         <LabeledSwitch
-          label="About"
+          label="About us"
           checked={draft.headerMenu.about}
           onCheckedChange={(v) => {
             const next = {
@@ -306,6 +244,56 @@ export function HeaderEditor({
           );
         }}
       />
+
+      <MoreOptions>
+        <LabeledSwitch
+          label="Show the menu"
+          checked={resolved.header.nav.enabled}
+          onCheckedChange={(v) => {
+            autosave(
+              {
+                header: {
+                  nav: {
+                    enabled: v,
+                    icons: resolved.header.nav.icons, // ✅ preserve wishlist
+                  },
+                },
+              },
+              { debounceMs: 500 },
+            );
+          }}
+        />
+
+        <LabeledSwitch
+          label="Show the wishlist heart"
+          checked={draft.wishlistEnabled}
+          onCheckedChange={(v) => {
+            setDraft((d) => ({ ...d, wishlistEnabled: v }));
+
+            // Saves deep-merge into the stored override, so sending just
+            // the flag is enough. (This used to send only nav.enabled,
+            // which left the wishlist setting unsaved.)
+            autosave(
+              { header: { nav: { icons: { wishlist: v } } } },
+              { debounceMs: 500 },
+            );
+          }}
+        />
+
+        <LabeledSwitch
+          label="Let shoppers pick a currency"
+          description={currencySelectorNote}
+          checked={draft.currencySelectorEnabled && currencySelectorAvailable}
+          disabled={!currencySelectorAvailable}
+          onCheckedChange={(v) => {
+            setDraft((d) => ({ ...d, currencySelectorEnabled: v }));
+            autosave(
+              { header: { nav: { icons: { currency: v } } } },
+              { debounceMs: 500 },
+            );
+          }}
+        />
+      </MoreOptions>
     </div>
   );
 }

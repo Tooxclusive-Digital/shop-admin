@@ -1,27 +1,42 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { cn } from "@/lib/utils";
-import { StorefrontSectionId } from "../ui/customiser-sidebar";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import React from "react";
+import { ChevronDown } from "lucide-react";
+import { useEditing } from "../context/editing-context";
 
-export function friendlyTitle(section: StorefrontSectionId) {
-  switch (section) {
-    case "appearance":
-      return "Branding";
-    case "header":
-      return "Header";
-    case "announcements":
-      return "Announcements";
-    case "homepage":
-      return "Homepage";
-    case "footer":
-      return "Footer";
-    case "seo":
-      return "SEO";
-    default:
-      return "Editor";
-  }
+/** What few shops change: there when it is wanted, out of the way until. */
+export function MoreOptions({
+  label = "More options",
+  children,
+}: {
+  label?: string;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  return (
+    <div className="border-t pt-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-1.5 py-1 text-sm font-medium text-primary"
+      >
+        {label}
+        <ChevronDown
+          className={cn("size-4 transition-transform", open && "rotate-180")}
+        />
+      </button>
+      {open ? (
+        <div id={id} className="space-y-4 pt-3">
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function Panel({
@@ -32,7 +47,7 @@ export function Panel({
   removeLabel = "Remove from homepage",
   children,
 }: {
-  title: string;
+  title?: string;
   description?: string;
   tone?: "default" | "warning";
   /** If set, shows a remove affordance (e.g. to deactivate a homepage section back to its palette card). */
@@ -48,15 +63,17 @@ export function Panel({
           "animate-in fade-in rounded-md border border-amber-200 bg-amber-50 p-3 duration-300",
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-sm font-semibold">{title}</div>
-          {description ? (
-            <div className="mt-1 text-xs text-muted-foreground">
-              {description}
-            </div>
-          ) : null}
-        </div>
+      <div className="flex items-start justify-between gap-3 empty:hidden">
+        {title || description ? (
+          <div className="space-y-1">
+            {title ? (
+              <div className="text-sm font-semibold">{title}</div>
+            ) : null}
+            {description ? (
+              <div className="text-xs text-muted-foreground">{description}</div>
+            ) : null}
+          </div>
+        ) : null}
         {onRemove && (
           <button
             type="button"
@@ -79,6 +96,7 @@ export function LabeledInput({
   onChange,
   disabled,
   placeholder,
+  inputMode,
   fieldId,
   onFocusField,
   onBlurField,
@@ -89,17 +107,27 @@ export function LabeledInput({
   onChange: (v: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   /** Id used to highlight the matching element in the live preview (e.g. "hero.heading"). */
   fieldId?: string;
   onFocusField?: (fieldId: string) => void;
   onBlurField?: (fieldId: string) => void;
 }) {
+  const id = React.useId();
+  const { changeWords } = useEditing();
   return (
     <div className={cn("space-y-1", disabled && "opacity-60")}>
-      <div className="text-xs font-medium">{label}</div>
+      <label htmlFor={id} className="block text-xs font-medium">
+        {label}
+      </label>
       <Input
+        id={id}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        inputMode={inputMode}
+        onChange={(e) => {
+          changeWords(id, value, e.target.value);
+          onChange(e.target.value);
+        }}
         disabled={disabled}
         placeholder={placeholder}
         onFocus={fieldId ? () => onFocusField?.(fieldId) : undefined}
@@ -246,9 +274,12 @@ export function LabeledColorInput({
 
         <input
           type="text"
-          value={value}
+          // A design's own colour can be written another way; the square
+          // shows it, and the code is only worth reading as a hex.
+          value={value?.includes("(") ? "" : value}
+          aria-label={`${label} code`}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="#000000"
+          placeholder="Or a code, like #1f4d3a"
           className="w-full px-3 text-sm border rounded-md h-9 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20"
         />
       </div>

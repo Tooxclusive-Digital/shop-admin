@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkField } from "./link-field";
 import { motion } from "framer-motion";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -130,10 +131,10 @@ export function ProductNotesList({
             placeholder="1 to 2 days"
             onChange={(v) => setNote(k, { text: v })}
           />
-          <LabeledInput
-            label="Link"
+          <LinkField
+            label="Link (optional)"
+            clearable
             value={note.href ?? ""}
-            placeholder="Optional, such as /policies/refund-policy"
             onChange={(v) => setNote(k, { href: v })}
           />
         </motion.div>

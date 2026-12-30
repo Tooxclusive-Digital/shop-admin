@@ -96,6 +96,8 @@ export type DraftState = {
   /** Only V2/V3 heroes can become a slideshow; other themes' heroes
    * (andrea's, lsahome's, the video one) keep a single image. */
   heroSlidesSupported?: boolean;
+  /** Its banners are saved as photos that carry their own words (V5). */
+  heroPictures?: boolean;
   /** The slide open in the editor, which the preview shows. */
   heroActiveSlide?: number;
 

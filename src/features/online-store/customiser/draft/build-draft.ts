@@ -5,11 +5,7 @@ import { isAdire, isBalogun } from "../editor/theme-parts";
 import { isOwnPicture } from "../helpers/pictures";
 
 type SocialPlatform =
-  | "facebook"
-  | "instagram"
-  | "twitter"
-  | "linkedin"
-  | "youtube";
+  "facebook" | "instagram" | "twitter" | "linkedin" | "youtube";
 type SocialLink = { platform: SocialPlatform; href: string };
 
 function getSocialHref(social: any, platform: SocialPlatform) {
@@ -72,8 +68,11 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
   const topBar = resolved?.header?.topBar;
   const hero = resolved?.pages?.home?.hero;
   const heroAny: any = hero;
-  const heroSlides: any[] =
-    heroAny?.variant === "V3" && Array.isArray(heroAny?.slides)
+  // The LSA design keeps its banners as photos that carry their own words.
+  const heroPictures = heroAny?.variant === "V5" && !!heroAny?.images?.length;
+  const heroSlides: any[] = heroPictures
+    ? heroAny.images.map((image: any) => ({ image, content: image?.content }))
+    : heroAny?.variant === "V3" && Array.isArray(heroAny?.slides)
       ? heroAny.slides
       : [];
   const themeKey = resolved?.meta?.themeKey;
@@ -147,7 +146,8 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     },
 
     // homepage hero
-    heroEnabled: !!hero?.enabled,
+    // Shown unless it is switched off, as the shop reads it.
+    heroEnabled: !!hero && hero.enabled !== false,
     heroHeading: firstSlide?.heading ?? hero?.content?.heading ?? "",
     heroSubtext: firstSlide?.subtext ?? hero?.content?.description ?? "",
     heroImageSrc:
@@ -158,8 +158,7 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
         : hero?.image?.src) ||
       "",
     heroImageAlt: firstSlide?.imageAlt || hero?.image?.alt || "",
-    heroImageMobileSrc:
-      firstSlide?.mobileSrc || hero?.image?.mobileSrc || "",
+    heroImageMobileSrc: firstSlide?.mobileSrc || hero?.image?.mobileSrc || "",
     heroImageMobileAlt:
       heroSlides[0]?.image?.mobileAlt ?? hero?.image?.mobileAlt ?? "",
     heroExtraSlides: heroSlides.slice(1).map((s) => slideToDraft(s, laterHero)),
@@ -168,8 +167,9 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     heroBand: isBalogun(themeKey) ? bandOf(heroAny, heroSlides) : undefined,
     heroAutoplay: heroAny?.autoplay?.enabled ?? true,
     heroIntervalMs: heroAny?.autoplay?.intervalMs ?? 6000,
+    heroPictures,
     heroSlidesSupported:
-      heroAny?.variant === "V2" || heroAny?.variant === "V3",
+      heroPictures || heroAny?.variant === "V2" || heroAny?.variant === "V3",
     heroActiveSlide: 0,
     heroBottomStripEnabled: !!hero?.bottomStrip?.enabled,
     heroBottomStripText: hero?.bottomStrip?.text ?? "",
@@ -225,7 +225,8 @@ export function buildDraft(resolved: ResolvedStorefrontConfig): DraftState {
     aboutSplit1CtaHref: s1?.content?.cta?.href ?? "",
     aboutSplit1ImgSrc: s1?.image?.src ?? "",
     aboutSplit1ImgAlt: s1?.image?.alt ?? "",
-    aboutSplit1Variant: s1?.layout?.variant === "features" ? "features" : "text",
+    aboutSplit1Variant:
+      s1?.layout?.variant === "features" ? "features" : "text",
     aboutSplit1Caption: s1?.content?.caption ?? "",
     aboutSplit1Features: Array.isArray(s1?.content?.features)
       ? s1.content.features

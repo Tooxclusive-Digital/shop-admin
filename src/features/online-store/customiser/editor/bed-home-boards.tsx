@@ -24,6 +24,7 @@ import {
   without,
   type Feel,
 } from "./board-parts";
+import { LinkField } from "./link-field";
 import { LookPhoto } from "./look-photo";
 import { ProductField, productLabel } from "./product-field";
 import { useSection, type SaveSections } from "./use-section";
@@ -42,15 +43,13 @@ type Color = { name: string; hex: string; src?: string };
 const collectionOf = (href: string) =>
   href.match(/^\/collections\/(?:hubs\/)?([^/?#]+)/)?.[1];
 
-/** A section's card: its switch first, then what it holds. */
+/** A section: its switch first, then what it holds. */
 function SectionFold({
-  title,
   description,
   section,
   patch,
   children,
 }: {
-  title: string;
   description: string;
   section: any;
   patch: ReturnType<typeof useSection>["patch"];
@@ -58,17 +57,15 @@ function SectionFold({
 }) {
   const shown = section.enabled !== false;
   return (
-    <Fold
-      title={title}
-      description={shown ? description : "Hidden from the homepage"}
-    >
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">{description}</p>
       <LabeledSwitch
-        label="Show on homepage"
+        label="Show on your home page"
         checked={shown}
         onCheckedChange={(v) => patch({ enabled: v }, NOW)}
       />
       {children}
-    </Fold>
+    </div>
   );
 }
 
@@ -85,7 +82,7 @@ function LinkFields({
   return (
     <div className="grid grid-cols-2 gap-3">
       <LabeledInput
-        label={`${label} label`}
+        label={`${label} words`}
         value={value?.label ?? ""}
         placeholder="Optional"
         onChange={(v) =>
@@ -96,10 +93,8 @@ function LinkFields({
           )
         }
       />
-      <LabeledInput
-        label={label}
+      <LinkField
         value={value?.href ?? ""}
-        placeholder="/shop"
         disabled={!value?.label}
         onChange={(v) => value && onChange({ ...value, href: v.trim() })}
       />
@@ -236,7 +231,6 @@ function BedSizeBoard({ sections, autosaveSections }: Props) {
   if (!s) return null;
   return (
     <SectionFold
-      title="Bed size"
       description="Shoppers pick their size here, and every price below follows it"
       section={s}
       patch={patch}
@@ -281,7 +275,6 @@ function BedLayersBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Bed layers"
       description="The whole bed, priced together and added at once"
       section={s}
       patch={patch}
@@ -388,7 +381,6 @@ function BeddingSetsBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Bedding sets"
       description="Sets on a shelf, priced in the size picked"
       section={s}
       patch={patch}
@@ -470,7 +462,6 @@ function MattressesBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Mattresses"
       description="Two mattresses pulled apart, with what each layer does"
       section={s}
       patch={patch}
@@ -644,7 +635,6 @@ function TowelsBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Towels"
       description="Every colour of one towel, side by side"
       section={s}
       patch={patch}
@@ -720,7 +710,6 @@ function RoomTilesBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Rest of the room"
       description="A large tile and four small ones, each to a category"
       section={s}
       patch={patch}
@@ -743,11 +732,9 @@ function RoomTilesBoard({ sections, autosaveSections }: Props) {
               value={tile.name ?? ""}
               onChange={(v) => set(i, { name: v })}
             />
-            <LabeledInput
-              label="Link"
+            <LinkField
               value={tile.href ?? ""}
-              placeholder="/collections/throws"
-              hint="A category's link also shows how many products it holds."
+              hint="A category also shows how many products it holds."
               onChange={(v) => {
                 const href = v.trim();
                 set(i, { href, collection: collectionOf(href) });
@@ -795,7 +782,6 @@ function StoresBoard({ sections, autosaveSections }: Props) {
 
   return (
     <SectionFold
-      title="Stores"
       description="Who runs the shop, and where to find it"
       section={s}
       patch={patch}
@@ -841,7 +827,7 @@ function StoresBoard({ sections, autosaveSections }: Props) {
               onChange={(v) => set(i, { phone: orOwn(v) })}
             />
             <LabeledInput
-              label="Map link"
+              label="Google Maps link"
               value={store.mapsHref ?? ""}
               placeholder="https://maps.app.goo.gl/…"
               onChange={(v) => set(i, { mapsHref: orOwn(v.trim()) })}
@@ -868,18 +854,23 @@ function StoresBoard({ sections, autosaveSections }: Props) {
   );
 }
 
-export function BedHomeBoards(props: Props) {
+const BOARDS: Record<string, React.ComponentType<Props>> = {
+  bedSizeSection: BedSizeBoard,
+  bedLayersSection: BedLayersBoard,
+  beddingSetsSection: BeddingSetsBoard,
+  mattressPairSection: MattressesBoard,
+  towelWallSection: TowelsBoard,
+  roomTilesSection: RoomTilesBoard,
+  homeStoresSection: StoresBoard,
+};
+
+/** The editor for one of the bed homepage's sections; nothing for others. */
+export function BedHomeBoards({ only, ...props }: Props & { only: string }) {
+  const Board = BOARDS[only];
+  if (!Board) return null;
   return (
     <PicturePicker>
-      <div className="space-y-2.5">
-        <BedSizeBoard {...props} />
-        <BedLayersBoard {...props} />
-        <BeddingSetsBoard {...props} />
-        <MattressesBoard {...props} />
-        <TowelsBoard {...props} />
-        <RoomTilesBoard {...props} />
-        <StoresBoard {...props} />
-      </div>
+      <Board {...props} />
     </PicturePicker>
   );
 }

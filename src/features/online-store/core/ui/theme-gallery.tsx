@@ -173,7 +173,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
         <div className="space-y-1">
           <h2 className="text-xl font-semibold">Store customisation</h2>
           <p className="text-sm text-muted-foreground">
-            Edit logo, SEO, header, footer and homepage.
+            Change your logo, colour, photos and words.
           </p>
         </div>
 
@@ -224,7 +224,7 @@ export function ThemeGallery({ session, axios, storeId }: Props) {
       <div className="space-y-1">
         <h2 className="text-xl font-semibold">Store customisation</h2>
         <p className="text-sm text-muted-foreground">
-          Pick a theme to start editing logo, SEO, header, footer and homepage.
+          Pick a design to start with. You can change its logo, colour, photos and words.
         </p>
       </div>
 

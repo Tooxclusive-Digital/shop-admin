@@ -6,7 +6,8 @@ import { ChevronDown, ChevronUp, ImageIcon, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import type { HeroSlideDraft } from "../types/customiser.type";
-import { LabeledInput } from "../helpers/helpers";
+import { LabeledInput, MoreOptions } from "../helpers/helpers";
+import { LinkField } from "./link-field";
 import { ProductField, productLabel } from "./product-field";
 
 type FieldFocus = {
@@ -63,7 +64,7 @@ export function HeroSlideCard({
   onClearMobile: () => void;
 }) {
   const several = count > 1;
-  const noun = photos ? "Photo" : "Slide";
+  const noun = photos ? "Photo" : "Banner";
   const words = withWords && (!photos || index === 0);
   // Without words of its own the first photo has no link either: the
   // button beside it is the one.
@@ -72,7 +73,7 @@ export function HeroSlideCard({
   const body = (
     <div className="space-y-4">
       <div className="space-y-2">
-        <div className="text-xs font-medium">Image</div>
+        <div className="text-xs font-medium">Photo</div>
         {slide.imageSrc ? (
           <div className="h-36 w-full overflow-hidden rounded-lg border bg-muted">
             <AppImage
@@ -86,8 +87,8 @@ export function HeroSlideCard({
         ) : (
           <div className="flex h-36 w-full items-center justify-center rounded-lg border bg-muted/30 text-xs text-muted-foreground">
             {several
-              ? `Choose an image to show this ${noun.toLowerCase()}`
-              : "No image selected"}
+              ? `Choose a photo to show this ${noun.toLowerCase()}`
+              : "No photo yet"}
           </div>
         )}
         <div className="flex gap-2">
@@ -97,7 +98,7 @@ export function HeroSlideCard({
             disabled={disabled || isUploading}
             onClick={onUpload}
           >
-            Upload image
+            Upload photo
           </Button>
           <Button
             type="button"
@@ -107,54 +108,6 @@ export function HeroSlideCard({
           >
             Choose from library
           </Button>
-        </div>
-      </div>
-
-      <div className="flex items-start gap-3">
-        <div className="h-24 w-16 shrink-0 overflow-hidden rounded-md border bg-muted/30">
-          {slide.mobileSrc ? (
-            <AppImage
-              width={64}
-              height={96}
-              src={slide.mobileSrc}
-              alt="Phone hero image"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center px-1 text-center text-[11px] leading-tight text-muted-foreground">
-              Same as above
-            </div>
-          )}
-        </div>
-        <div className="space-y-2">
-          <div>
-            <div className="text-xs font-medium">Phone image</div>
-            <div className="text-[12px] text-muted-foreground">
-              Optional. A portrait crop usually reads better on a phone.
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={disabled || isUploading}
-              onClick={onChooseMobile}
-            >
-              Choose from library
-            </Button>
-            {slide.mobileSrc ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={disabled || isUploading}
-                onClick={onClearMobile}
-              >
-                Remove
-              </Button>
-            ) : null}
-          </div>
         </div>
       </div>
 
@@ -180,7 +133,7 @@ export function HeroSlideCard({
             onBlurField={focus.onBlurField}
           />
           <LabeledInput
-            label="Subtext"
+            label="Line under it"
             value={slide.subtext}
             onChange={(v) => onPatch({ subtext: v })}
             disabled={disabled}
@@ -200,7 +153,7 @@ export function HeroSlideCard({
       (!words && withProduct && slide.product?.productSlug) ? null : (
         <div className="grid grid-cols-2 gap-3">
           <LabeledInput
-            label={words ? "Button label" : "Link label"}
+            label={words ? "Words on the button" : "Words on the link"}
             value={slide.ctaLabel}
             placeholder="Optional"
             onChange={(v) => onPatch({ ctaLabel: v })}
@@ -209,18 +162,62 @@ export function HeroSlideCard({
             onFocusField={focus.onFocusField}
             onBlurField={focus.onBlurField}
           />
-          <LabeledInput
-            label={words ? "Button link" : "Link"}
+          <LinkField
+            label={words ? "Button opens" : "Link opens"}
             value={slide.ctaHref}
-            placeholder="/shop"
             onChange={(v) => onPatch({ ctaHref: v })}
             disabled={disabled}
-            fieldId="hero.cta"
-            onFocusField={focus.onFocusField}
-            onBlurField={focus.onBlurField}
           />
         </div>
       )}
+      <MoreOptions label="A different photo for phones">
+        <div className="flex items-start gap-3">
+          <div className="h-24 w-16 shrink-0 overflow-hidden rounded-md border bg-muted/30">
+            {slide.mobileSrc ? (
+              <AppImage
+                width={64}
+                height={96}
+                src={slide.mobileSrc}
+                alt="Photo for phones"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center px-1 text-center text-[11px] leading-tight text-muted-foreground">
+                Same as above
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <div>
+              <div className="text-[12px] text-muted-foreground">
+                Optional. A tall photo usually looks better on a phone.
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={disabled || isUploading}
+                onClick={onChooseMobile}
+              >
+                Choose from library
+              </Button>
+              {slide.mobileSrc ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={disabled || isUploading}
+                  onClick={onClearMobile}
+                >
+                  Remove
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </MoreOptions>
     </div>
   );
 
@@ -267,7 +264,7 @@ export function HeroSlideCard({
                       ? "Shows first"
                       : slide.ctaLabel ||
                         (withProduct ? "No product or link" : "No link")
-                : "Needs an image to show"}
+                : "Needs a photo to show"}
             </span>
           </span>
         </button>

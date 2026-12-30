@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { LinkField } from "./link-field";
 import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import { useSession } from "next-auth/react";
@@ -138,7 +139,6 @@ export function ImageTextBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold">Image &amp; text</div>
           <div className="mt-1 text-xs text-muted-foreground">
             A photo beside a heading, some text and a button
           </div>
@@ -194,7 +194,7 @@ export function ImageTextBoard({
             </div>
 
             <LabeledSwitch
-              label="Show on homepage"
+              label="Show on your home page"
               description={hasImage ? undefined : "Choose an image first."}
               checked={s?.enabled !== false && hasImage}
               disabled={!hasImage}
@@ -226,7 +226,7 @@ export function ImageTextBoard({
             </div>
 
             <LabeledChoice<Side>
-              label="Image side"
+              label="Photo side"
               value={side}
               options={[
                 { value: "left", label: "Left" },
@@ -252,7 +252,7 @@ export function ImageTextBoard({
               onChange={(v) => patch(i, { content: { title: v } })}
             />
             <LabeledInput
-              label="Subtitle"
+              label="Line under it"
               value={content.subtitle ?? ""}
               onChange={(v) => patch(i, { content: { subtitle: v } })}
             />
@@ -273,7 +273,7 @@ export function ImageTextBoard({
 
             <div className="grid grid-cols-2 gap-3">
               <LabeledInput
-                label="Button label"
+                label="Words on the button"
                 value={content.cta?.label ?? ""}
                 placeholder="Optional"
                 onChange={(v) =>
@@ -287,10 +287,9 @@ export function ImageTextBoard({
                   })
                 }
               />
-              <LabeledInput
-                label="Button link"
+              <LinkField
+                label="Button opens"
                 value={content.cta?.href ?? ""}
-                placeholder="/shop"
                 disabled={!content.cta?.label}
                 onChange={(v) =>
                   patch(i, {

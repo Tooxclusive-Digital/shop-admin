@@ -98,7 +98,6 @@ export function TestimonialsBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold">Testimonials</div>
           <div className="mt-1 text-xs text-muted-foreground">
             Quotes from your customers, with a star rating
           </div>
@@ -119,7 +118,7 @@ export function TestimonialsBoard({
         <div className="space-y-3 rounded-lg border bg-muted/20 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <LabeledSwitch
-              label="Show on homepage"
+              label="Show on your home page"
               description={
                 items.some((it) => it.quote.trim())
                   ? "Move it under Homepage order."
@@ -149,7 +148,7 @@ export function TestimonialsBoard({
             onChange={(v) => ensureSectionThenPatch({ title: v })}
           />
           <LabeledInput
-            label="Subtitle"
+            label="Line under it"
             value={section.subtitle ?? ""}
             onChange={(v) => ensureSectionThenPatch({ subtitle: v })}
           />
@@ -241,7 +240,7 @@ export function TestimonialsBoard({
               onChange={(v) => patchItem(i, { name: v })}
             />
             <LabeledInput
-              label="Role"
+              label="Who they are"
               value={item.role ?? ""}
               placeholder="Optional, e.g. Bride"
               onChange={(v) => patchItem(i, { role: v || undefined })}

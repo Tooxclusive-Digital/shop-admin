@@ -69,7 +69,6 @@ export function ShopByPriceBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold">Shop by price</div>
           <div className="mt-1 text-xs text-muted-foreground">
             Your products in groups, such as under 15,000
           </div>
@@ -126,7 +125,7 @@ export function ShopByPriceBoard({
           </div>
 
           <LabeledSwitch
-            label="Show on homepage"
+            label="Show on your home page"
             checked={section.enabled !== false}
             onCheckedChange={(v) => patch({ enabled: v }, 0)}
           />

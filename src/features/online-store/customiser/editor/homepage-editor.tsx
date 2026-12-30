@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import * as React from "react";
@@ -9,6 +8,7 @@ import {
   LabeledChoice,
   LabeledInput,
   LabeledSwitch,
+  MoreOptions,
   Panel,
   useFieldFocus,
 } from "../helpers/helpers";
@@ -29,150 +29,20 @@ import {
   type MediaItem,
 } from "@/features/content/files/ui/media-library";
 import { useSession } from "next-auth/react";
+import { LinkField } from "./link-field";
 import { HeroSlideCard } from "./hero-slide-card";
-import { NO_PRODUCT } from "./product-field";
+import {
+  EMPTY_SLIDE,
+  heroPayload,
+  imageAlt,
+  slidesOf,
+  withSlides,
+} from "../draft/hero-draft";
 import { isAdire, isAsiko, isBookingTheme } from "./theme-parts";
 import { BandProducts } from "./band-products";
 import { useStableKeys } from "./use-stable-keys";
 
 const MAX_SLIDES = 5;
-
-const EMPTY_SLIDE: HeroSlideDraft = {
-  imageSrc: "",
-  imageAlt: "",
-  mobileSrc: "",
-  heading: "",
-  subtext: "",
-  ctaLabel: "",
-  ctaHref: "",
-};
-
-const imageAlt = (index: number) =>
-  index === 0 ? "Homepage hero image" : `Homepage hero image ${index + 1}`;
-
-/** The hero* fields are the first slide; the rest live in heroExtraSlides. */
-function slidesOf(d: DraftState): HeroSlideDraft[] {
-  return [
-    {
-      imageSrc: d.heroImageSrc,
-      imageAlt: d.heroImageAlt,
-      mobileSrc: d.heroImageMobileSrc ?? "",
-      heading: d.heroHeading,
-      subtext: d.heroSubtext,
-      ctaLabel: d.heroCtaLabel,
-      ctaHref: d.heroCtaHref,
-      product: d.heroProduct,
-      raw: d.heroFirstSlideRaw,
-    },
-    ...(d.heroExtraSlides ?? []),
-  ];
-}
-
-function withSlides(d: DraftState, slides: HeroSlideDraft[]): DraftState {
-  const [first = EMPTY_SLIDE, ...rest] = slides;
-  return {
-    ...d,
-    heroImageSrc: first.imageSrc,
-    heroImageAlt: first.imageAlt,
-    heroImageMobileSrc: first.mobileSrc,
-    heroImageMobileAlt: first.mobileSrc ? imageAlt(0) + " (mobile)" : "",
-    heroHeading: first.heading,
-    heroSubtext: first.subtext,
-    heroCtaLabel: first.ctaLabel,
-    heroCtaHref: first.ctaHref,
-    heroFirstSlideRaw: first.raw,
-    heroProduct: first.product,
-    heroExtraSlides: rest,
-  };
-}
-
-/** A slide as the storefront's slideshow reads it, keeping saved fields
- * the editor doesn't show (an eyebrow). */
-function toSlide(s: HeroSlideDraft) {
-  const raw = (s.raw ?? {}) as any;
-  return {
-    ...raw,
-    ...(s.product ?? {}),
-    image: {
-      ...raw.image,
-      src: s.imageSrc,
-      alt: s.imageAlt,
-      mobileSrc: s.mobileSrc,
-    },
-    content: {
-      ...raw.content,
-      heading: s.heading,
-      description: s.subtext,
-      cta: { label: s.ctaLabel, href: s.ctaHref },
-    },
-  };
-}
-
-/**
- * The FULL hero payload, every time, so a partial update can't wipe other
- * fields. Where the theme's hero can be a slideshow, two or more slides
- * with an image save as the slideshow (V3) and fewer as the still hero
- * (V2); a slide still waiting for its image isn't sent, since the
- * storefront can't draw it.
- */
-function heroPayload(d: DraftState) {
-  // Saves are merged, so taking the product off a photo (or moving another
-  // photo first) has to say so. Themes without products never do.
-  const product = slidesOf(d).some((s) => s.product)
-    ? { ...NO_PRODUCT, ...d.heroProduct }
-    : {};
-  const base = {
-    enabled: d.heroEnabled,
-    content: {
-      heading: d.heroHeading,
-      description: d.heroSubtext,
-      cta: { label: d.heroCtaLabel, href: d.heroCtaHref },
-    },
-    image: {
-      src: d.heroImageSrc,
-      alt: d.heroImageAlt,
-      mobileSrc: d.heroImageMobileSrc ?? "",
-      mobileAlt: d.heroImageMobileAlt ?? "",
-      ...product,
-    },
-    ...(d.heroBand ? { band: d.heroBand } : {}),
-    bottomStrip: {
-      enabled: d.heroBottomStripEnabled,
-      text: d.heroBottomStripText,
-    },
-    // Only the keys the merchant has set; the backend deep-merges, so
-    // the theme's own layout (align, height) is kept.
-    layout: {
-      headingSize: d.heroHeadingSize,
-      textSize: d.heroTextSize,
-      ctaStyle: d.heroCtaStyle,
-      // Other themes' heroes keep their own placement.
-      align: d.heroSlidesSupported ? d.heroAlign : undefined,
-      // Asiko's hero; unset keeps the theme's own side.
-      imagePosition: d.heroImageSide,
-    },
-  };
-
-  if (!d.heroSlidesSupported) return base;
-
-  const ready = slidesOf(d).filter((s) => s.imageSrc);
-  if (ready.length < 2) return { ...base, variant: "V2", slides: [] };
-
-  const first = toSlide(ready[0]);
-  return {
-    ...base,
-    variant: "V3",
-    // The still hero's fields follow the first slide, so going back to
-    // one slide shows it.
-    content: { ...base.content, ...first.content },
-    image: { ...base.image, ...first.image },
-    slides: ready.map(toSlide),
-    autoplay: {
-      enabled: d.heroAutoplay ?? true,
-      intervalMs: d.heroIntervalMs ?? 6000,
-    },
-  };
-}
 
 type ImageTarget = { slide: number; kind: "image" | "mobile" };
 
@@ -294,107 +164,17 @@ export function HomepageEditor({
   };
 
   return (
-    <div className="space-y-10">
-      <Panel
-        title="Homepage hero"
-        description="The big banner your visitors see first."
-      >
+    <div className="space-y-6">
+      {disabled ? (
         <LabeledSwitch
-          label="Show hero section"
-          checked={draft.heroEnabled}
-          onCheckedChange={(v) =>
-            commit((d) => ({ ...d, heroEnabled: v }), 500)
+          label="Show the main banner"
+          description="It is hidden now."
+          checked={false}
+          onCheckedChange={() =>
+            commit((d) => ({ ...d, heroEnabled: true }), 0)
           }
         />
-
-        {/* Suku and Asiko place their own words. */}
-        {supported && !booking ? (
-          <LabeledChoice<HeroAlign>
-            label="Text position"
-            hint={
-              band
-                ? "Where the words sit in their half of the band."
-                : photos
-                  ? "The words sit under the photos."
-                  : "A button on its own always sits at the bottom, in the middle."
-            }
-            value={
-              photos && draft.heroAlign !== "center"
-                ? "left"
-                : (draft.heroAlign ?? "left")
-            }
-            options={[
-              { value: "left", label: "Left" },
-              { value: "center", label: "Centre" },
-              ...(photos ? [] : [{ value: "right" as const, label: "Right" }]),
-            ]}
-            onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
-            disabled={disabled}
-          />
-        ) : null}
-
-        {asiko ? (
-          <LabeledChoice<"left" | "right">
-            label="Photo side"
-            hint="The photo sits beside your text and free times."
-            value={draft.heroImageSide ?? "right"}
-            options={[
-              { value: "left", label: "Left" },
-              { value: "right", label: "Right" },
-            ]}
-            onChange={(v) => commit((d) => ({ ...d, heroImageSide: v }), 300)}
-            disabled={disabled}
-          />
-        ) : null}
-
-        <LabeledChoice<HeroHeadingSize>
-          label="Headline size"
-          value={draft.heroHeadingSize ?? "lg"}
-          options={[
-            { value: "sm", label: "S" },
-            { value: "md", label: "M" },
-            { value: "lg", label: "L" },
-            { value: "xl", label: "XL" },
-          ]}
-          onChange={(v) => commit((d) => ({ ...d, heroHeadingSize: v }), 300)}
-          disabled={disabled}
-        />
-
-        {booking ? null : (
-          <>
-            <LabeledChoice<HeroTextSize>
-              label="Subtext size"
-              value={draft.heroTextSize ?? "md"}
-              options={[
-                { value: "sm", label: "S" },
-                { value: "md", label: "M" },
-                { value: "lg", label: "L" },
-              ]}
-              onChange={(v) => commit((d) => ({ ...d, heroTextSize: v }), 300)}
-              disabled={disabled}
-            />
-
-            <LabeledChoice<HeroCtaStyle>
-              label="Button style"
-              hint="Outline has no fill, which sits lighter on a busy photo."
-              value={
-                band && draft.heroCtaStyle !== "outline"
-                  ? "solid"
-                  : (draft.heroCtaStyle ?? "solid")
-              }
-              options={[
-                { value: "solid", label: "Solid" },
-                ...(band
-                  ? []
-                  : [{ value: "arrow" as const, label: "With arrow" }]),
-                { value: "outline", label: "Outline" },
-              ]}
-              onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
-              disabled={disabled}
-            />
-          </>
-        )}
-      </Panel>
+      ) : null}
 
       {band ? (
         <Panel title="Words" description="What is on in your shop now.">
@@ -408,7 +188,7 @@ export function HomepageEditor({
             onBlurField={onBlurField}
           />
           <LabeledInput
-            label="Subtext"
+            label="Line under it"
             hint={
               band.show === "products"
                 ? "Left out on a phone, so the products are in view."
@@ -423,7 +203,7 @@ export function HomepageEditor({
           />
           <div className="grid grid-cols-2 gap-3">
             <LabeledInput
-              label="Button label"
+              label="Words on the button"
               value={draft.heroCtaLabel}
               placeholder="Optional"
               onChange={(v) => patchSlide(0, { ctaLabel: v })}
@@ -432,15 +212,11 @@ export function HomepageEditor({
               onFocusField={onFocusField}
               onBlurField={onBlurField}
             />
-            <LabeledInput
-              label="Button link"
+            <LinkField
+              label="Button opens"
               value={draft.heroCtaHref}
-              placeholder="/shop"
               onChange={(v) => patchSlide(0, { ctaHref: v })}
               disabled={disabled}
-              fieldId="hero.cta"
-              onFocusField={onFocusField}
-              onBlurField={onBlurField}
             />
           </div>
         </Panel>
@@ -477,15 +253,15 @@ export function HomepageEditor({
 
       {band?.show === "products" ? null : (
         <Panel
-          title={photos ? "Photos" : slideshow ? "Slides" : "Hero image & text"}
+          title={photos ? "Photos" : undefined}
           description={
             photos
               ? "Up to three stand side by side; more slide in. On a phone, shoppers swipe through them."
               : slideshow
-                ? "One slide is a still banner. Add more and they rotate."
+                ? "Add another banner and they take turns."
                 : asiko
                   ? "The photo and wording. A button that leads to your services gives the free times card its link."
-                  : "The photo, wording and button on the hero."
+                  : "The first thing people see in your shop."
           }
         >
           <div className="space-y-2">
@@ -534,15 +310,15 @@ export function HomepageEditor({
               onClick={addSlide}
             >
               <Plus className="size-4" />
-              {photos ? "Add photo" : "Add slide"}
+              {photos ? "Add photo" : "Add another banner"}
             </Button>
           ) : null}
 
           {slideshow && !photos && slides.length > 1 ? (
             <div className="space-y-4 border-t pt-4">
               <LabeledSwitch
-                label="Rotate automatically"
-                description="Off, shoppers move between slides with the arrows and dots."
+                label="Change by itself"
+                description="Off, shoppers move between banners with the arrows and dots."
                 checked={draft.heroAutoplay ?? true}
                 disabled={disabled}
                 onCheckedChange={(v) =>
@@ -551,7 +327,7 @@ export function HomepageEditor({
               />
               {(draft.heroAutoplay ?? true) ? (
                 <LabeledChoice<string>
-                  label="Seconds per slide"
+                  label="Seconds for each banner"
                   value={String((draft.heroIntervalMs ?? 6000) / 1000)}
                   options={[
                     { value: "4", label: "4" },
@@ -573,6 +349,129 @@ export function HomepageEditor({
         </Panel>
       )}
 
+      <MoreOptions>
+        {/* Suku and Asiko place their own words. */}
+        {supported && !booking ? (
+          <LabeledChoice<HeroAlign>
+            label="Where the words sit"
+            hint={
+              band
+                ? "Where the words sit in their half of the band."
+                : photos
+                  ? "The words sit under the photos."
+                  : "A button on its own always sits at the bottom, in the middle."
+            }
+            value={
+              photos && draft.heroAlign !== "center"
+                ? "left"
+                : (draft.heroAlign ?? "left")
+            }
+            options={[
+              { value: "left", label: "Left" },
+              { value: "center", label: "Centre" },
+              ...(photos || draft.heroPictures
+                ? []
+                : [{ value: "right" as const, label: "Right" }]),
+            ]}
+            onChange={(v) => commit((d) => ({ ...d, heroAlign: v }), 300)}
+            disabled={disabled}
+          />
+        ) : null}
+
+        {asiko ? (
+          <LabeledChoice<"left" | "right">
+            label="Photo side"
+            hint="The photo sits beside your text and free times."
+            value={draft.heroImageSide ?? "right"}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "right", label: "Right" },
+            ]}
+            onChange={(v) => commit((d) => ({ ...d, heroImageSide: v }), 300)}
+            disabled={disabled}
+          />
+        ) : null}
+
+        <LabeledChoice<HeroHeadingSize>
+          label="Headline size"
+          value={draft.heroHeadingSize ?? "lg"}
+          options={[
+            { value: "sm", label: "Small" },
+            { value: "md", label: "Medium" },
+            { value: "lg", label: "Large" },
+            { value: "xl", label: "Extra large" },
+          ]}
+          onChange={(v) => commit((d) => ({ ...d, heroHeadingSize: v }), 300)}
+          disabled={disabled}
+        />
+
+        {booking ? null : (
+          <>
+            <LabeledChoice<HeroTextSize>
+              label="Size of the line under it"
+              value={draft.heroTextSize ?? "md"}
+              options={[
+                { value: "sm", label: "Small" },
+                { value: "md", label: "Medium" },
+                { value: "lg", label: "Large" },
+              ]}
+              onChange={(v) => commit((d) => ({ ...d, heroTextSize: v }), 300)}
+              disabled={disabled}
+            />
+
+            <LabeledChoice<HeroCtaStyle>
+              label="Button style"
+              hint="Outline has no fill, which sits lighter on a busy photo."
+              value={
+                band && draft.heroCtaStyle !== "outline"
+                  ? "solid"
+                  : (draft.heroCtaStyle ?? "solid")
+              }
+              options={[
+                { value: "solid", label: "Filled" },
+                ...(band
+                  ? []
+                  : [{ value: "arrow" as const, label: "With arrow" }]),
+                { value: "outline", label: "Outline" },
+              ]}
+              onChange={(v) => commit((d) => ({ ...d, heroCtaStyle: v }), 300)}
+              disabled={disabled}
+            />
+          </>
+        )}
+        {booking ? null : (
+          <LabeledSwitch
+            label="Show a line under the banner"
+            checked={draft.heroBottomStripEnabled}
+            onCheckedChange={(v) =>
+              commit((d) => ({ ...d, heroBottomStripEnabled: v }), 500)
+            }
+          />
+        )}
+
+        {!booking && draft.heroBottomStripEnabled && (
+          <LabeledInput
+            label="The line under the banner"
+            value={draft.heroBottomStripText}
+            onChange={(v) =>
+              commit((d) => ({ ...d, heroBottomStripText: v }), 800)
+            }
+            fieldId="hero.bottomStrip"
+            onFocusField={onFocusField}
+            onBlurField={onBlurField}
+          />
+        )}
+        {disabled ? null : (
+          <LabeledSwitch
+            label="Show the main banner"
+            checked
+            onCheckedChange={() =>
+              commit((d) => ({ ...d, heroEnabled: false }), 500)
+            }
+          />
+        )}
+      </MoreOptions>
+
       <MediaLibrary
         open={libraryFor != null}
         onClose={() => setLibraryFor(null)}
@@ -587,8 +486,8 @@ export function HomepageEditor({
         onClose={() => setUploadFor(null)}
         isSubmitting={isUploading}
         defaultFileName="homepage-hero.jpg"
-        title="Upload hero image"
-        description="Upload an image to use in your homepage hero."
+        title="Upload photo"
+        description="The photo for your main banner."
         onUpload={async ({ file, fileName, mimeType }) => {
           const slide = uploadFor ?? 0;
           setIsUploading(true);
@@ -645,29 +544,6 @@ export function HomepageEditor({
           }
         }}
       />
-
-      {booking ? null : (
-        <LabeledSwitch
-          label="Show bottom strip"
-          checked={draft.heroBottomStripEnabled}
-          onCheckedChange={(v) =>
-            commit((d) => ({ ...d, heroBottomStripEnabled: v }), 500)
-          }
-        />
-      )}
-
-      {!booking && draft.heroBottomStripEnabled && (
-        <LabeledInput
-          label="Bottom strip text"
-          value={draft.heroBottomStripText}
-          onChange={(v) =>
-            commit((d) => ({ ...d, heroBottomStripText: v }), 800)
-          }
-          fieldId="hero.bottomStrip"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
-        />
-      )}
     </div>
   );
 }

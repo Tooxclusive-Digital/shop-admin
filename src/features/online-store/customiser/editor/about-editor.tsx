@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { LinkField } from "./link-field";
 import { AppImage } from "@/shared/ui/app-image";
 import * as React from "react";
 import type { DraftState } from "../types/customiser.type";
@@ -59,7 +60,7 @@ export function AboutEditor({
 
   function autosaveAboutSections(
     nextSections: any[],
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     autosave(
       {
@@ -71,7 +72,7 @@ export function AboutEditor({
           },
         },
       },
-      { debounceMs: opts?.debounceMs ?? 800 }
+      { debounceMs: opts?.debounceMs ?? 800 },
     );
   }
 
@@ -82,7 +83,7 @@ export function AboutEditor({
       bgSrc?: string;
       bgAlt?: string;
     },
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     autosaveAboutSections(
       mergeAtIndex(aboutSections, 0, {
@@ -97,7 +98,7 @@ export function AboutEditor({
           },
         },
       }),
-      opts
+      opts,
     );
   }
 
@@ -115,7 +116,7 @@ export function AboutEditor({
       caption?: string;
       features?: AboutFeature[];
     },
-    opts?: { debounceMs?: number }
+    opts?: { debounceMs?: number },
   ) {
     const paragraphs = [
       overrides?.paragraph1 ?? draft.aboutSplit1Paragraph1,
@@ -142,18 +143,20 @@ export function AboutEditor({
           variant: overrides?.variant ?? draft.aboutSplit1Variant ?? "text",
         },
         image: {
-          src: overrides?.imgSrc ?? draft.aboutSplit1ImgSrc ?? base1?.image?.src,
-          alt: overrides?.imgAlt ?? draft.aboutSplit1ImgAlt ?? base1?.image?.alt,
+          src:
+            overrides?.imgSrc ?? draft.aboutSplit1ImgSrc ?? base1?.image?.src,
+          alt:
+            overrides?.imgAlt ?? draft.aboutSplit1ImgAlt ?? base1?.image?.alt,
         },
       }),
-      opts
+      opts,
     );
   }
 
   async function uploadAndGetUrl(
     file: File,
     fileName: string,
-    mimeType?: string
+    mimeType?: string,
   ) {
     const uniqueName = `${Date.now()}-${fileName}`;
 
@@ -203,7 +206,7 @@ export function AboutEditor({
     }));
     autosaveHero0(
       { bgSrc: url, bgAlt: "About hero background" },
-      { debounceMs: 0 }
+      { debounceMs: 0 },
     );
     flush({ toastOnSuccess: true });
   };
@@ -218,7 +221,7 @@ export function AboutEditor({
     }));
     autosaveSplit1(
       { imgSrc: url, imgAlt: "About section image" },
-      { debounceMs: 0 }
+      { debounceMs: 0 },
     );
     flush({ toastOnSuccess: true });
   };
@@ -228,7 +231,7 @@ export function AboutEditor({
       {/* ---------------------------------- */}
       {/* About Hero (index 0)               */}
       {/* ---------------------------------- */}
-      <Panel title="About hero" description="Top section on the About page.">
+      <Panel title="Top of the page">
         <LabeledInput
           label="Title"
           value={draft.aboutHero0Title}
@@ -242,7 +245,7 @@ export function AboutEditor({
         />
 
         <LabeledInput
-          label="Description"
+          label="Line under it"
           value={draft.aboutHero0Description}
           onChange={(v) => {
             setDraft((d) => ({ ...d, aboutHero0Description: v }));
@@ -266,7 +269,7 @@ export function AboutEditor({
           </div>
         ) : (
           <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
-            No image selected
+            No photo yet
           </div>
         )}
 
@@ -277,7 +280,7 @@ export function AboutEditor({
             disabled={isUploading}
             onClick={() => setUploadOpen("hero0Bg")}
           >
-            Upload background image
+            Upload photo
           </Button>
 
           <Button
@@ -295,8 +298,8 @@ export function AboutEditor({
       {/* About Split (index 1)              */}
       {/* ---------------------------------- */}
       <Panel
-        title="About split"
-        description="Middle section: an image beside paragraphs, or beside icon features."
+        title="Your story"
+        description="A photo beside your words, or beside short points with icons."
       >
         <LabeledChoice<"text" | "features">
           label="Style"
@@ -353,44 +356,44 @@ export function AboutEditor({
           </>
         ) : (
           <>
-          <LabeledInput
-            label="Paragraph 1"
-            value={draft.aboutSplit1Paragraph1}
-            onChange={(v) => {
-              setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }));
-              autosaveSplit1({ paragraph1: v });
-            }}
-            fieldId="about.split1.paragraphs"
-            onFocusField={onFocusField}
-            onBlurField={onBlurField}
-          />
-          <LabeledInput
-            label="Paragraph 2"
-            value={draft.aboutSplit1Paragraph2}
-            onChange={(v) => {
-              setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }));
-              autosaveSplit1({ paragraph2: v });
-            }}
-            fieldId="about.split1.paragraphs"
-            onFocusField={onFocusField}
-            onBlurField={onBlurField}
-          />
-          <LabeledInput
-            label="Paragraph 3"
-            value={draft.aboutSplit1Paragraph3}
-            onChange={(v) => {
-              setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }));
-              autosaveSplit1({ paragraph3: v });
-            }}
-            fieldId="about.split1.paragraphs"
-            onFocusField={onFocusField}
-            onBlurField={onBlurField}
-          />
+            <LabeledInput
+              label="Paragraph 1"
+              value={draft.aboutSplit1Paragraph1}
+              onChange={(v) => {
+                setDraft((d) => ({ ...d, aboutSplit1Paragraph1: v }));
+                autosaveSplit1({ paragraph1: v });
+              }}
+              fieldId="about.split1.paragraphs"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
+            <LabeledInput
+              label="Paragraph 2"
+              value={draft.aboutSplit1Paragraph2}
+              onChange={(v) => {
+                setDraft((d) => ({ ...d, aboutSplit1Paragraph2: v }));
+                autosaveSplit1({ paragraph2: v });
+              }}
+              fieldId="about.split1.paragraphs"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
+            <LabeledInput
+              label="Paragraph 3"
+              value={draft.aboutSplit1Paragraph3}
+              onChange={(v) => {
+                setDraft((d) => ({ ...d, aboutSplit1Paragraph3: v }));
+                autosaveSplit1({ paragraph3: v });
+              }}
+              fieldId="about.split1.paragraphs"
+              onFocusField={onFocusField}
+              onBlurField={onBlurField}
+            />
           </>
         )}
 
         <LabeledInput
-          label="CTA label"
+          label="Words on the button"
           value={draft.aboutSplit1CtaLabel}
           onChange={(v) => {
             setDraft((d) => ({ ...d, aboutSplit1CtaLabel: v }));
@@ -400,16 +403,13 @@ export function AboutEditor({
           onFocusField={onFocusField}
           onBlurField={onBlurField}
         />
-        <LabeledInput
-          label="CTA link"
+        <LinkField
+          label="Button opens"
           value={draft.aboutSplit1CtaHref}
           onChange={(v) => {
             setDraft((d) => ({ ...d, aboutSplit1CtaHref: v }));
             autosaveSplit1({ ctaHref: v });
           }}
-          fieldId="about.split1.cta"
-          onFocusField={onFocusField}
-          onBlurField={onBlurField}
         />
 
         {/* Preview */}
@@ -425,7 +425,7 @@ export function AboutEditor({
           </div>
         ) : (
           <div className="mb-3 h-40 w-full rounded-lg border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground">
-            No image selected
+            No photo yet
           </div>
         )}
 
@@ -476,8 +476,8 @@ export function AboutEditor({
         onClose={() => setUploadOpen(null)}
         isSubmitting={isUploading}
         defaultFileName="about-hero.jpg"
-        title="Upload About hero background"
-        description="Upload the background image used behind the About hero."
+        title="Upload photo"
+        description="The photo behind the top of your About page."
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);
           try {
@@ -489,7 +489,7 @@ export function AboutEditor({
             }));
             autosaveHero0(
               { bgSrc: url, bgAlt: "About hero background" },
-              { debounceMs: 0 }
+              { debounceMs: 0 },
             );
           } finally {
             setIsUploading(false);
@@ -505,8 +505,8 @@ export function AboutEditor({
         onClose={() => setUploadOpen(null)}
         isSubmitting={isUploading}
         defaultFileName="about-split.jpg"
-        title="Upload About split image"
-        description="Upload the image used in the About split section."
+        title="Upload photo"
+        description="The photo beside your story."
         onUpload={async ({ file, fileName, mimeType }) => {
           setIsUploading(true);
           try {
@@ -518,7 +518,7 @@ export function AboutEditor({
             }));
             autosaveSplit1(
               { imgSrc: url, imgAlt: "About section image" },
-              { debounceMs: 0 }
+              { debounceMs: 0 },
             );
           } finally {
             setIsUploading(false);

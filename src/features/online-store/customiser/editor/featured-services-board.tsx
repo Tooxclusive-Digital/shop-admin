@@ -52,7 +52,8 @@ export function FeaturedServicesBoard({
   const [flashId, setFlashId] = React.useState<string | null>(null);
 
   const idx = sections.findIndex((s) => s?.type === "featuredServices");
-  const section: FeaturedServicesSection | null = idx >= 0 ? sections[idx] : null;
+  const section: FeaturedServicesSection | null =
+    idx >= 0 ? sections[idx] : null;
   const picks = section?.services ?? [];
 
   function ensureSectionThenPatch(
@@ -60,7 +61,9 @@ export function FeaturedServicesBoard({
     opts?: { debounceMs?: number },
   ) {
     if (idx >= 0) {
-      const next = sections.map((s, i) => (i === idx ? { ...s, ...changes } : s));
+      const next = sections.map((s, i) =>
+        i === idx ? { ...s, ...changes } : s,
+      );
       autosaveSections(next, opts);
       return;
     }
@@ -116,14 +119,19 @@ export function FeaturedServicesBoard({
   }
 
   function move(serviceId: string, dir: -1 | 1) {
-    const i = picks.findIndex((p: FeaturedServicePick) => p.serviceId === serviceId);
+    const i = picks.findIndex(
+      (p: FeaturedServicePick) => p.serviceId === serviceId,
+    );
     const swapIndex = i + dir;
     if (i < 0 || swapIndex < 0 || swapIndex >= picks.length) return;
     const next = [...picks];
     [next[i], next[swapIndex]] = [next[swapIndex], next[i]];
     ensureSectionThenPatch({ services: next }, { debounceMs: 0 });
     setFlashId(serviceId);
-    window.setTimeout(() => setFlashId((k) => (k === serviceId ? null : k)), 500);
+    window.setTimeout(
+      () => setFlashId((k) => (k === serviceId ? null : k)),
+      500,
+    );
   }
 
   const atLimit = picks.length >= MAX_SERVICES;
@@ -131,13 +139,14 @@ export function FeaturedServicesBoard({
   const noServicesLeft =
     !servicesLoading &&
     catalog.length > 0 &&
-    catalog.every((c) => picks.some((p: FeaturedServicePick) => p.serviceId === c.id));
+    catalog.every((c) =>
+      picks.some((p: FeaturedServicePick) => p.serviceId === c.id),
+    );
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold">Services &amp; pricing</div>
           <div className="mt-1 text-xs text-muted-foreground">
             Feature specific bookable services on your homepage
           </div>
@@ -146,7 +155,9 @@ export function FeaturedServicesBoard({
           type="button"
           size="sm"
           variant="secondary"
-          disabled={atLimit || servicesLoading || noServicesLeft || noServicesAtAll}
+          disabled={
+            atLimit || servicesLoading || noServicesLeft || noServicesAtAll
+          }
           onClick={addService}
         >
           <Plus className="size-4" />
@@ -164,7 +175,7 @@ export function FeaturedServicesBoard({
       {section && (
         <div className="space-y-3 rounded-lg border bg-muted/20 p-3.5">
           <LabeledInput
-            label="Eyebrow"
+            label="Small words above the title"
             value={section.eyebrow ?? ""}
             onChange={(v) => ensureSectionThenPatch({ eyebrow: v })}
           />
@@ -174,12 +185,12 @@ export function FeaturedServicesBoard({
             onChange={(v) => ensureSectionThenPatch({ title: v })}
           />
           <LabeledInput
-            label="Subtitle"
+            label="Line under it"
             value={section.subtitle ?? ""}
             onChange={(v) => ensureSectionThenPatch({ subtitle: v })}
           />
           <LabeledInput
-            label="CTA button label"
+            label="Words on the button"
             value={section.ctaLabel ?? ""}
             onChange={(v) => ensureSectionThenPatch({ ctaLabel: v })}
           />
@@ -219,7 +230,7 @@ export function FeaturedServicesBoard({
                       <ChevronUp className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move up on the homepage</TooltipContent>
+                  <TooltipContent>Move up on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -234,7 +245,7 @@ export function FeaturedServicesBoard({
                       <ChevronDown className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move down on the homepage</TooltipContent>
+                  <TooltipContent>Move down on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -243,12 +254,12 @@ export function FeaturedServicesBoard({
                       type="button"
                       className="rounded p-1.5 text-red-600 transition-colors hover:bg-red-50 active:scale-90"
                       onClick={() => removeService(pick.serviceId)}
-                      aria-label="Remove from homepage"
+                      aria-label="Take off the page"
                     >
                       <X className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Remove from homepage</TooltipContent>
+                  <TooltipContent>Take off the page</TooltipContent>
                 </Tooltip>
               </div>
             </div>
@@ -264,7 +275,9 @@ export function FeaturedServicesBoard({
                   .filter(
                     (c) =>
                       c.id === pick.serviceId ||
-                      !picks.some((p: FeaturedServicePick) => p.serviceId === c.id),
+                      !picks.some(
+                        (p: FeaturedServicePick) => p.serviceId === c.id,
+                      ),
                   )
                   .map((c) => (
                     <option key={c.id} value={c.id}>

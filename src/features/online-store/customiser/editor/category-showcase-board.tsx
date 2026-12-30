@@ -93,7 +93,8 @@ export function CategoryShowcaseBoard({
     // exist — insert before the first productTabs or rail-type section
     // (or at the end if neither is present yet).
     const insertBeforeIdx = sections.findIndex(
-      (s) => s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
+      (s) =>
+        s?.type === "productTabs" || (s?.type && RAIL_TYPES.includes(s.type)),
     );
     const next =
       insertBeforeIdx === -1
@@ -134,7 +135,6 @@ export function CategoryShowcaseBoard({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold">Category showcases</div>
           <div className="mt-1 text-xs text-muted-foreground">
             Feature specific categories on your homepage
           </div>
@@ -201,7 +201,7 @@ export function CategoryShowcaseBoard({
                       <ChevronUp className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move up on the homepage</TooltipContent>
+                  <TooltipContent>Move up on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -216,7 +216,7 @@ export function CategoryShowcaseBoard({
                       <ChevronDown className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Move down on the homepage</TooltipContent>
+                  <TooltipContent>Move down on the page</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -225,12 +225,12 @@ export function CategoryShowcaseBoard({
                       type="button"
                       className="rounded p-1.5 text-red-600 transition-colors hover:bg-red-50 active:scale-90"
                       onClick={() => remove(section.id)}
-                      aria-label="Remove from homepage"
+                      aria-label="Take off the page"
                     >
                       <X className="size-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Remove from homepage</TooltipContent>
+                  <TooltipContent>Take off the page</TooltipContent>
                 </Tooltip>
               </div>
             </div>
@@ -270,12 +270,12 @@ export function CategoryShowcaseBoard({
               placeholder={category?.name}
             />
             <LabeledInput
-              label="Subtitle"
+              label="Line under it"
               value={section.subtitle ?? ""}
               onChange={(v) => patch(section.id, { subtitle: v })}
             />
             <LabeledInput
-              label="Number of products to show"
+              label="How many products to show"
               value={String(section.limit ?? 6)}
               onChange={(v) => {
                 const n = Math.max(1, Math.min(24, Number(v) || 6));

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { LinkField } from "./link-field";
+import { WhatsappField } from "./whatsapp-field";
 import * as React from "react";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
@@ -27,14 +29,12 @@ import { useSection, type SaveSections } from "./use-section";
  */
 
 function SectionPanel({
-  title,
   description,
   live,
   enabled,
   onEnabledChange,
   children,
 }: {
-  title: string;
   description: string;
   /** Where the live part of this section comes from. */
   live?: string;
@@ -45,12 +45,11 @@ function SectionPanel({
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-sm font-semibold">{title}</div>
-        <div className="mt-1 text-xs text-muted-foreground">{description}</div>
+        <div className="text-xs text-muted-foreground">{description}</div>
       </div>
       <div className="space-y-3 rounded-lg border bg-muted/20 p-3.5">
         <LabeledSwitch
-          label="Show on homepage"
+          label="Show on your home page"
           description={live}
           checked={enabled}
           onCheckedChange={onEnabledChange}
@@ -68,14 +67,13 @@ function IntroPanel({ sections, autosaveSections }: Props) {
 
   return (
     <SectionPanel
-      title="Intro"
-      description="A short statement under the hero"
+      description="A few words under the main banner"
       live="Today's opening hours and your area are added from Bookings."
       enabled={section.enabled !== false}
       onEnabledChange={(v) => patch({ enabled: v }, { debounceMs: 0 })}
     >
       <div className="space-y-1">
-        <div className="text-xs font-medium">Statement</div>
+        <div className="text-xs font-medium">Your words</div>
         <Textarea
           value={section.text ?? ""}
           rows={3}
@@ -104,7 +102,6 @@ function ServicesMenuPanel({ sections, autosaveSections }: Props) {
 
   return (
     <SectionPanel
-      title="Services menu"
       description="Your services and prices, by category"
       live="Services, prices and durations come from Bookings › Services."
       enabled={section.enabled !== false}
@@ -117,7 +114,7 @@ function ServicesMenuPanel({ sections, autosaveSections }: Props) {
         onChange={(v) => patch({ title: v })}
       />
       <LabeledChoice
-        label="Per category on the homepage"
+        label="How many from each category"
         hint="Every service is always on the services page."
         value={limit as "3" | "4" | "6" | "all"}
         options={[
@@ -151,7 +148,6 @@ function TeamPanel({ sections, autosaveSections }: Props) {
 
   return (
     <SectionPanel
-      title="Team"
       description="The people customers can book with"
       live="Staff, roles and photos come from Bookings › Staff. Hidden while only one person takes bookings."
       enabled={section.enabled !== false}
@@ -193,7 +189,6 @@ function WorkGalleryPanel({ sections, autosaveSections }: Props) {
 
   return (
     <SectionPanel
-      title="Our work"
       description="Up to five photos; the first shows large"
       live={items.length ? undefined : "Shows once you add a photo."}
       enabled={section.enabled !== false}
@@ -253,10 +248,9 @@ function WorkGalleryPanel({ sections, autosaveSections }: Props) {
         value={section.linkLabel ?? ""}
         onChange={(v) => patch({ linkLabel: v })}
       />
-      <LabeledInput
-        label="Link address"
+      <LinkField
+        hint="Your Instagram page works well here."
         value={section.linkHref ?? ""}
-        placeholder="https://instagram.com/yourstudio"
         onChange={(v) => patch({ linkHref: v.trim() })}
       />
       <MediaLibrary
@@ -272,27 +266,15 @@ function WorkGalleryPanel({ sections, autosaveSections }: Props) {
   );
 }
 
-/** "0803 123 4567" or "+234…" → a wa.me link; empty clears it. */
-function whatsappUrl(input: string) {
-  let digits = input.replace(/\D/g, "");
-  if (!digits) return "";
-  if (digits.startsWith("0")) digits = `234${digits.slice(1)}`;
-  return `https://wa.me/${digits}`;
-}
-
 function VisitPanel({ sections, autosaveSections }: Props) {
   const { data: session } = useSession();
   const [picking, setPicking] = React.useState(false);
   const { section, patch } = useSection(sections, "visit", autosaveSections);
-  const [number, setNumber] = React.useState(
-    () => section?.whatsappUrl?.replace("https://wa.me/", "") ?? "",
-  );
   if (!section) return null;
   const photo: string | undefined = section.image?.src;
 
   return (
     <SectionPanel
-      title="Find us"
       description="Your address, a photo or map, and opening hours"
       live="The address comes from Settings › Bookings; hours from each person's working hours."
       enabled={section.enabled !== false}
@@ -304,15 +286,10 @@ function VisitPanel({ sections, autosaveSections }: Props) {
         placeholder="Find us"
         onChange={(v) => patch({ title: v })}
       />
-      <LabeledInput
-        label="WhatsApp number"
+      <WhatsappField
         hint="Adds a Message on WhatsApp button. Left empty, it uses your WhatsApp chat number, if you have one."
-        value={number}
-        placeholder="0803 123 4567"
-        onChange={(v) => {
-          setNumber(v);
-          patch({ whatsappUrl: whatsappUrl(v) });
-        }}
+        value={section.whatsappUrl?.replace("https://wa.me/", "") ?? ""}
+        onChange={(v) => patch({ whatsappUrl: v ? `https://wa.me/${v}` : "" })}
       />
       <div className="space-y-1.5">
         <div className="text-xs font-medium">Photo of your place</div>
@@ -379,7 +356,6 @@ function PoliciesPanel({ sections, autosaveSections }: Props) {
 
   return (
     <SectionPanel
-      title="Before you come"
       description="Deposits, changes and lateness, in brief"
       live="Links to your full booking terms."
       enabled={section.enabled !== false}
@@ -466,20 +442,24 @@ export const BOOKING_SECTION_TYPES = new Set([
   "policies",
 ]);
 
-export function BookingSectionsBoard(props: Props) {
+const PANELS: Record<string, React.ComponentType<Props>> = {
+  intro: IntroPanel,
+  servicesMenu: ServicesMenuPanel,
+  team: TeamPanel,
+  workGallery: WorkGalleryPanel,
+  visit: VisitPanel,
+  policies: PoliciesPanel,
+};
+
+/** The editor for one of those sections; nothing for others. */
+export function BookingSectionsBoard({
+  only,
+  ...props
+}: Props & { only: string }) {
   // Like the customiser's Services page: nothing booking-led for a
   // store that doesn't take bookings.
   const { bookingsEnabled } = useBookingsEnabled();
-  if (!bookingsEnabled) return null;
-
-  return (
-    <>
-      <IntroPanel {...props} />
-      <ServicesMenuPanel {...props} />
-      <TeamPanel {...props} />
-      <WorkGalleryPanel {...props} />
-      <VisitPanel {...props} />
-      <PoliciesPanel {...props} />
-    </>
-  );
+  const Panel = PANELS[only];
+  if (!bookingsEnabled || !Panel) return null;
+  return <Panel {...props} />;
 }

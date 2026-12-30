@@ -61,9 +61,7 @@ export function NavItemsEditor({
   // Collections already in the nav can't be added twice.
   const usedHrefs = new Set(items.map((i) => i.href));
   const all = categories ?? [];
-  const available = all.filter(
-    (c) => !usedHrefs.has(collectionHref(c, all)),
-  );
+  const available = all.filter((c) => !usedHrefs.has(collectionHref(c, all)));
 
   const addCollection = () => {
     const category = all.find((c) => c.id === picked);
@@ -98,8 +96,8 @@ export function NavItemsEditor({
 
   return (
     <Panel
-      title="Menu items"
-      description="Add collections to your navigation. Home, Shop, About, Contact and Blog are managed above."
+      title="Order of your menu"
+      description="Move links along the menu, or add a category to it."
     >
       <div className="space-y-2">
         {visibleItems.map((item, index) => {
@@ -111,12 +109,7 @@ export function NavItemsEditor({
               className="flex items-center gap-2 rounded-md border px-3 py-2"
             >
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">
-                  {item.label}
-                </div>
-                <div className="truncate text-[12px] text-muted-foreground">
-                  {item.href}
-                </div>
+                <div className="truncate text-sm font-medium">{item.label}</div>
               </div>
 
               <Button
@@ -144,7 +137,7 @@ export function NavItemsEditor({
               {builtIn ? (
                 <span
                   className="flex h-9 w-9 items-center justify-center text-muted-foreground"
-                  title="Built-in link — toggle it in Menu links above"
+                  title="Turn this one on or off above"
                 >
                   <Lock className="h-3.5 w-3.5" />
                 </span>
@@ -170,10 +163,10 @@ export function NavItemsEditor({
             <SelectValue
               placeholder={
                 isLoading
-                  ? "Loading collections…"
+                  ? "Loading categories…"
                   : available.length === 0
-                    ? "No collections left to add"
-                    : "Choose a collection"
+                    ? "Every category is in the menu"
+                    : "Choose a category"
               }
             />
           </SelectTrigger>
