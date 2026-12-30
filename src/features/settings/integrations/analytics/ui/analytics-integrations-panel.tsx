@@ -313,10 +313,10 @@ export function AnalyticsIntegrationsPanel(props: {
                       />
                     </div>
                     <SettingsHint>
-                      A card order counts as a sale once it's paid. A bank
-                      transfer or cash order counts when it's placed, so your
+                      A card order counts as a sale once it&apos;s paid. A bank
+                      transfer or cash order counts when it&apos;s placed, so your
                       totals here can be higher than what you receive. WhatsApp
-                      orders aren't counted.
+                      orders aren&apos;t counted.
                     </SettingsHint>
                   </div>
 
