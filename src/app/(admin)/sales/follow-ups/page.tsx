@@ -1,7 +1,6 @@
-import { FollowUpsClient } from "@/features/pipeline/ui/follow-ups-client";
+import { redirect } from "next/navigation";
 
-const page = () => {
-  return <FollowUpsClient />;
-};
+/** What's due is a view of the Pipeline now; the old address opens it. */
+const page = () => redirect("/sales/pipeline?view=list&due=1");
 
 export default page;

@@ -117,7 +117,7 @@ export function pickDiscoveryCards(input: DiscoveryInput): DiscoveryCard[] {
         title: "Never lose a lead",
         body: "Set a date to call back, and Home reminds you when it's due.",
         ...(plugins.follow_ups === true
-          ? { action: "Add a follow-up", href: "/sales/follow-ups" }
+          ? { action: "Add a deal", href: "/sales/pipeline?add=1" }
           : { action: "Turn on follow-ups", href: "/plugins" }),
         image: `${IMAGES}/followups.jpg`,
       },

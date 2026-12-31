@@ -76,9 +76,12 @@ export function PhoneBoard({
 
   if (!current) return null;
 
-  // Every live stage's due deals in one list, the longest waiting first.
+  // Every stage's due deals in one list, the longest waiting first: the
+  // won ones too, for their after-sale follow-ups.
   const dueColumns = due.board
-    ? boardColumns(due.board, actions, false).filter((c) => c.kind === "live")
+    ? boardColumns(due.board, actions, false).filter(
+        (c) => c.kind !== "archived",
+      )
     : [];
   const dueDeals = dueColumns
     .flatMap((column) => column.pile.deals.map((deal) => ({ deal, column })))

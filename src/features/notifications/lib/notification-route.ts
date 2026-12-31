@@ -64,7 +64,7 @@ export function notificationRoute(
 
     // The 8:00 summary, stopped on 2026-12-30: older ones still link here.
     case "follow_ups_due":
-      return "/sales/follow-ups";
+      return "/sales/pipeline?view=list&due=1";
 
     // A deal or a follow-up made yours: the deal. A bulk hand-over has
     // no one deal, so it lands on the board.
