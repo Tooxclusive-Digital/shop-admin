@@ -18,7 +18,7 @@ import {
 import type { DealActions } from "./deal-actions";
 import { DealActionSheet } from "./deal-action-sheet";
 import { initials } from "./deal-card";
-import { FollowUpDay } from "./follow-up-day";
+import { FollowUpDay, WonDay } from "./follow-up-day";
 import { boardColumns, type ColumnSpec } from "./pipeline-board";
 
 type ReadyBoard = Extract<Board, { isSetUp: true }>;
@@ -77,7 +77,7 @@ export function PhoneBoard({
   if (!current) return null;
 
   // Every stage's due deals in one list, the longest waiting first: the
-  // won ones too, for their after-sale follow-ups.
+  // won ones too, when someone set a follow-up on them.
   const dueColumns = due.board
     ? boardColumns(due.board, actions, false).filter(
         (c) => c.kind !== "archived",
@@ -291,7 +291,15 @@ function PhoneDealCard({
       )}
 
       <div className="mt-1.5 flex items-center gap-1.5">
-        <FollowUpDay at={deal.nextFollowUpAt} className="text-[13.5px]" />
+        {column.wonStage && !deal.nextFollowUpAt ? (
+          <WonDay
+            stage={column.wonStage}
+            at={deal.stageEnteredAt}
+            className="text-[13.5px]"
+          />
+        ) : (
+          <FollowUpDay at={deal.nextFollowUpAt} className="text-[13.5px]" />
+        )}
         <span className="flex-1" />
         {column.kind === "live" && inStage >= STALE_AFTER_DAYS && (
           <span className="text-xs text-muted-foreground tabular-nums">

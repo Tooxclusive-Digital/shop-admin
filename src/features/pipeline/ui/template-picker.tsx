@@ -25,18 +25,7 @@ const SUGGESTION_REASON: Record<string, string> = {
 
 function followUpText(s: TemplateStage) {
   if (s.type === "on_hold") return "Depends on the reason";
-  if (s.type === "won") {
-    const after = s.afterWonFollowUps ?? [];
-    return after.length
-      ? after
-          .map((a, i) => {
-            const title = i === 0 ? a.title : a.title.toLowerCase();
-            return `${title} at ${a.days} days`;
-          })
-          .join(", ")
-      : "—";
-  }
-  if (s.type === "lost") return "—";
+  if (s.type === "won" || s.type === "lost") return "—";
   if (s.followUpOnNeededBy) return "The needed-by date";
   return s.followUpDays === 1 ? "1 day" : `${s.followUpDays} days`;
 }

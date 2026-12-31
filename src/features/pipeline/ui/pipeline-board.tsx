@@ -75,6 +75,8 @@ export type ColumnSpec = {
   icon?: React.ReactNode;
   /** Live columns: whether a needed-by date counts as confirmed here. */
   confirmed?: boolean;
+  /** A won column's name, for its cards to say when they got there. */
+  wonStage?: string;
   canAdd?: boolean;
   /** What an empty column says. */
   emptyText?: string;
@@ -109,6 +111,7 @@ export function boardColumns(
       name: s.name,
       pile: s,
       kind: "closed" as const,
+      wonStage: s.type === "won" ? s.name : undefined,
       color: colors.get(s.id),
       icon: s.type === "won" ? <CheckCircle2 /> : <XCircle />,
       emptyText:
@@ -223,7 +226,13 @@ export function PipelineBoard({
       </div>
 
       <DragOverlay dropAnimation={null}>
-        {active ? <DealCardBody deal={active} lifted /> : null}
+        {active ? (
+          <DealCardBody
+            deal={active}
+            wonStage={columns.find((c) => c.key === active.stageId)?.wonStage}
+            lifted
+          />
+        ) : null}
       </DragOverlay>
     </DndContext>
   );
@@ -383,6 +392,7 @@ function Column({
             deal={deal}
             // A closed deal's needed-by date no longer needs watching.
             confirmed={spec.kind === "live" ? spec.confirmed : true}
+            wonStage={spec.wonStage}
             // An archived deal comes back with Restore, not a drag.
             disabled={!canMove || spec.kind === "archived"}
             archived={spec.kind === "archived"}

@@ -187,8 +187,8 @@ export function PipelineClient() {
     listStage === ARCHIVED
       ? ARCHIVED
       : stages.find((s) => s.id === listStage)?.type;
-  // Lost and archived deals have no follow-ups to filter by. Won ones do:
-  // a restock check, a thank-you.
+  // Lost and archived deals have no follow-ups to filter by. Won ones can:
+  // someone may have set one.
   const followUpApplies =
     view === "board" ||
     !(listStageType === "lost" || listStageType === ARCHIVED);

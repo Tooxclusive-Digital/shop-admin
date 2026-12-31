@@ -39,7 +39,6 @@ export type Stage = {
   followUpDays: number | null;
   followUpOnNeededBy: boolean;
   winProbability: number;
-  afterWonFollowUps: { days: number; title: string }[];
   dealCount: number;
 };
 
@@ -50,7 +49,6 @@ export type TemplateStage = {
   followUpOnNeededBy?: boolean;
   trigger?: StageTrigger | null;
   winProbability: number;
-  afterWonFollowUps?: { days: number; title: string }[];
 };
 
 export type PipelineTemplate = {

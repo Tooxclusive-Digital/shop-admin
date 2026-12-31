@@ -1,6 +1,12 @@
-import { CalendarDays, Clock } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { followUpState, lagosToday } from "../utils/follow-up-dates";
+import {
+  followUpState,
+  formatDay,
+  formatShortDay,
+  lagosDayOf,
+  lagosToday,
+} from "../utils/follow-up-dates";
 
 /**
  * When a deal's next step is due, on its card: red when overdue, with an
@@ -39,6 +45,33 @@ export function FollowUpDay({
         <CalendarDays className="size-[13px] shrink-0" aria-hidden />
       )}
       <span className="truncate">{due.label}</span>
+    </span>
+  );
+}
+
+/** When a won deal got there, in its stage's own word: "Delivered 12 Dec". */
+export function WonDay({
+  stage,
+  at,
+  className,
+}: {
+  stage: string;
+  at: string;
+  className?: string;
+}) {
+  const day = lagosDayOf(at);
+  return (
+    <span
+      title={`${stage} on ${formatDay(day)}`}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1.5 text-muted-foreground",
+        className,
+      )}
+    >
+      <CheckCircle2 className="size-[13px] shrink-0" aria-hidden />
+      <span className="truncate">
+        {stage} {formatShortDay(day)}
+      </span>
     </span>
   );
 }
