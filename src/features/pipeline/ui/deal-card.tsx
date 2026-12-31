@@ -10,7 +10,7 @@ import { REVEAL_ON_HOVER } from "@/shared/config/reveal-on-hover";
 import type { DealCard as Deal } from "../types/pipeline.type";
 import { onHoldLabel } from "../config/pipeline-labels";
 import { DealMenu, type DealActions } from "./deal-actions";
-import { FollowUpDay } from "./follow-up-day";
+import { FollowUpDay, WonDay } from "./follow-up-day";
 import {
   daysBetween,
   daysSince,
@@ -33,6 +33,8 @@ type Props = {
   deal: Deal;
   /** Whether the deal's stage counts as confirmed, which silences needed-by. */
   confirmed?: boolean;
+  /** The stage's name, when it's a won one: the card says when it got there. */
+  wonStage?: string;
   disabled?: boolean;
   /** Given, the card has a "⋯" menu for moving it without a drag. */
   actions?: DealActions;
@@ -43,6 +45,7 @@ type Props = {
 export function DealCard({
   deal,
   confirmed,
+  wonStage,
   disabled,
   actions,
   archived,
@@ -72,7 +75,12 @@ export function DealCard({
         tabIndex={-1}
         className="block"
       >
-        <DealCardBody deal={deal} confirmed={confirmed} dashed={isDragging} />
+        <DealCardBody
+          deal={deal}
+          confirmed={confirmed}
+          wonStage={wonStage}
+          dashed={isDragging}
+        />
       </Link>
       {actions && !isDragging && (
         // Shows on hover or focus; always there on a touch screen,
@@ -94,11 +102,13 @@ export function DealCard({
 export function DealCardBody({
   deal,
   confirmed,
+  wonStage,
   dashed,
   lifted,
 }: {
   deal: Deal;
   confirmed?: boolean;
+  wonStage?: string;
   dashed?: boolean;
   lifted?: boolean;
 }) {
@@ -162,9 +172,17 @@ export function DealCardBody({
         </div>
       )}
       <div className="flex min-w-0 items-center gap-1.5">
-        <FollowUpDay at={deal.nextFollowUpAt} className="text-xs" />
+        {wonStage && !deal.nextFollowUpAt ? (
+          <WonDay
+            stage={wonStage}
+            at={deal.stageEnteredAt}
+            className="text-xs"
+          />
+        ) : (
+          <FollowUpDay at={deal.nextFollowUpAt} className="text-xs" />
+        )}
         <span className="flex-1" />
-        {inStage >= STALE_AFTER_DAYS && (
+        {!wonStage && inStage >= STALE_AFTER_DAYS && (
           <span
             title={`${inStage} days in this stage`}
             className="shrink-0 text-[12.5px] text-muted-foreground tabular-nums"

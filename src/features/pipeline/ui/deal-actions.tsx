@@ -308,7 +308,7 @@ export function DealMenu({
   const router = useRouter();
   const here = actions.stages.find((s) => s.id === deal.stageId);
   const live = here?.type === "open" || here?.type === "on_hold";
-  // A won deal can still have an after-sale follow-up to put off.
+  // A won deal can still have a follow-up someone set, to put off.
   const canSnooze = live || !!deal.nextFollowUpAt;
   const moveTo = actions.stages.filter(
     (s) => (s.type === "open" || s.type === "on_hold") && s.id !== deal.stageId,
