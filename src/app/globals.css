@@ -485,8 +485,8 @@
    is md:flex/hidden, so there's nothing to clear on mobile. */
 @media (min-width: 768px) {
   .admin-main {
-    margin-left: var(--admin-main-ml, 200px);
-    width: calc(100% - var(--admin-main-ml, 200px));
+    margin-left: var(--admin-main-ml, 208px);
+    width: calc(100% - var(--admin-main-ml, 208px));
   }
 }
 
@@ -496,7 +496,7 @@
 @media (min-width: 768px) {
   .admin-main {
     width: calc(
-      100% - var(--admin-main-ml, 200px) - var(--assistant-panel-push, 0px)
+      100% - var(--admin-main-ml, 208px) - var(--assistant-panel-push, 0px)
     );
   }
 }

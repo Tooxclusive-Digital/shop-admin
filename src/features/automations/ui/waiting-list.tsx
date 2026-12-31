@@ -65,6 +65,7 @@ export function WaitingList({
   const { isDone, show } = useDone();
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [missed, setMissed] = useState<{ n: number; of: number } | null>(null);
 
   const ticks = rule === "orders";
   const left = items.filter((i) => !finished[keyOf(i)]);
@@ -82,6 +83,7 @@ export function WaitingList({
       },
       {
         onSuccess: ({ done, failed }) => {
+          setMissed(null);
           setProblems(Object.fromEntries(failed.map((f) => [f.id, f.message])));
           const went = new Map(done.map((d) => [d.id, d.actionId]));
           const results = together
@@ -91,9 +93,16 @@ export function WaitingList({
               result: { skipped: false, actionId: went.get(i.id) ?? null },
             }));
           if (failed.length) {
-            toast.error(
-              `${failed.length} of ${together.length} didn’t go. The list says why.`,
+            // The rows say why, and pressing again leaves them out.
+            const keys = new Set(failed.map((f) => f.id));
+            setUnticked(
+              (was) =>
+                new Set([
+                  ...was,
+                  ...together.filter((i) => keys.has(i.id)).map(keyOf),
+                ]),
             );
+            setMissed({ n: failed.length, of: together.length });
             onFinish(results);
           } else {
             // "Sent" on the button first, then the rows.
@@ -106,6 +115,7 @@ export function WaitingList({
     );
 
   const n = together.length;
+  const allEmails = !ticks && n > 1 && n === left.length;
   return (
     <>
       <SheetHeader className="shrink-0 border-b px-4 pt-6 pb-4">
@@ -131,6 +141,14 @@ export function WaitingList({
             board={board}
             items={left}
           />
+        )}
+        {missed && (
+          <p
+            role="alert"
+            className="border-b bg-destructive/[0.07] px-4 py-3 text-sm"
+          >
+            {missed.n} of {missed.of} didn’t go through. Each one says why.
+          </p>
         )}
         <ul>
           {items.map((item) => {
@@ -264,12 +282,13 @@ export function WaitingList({
           <>
             {!ticks && (
               <Button
-                // With emails to send together, reading each is the
-                // other way to do it.
-                variant={n > 1 ? "clean" : "default"}
+                // When every one is an email, sending them all together is
+                // the quick way through; otherwise most need reading.
+                variant={allEmails ? "clean" : "default"}
+                className={cn(!allEmails && "order-last")}
                 onClick={() => onOpen(left[0])}
               >
-                {n > 1
+                {allEmails
                   ? "One at a time"
                   : left.length < items.length
                     ? `Carry on, ${left.length} left`
@@ -280,6 +299,7 @@ export function WaitingList({
             )}
             {(ticks || n > 1) && (
               <Button
+                variant={ticks || allEmails ? "default" : "clean"}
                 onClick={doTogether}
                 disabled={n === 0}
                 isLoading={act.isPending}
@@ -288,8 +308,10 @@ export function WaitingList({
                 doneLabel={ticks ? "Marked" : "Sent"}
               >
                 {ticks
-                  ? `Mark ${n} as sent`
-                  : n === left.length
+                  ? n > 0
+                    ? `Mark ${n} as sent`
+                    : "Mark as sent"
+                  : allEmails
                     ? `Send all ${n} emails`
                     : `Send the ${n} emails`}
               </Button>

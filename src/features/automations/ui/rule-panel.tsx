@@ -77,9 +77,9 @@ export function RulePanel({
   const dirty = changed || (on && chosen !== rule.mode);
 
   const people = Array.isArray(config.people)
-    ? (config.people as string[])
-        .map((id) => team.find((t) => t.id === id)?.name.split(" ")[0])
-        .filter((n): n is string => !!n)
+    ? team
+        .filter((t) => (config.people as string[]).includes(t.id))
+        .map((t) => t.name.split(" ")[0])
     : [];
   const words = copy.tell(config, chosen, people);
   const fields =

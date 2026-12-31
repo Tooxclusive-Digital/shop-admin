@@ -28,6 +28,10 @@ export function boardGeometry(
   room: number,
   rows: RowState[],
 ) {
+  // Only what feeds something on this person's board.
+  const sources = SOURCES.filter((s) =>
+    rows.some((r) => FEEDS[s.key].includes(r.key)),
+  );
   const gutter = stageWidth < 760 ? GUTTER_PHONE : GUTTER;
   const width = Math.min(stageWidth - gutter * 2, MAX_WIDTH);
   const rail = width < RAIL_BELOW;
@@ -60,7 +64,7 @@ export function boardGeometry(
   const slabH = height - (rail ? 8 : 16);
   const slabMid = slabX + slabW / 2;
 
-  const sourceY = (i: number) => slabTop + (slabH / SOURCES.length) * (i + 0.5);
+  const sourceY = (i: number) => slabTop + (slabH / sources.length) * (i + 0.5);
   const inWire = (i: number) =>
     `M${sourceW - (tight ? 0 : 8)} ${sourceY(i)}H${slabX}`;
   const outWire = (key: RuleKey) => `M${slabX + slabW} ${at[key].y}H${nodeX}`;
@@ -80,7 +84,7 @@ export function boardGeometry(
     pins: "",
   };
   if (!rail) {
-    SOURCES.forEach((s, i) => {
+    sources.forEach((s, i) => {
       if (feeds(s.key)) wires.in += inWire(i);
       else wires.inOff += inWire(i);
       wires.pins += `M${slabX - 5} ${sourceY(i) - 3}h6v6h-6z`;
@@ -110,7 +114,7 @@ export function boardGeometry(
   const pathInto = (source: SourceKey, key: RuleKey) => {
     const to = at[key].y;
     if (rail) return `M${slabMid} ${slabTop + 6}V${to - 8}q0 8 8 8H${nodeX}`;
-    const i = SOURCES.findIndex((s) => s.key === source);
+    const i = sources.findIndex((s) => s.key === source);
     const from = sourceY(i);
     const down = to > from ? 1 : -1;
     const r = Math.min(9, Math.abs(to - from) / 2);
@@ -127,6 +131,7 @@ export function boardGeometry(
     node: { x: nodeX, width: boxW },
     resultX,
     at,
+    sources,
     sourceY,
     feeds,
     wires,

@@ -63,6 +63,17 @@ export const RULE_ORDER: RuleKey[] = [
   "stock",
 ];
 
+/** The ones that work on deals, so each is somebody's; the rest are the
+ *  shop's, and nobody's in particular. */
+export const DEAL_RULES: RuleKey[] = [
+  "reply",
+  "deals",
+  "quote",
+  "quiet",
+  "weekly",
+  "after",
+];
+
 type Value = string | number;
 export type FieldStep = "when" | "does";
 export type RuleField = {

@@ -271,12 +271,12 @@ export function ItemView({
                 />
               )}
               <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-                {channel === "email" && phone && !supplier && (
+                {!quiet && channel === "email" && phone && (
                   <TextButton onClick={() => switchTo("whatsapp")}>
                     Send a WhatsApp instead
                   </TextButton>
                 )}
-                {channel === "whatsapp" && item.email && (
+                {!quiet && channel === "whatsapp" && item.email && (
                   <TextButton onClick={() => switchTo("email")}>
                     Send an email instead
                   </TextButton>
@@ -388,7 +388,7 @@ function TextButton(props: React.ComponentProps<"button">) {
     <button
       type="button"
       {...props}
-      className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+      className="cursor-pointer text-sm font-medium text-primary underline-offset-4 hover:underline"
     />
   );
 }

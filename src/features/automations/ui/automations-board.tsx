@@ -5,7 +5,6 @@ import { ChevronRight, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AssistantMark } from "@/features/assistant/ui/assistant-mark";
 import {
-  FEEDS,
   IDLE_LINE,
   RULE_COPY,
   SOURCES,
@@ -242,10 +241,8 @@ export function AutomationsBoardView({
 
             {!g.rail && (
               <ul aria-label="What it watches">
-                {SOURCES.map(({ key, name, Icon }, i) => {
+                {g.sources.map(({ key, name, Icon }, i) => {
                   const fed = g.feeds(key);
-                  // Not this person's to see, or not one the store has.
-                  const has = rules.some((r) => FEEDS[key].includes(r.key));
                   return (
                     <li
                       key={key}
@@ -263,11 +260,11 @@ export function AutomationsBoardView({
                       <span
                         className={cn(
                           g.tight && "sr-only",
-                          !fed && has && "line-through",
+                          !fed && "line-through",
                         )}
                       >
                         {name}
-                        {!fed && has && <span className="sr-only">, off</span>}
+                        {!fed && <span className="sr-only">, off</span>}
                       </span>
                     </li>
                   );
@@ -316,9 +313,9 @@ export function AutomationsBoardView({
               className="automations-quiet flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg md:size-8"
             >
               {playing ? (
-                <Pause className="size-4" />
+                <Pause className="size-4 fill-current stroke-none" />
               ) : (
-                <Play className="size-4 fill-current" />
+                <Play className="size-4 fill-current stroke-none" />
               )}
             </button>
           )}
@@ -552,7 +549,8 @@ function Row({
               className="min-w-0 truncate px-3 text-[14.5px] leading-tight"
               style={{ color: "var(--auto-soft)" }}
             >
-              {rule.last?.text ?? IDLE_LINE[rule.key]}
+              {/* The reason is at the foot and in the history. */}
+              {rule.last?.text.split(", because")[0] ?? IDLE_LINE[rule.key]}
               {rule.last && (
                 <span className="ml-2" style={{ color: "var(--auto-low)" }}>
                   {shortWhen(rule.last.at)}

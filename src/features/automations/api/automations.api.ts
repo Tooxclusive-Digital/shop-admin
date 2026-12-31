@@ -142,5 +142,5 @@ export async function saveCustomerPhoneApi(
   customerId: string,
   phone: string,
 ): Promise<void> {
-  await axios.patch(`/api/customers/${customerId}`, { phone });
+  await axios.patch(`/api/admin/customers/${customerId}`, { phone });
 }

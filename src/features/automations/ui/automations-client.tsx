@@ -21,6 +21,7 @@ import {
   useAutomationMutations,
   useAutomations,
 } from "../hooks/use-automations";
+import { DEAL_RULES } from "../config/automation-copy";
 import type { Automation, RuleKey } from "../types/automations.type";
 import { AutomationsBoardView } from "./automations-board";
 import { HistoryPanel } from "./history-panel";
@@ -80,10 +81,14 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   }
 
   const data = board.data;
-  // A salesperson has no switches, so what's off is no use to them.
-  const rules = data.canManage
-    ? data.rules
-    : data.rules.filter((r) => r.mode !== "off");
+  const rules = data.rules.filter((r) =>
+    // A salesperson has no switches, so what's off is no use to them.
+    !data.canManage && r.mode === "off"
+      ? false
+      : // One person's board is their deals: the shop's own would read as
+        // having nothing waiting.
+        !person || DEAL_RULES.includes(r.key),
+  );
   const next = rules.find((r) => r.mode !== "off" && r.waiting > 0);
   const canPickPerson = data.seesEveryone && data.crm && data.team.length > 1;
 
@@ -127,7 +132,7 @@ function StoreAutomations({ storeId }: { storeId: string }) {
               >
                 <SelectTrigger
                   aria-label="Whose"
-                  className="max-w-40 border-(--auto-edge) bg-transparent px-3 text-white hover:border-(--auto-glow) dark:bg-transparent dark:hover:bg-transparent [&_svg]:text-white!"
+                  className="max-w-40 border-(--auto-edge) bg-transparent! px-3 text-white! hover:border-(--auto-glow) [&_svg]:text-white!"
                 >
                   <SelectValue />
                 </SelectTrigger>
