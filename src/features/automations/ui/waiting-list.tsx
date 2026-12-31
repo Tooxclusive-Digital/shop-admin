@@ -72,7 +72,7 @@ export function WaitingList({
   const ticked = left.filter((i) => !unticked.has(keyOf(i)));
   const byEmail = ticks ? [] : left.filter((i) => i.channel === "email");
   const together = ticks ? ticked : byEmail;
-  const already = board.rules.find((r) => r.key === rule)?.doneToday ?? 0;
+  const already = board.rules.find((r) => r.key === rule)?.done.today ?? 0;
 
   const doTogether = () =>
     act.mutate(
@@ -128,7 +128,7 @@ export function WaitingList({
               ? "Untick any that haven’t gone out"
               : rule === "quiet"
                 ? "Close them, or keep them open"
-                : `${already} ${already === 1 ? "other was" : "others were"} emailed today`}
+                : `${already} done today`}
           </SheetDescription>
         )}
       </SheetHeader>

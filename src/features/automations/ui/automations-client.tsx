@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Lightning } from "./lightning";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import Loading from "@/shared/ui/loading";
+import PageHeader from "@/shared/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -16,11 +18,11 @@ import {
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { apiMessage } from "@/features/pipeline/hooks/use-pipeline";
-import { useIsPhone } from "@/features/pipeline/utils/use-is-phone";
 import {
   useAutomationMutations,
   useAutomations,
 } from "../hooks/use-automations";
+import { useReducedMotion } from "../hooks/use-reduced-motion";
 import { DEAL_RULES } from "../config/automation-copy";
 import type { Automation, RuleKey } from "../types/automations.type";
 import { AutomationsBoardView } from "./automations-board";
@@ -36,10 +38,10 @@ type View =
   | { kind: "history" };
 
 /**
- * What SalesCenta does by itself, on one board: each automation with its
- * switch, what it last did, and what it needs someone for. Working
- * through what's waiting, and changing how one runs, happen in a sheet
- * over the board.
+ * What SalesCenta does by itself, on one board: a card for each
+ * automation, with what it last did or what it needs someone for.
+ * Working through what's waiting, and switching one off or changing how
+ * it runs, happen in a sheet over the board.
  */
 export function AutomationsClient() {
   const { activeStoreId } = useStoreScope();
@@ -52,7 +54,8 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   const [person, setPerson] = useState<string | null>(null);
   const board = useAutomations(storeId, person);
   const { save, forgetLists } = useAutomationMutations(storeId);
-  const phone = useIsPhone();
+  const calm = useReducedMotion();
+  const [paused, setPaused] = useState(false);
 
   // The view stays put while the sheet slides away, so it isn't blank.
   const [view, setView] = useState<View | null>(null);
@@ -89,7 +92,6 @@ function StoreAutomations({ storeId }: { storeId: string }) {
         // having nothing waiting.
         !person || DEAL_RULES.includes(r.key),
   );
-  const next = rules.find((r) => r.mode !== "off" && r.waiting > 0);
   const canPickPerson = data.seesEveryone && data.crm && data.team.length > 1;
 
   const flip = (rule: Automation) => {
@@ -117,65 +119,54 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   };
 
   return (
-    // Edge to edge, past the padding the layout gives every page.
-    <div className="automations-stage -mx-3 -mt-[18px] -mb-20 flex h-[calc(100dvh-110px)] min-h-[420px] flex-col sm:-mx-5 md:-mb-6 md:h-[calc(100dvh-48px)]">
-      <div className="h-[62px] shrink-0 px-4 md:h-[78px] md:px-9">
-        <div className="flex h-full max-w-[1240px] items-center justify-between gap-4">
-          <h1 className="text-[20px] font-semibold tracking-[-.01em] md:text-[22px]">
-            Automations
-          </h1>
-          <div className="flex items-center gap-3">
-            {canPickPerson && (
-              <Select
-                value={person ?? EVERYONE}
-                onValueChange={(v) => setPerson(v === EVERYONE ? null : v)}
-              >
-                <SelectTrigger
-                  aria-label="Whose"
-                  className="max-w-40 border-(--auto-edge) bg-transparent! px-3 text-white! hover:border-(--auto-glow) [&_svg]:text-white!"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end" className="max-h-80">
-                  <SelectItem value={EVERYONE}>Everyone</SelectItem>
-                  {data.team.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            {next ? (
-              <Button
-                className="bg-white text-[#04244a] hover:bg-[#dbeafb]"
-                onClick={() => show({ kind: "waiting", rule: next.key })}
-              >
-                {phone
-                  ? `Review ${data.waiting}`
-                  : `Review ${data.waiting} waiting`}
-              </Button>
-            ) : (
-              <span
-                className="text-[14px] max-md:hidden"
-                style={{ color: "var(--auto-soft)" }}
-              >
-                Nothing is waiting
-              </span>
-            )}
-          </div>
-        </div>
+    // Sized to the window, taking back the layout's padding at the sides
+    // and foot, so the board scrolls and its cards' outlines aren't cut.
+    <div className="automations-board -mx-3 -mb-20 flex h-[calc(100dvh-130px)] min-h-[420px] flex-col sm:-mx-5 md:-mb-6 md:h-[calc(100dvh-66px)]">
+      <div className="shrink-0 px-3 sm:px-5">
+        <PageHeader title="Automations">
+          {canPickPerson && (
+            <Select
+              value={person ?? EVERYONE}
+              onValueChange={(v) => setPerson(v === EVERYONE ? null : v)}
+            >
+              <SelectTrigger aria-label="Whose" className="w-36 px-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end" className="max-h-80">
+                <SelectItem value={EVERYONE}>Everyone</SelectItem>
+                {data.team.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <Button variant="outline" onClick={() => show({ kind: "history" })}>
+            What it did
+          </Button>
+          {!calm && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={paused ? "Play" : "Pause"}
+              title={paused ? "Play" : "Pause"}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? <Play /> : <Pause />}
+            </Button>
+          )}
+        </PageHeader>
       </div>
 
       <AutomationsBoardView
         rules={rules}
         recent={data.recent}
         canManage={data.canManage}
+        playing={!calm && !paused}
         held={open}
         onEdit={(rule) => show({ kind: "rule", rule })}
         onSee={(rule) => show({ kind: "waiting", rule })}
-        onFlip={flip}
-        onHistory={() => show({ kind: "history" })}
       />
 
       <Sheet open={open} onOpenChange={(o) => !o && close()}>
@@ -201,6 +192,7 @@ function StoreAutomations({ storeId }: { storeId: string }) {
               rule={data.rules.find((r) => r.key === view.rule)!}
               team={data.team}
               onFlip={flip}
+              onSee={() => setView({ kind: "waiting", rule: view.rule })}
             />
           )}
           {view?.kind === "history" && <HistoryPanel storeId={storeId} />}

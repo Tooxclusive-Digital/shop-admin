@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { PiUser } from "react-icons/pi";
 import { cn } from "@/lib/utils";
@@ -23,13 +24,14 @@ import { Textarea } from "@/shared/ui/textarea";
 import { useDone } from "@/shared/hooks/use-done";
 import {
   RULE_COPY,
-  SOURCES,
-  sourceOf,
+  TRIGGER_ICON,
+  cardLine,
   type FieldStep,
   type RuleField,
 } from "../config/automation-copy";
 import {
   useAutomationMutations,
+  useAutomationsHistory,
   useSettingPreview,
 } from "../hooks/use-automations";
 import type {
@@ -39,6 +41,7 @@ import type {
   RuleMode,
   TeamMember,
 } from "../types/automations.type";
+import { longWhen } from "../utils/dates";
 
 /** The ones that write to customers, or close deals, on their own. */
 const COUNTS_FIRST: RuleKey[] = ["reply", "quote", "invoice", "after", "quiet"];
@@ -47,19 +50,22 @@ const same = (a: RuleConfig, b: RuleConfig) =>
   Object.keys(b).every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 
 /**
- * One automation: when it runs, what SalesCenta AI does and what's left
- * for a person, each line following the settings under it.
+ * One automation: its switch, what's waiting, then when it runs, what
+ * SalesCenta AI does and what's left for a person, each line following
+ * the settings under it. What it did lately is at the foot.
  */
 export function RulePanel({
   storeId,
   rule,
   team,
   onFlip,
+  onSee,
 }: {
   storeId: string;
   rule: Automation;
   team: TeamMember[];
   onFlip: (rule: Automation) => void;
+  onSee: () => void;
 }) {
   const copy = RULE_COPY[rule.key];
   const { save } = useAutomationMutations(storeId);
@@ -114,7 +120,7 @@ export function RulePanel({
       },
     );
 
-  const Icon = SOURCES.find((s) => s.key === sourceOf(rule.key))!.Icon;
+  const Icon = TRIGGER_ICON[rule.key];
   const controls = (step: FieldStep) =>
     fields
       .filter((f) => f.step === step)
@@ -160,6 +166,21 @@ export function RulePanel({
               Turn on Reviews
             </Link>
           </p>
+        )}
+        {on && rule.waiting > 0 && (
+          <button
+            type="button"
+            onClick={onSee}
+            className="mb-5 flex min-h-11 w-full cursor-pointer items-center gap-1.5 rounded-lg bg-coral/10 py-2 pr-3 pl-3.5 text-left text-[15px] font-medium transition-colors hover:bg-coral/20"
+          >
+            <span className="min-w-0 flex-1">{cardLine(rule)}</span>
+            Review
+            <ChevronRight
+              aria-hidden
+              className="size-[15px] shrink-0 text-coral"
+              strokeWidth={2.4}
+            />
+          </button>
         )}
         <ol>
           <Step title="When" text={words.when} icon={<Icon size={18} />}>
@@ -272,6 +293,7 @@ export function RulePanel({
             <p>{copy.note}</p>
           )}
         </div>
+        <Lately storeId={storeId} rule={rule} />
       </div>
 
       {hasSettings && (
@@ -295,6 +317,38 @@ export function RulePanel({
         </SheetFooter>
       )}
     </>
+  );
+}
+
+/** The last few things it did, from the same record as "What it did". */
+function Lately({ storeId, rule }: { storeId: string; rule: Automation }) {
+  const history = useAutomationsHistory(storeId);
+  const rows = (history.data ?? [])
+    .filter((e) => e.rule === rule.key)
+    .slice(0, 5);
+  if (!rows.length) return null;
+  return (
+    <section className="mt-6 border-t pt-[18px] text-[14.5px]">
+      <div className="mb-2.5 flex justify-between gap-4">
+        <h3 className="font-semibold">What it did</h3>
+        <span className="text-muted-foreground tabular-nums">
+          {rule.done.week} done this week
+        </span>
+      </div>
+      <ol className="flex flex-col gap-2.5">
+        {rows.map((e) => (
+          <li
+            key={`${e.day}:${e.event}:${e.byItself}`}
+            className="flex justify-between gap-4"
+          >
+            <span>{e.text}</span>
+            <span className="shrink-0 text-muted-foreground">
+              {longWhen(e.at)}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

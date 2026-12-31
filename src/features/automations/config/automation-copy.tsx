@@ -1,66 +1,65 @@
 import type { IconType } from "react-icons";
 import {
+  PiCalendarBlank,
   PiChatsCircle,
   PiFileText,
   PiHandshake,
+  PiHeart,
+  PiHourglass,
   PiInvoice,
   PiPackage,
   PiShoppingCart,
   PiStack,
+  PiStar,
 } from "react-icons/pi";
-import type { RuleConfig, RuleKey, RuleMode } from "../types/automations.type";
+import type {
+  Automation,
+  RuleConfig,
+  RuleKey,
+  RuleMode,
+} from "../types/automations.type";
 
-/** What the automations watch, top to bottom on the board. */
-export type SourceKey =
-  | "enquiry"
-  | "quote"
-  | "deal"
-  | "invoice"
-  | "order"
-  | "cart"
-  | "stock";
-
-export const SOURCES: { key: SourceKey; name: string; Icon: IconType }[] = [
-  { key: "enquiry", name: "Enquiries", Icon: PiChatsCircle },
-  { key: "quote", name: "Quotes", Icon: PiFileText },
-  { key: "deal", name: "Deals", Icon: PiHandshake },
-  { key: "invoice", name: "Invoices", Icon: PiInvoice },
-  { key: "order", name: "Orders", Icon: PiPackage },
-  { key: "cart", name: "Carts", Icon: PiShoppingCart },
-  { key: "stock", name: "Stock", Icon: PiStack },
-];
-
-/** Which automations each one feeds. */
-export const FEEDS: Record<SourceKey, RuleKey[]> = {
-  enquiry: ["reply", "deals"],
-  quote: ["quote", "deals"],
-  deal: ["quiet", "weekly", "deals"],
-  invoice: ["invoice"],
-  order: ["orders", "after", "review"],
-  cart: ["cart"],
-  stock: ["stock"],
+/** What sets each one off, beside "When" in its settings. */
+export const TRIGGER_ICON: Record<RuleKey, IconType> = {
+  reply: PiChatsCircle,
+  deals: PiHandshake,
+  quote: PiFileText,
+  quiet: PiHandshake,
+  weekly: PiHandshake,
+  invoice: PiInvoice,
+  orders: PiPackage,
+  after: PiPackage,
+  review: PiPackage,
+  cart: PiShoppingCart,
+  stock: PiStack,
 };
 
-/** Where the light starts for something an automation did. */
-export function sourceOf(rule: RuleKey, event?: string): SourceKey {
-  if (rule === "deals") return event === "owner" ? "enquiry" : "deal";
-  const from = SOURCES.find((s) => FEEDS[s.key].includes(rule));
-  return from?.key ?? "deal";
-}
+/** The card on the board. The tones are in globals.css, one for each kind
+ *  of work rather than each automation. */
+export const CARD_LOOK: Record<
+  RuleKey,
+  {
+    Icon: IconType;
+    tone: "sky" | "violet" | "amber" | "pink" | "orange" | "teal" | "lime";
+  }
+> = {
+  reply: { Icon: PiChatsCircle, tone: "sky" },
+  deals: { Icon: PiHandshake, tone: "violet" },
+  quote: { Icon: PiFileText, tone: "amber" },
+  quiet: { Icon: PiHourglass, tone: "violet" },
+  after: { Icon: PiHeart, tone: "pink" },
+  weekly: { Icon: PiCalendarBlank, tone: "violet" },
+  invoice: { Icon: PiInvoice, tone: "orange" },
+  orders: { Icon: PiPackage, tone: "teal" },
+  review: { Icon: PiStar, tone: "pink" },
+  cart: { Icon: PiShoppingCart, tone: "lime" },
+  stock: { Icon: PiStack, tone: "teal" },
+};
 
-/** The order the automations sit in on the board. */
-export const RULE_ORDER: RuleKey[] = [
-  "reply",
-  "deals",
-  "quote",
-  "quiet",
-  "weekly",
-  "invoice",
-  "orders",
-  "after",
-  "review",
-  "cart",
-  "stock",
+/** Deals and customers on the left of the board, the shop on the right. */
+export const SIDES: [RuleKey[], RuleKey[]] = [
+  ["reply", "deals", "quote", "quiet", "after", "weekly"],
+  ["invoice", "orders", "review", "cart", "stock"],
 ];
 
 /** The ones that work on deals, so each is somebody's; the rest are the
@@ -386,7 +385,7 @@ export const RULE_COPY: Record<RuleKey, RuleCopy> = {
 const of = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** What's waiting: on the board, and at the top of its list. */
+/** What's waiting, as a count: on its card, and at the top of its list. */
 export function waitingLine(rule: RuleKey, n: number): string {
   switch (rule) {
     case "reply":
@@ -432,26 +431,24 @@ export function waitingShort(rule: RuleKey, n: number): string {
   }
 }
 
-/** The light finding something for a person, on the board. */
-export function foundLine(rule: RuleKey, n: number): string {
-  switch (rule) {
-    case "reply":
-      return `Found ${of(n, "enquiry", "enquiries")} nobody has answered`;
-    case "quote":
-      return `Found ${of(n, "quote", "quotes")} with no answer`;
-    case "quiet":
-      return `Found ${of(n, "deal", "deals")} with nothing logged`;
-    case "invoice":
-      return `Found ${of(n, "late invoice", "late invoices")}`;
-    case "orders":
-      return `Found ${of(n, "paid order", "paid orders")} not marked as sent`;
-    case "after":
-      return `Found ${of(n, "customer", "customers")} to thank`;
-    case "stock":
-      return "Wrote an order for the top sellers running out";
-    default:
-      return `Found ${n} to look at`;
+/** What's waiting, on its card: who it is when there's only the one. */
+export function cardLine(rule: Automation): string {
+  const { key, waiting, waitingFor: who } = rule;
+  if (waiting === 1 && who) {
+    switch (key) {
+      case "reply":
+        return `${who} is waiting for a reply`;
+      case "quote":
+        return `${who} hasn’t answered your quote`;
+      case "quiet":
+        return `${who} has gone quiet`;
+      case "invoice":
+        return `${who} is late paying`;
+      case "after":
+        return `${who} is due a message`;
+    }
   }
+  return waitingLine(key, waiting);
 }
 
 /** An automation that's on, with nothing waiting and nothing done yet. */
