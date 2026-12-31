@@ -204,7 +204,7 @@ export function InventoryOverview() {
           )}
           data={tableRows}
           filterKey="productName"
-          filterPlaceholder="Search by product name or SKU..."
+          filterPlaceholder="Search by name, SKU or barcode..."
           mobileRow={InventoryMobileRow}
           onRowClick={(r) =>
             "children" in r ? toggleExpanded(r.productId) : setAdjusting(r)

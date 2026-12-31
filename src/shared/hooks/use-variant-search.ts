@@ -3,11 +3,18 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import {
   searchStoreVariantsApi,
   VariantSearchRow,
 } from "../api/searchStoreVariantsApi";
 
+/**
+ * Searches once typing pauses: a barcode scanner types a whole code in a few
+ * milliseconds, and searching on every character sent a request for each.
+ * Until then there are no options, so a scanner's Enter can't pick from the
+ * list before last.
+ */
 export function useVariantSearch(
   storeId?: string | null,
   requireStock?: boolean,
@@ -15,6 +22,8 @@ export function useVariantSearch(
 ) {
   const axios = useAxiosAuth();
   const [search, setSearch] = useState("");
+  const settledSearch = useDebounceValue(search, 200);
+  const isTyping = search !== settledSearch;
 
   const query = useQuery<VariantSearchRow[]>({
     queryKey: [
@@ -24,7 +33,7 @@ export function useVariantSearch(
       "location",
       locationId ?? null,
       "search",
-      search,
+      settledSearch,
       requireStock,
     ],
     enabled: !!storeId,
@@ -32,7 +41,7 @@ export function useVariantSearch(
       searchStoreVariantsApi(axios, {
         storeId: storeId!,
         locationId: locationId ?? undefined,
-        search,
+        search: settledSearch,
         limit: 500,
         requireStock,
       }),
@@ -40,7 +49,7 @@ export function useVariantSearch(
 
   const options = useMemo(
     () =>
-      (query.data ?? []).map((v) => ({
+      (isTyping ? [] : (query.data ?? [])).map((v) => ({
         id: v.id,
         title: v.title,
         sku: v.sku ?? null,
@@ -52,8 +61,14 @@ export function useVariantSearch(
           v.sku ? ` • ${v.sku}` : ""
         }${!requireStock ? ` • ${v.available ?? 0} in stock` : ""}`,
       })),
-    [query.data, requireStock],
+    [isTyping, query.data, requireStock],
   );
 
-  return { ...query, search, setSearch, options };
+  return {
+    ...query,
+    isLoading: query.isLoading || isTyping,
+    search,
+    setSearch,
+    options,
+  };
 }
