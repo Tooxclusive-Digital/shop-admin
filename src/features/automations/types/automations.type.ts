@@ -25,8 +25,11 @@ export type Automation = {
   config: RuleConfig;
   /** How many are waiting for a person. */
   waiting: number;
-  /** How many it did by itself today. */
-  doneToday: number;
+  /** Who it is, when only one is waiting and they have a name. */
+  waitingFor: string | null;
+  /** By itself, and by people with what it gave them. The week is from
+   *  Monday. */
+  done: { today: number; week: number };
   last: { text: string; at: string } | null;
   /** Something to turn on first. */
   needs: "reviews_plugin" | null;
@@ -104,12 +107,7 @@ export type OpenedItem = {
 };
 
 export type ItemAction =
-  | "email"
-  | "sent"
-  | "skip"
-  | "close"
-  | "keep"
-  | "mark_sent";
+  "email" | "sent" | "skip" | "close" | "keep" | "mark_sent";
 
 export type ActInput = {
   storeId: string;

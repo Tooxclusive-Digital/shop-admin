@@ -706,99 +706,341 @@
   }
 }
 
-/* Automations (features/automations/ui/automations-board.tsx): one navy
-   board whatever the theme, a shade deeper in dark mode, so it keeps its
-   own colours rather than the page's. Pink only marks what's waiting for
-   a person. */
-.automations-stage {
-  --auto-stage: #04244a;
-  --auto-slab: #0b3a72;
-  --auto-chip: #0c3767;
-  --auto-edge: #3b78bd;
-  --auto-wire: #2b5f9b;
-  --auto-glow: #a9d8ff;
-  --auto-hot: #ff7587;
-  --auto-on: #3f93ea;
-  --auto-dim: #48719f;
-  --auto-low: #8aabcf;
-  --auto-soft: #c3d8ef;
-  --auto-rule: #123c6c;
-  background: var(--auto-stage);
-  color: #fff;
+/* Automations (features/automations/ui/automations-board.tsx): a white
+   board with a pale colour for each kind of work, on its card's name, its
+   bar and its line. Red only marks what needs a person. Dark mode mutes
+   the same colours, because pale ones glare on a dark page. */
+.automations-board {
+  --auto-dot: #a9c4e2;
+  --auto-line: #1d6cc9;
+  --auto-track: #e3ebf4;
+  --auto-globe-0: #dbe9f7;
+  --auto-globe-1: #4a9bea;
+  --auto-globe-2: #7fc0fb;
+  --auto-globe-3: #b9e0ff;
 }
-.dark .automations-stage {
-  --auto-stage: #0a1423;
-  --auto-slab: #132c4d;
-  --auto-chip: #11243f;
-  --auto-edge: #2f5d92;
-  --auto-wire: #27496f;
-  --auto-dim: #3c5877;
-  --auto-low: #7f9cbd;
-  --auto-rule: #1b2c44;
+.dark .automations-board {
+  --auto-dot: #34557f;
+  --auto-line: #7cc0ff;
+  --auto-track: #2b394f;
+  --auto-globe-0: #1b3354;
+  --auto-globe-1: #2f7fd0;
+  --auto-globe-2: #6cb4f7;
+  --auto-globe-3: #cfe8ff;
 }
-.automations-stage :focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+/* Fill, writing on it, and the bar and line. */
+.automations-sky {
+  --tone-fill: #e4f1fd;
+  --tone-ink: #1f527f;
+  --tone: #86bdec;
 }
-.automations-quiet {
-  color: var(--auto-soft);
-  transition: color 0.15s;
+.automations-violet {
+  --tone-fill: #eeebfd;
+  --tone-ink: #4b3c91;
+  --tone: #afa3ee;
 }
-.automations-quiet:hover {
-  color: #fff;
+.automations-amber {
+  --tone-fill: #fdf2d4;
+  --tone-ink: #6e4f0c;
+  --tone: #e6bd62;
 }
-.automations-waiting {
-  background: rgb(255 117 135 / 0.17);
+.automations-pink {
+  --tone-fill: #fde9f1;
+  --tone-ink: #823259;
+  --tone: #ea9dc0;
+}
+.automations-orange {
+  --tone-fill: #fdeee2;
+  --tone-ink: #7d4315;
+  --tone: #edab80;
+}
+.automations-teal {
+  --tone-fill: #e0f5f0;
+  --tone-ink: #1d5a50;
+  --tone: #79c8ba;
+}
+.automations-lime {
+  --tone-fill: #f0f7dc;
+  --tone-ink: #4c5d1c;
+  --tone: #b1ca69;
+}
+.dark .automations-card {
+  --tone-fill: color-mix(in srgb, var(--tone) 24%, #1c2535);
+  --tone-ink: color-mix(in srgb, var(--tone) 55%, #fff);
+}
+
+.automations-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+}
+.automations-lines .dotted {
+  stroke: var(--auto-dot);
+  stroke-width: 3;
+  stroke-dasharray: 0 8;
+}
+.automations-lines .is-over {
+  stroke: var(--auto-line);
+}
+.automations-lines .ends {
+  fill: var(--card);
+  stroke: var(--auto-dot);
+  stroke-width: 1.5;
+}
+.automations-lines .line {
+  stroke: var(--tone);
+  stroke-width: 2.5;
+  stroke-dasharray: 100 100;
+  animation: automations-draw 0.55s ease-out both;
+}
+.automations-lines .tips {
+  fill: var(--tone);
+}
+.automations-lines .beads {
+  stroke: var(--tone);
+  stroke-width: 9;
+  stroke-dasharray: 0 9 0 9 0 9 0 400;
+  stroke-dashoffset: 30;
+}
+.automations-lines .beads.in {
+  animation: automations-run 1.2s cubic-bezier(0.45, 0, 0.75, 0.75) 0.45s both;
+}
+.automations-lines .beads.out {
+  animation: automations-run 1.2s cubic-bezier(0.25, 0.25, 0.5, 1) 2.2s both;
+}
+
+.automations-globe {
+  position: relative;
+  flex: none;
+}
+.automations-globe > i,
+.automations-globe .dots,
+.automations-globe .dots > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+}
+.automations-globe > .halo {
+  inset: -34%;
+  background: radial-gradient(
+    closest-side,
+    rgb(124 192 255 / 0.4) 40%,
+    rgb(124 192 255 / 0.15) 68%,
+    transparent
+  );
+  animation: automations-glow 5s ease-in-out infinite;
+}
+.automations-globe .dots {
+  overflow: hidden;
+  background: var(--auto-globe-0);
+  mask: radial-gradient(circle, #000 2.6px, transparent 3.2px) center / 9px 9px;
+}
+.automations-globe .dots > i {
+  inset: -12%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    var(--auto-globe-3),
+    var(--auto-globe-2) 26%,
+    var(--auto-globe-1) 50%,
+    transparent 74%
+  );
+  animation: automations-turn 16s linear infinite;
+}
+.automations-globe > .ripple {
+  border: 2px solid #3f93ea;
+  opacity: 0;
+  animation: automations-ripple 1.3s ease-out 1.45s both;
+}
+.automations-globe.is-still > .halo,
+.automations-globe.is-still .dots > i {
+  animation-play-state: paused;
+}
+
+.automations-card {
+  --card-low: var(--muted-foreground);
+  --card-ask: #c8223a;
+  --card-track: var(--auto-track);
+  border-color: var(--border);
+  background: var(--card);
+  transition:
+    border-color 0.4s,
+    background-color 0.4s;
+}
+.dark .automations-card {
+  --card-ask: #ff8c99;
+  background: var(--muted);
+}
+.automations-card.can-press:hover {
+  border-color: var(--auto-line);
+}
+.automations-card.is-off {
+  background: transparent;
+}
+.automations-card.is-lit {
+  --card-low: var(--tone-ink);
+  --card-ask: var(--tone-ink);
+  --card-track: rgb(255 255 255 / 0.85);
+  border-color: var(--tone);
+  background: var(--tone-fill);
+}
+.dark .automations-card.is-lit {
+  --card-track: rgb(255 255 255 / 0.18);
+}
+.automations-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border-radius: 8px;
+  background: var(--tone-fill);
+  color: var(--tone-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.4s;
+}
+.is-lit .automations-tag {
+  background: #fff;
+}
+.dark .is-lit .automations-tag {
+  background: rgb(255 255 255 / 0.13);
+}
+.is-off .automations-tag,
+.automations-chip.off {
+  background: var(--auto-track);
+  color: var(--muted-foreground);
+}
+.automations-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.automations-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.automations-chip.on {
+  background: #e4f6ea;
+  color: #226a3e;
+}
+.automations-chip.needs {
+  background: #ffe6e9;
+  color: #a32638;
+}
+.automations-chip.needs:hover {
+  background: #ffd8dd;
+}
+.automations-need {
+  background: #ffd3d9;
+  color: #7d1a2b;
   transition: background-color 0.15s;
 }
-.automations-waiting:hover {
-  background: rgb(255 117 135 / 0.3);
+.automations-need:hover {
+  background: #ffc4cc;
+}
+.dark .automations-chip.on {
+  background: #1a3b2c;
+  color: #97dfb4;
+}
+.dark .automations-chip.needs {
+  background: #47222c;
+  color: #ffb0bb;
+}
+.dark .automations-chip.needs:hover {
+  background: #582a36;
+}
+.dark .automations-need {
+  background: #74303e;
+  color: #ffe6ea;
+}
+.dark .automations-need:hover {
+  background: #84394a;
+}
+.automations-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--card-track);
+}
+.automations-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tone);
+  transition: width 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+@keyframes automations-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @keyframes automations-run {
   from {
-    stroke-dashoffset: 12;
+    stroke-dashoffset: 30;
   }
   to {
     stroke-dashoffset: -101;
   }
 }
-.automations-run-in {
-  animation: automations-run 1.1s cubic-bezier(0.4, 0, 0.7, 0.7) both;
-}
-.automations-run-out {
-  animation: automations-run 0.8s cubic-bezier(0.3, 0.3, 0.4, 1) 1.9s both;
-}
-@keyframes automations-think {
+@keyframes automations-glow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(120 190 255 / 0);
+    opacity: 0.75;
+    transform: scale(0.94);
   }
-  30% {
-    box-shadow: 0 0 0 5px rgb(120 190 255 / 0.3);
-    border-color: var(--auto-glow);
-  }
-}
-.automations-think {
-  animation: automations-think 1.2s ease-out both;
-}
-@keyframes automations-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
+  50% {
     opacity: 1;
-    transform: none;
+    transform: scale(1.06);
   }
 }
-.automations-rise {
-  animation: automations-rise 0.35s ease-out both;
+@keyframes automations-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes automations-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .automations-run-in,
-  .automations-run-out,
-  .automations-think,
-  .automations-rise {
+  .automations-globe *,
+  .automations-lines * {
     animation: none;
+  }
+  .automations-card,
+  .automations-tag,
+  .automations-bar > i {
+    transition: none;
   }
 }
