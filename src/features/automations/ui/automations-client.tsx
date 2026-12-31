@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Lightning } from "./lightning";
@@ -69,6 +70,15 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   const close = () => setOpen(false);
 
   if (board.isPending) return <Loading />;
+  if (isAxiosError(board.error) && board.error.response?.status === 403) {
+    return (
+      <EmptyState
+        icon={<Lightning />}
+        title="Only owners and managers can open Automations"
+        description="Ask the store's owner to give you the manager role."
+      />
+    );
+  }
   if (board.isError) {
     return (
       <EmptyState
@@ -84,14 +94,9 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   }
 
   const data = board.data;
-  const rules = data.rules.filter((r) =>
-    // A salesperson has no switches, so what's off is no use to them.
-    !data.canManage && r.mode === "off"
-      ? false
-      : // One person's board is their deals: the shop's own would read as
-        // having nothing waiting.
-        !person || DEAL_RULES.includes(r.key),
-  );
+  // One person's board is their deals: the shop's own would read as having
+  // nothing waiting.
+  const rules = data.rules.filter((r) => !person || DEAL_RULES.includes(r.key));
   const canPickPerson = data.seesEveryone && data.crm && data.team.length > 1;
 
   const flip = (rule: Automation) => {
