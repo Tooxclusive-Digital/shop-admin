@@ -162,7 +162,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
         columns={columns}
         data={rows}
         filterKey="name"
-        filterPlaceholder="Search by product name..."
+        filterPlaceholder="Search by name, SKU or barcode..."
         askAssistant={{
           kind: "products",
           id: (product) => product.id,
@@ -186,7 +186,7 @@ export function ProductTable({ data = [] }: { data?: ProductListRow[] }) {
                   resetPage();
                   setSearch(value);
                 },
-                placeholder: "Search by product name...",
+                placeholder: "Search by name, SKU or barcode...",
               }
         }
         mobileRow={ProductsMobileRow}

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { InventoryAdjustAction } from "./inventory-adjust-action";
 import { cn } from "@/lib/utils";
 import type { InventoryOverviewRow } from "../types/inventory.type";
+import { matchesInventorySearch } from "../lib/inventory-search";
 
 export type InventoryGroupRow = {
   productName: string;
@@ -34,6 +35,8 @@ export const inventoryColumns = (
   {
     accessorKey: "productName",
     header: "Product",
+    filterFn: (row, _columnId, search: string) =>
+      matchesInventorySearch(row.original, search),
     cell: ({ row }) => {
       const r = row.original;
 

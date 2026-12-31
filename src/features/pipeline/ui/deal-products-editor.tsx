@@ -258,7 +258,7 @@ export function DealProductsEditor({
             >
               <Command shouldFilter={false}>
                 <CommandInput
-                  placeholder="Search by name or SKU"
+                  placeholder="Search by name, SKU or barcode"
                   value={search.search}
                   onValueChange={search.setSearch}
                 />
