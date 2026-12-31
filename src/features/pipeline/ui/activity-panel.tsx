@@ -139,9 +139,9 @@ export function ActivityPanel({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         aria-describedby={undefined}
-        className="w-full gap-0 bg-background p-0 sm:max-w-[400px]"
+        className="w-full gap-0 bg-background p-0 sm:max-w-[550px]"
       >
-        <SheetHeader className="shrink-0 px-4 pt-3.5 pb-2.5">
+        <SheetHeader className="shrink-0 px-4 pt-6 pb-4">
           <SheetTitle>Activity</SheetTitle>
         </SheetHeader>
         {/* Mounted only while open, so the board never fetches it. */}

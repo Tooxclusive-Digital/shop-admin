@@ -195,6 +195,11 @@ function Files({ activities }: { activities: Activity[] }) {
   );
 }
 
+/** A message one of the store's automations sent on its own. */
+function sentByItself(a: Activity) {
+  return !!(a.meta as { automation?: string } | null)?.automation;
+}
+
 /** What the customer sent from the store's website, if this is that. */
 function fromWebsite(a: Activity) {
   const meta = (a.meta ?? {}) as {
@@ -288,7 +293,10 @@ function Byline({
           </Link>
         </>
       )}
-      {a.createdBy && ` · ${a.createdBy.name}`} · {when(a.occurredAt)}
+      {a.createdBy
+        ? ` · ${a.createdBy.name}`
+        : sentByItself(a) && " · Sent by SalesCenta"}{" "}
+      · {when(a.occurredAt)}
     </div>
   );
 }
@@ -397,9 +405,11 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
     // Someone added to the deal or taken off it.
     added?: { id: string; name: string };
     removed?: { id: string; name: string };
-    // A move SalesCenta made when the sale moved, and on what.
-    trigger?: StageTrigger;
+    // A move SalesCenta made when the sale moved, and on what; or
+    // because nothing had been logged for a while (Automations).
+    trigger?: StageTrigger | "quiet";
     source?: {
+      days?: number;
       quoteNumber?: string | null;
       invoiceNumber?: string | null;
       orderNumber?: string | null;
@@ -419,6 +429,9 @@ function ChangeLine({ activity: a }: { activity: Activity }) {
       deposit_paid: "the first payment came in",
       invoice_paid: `${meta.source?.invoiceNumber ?? "the invoice"} was paid`,
       order_fulfilled: `${meta.source?.orderNumber ?? "the order"} was fulfilled`,
+      quiet: `nothing had been logged for ${
+        meta.source?.days ? `${meta.source.days} days` : "a while"
+      }`,
     }[meta.trigger];
     return (
       <>

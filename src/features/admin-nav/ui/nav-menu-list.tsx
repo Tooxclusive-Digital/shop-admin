@@ -213,7 +213,7 @@ export function NavMenuList({
         const topLevelClassName = item.isMoreGroup
           ? "flex cursor-pointer items-center justify-between px-3 py-[5px]"
           : cn(
-              "flex items-center gap-3 rounded-lg px-3 py-[5px] text-[13px] transition-colors",
+              "flex items-center gap-3 rounded-lg py-[5px] pr-2 pl-3 text-[13px] transition-colors",
               item.locked
                 ? cn(
                     "font-medium text-muted-foreground/60",
@@ -386,13 +386,13 @@ export function NavMenuList({
                             animate="visible"
                             variants={subItemVariants}
                             className={cn(
-                              "relative pl-3",
+                              "relative pl-2",
                               isActiveSub &&
                                 "before:absolute before:top-1.5 before:bottom-1.5 before:left-0 before:w-0.5 before:-translate-x-[0.5px] before:rounded-full before:bg-primary",
                             )}
                           >
                             {sub.lockReason === "permission" ? (
-                              <div className="flex cursor-not-allowed items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60">
+                              <div className="flex cursor-not-allowed items-center justify-between rounded-md py-1 pr-2 pl-3 text-[13px] font-medium text-muted-foreground/60">
                                 <span>{sub.title}</span>
                               </div>
                             ) : sub.locked &&
@@ -401,7 +401,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <a
                                     href={`mailto:${ENTERPRISE_CONTACT_EMAIL}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md py-1 pr-2 pl-3 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -419,7 +419,7 @@ export function NavMenuList({
                                 <TooltipTrigger asChild>
                                   <Link
                                     href={`/billing/plans${sub.requiredPlan ? `?required=${sub.requiredPlan}` : ""}`}
-                                    className="flex items-center justify-between rounded-md px-3 py-1 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
+                                    className="flex items-center justify-between rounded-md py-1 pr-2 pl-3 text-[13px] font-medium text-muted-foreground/60 transition-colors hover:bg-foreground/5"
                                   >
                                     <span>{sub.title}</span>
                                     <Lock
@@ -437,7 +437,7 @@ export function NavMenuList({
                                 href={sub.link!}
                                 onClick={onNavigate}
                                 className={cn(
-                                  "flex items-center justify-between rounded-md px-3 py-1 text-[13px] transition-colors",
+                                  "flex items-center justify-between rounded-md py-1 pr-2 pl-3 text-[13px] transition-colors",
                                   isActiveSub
                                     ? "-my-0.5 bg-primary/10 py-1.5 font-semibold text-primary"
                                     : "font-medium text-sidebar-foreground/70 hover:bg-foreground/5 hover:text-sidebar-foreground",
@@ -498,7 +498,7 @@ function NavPanel({
       animate="visible"
       variants={navItemVariants}
       className={cn(
-        "my-1 flex items-center gap-1 rounded-xl border p-1 transition-colors",
+        "my-1 flex items-center gap-0.5 rounded-xl border p-1 transition-colors",
         active
           ? "border-primary/25 bg-primary/[0.12]"
           : "border-primary/15 bg-primary/[0.06]",
@@ -508,7 +508,7 @@ function NavPanel({
         href={item.link ?? "#"}
         onClick={() => onNavigate?.()}
         aria-current={active ? "page" : undefined}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-[5px] text-[13px] font-semibold text-primary transition-colors hover:bg-primary/[0.06]"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-[5px] pr-1 pl-2 text-[13px] font-semibold text-primary transition-colors hover:bg-primary/[0.06]"
       >
         <span className="flex shrink-0 [&_svg]:size-[18px]">
           {item.panelIcon ?? item.icon}
@@ -523,7 +523,7 @@ function NavPanel({
               href={item.quickAdd.href}
               onClick={() => onNavigate?.()}
               aria-label={item.quickAdd.label}
-              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary transition-colors hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <Plus className="size-3.5" aria-hidden />
             </Link>

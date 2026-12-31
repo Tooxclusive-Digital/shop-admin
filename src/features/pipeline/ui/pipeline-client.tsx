@@ -624,7 +624,7 @@ export function PipelineClient() {
           has each stage's total instead. */}
       {data && (
         <FormActionBar
-          className="max-md:hidden md:left-[var(--admin-main-ml,227px)]"
+          className="max-md:hidden md:left-[var(--admin-main-ml,208px)]"
           contentClassName="h-[52px] py-0 pr-3 sm:pr-5"
           spacerClassName={view === "board" ? "hidden" : "max-md:hidden"}
         >

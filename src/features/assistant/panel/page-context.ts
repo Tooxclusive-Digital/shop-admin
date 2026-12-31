@@ -56,6 +56,7 @@ const PAGES: [RegExp, string][] = [
   [/^\/inventory\/dispatches/, "dispatches"],
   [/^\/inventory\/movements/, "stock_movements"],
   [/^\/inventory/, "inventory"],
+  [/^\/automations/, "automations"],
   [/^\/analytics/, "analytics"],
   [/^\/reports/, "reports"],
   [/^\/marketing\/discounts/, "discounts"],
