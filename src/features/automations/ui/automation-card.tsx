@@ -105,7 +105,7 @@ export function AutomationCard({
                 type="button"
                 onClick={onSee}
                 title={cardLine(rule)}
-                className="relative z-1 flex min-w-0 cursor-pointer items-center gap-1.5 text-left font-medium underline-offset-[3px] before:absolute before:-inset-x-1.5 before:-inset-y-2 before:content-[''] hover:underline"
+                className="relative z-1 flex min-w-0 cursor-pointer items-center gap-1.5 text-left text-[14.5px] font-medium underline-offset-[3px] before:absolute before:-inset-x-1.5 before:-inset-y-2 before:content-[''] hover:underline"
               >
                 <span className="truncate">{cardLine(rule)}</span>
                 <ChevronRight

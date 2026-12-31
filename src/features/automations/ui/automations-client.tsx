@@ -121,7 +121,7 @@ function StoreAutomations({ storeId }: { storeId: string }) {
   return (
     // Sized to the window, taking back the layout's padding at the sides
     // and foot, so the board scrolls and its cards' outlines aren't cut.
-    <div className="automations-board -mx-3 -mb-20 flex h-[calc(100dvh-128px)] min-h-[420px] flex-col sm:-mx-5 md:-mb-6 md:h-[calc(100dvh-66px)]">
+    <div className="automations-board -mx-3 -mb-20 flex h-[calc(100dvh-130px)] min-h-[420px] flex-col sm:-mx-5 md:-mb-6 md:h-[calc(100dvh-66px)]">
       <div className="shrink-0 px-3 sm:px-5">
         <PageHeader title="Automations">
           {canPickPerson && (
@@ -129,7 +129,7 @@ function StoreAutomations({ storeId }: { storeId: string }) {
               value={person ?? EVERYONE}
               onValueChange={(v) => setPerson(v === EVERYONE ? null : v)}
             >
-              <SelectTrigger aria-label="Whose" className="max-w-40 px-3">
+              <SelectTrigger aria-label="Whose" className="w-36 px-3">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end" className="max-h-80">

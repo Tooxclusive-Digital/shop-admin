@@ -766,7 +766,7 @@
 }
 .dark .automations-card {
   --tone-fill: color-mix(in srgb, var(--tone) 24%, #1c2535);
-  --tone-ink: color-mix(in srgb, var(--tone) 55%, #fff);
+  --tone-ink: color-mix(in srgb, var(--tone) 40%, #fff);
 }
 
 .automations-lines {
@@ -910,7 +910,7 @@
   background: #fff;
 }
 .dark .is-lit .automations-tag {
-  background: rgb(255 255 255 / 0.13);
+  background: rgb(255 255 255 / 0.1);
 }
 .is-off .automations-tag,
 .automations-chip.off {
@@ -1036,7 +1036,7 @@
 @media (prefers-reduced-motion: reduce) {
   .automations-globe *,
   .automations-lines * {
-    animation: none;
+    animation: none !important;
   }
   .automations-card,
   .automations-tag,
