@@ -10,7 +10,7 @@ import type {
   SortingState,
   Updater,
 } from "@tanstack/react-table";
-import { Archive, ChevronDown, ListFilter } from "lucide-react";
+import { Archive, CalendarCheck, ChevronDown, ListFilter } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
@@ -323,7 +323,7 @@ export function DealList({
             </DropdownMenu>
           )}
 
-          {!closedView && (
+          {closedStage?.type !== "lost" && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="bg-background">
@@ -398,15 +398,22 @@ export function DealList({
                 title: "Nothing archived",
                 description: "Deals you archive land here, out of the way.",
               }
-            : {
-                icon: <ListFilter />,
-                title: closedStage
-                  ? `No ${closedStage.name.toLowerCase()} deals yet`
-                  : "No deals match",
-                description: closedStage
-                  ? undefined
-                  : "Try another filter, or clear the search.",
-              }
+            : filters.followUp
+              ? {
+                  icon: <CalendarCheck />,
+                  title: "Nothing needs attention",
+                  description:
+                    "Each deal shows here on the day its follow-up is due.",
+                }
+              : {
+                  icon: <ListFilter />,
+                  title: closedStage
+                    ? `No ${closedStage.name.toLowerCase()} deals yet`
+                    : "No deals match",
+                  description: closedStage
+                    ? undefined
+                    : "Try another filter, or clear the search.",
+                }
         }
       />
 

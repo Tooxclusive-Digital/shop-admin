@@ -594,7 +594,6 @@ export const main: readonly MenuItem[] = [
   {
     title: "Sales CRM",
     link: "/sales/pipeline",
-    alsoActiveOn: ["/sales/follow-ups"],
     icon: <PiHandshake size={22} />,
     panelIcon: <PiHandshakeFill size={22} />,
     panel: true,

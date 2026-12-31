@@ -157,7 +157,19 @@ export function dealColumns(ctx: DealColumnsContext): ColumnDef<DealCard>[] {
       header: ({ column }) => (
         <SortableHeader column={column} title="Next follow-up" />
       ),
-      cell: ({ row }) => <FollowUpCell deal={row.original} today={today} />,
+      cell: ({ row }) => (
+        <div className="max-w-[150px] 2xl:max-w-[220px]">
+          <FollowUpCell deal={row.original} today={today} />
+          {row.original.nextStep && (
+            <div
+              title={row.original.nextStep}
+              className="truncate text-[14px] font-normal text-muted-foreground"
+            >
+              {row.original.nextStep}
+            </div>
+          )}
+        </div>
+      ),
     },
     {
       id: "needed_by",

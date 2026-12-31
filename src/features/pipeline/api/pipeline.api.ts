@@ -14,8 +14,6 @@ import type {
   DealListFilters,
   DealListPage,
   DealProductInput,
-  FollowUpFilters,
-  FollowUpPage,
   LoggableType,
   MoveDealInput,
   OutcomeType,
@@ -468,14 +466,6 @@ export async function snoozeFollowUpApi(
 }
 
 // ---------------- Follow-ups ----------------
-
-export async function fetchFollowUps(
-  axios: AxiosInstance,
-  filters: FollowUpFilters & { offset: number; limit?: number },
-): Promise<FollowUpPage> {
-  const res = await axios.get("/api/follow-ups", { params: filters });
-  return res.data.data;
-}
 
 /** Yours due today, overdue included, in one store. */
 export async function fetchFollowUpsDueCount(

@@ -48,9 +48,9 @@ export function stageColors(
 }
 
 /**
- * One stage's colour without its pipeline's stages to hand, as on the
- * Follow-ups list, where each row can come from a different pipeline:
- * the server says where it sits among its pipeline's open stages.
+ * One stage's colour without its pipeline's stages to hand, as on a
+ * customer's page: the server says where it sits among its pipeline's
+ * open stages.
  */
 export function stageColor(type: StageType, openRank: number): string {
   return type === "open"

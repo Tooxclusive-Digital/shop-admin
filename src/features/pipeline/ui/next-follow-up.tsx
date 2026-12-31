@@ -158,7 +158,7 @@ export function NextFollowUp({
 }
 
 /** What ticking a follow-up off puts on the deal. */
-export type Ticked = {
+type Ticked = {
   next: { dueOn: string; body: string | null };
   outcome: { type: OutcomeType; body: string } | null;
 };
@@ -177,7 +177,7 @@ const OUTCOMES: OutcomeType[] = [
  * same breath. What happened goes on the deal as a call, a WhatsApp or a
  * note of its own: written in the next step, it would read as a plan.
  */
-export function WhatsNext({
+function WhatsNext({
   isSubmitting,
   onCancel,
   onDone,

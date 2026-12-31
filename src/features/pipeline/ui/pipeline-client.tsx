@@ -8,7 +8,6 @@ import {
   Activity,
   Archive,
   CheckCircle2,
-  ListChecks,
   MoreHorizontal,
   Plus,
   Search,
@@ -124,7 +123,20 @@ export function PipelineClient() {
     });
   };
 
-  const view: View = searchParams.get("view") === "list" ? "list" : "board";
+  // Only what's overdue or due today. In the address, so Home and an old
+  // Follow-ups link can open on it.
+  const attention = searchParams.get("due") === "1";
+  const setAttention = (on: boolean) =>
+    setParams((params) => {
+      if (on) params.set("due", "1");
+      else params.delete("due");
+    });
+
+  // A phone has what needs attention as a tab of its board, not a list.
+  const view: View =
+    searchParams.get("view") === "list" && !(isPhone && attention)
+      ? "list"
+      : "board";
   const listStage = searchParams.get("stage") ?? ALL;
   const go = (next: { view: View; stage?: string; pipeline?: string }) =>
     setParams((params) => {
@@ -161,8 +173,6 @@ export function PipelineClient() {
   const [whoseChoice, setWhose] = useState<Whose | null>(null);
   const whose = whoseChoice ?? (canReadAll ? "everyone" : "mine");
   const [source, setSource] = useState<DealSource | typeof ALL>(ALL);
-  // Only what's overdue or due today.
-  const [attention, setAttention] = useState(false);
   // The phone's tab; null until one is picked.
   const [phoneTab, setPhoneTab] = useState<string | null>(null);
   const [sort, setSort] = useState<BoardSort>("next_follow_up");
@@ -177,14 +187,11 @@ export function PipelineClient() {
     listStage === ARCHIVED
       ? ARCHIVED
       : stages.find((s) => s.id === listStage)?.type;
-  // Won, lost and archived deals have no follow-ups to filter by.
+  // Lost and archived deals have no follow-ups to filter by. Won ones do:
+  // a restock check, a thank-you.
   const followUpApplies =
     view === "board" ||
-    !(
-      listStageType === "won" ||
-      listStageType === "lost" ||
-      listStageType === ARCHIVED
-    );
+    !(listStageType === "lost" || listStageType === ARCHIVED);
 
   const filters: BoardFilters | null = useMemo(
     () =>
@@ -213,15 +220,18 @@ export function PipelineClient() {
   const dueCount = board.data?.isSetUp
     ? board.data.summary.overdue + board.data.summary.dueToday
     : 0;
-  // A phone opens on what needs attention, when anything does.
+  // A phone opens on what needs attention, when anything does or a link
+  // asks for it.
   const phoneOnDue =
-    isPhone && (phoneTab === DUE || (phoneTab === null && dueCount > 0));
+    isPhone &&
+    (phoneTab === DUE || (phoneTab === null && (attention || dueCount > 0)));
   const dueBoard = useBoard(phoneOnDue ? dueFilters : null);
 
   const listFilters: DealListFilters | null = useMemo(() => {
     if (!filters || view !== "list") return null;
     return {
       storeId: filters.storeId,
+      pipelineId: filters.pipelineId,
       whose: filters.whose,
       ...(filters.month ? { month: filters.month } : {}),
       ...(filters.source ? { source: filters.source } : {}),
@@ -428,7 +438,7 @@ export function PipelineClient() {
           <Button
             variant="outline"
             aria-pressed={attention}
-            onClick={() => setAttention((on) => !on)}
+            onClick={() => setAttention(!attention)}
             className={cn(
               "tabular-nums max-md:hidden",
               attention &&
@@ -501,11 +511,6 @@ export function PipelineClient() {
               <DropdownMenuRadioItem value="list">List</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator className="max-md:hidden" />
-            {/* Every follow-up in one list, to tick off or snooze. */}
-            <DropdownMenuItem onSelect={() => router.push("/sales/follow-ups")}>
-              <ListChecks />
-              Follow-ups list
-            </DropdownMenuItem>
             {won && (
               <DropdownMenuItem
                 className="max-md:hidden"

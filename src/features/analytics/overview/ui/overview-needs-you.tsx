@@ -40,7 +40,7 @@ const ROWS: {
     key: "followUps",
     title: "Follow-ups due",
     hint: "Due today or overdue",
-    href: "/sales/follow-ups",
+    href: "/sales/pipeline?view=list&due=1",
     icon: CalendarCheck,
   },
   {
