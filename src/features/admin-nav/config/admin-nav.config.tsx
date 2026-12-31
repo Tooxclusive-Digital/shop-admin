@@ -567,13 +567,11 @@ export const main: readonly MenuItem[] = [
   },
 
   // What SalesCenta does by itself, and what it needs someone for (the
-  // count). Its own access rules are the page's: anyone with deals sees
-  // theirs, and whoever runs the store sees the shop's (useAdminNavMenu).
+  // count). Owners and managers only, by role (useAdminNavMenu).
   {
     title: "Automations",
     link: "/automations",
     icon: <PiLightning size={22} />,
-    anyPermissions: ["settings.manage_general", "deals.read"],
     badgeKey: "automationsWaiting",
   },
 

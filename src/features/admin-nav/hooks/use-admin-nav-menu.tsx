@@ -261,12 +261,10 @@ export function useAdminNavMenu() {
   const followUpsOn = nav?.plugins?.follow_ups === true && canReadDeals;
   const { data: followUpsDue = 0 } = useFollowUpsDueCount(followUpsOn);
 
-  // Automations: a salesperson's are the ones that work on deals, so
-  // without the Sales CRM only whoever looks after everyone's has any.
-  const seesAutomations =
-    followUpsOn ||
-    userPermissions.includes("settings.manage_general") ||
-    userPermissions.includes("deals.read_all");
+  // Automations: owners and managers only (Tyler, 2026-12-31). By role,
+  // since an accountant has every permission a manager does. Hidden until
+  // the role is known, so it never flashes up for anyone else.
+  const seesAutomations = nav?.role === "owner" || nav?.role === "manager";
   const { data: automationsWaiting = 0 } = useAutomationsWaiting(
     activeStoreId,
     seesAutomations,

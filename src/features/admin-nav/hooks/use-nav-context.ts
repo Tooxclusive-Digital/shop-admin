@@ -5,6 +5,8 @@ import type { PluginKey } from "@/features/settings/plugins/types/plugin.type";
 
 /** Mirrors backend's NavContext (src/domains/nav/nav.service.ts). */
 export type NavContext = {
+  /** The signed-in person's role, for rows that go by role. */
+  role?: string;
   plan: {
     name: string | null;
     status: string | null;
