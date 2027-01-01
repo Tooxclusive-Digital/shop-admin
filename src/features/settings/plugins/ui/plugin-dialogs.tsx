@@ -46,6 +46,7 @@ export function PluginLockedDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const details = PLUGIN_DETAILS[plugin.key];
   const needsAddon = plugin.requiresAddon && !plugin.available;
   return (
     <Modal
@@ -60,7 +61,7 @@ export function PluginLockedDialog({
     >
       <p className="text-sm leading-relaxed text-muted-foreground">
         {needsAddon
-          ? `${plugin.label} is billed on top of your plan. Contact SalesCenta to add it to your account, then you can activate it here.`
+          ? `${details?.cost ?? "It's billed on top of your plan."} Contact SalesCenta to add it to your account, then you can activate it here.`
           : (plugin.inUseReason ?? "It's in use, so it can't be deactivated.")}
       </p>
     </Modal>
