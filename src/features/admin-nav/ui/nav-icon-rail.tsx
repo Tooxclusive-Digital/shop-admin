@@ -14,9 +14,10 @@ import { cn } from "@/lib/utils";
 /**
  * The sidebar as icons only, with each row's name on hover: what the pages
  * in RAIL_PATHS show while they're open. It keeps the whole menu, with the
- * icons the size they are in the full sidebar. A row with pages under it (Finance) opens its
- * first page, as it does in the full sidebar, and counts as the current
- * row on any of them. Gaps stay where the full sidebar has them.
+ * icons the size they are in the full sidebar. A row with pages under it
+ * (Finance) opens its first page, as it does in the full sidebar, and
+ * counts as the current row on any of them. Gaps stay where the full
+ * sidebar has them, and its Plugins heading is a line.
  */
 export function NavIconRail({
   filteredMenu,
@@ -32,9 +33,19 @@ export function NavIconRail({
       {filteredMenu.map((item, index) => {
         if (isDivider(item)) {
           // Only between rows: none at the very top or bottom.
-          const edge = index === 0 || index === filteredMenu.length - 1;
-          return edge ? null : (
-            <div key={`gap-${index}`} aria-hidden className="h-3" />
+          if (index === 0 || index === filteredMenu.length - 1) return null;
+          // Plugins has no room for its name here, so it's a line between
+          // the main menu and what's been turned on. Other headings, for
+          // stores with bookings, are gaps.
+          return item.name === "plugins" ? (
+            <div
+              key={`line-${index}`}
+              role="separator"
+              aria-label={item.title}
+              className="my-2 h-px w-7 shrink-0 bg-foreground/25"
+            />
+          ) : (
+            <div key={`gap-${index}`} aria-hidden className="h-3 shrink-0" />
           );
         }
 
