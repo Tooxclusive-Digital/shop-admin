@@ -31,9 +31,7 @@ export function LatestOrders() {
   });
 
   return (
-    // The page's own colour, so it can't be seen but the holiday snow passes
-    // behind it instead of between the rows' words.
-    <section aria-labelledby="latest-orders" className="bg-card">
+    <section aria-labelledby="latest-orders">
       <header className="flex items-baseline justify-between border-b pb-3">
         <h2 id="latest-orders" className="text-base font-semibold">
           Latest orders
