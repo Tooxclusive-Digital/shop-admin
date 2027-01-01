@@ -8,7 +8,7 @@ import { useAssistantPanel } from "@/features/assistant/panel/assistant-panel-pr
 
 /**
  * Whether the sidebar is the narrow icon rail right now: on a page that
- * asks for the room (the AI Assistant, Point of Sale), or while the AI
+ * asks for the room (RAIL_PATHS), or while the AI
  * Assistant's panel is open beside a page (Tyler, 2026-11-21: the panel
  * pushes the page, and the sidebar gives up its room), unless its full
  * menu was opened for this visit. The content area and the top bar follow

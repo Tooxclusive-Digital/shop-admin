@@ -143,15 +143,16 @@ export function SidebarUserMenu({
         ref={triggerRef}
         type="button"
         onClick={() => (open ? setOpen(false) : openMenu())}
-        className={`flex items-center gap-3 rounded-lg px-2 py-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring ${
-          iconOnly ? "w-full justify-center" : "w-full"
+        className={`flex items-center gap-3 rounded-lg py-2 text-left outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring ${
+          iconOnly ? "w-full justify-center" : "w-full px-2"
         }`}
         aria-label="Open account menu"
         aria-expanded={open}
       >
         <div
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full",
+            "flex shrink-0 items-center justify-center overflow-hidden rounded-full",
+            iconOnly ? "size-8" : "size-9",
             personTone(name),
           )}
         >

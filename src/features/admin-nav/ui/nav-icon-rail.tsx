@@ -12,9 +12,9 @@ import { isLinkOrDescendant, isRowActive } from "../hooks/use-admin-nav-menu";
 import { cn } from "@/lib/utils";
 
 /**
- * The sidebar as icons only, with each row's name on hover: what the AI
- * Assistant and Point of Sale show while they're open. It keeps the whole
- * menu. A row with pages under it (Finance) opens its
+ * The sidebar as icons only, with each row's name on hover: what the pages
+ * in RAIL_PATHS show while they're open. It keeps the whole menu, with the
+ * icons the size they are in the full sidebar. A row with pages under it (Finance) opens its
  * first page, as it does in the full sidebar, and counts as the current
  * row on any of them. Gaps stay where the full sidebar has them.
  */
@@ -28,7 +28,7 @@ export function NavIconRail({
   getItemBadge: (item: NavItem) => number | null;
 }) {
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-0.5">
       {filteredMenu.map((item, index) => {
         if (isDivider(item)) {
           // Only between rows: none at the very top or bottom.
@@ -49,7 +49,7 @@ export function NavIconRail({
         const badge = item.locked ? null : getItemBadge(item);
 
         const iconClass =
-          "relative flex size-10 items-center justify-center rounded-lg transition-colors [&_svg]:size-[22px]";
+          "relative flex size-9 items-center justify-center rounded-lg transition-colors [&_svg]:size-[18px]";
 
         // Locked rows look as they do in the full sidebar: a missing plan
         // still leads to the plans; a missing permission leads nowhere.
