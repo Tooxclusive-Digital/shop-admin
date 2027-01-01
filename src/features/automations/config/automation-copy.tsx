@@ -4,7 +4,6 @@ import {
   PiChatsCircle,
   PiFileText,
   PiHandshake,
-  PiHeart,
   PiHourglass,
   PiInvoice,
   PiPackage,
@@ -28,7 +27,6 @@ export const TRIGGER_ICON: Record<RuleKey, IconType> = {
   weekly: PiHandshake,
   invoice: PiInvoice,
   orders: PiPackage,
-  after: PiPackage,
   review: PiPackage,
   cart: PiShoppingCart,
   stock: PiStack,
@@ -47,7 +45,6 @@ export const CARD_LOOK: Record<
   deals: { Icon: PiHandshake, tone: "violet" },
   quote: { Icon: PiFileText, tone: "amber" },
   quiet: { Icon: PiHourglass, tone: "violet" },
-  after: { Icon: PiHeart, tone: "pink" },
   weekly: { Icon: PiCalendarBlank, tone: "violet" },
   invoice: { Icon: PiInvoice, tone: "orange" },
   orders: { Icon: PiPackage, tone: "teal" },
@@ -58,7 +55,7 @@ export const CARD_LOOK: Record<
 
 /** Deals and customers on the left of the board, the shop on the right. */
 export const SIDES: [RuleKey[], RuleKey[]] = [
-  ["reply", "deals", "quote", "quiet", "after", "weekly"],
+  ["reply", "deals", "quote", "quiet", "weekly"],
   ["invoice", "orders", "review", "cart", "stock"],
 ];
 
@@ -70,7 +67,6 @@ export const DEAL_RULES: RuleKey[] = [
   "quote",
   "quiet",
   "weekly",
-  "after",
 ];
 
 type Value = string | number;
@@ -317,32 +313,6 @@ export const RULE_COPY: Record<RuleKey, RuleCopy> = {
     }),
     note: "This one always asks, because marking an order as sent takes the items out of stock.",
   },
-  after: {
-    name: "Thank customers",
-    fields: [
-      {
-        key: "thanks",
-        step: "when",
-        label: "Thank them after",
-        options: days(7, 14, 21),
-      },
-      {
-        key: "check",
-        step: "does",
-        label: "Check in after",
-        options: days(30, 60, 90),
-      },
-    ],
-    tell: (c, mode) => ({
-      when: `A sale was delivered ${inDays(c.thanks)} ago`,
-      does:
-        mode === "auto"
-          ? `Emails a thank-you, then checks in after ${inDays(c.check)}`
-          : `Writes a thank-you, then a check-in after ${inDays(c.check)}`,
-      you:
-        mode === "auto" ? "Send a WhatsApp if there’s no email address" : SEND,
-    }),
-  },
   review: {
     name: "Review requests",
     fields: [],
@@ -400,8 +370,6 @@ export function waitingLine(rule: RuleKey, n: number): string {
       return n === 1
         ? "1 paid order isn’t marked as sent"
         : `${n} paid orders aren’t marked as sent`;
-    case "after":
-      return `${of(n, "customer", "customers")} to thank`;
     case "stock":
       return "Top sellers are running out";
     default:
@@ -422,8 +390,6 @@ export function waitingShort(rule: RuleKey, n: number): string {
       return of(n, "late invoice", "late invoices");
     case "orders":
       return of(n, "order", "orders");
-    case "after":
-      return `${of(n, "customer", "customers")} to thank`;
     case "stock":
       return "low stock";
     default:
@@ -444,8 +410,6 @@ export function cardLine(rule: Automation): string {
         return `${who} has gone quiet`;
       case "invoice":
         return `${who} is late paying`;
-      case "after":
-        return `${who} is due a message`;
     }
   }
   return waitingLine(key, waiting);
@@ -460,7 +424,6 @@ export const IDLE_LINE: Record<RuleKey, string> = {
   weekly: "The first one is on its way",
   invoice: "No invoice is late",
   orders: "Every paid order has gone out",
-  after: "Nobody to thank yet",
   review: "Nobody to ask yet",
   cart: "No carts to chase yet",
   stock: "Top sellers have enough stock",
