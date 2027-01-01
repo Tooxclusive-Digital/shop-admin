@@ -1,4 +1,3 @@
-import { HolidaySnow } from "@/features/analytics/overview/ui/holiday-snow";
 import { WebsiteOverviewClient } from "@/features/analytics/overview/ui/website-overview-client";
 import { OnboardingGuide } from "@/features/onboarding/ui/onboarding-guide";
 import { SubscriptionBanner } from "@/features/subscription/ui/subscription-banner";
@@ -6,13 +5,9 @@ import { SubscriptionBanner } from "@/features/subscription/ui/subscription-bann
 const page = async () => {
   return (
     <>
-      {/* Fixed to the window, so it stays outside the snow's own layer. */}
+      <SubscriptionBanner />
       <OnboardingGuide />
-      <div className="relative isolate">
-        <HolidaySnow />
-        <SubscriptionBanner />
-        <WebsiteOverviewClient />
-      </div>
+      <WebsiteOverviewClient />
     </>
   );
 };
