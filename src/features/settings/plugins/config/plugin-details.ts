@@ -48,7 +48,7 @@ export const PLUGIN_DETAILS: Record<PluginKey, PluginDetails> = {
       "A count of the follow-ups due today, beside it",
     ],
     open: { label: "Open Pipeline", href: "/sales/pipeline" },
-    cost: "A paid add-on, billed on top of your plan.",
+    cost: "₦15,000 a month for up to 5 people, or ₦25,000 for 6 or more, billed on top of your plan. The first 30 days are free.",
     whenOff: "Sales CRM leaves your sidebar. Your deals are kept.",
   },
   payment_links: {
