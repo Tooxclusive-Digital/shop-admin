@@ -6,7 +6,6 @@ export type RuleKey =
   | "weekly"
   | "invoice"
   | "orders"
-  | "after"
   | "review"
   | "cart"
   | "stock";

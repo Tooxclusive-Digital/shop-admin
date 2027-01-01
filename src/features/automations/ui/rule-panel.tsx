@@ -44,7 +44,7 @@ import type {
 import { longWhen } from "../utils/dates";
 
 /** The ones that write to customers, or close deals, on their own. */
-const COUNTS_FIRST: RuleKey[] = ["reply", "quote", "invoice", "after", "quiet"];
+const COUNTS_FIRST: RuleKey[] = ["reply", "quote", "invoice", "quiet"];
 
 const same = (a: RuleConfig, b: RuleConfig) =>
   Object.keys(b).every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));

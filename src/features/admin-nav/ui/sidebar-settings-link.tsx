@@ -36,20 +36,22 @@ function SidebarPinnedLink({
       aria-current={active ? "page" : undefined}
       title={iconOnly ? label : undefined}
       className={cn(
-        "mb-1 flex items-center gap-3 rounded-lg py-[7px] text-[13px] transition-colors",
-        iconOnly ? "justify-center px-2" : "px-3",
+        "mb-1 flex items-center gap-3 rounded-lg text-[13px] transition-colors",
+        // The rail's tile, or a row.
+        iconOnly ? "mx-auto size-9 justify-center" : "px-3 py-[7px]",
         // Active: 2px more above and below, the rows around it held
         // still by the margins.
         active
-          ? "-mt-0.5 mb-0.5 bg-primary/10 py-[9px] font-semibold text-primary"
+          ? cn(
+              "bg-primary/10 font-semibold text-primary",
+              !iconOnly && "-mt-0.5 mb-0.5 py-[9px]",
+            )
           : "font-medium text-sidebar-foreground/75 hover:bg-foreground/[0.05] hover:text-sidebar-foreground",
       )}
     >
       <span
         className={cn(
-          "flex shrink-0",
-          // The rail's icons stand alone, so they're drawn a little larger.
-          iconOnly ? "[&_svg]:size-[22px]" : "[&_svg]:size-[18px]",
+          "flex shrink-0 [&_svg]:size-[18px]",
           active ? "text-coral" : "text-muted-foreground",
         )}
       >

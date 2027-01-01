@@ -33,29 +33,29 @@ export function RailToggle({
           type="button"
           onClick={onClick}
           aria-label={label}
-          className="group relative flex size-10 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="group relative flex size-9 items-center justify-center rounded-lg transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {/* Light mark in dark mode (CSS swap — no flash). logo.png is a
               white tile with a small bag in it; logo-light.png is the bag
-              alone, edge to edge, so it's drawn at icon size (20px, like
-              the rail's icons) rather than the tile's 32px. */}
+              alone, edge to edge, so it's drawn at icon size (18px, like
+              the rail's icons) rather than the tile's 28px. */}
           <Image
             src="/images/logo.png"
             alt=""
-            width={32}
-            height={32}
+            width={28}
+            height={28}
             priority
             className="transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0 dark:hidden"
           />
           <Image
             src="/images/logo-light.png"
             alt=""
-            width={20}
-            height={20}
+            width={18}
+            height={18}
             priority
-            className="hidden size-5 transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0 dark:block"
+            className="hidden size-[18px] transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0 dark:block"
           />
-          <Icon className="absolute size-5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+          <Icon className="absolute size-[18px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
         </button>
       </TooltipTrigger>
       <TooltipContent side="right" className="max-w-56">

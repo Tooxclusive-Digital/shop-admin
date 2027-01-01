@@ -1,7 +1,3 @@
-import {
-  formatShortDay,
-  lagosDayOf,
-} from "@/features/pipeline/utils/follow-up-dates";
 import type { RuleKey, WaitingItem } from "../types/automations.type";
 import { ago, forDays } from "../utils/dates";
 
@@ -27,9 +23,6 @@ export function itemMeta(rule: RuleKey, item: WaitingItem): string {
       break;
     case "orders":
       parts.push(`paid ${ago(item.since)}`);
-      break;
-    case "after":
-      parts.push(`delivered ${formatShortDay(lagosDayOf(item.since))}`);
       break;
   }
   if (item.failed) parts.push("the email didn’t go");
