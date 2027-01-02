@@ -11,6 +11,7 @@ import type {
   InboxCounts,
   InboxTab,
 } from "../types/inbox";
+import { ContactAvatar } from "./contact-avatar";
 
 const TABS: Array<{ key: InboxTab; label: string }> = [
   { key: "needs", label: "Needs you" },
@@ -56,20 +57,6 @@ export function chatName(
   );
 }
 
-/** Instagram's mark, in its colour, on the chats that come from there. */
-export function InstagramMark({ className }: { className?: string }) {
-  return (
-    <PiInstagramLogo
-      role="img"
-      aria-label="Instagram"
-      className={cn(
-        "size-4 shrink-0 text-[var(--channel-instagram)]",
-        className,
-      )}
-    />
-  );
-}
-
 /**
  * The column of chats: a tinted column from the top bar to the foot of
  * the window, like the AI Assistant's, with a tab for each kind of chat.
@@ -106,7 +93,7 @@ export function ChatsList({
     <aside
       aria-label="Chats"
       className={cn(
-        "w-full shrink-0 flex-col border-r border-border bg-side-panel pt-[22px] lg:-mb-6 lg:-ml-2 lg:-mt-[22px] lg:w-[22rem]",
+        "w-full shrink-0 flex-col border-border bg-side-panel pt-4 lg:w-[22rem] lg:border-r xl:w-[25rem]",
         className,
       )}
     >
@@ -147,7 +134,7 @@ export function ChatsList({
           );
         })}
       </nav>
-      <ul className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+      <ul className="no-scrollbar relative min-h-0 flex-1 overflow-y-auto">
         {chats.length === 0 ? (
           <li className="px-5 py-6 text-[13px] leading-relaxed text-muted-foreground">
             {loading
@@ -181,57 +168,55 @@ export function ChatsList({
                       : "hover:bg-background/60",
                   )}
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs font-semibold text-muted-foreground">
-                    {name.replace("@", "").charAt(0).toUpperCase()}
-                  </span>
+                  <ContactAvatar
+                    name={name}
+                    instagram={c.channel === "instagram"}
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {c.channel === "instagram" && (
-                          <InstagramMark className="size-3.5" />
+                      <span
+                        className={cn(
+                          "truncate text-sm",
+                          c.unreadCount > 0 ? "font-bold" : "font-semibold",
                         )}
-                        <span
-                          className={cn(
-                            "truncate text-sm",
-                            c.unreadCount > 0 ? "font-semibold" : "font-medium",
-                          )}
-                        >
-                          {name}
-                        </span>
+                      >
+                        {name}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground">
+                        {c.status === "closed" ? "Closed · " : ""}
                         {ago(c.lastMessageAt)}
                       </span>
                     </span>
-                    <span className="block truncate text-[13px] text-muted-foreground">
-                      {c.lastAuthor === "agent"
-                        ? `${agentName}: `
-                        : c.lastAuthor === "staff"
-                          ? "You: "
-                          : ""}
-                      {c.lastBody ?? ""}
-                    </span>
-                    <span
-                      className={cn(
-                        "mt-0.5 flex items-center gap-1.5 text-xs",
-                        needsYou
-                          ? "text-amber-700 dark:text-amber-400"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {c.status === "closed"
-                        ? "Closed"
-                        : needsYou
-                          ? `Needs you${c.handoverReason ? ` · ${c.handoverReason}` : ""}`
-                          : c.handledBy === "agent"
-                            ? `${agentName} is answering`
-                            : "With the team"}
+                    <span className="mt-0.5 flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "truncate text-[13px]",
+                          c.unreadCount > 0
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {c.lastAuthor === "agent"
+                          ? `${agentName}: `
+                          : c.lastAuthor === "staff"
+                            ? "You: "
+                            : ""}
+                        {c.lastBody ?? ""}
+                      </span>
                       {c.unreadCount > 0 && (
-                        <span className="ml-auto rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-primary-foreground">
+                        <span className="min-w-5 shrink-0 rounded-full bg-primary px-1.5 text-center text-[11px] font-semibold leading-5 text-primary-foreground">
                           {c.unreadCount}
+                          <span className="sr-only"> unread</span>
                         </span>
                       )}
                     </span>
+                    {/* Said only when someone has to do something. */}
+                    {needsYou && (
+                      <span className="mt-0.5 block truncate text-xs font-medium text-amber-700 dark:text-amber-400">
+                        Needs you
+                        {c.handoverReason ? ` · ${c.handoverReason}` : ""}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

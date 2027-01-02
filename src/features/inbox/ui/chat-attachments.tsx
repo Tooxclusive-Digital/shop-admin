@@ -1,6 +1,7 @@
 "use client";
 
 import { FileText } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { AppImage } from "@/shared/ui/app-image";
 import type { InboxAttachment } from "../types/inbox";
 
@@ -30,19 +31,27 @@ const NAMED = new Set<InboxAttachment["kind"]>([
  */
 export function ChatAttachments({
   attachments,
+  ours = false,
 }: {
   attachments: InboxAttachment[];
+  /** Sent by the shop, so it sits on the right. */
+  ours?: boolean;
 }) {
   return (
-    <div className="flex max-w-full flex-col items-end gap-1.5">
+    <div
+      className={cn(
+        "flex max-w-full flex-col gap-1",
+        ours ? "items-end" : "items-start",
+      )}
+    >
       {attachments.map((a, i) => (
-        <Attachment key={i} a={a} />
+        <Attachment key={i} a={a} ours={ours} />
       ))}
     </div>
   );
 }
 
-function Attachment({ a }: { a: InboxAttachment }) {
+function Attachment({ a, ours }: { a: InboxAttachment; ours: boolean }) {
   const name = NAMES[a.kind] ?? NAMES.unsupported;
   if (!a.url) {
     const why = a.pending
@@ -51,14 +60,19 @@ function Attachment({ a }: { a: InboxAttachment }) {
         ? null
         : "Open it in the Instagram app.";
     return (
-      <p className="rounded-2xl rounded-br-md border border-dashed border-border px-3.5 py-2 text-[13px] text-muted-foreground">
+      <p className="rounded-[18px] border border-dashed border-muted-foreground/40 px-3.5 py-2 text-[13px] text-muted-foreground">
         {name}
         {why ? `. ${why}` : ""}
       </p>
     );
   }
   return (
-    <figure className="flex max-w-full flex-col items-end gap-1">
+    <figure
+      className={cn(
+        "flex max-w-full flex-col gap-1",
+        ours ? "items-end" : "items-start",
+      )}
+    >
       {NAMED.has(a.kind) && (
         <figcaption className="text-xs text-muted-foreground">
           {name}
@@ -124,7 +138,7 @@ function Media({
       href={url}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2 rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-sm font-medium text-primary hover:underline"
+      className="flex items-center gap-2 rounded-[18px] bg-foreground/[0.07] px-3.5 py-2 text-sm font-medium text-primary hover:underline"
     >
       <FileText className="size-4 shrink-0" aria-hidden />
       {type === "application/pdf" ? "PDF" : `Open ${name.toLowerCase()}`}

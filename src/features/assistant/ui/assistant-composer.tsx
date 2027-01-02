@@ -33,6 +33,8 @@ export const AssistantComposer = forwardRef<
     leading?: React.ReactNode;
     /** The store a spoken question is for: shows the mic when set. */
     voiceStoreId?: string;
+    /** The longest message that can be typed. No limit when left out. */
+    maxLength?: number;
   }
 >(function AssistantComposer(
   {
@@ -45,6 +47,7 @@ export const AssistantComposer = forwardRef<
     placeholder = "Ask your AI Assistant...",
     leading,
     voiceStoreId,
+    maxLength,
   },
   ref,
 ) {
@@ -117,6 +120,7 @@ export const AssistantComposer = forwardRef<
           }}
           rows={1}
           autoFocus={autoFocus}
+          maxLength={maxLength}
           placeholder={voicePlaceholder(voice, placeholder)}
           aria-label={placeholder.replace(/\.+$/, "")}
           className="min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"

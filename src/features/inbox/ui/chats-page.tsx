@@ -68,7 +68,9 @@ export function ChatsPage() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-146px)] md:h-[calc(100dvh-90px)] lg:-ml-3">
+    // Edge to edge, from the top bar to the foot of the window (the tab bar
+    // on phones): the margins undo the page's padding in the admin layout.
+    <div className="-mx-3 -mb-20 -mt-[18px] flex h-[calc(100dvh-112px)] sm:-mx-5 md:-mb-6 md:h-[calc(100dvh-48px)]">
       <ChatsList
         agent={agent}
         counts={counts}

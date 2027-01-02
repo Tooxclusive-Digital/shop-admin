@@ -5,6 +5,7 @@ import { ChevronRight, RotateCcw, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { PiHandWaving } from "react-icons/pi";
 import { cn } from "@/lib/utils";
 import { AdminCustomerCombobox } from "@/shared/ui/customer-combobox";
+import { LinkedText } from "@/shared/ui/linked-text";
 import { customerName } from "@/features/customers/lib/customer-name";
 import {
   AssistantComposer,
@@ -235,7 +236,7 @@ function Message({
             message.isError && "text-muted-foreground",
           )}
         >
-          <Linked text={message.content} />
+          <LinkedText text={message.content} />
         </p>
 
         {message.handover && (
@@ -324,34 +325,5 @@ function LookedUp({ name, calls }: { name: string; calls: AgentToolCall[] }) {
         </ul>
       )}
     </div>
-  );
-}
-
-/** Plain text with its URLs as links, as a customer's chat app shows them. */
-function Linked({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s]+)/g);
-  return (
-    <>
-      {parts.map((part, i) => {
-        if (!/^https?:\/\//.test(part)) {
-          return <Fragment key={i}>{part}</Fragment>;
-        }
-        // A full stop or comma after a link ends the sentence, not the link.
-        const url = part.replace(/[.,!?;:)]+$/, "");
-        return (
-          <Fragment key={i}>
-            <a
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              className="text-primary underline underline-offset-2"
-            >
-              {url}
-            </a>
-            {part.slice(url.length)}
-          </Fragment>
-        );
-      })}
-    </>
   );
 }
