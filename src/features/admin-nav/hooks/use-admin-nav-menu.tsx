@@ -353,15 +353,19 @@ export function useAdminNavMenu() {
     Deliveries: "deliveries",
   };
 
-  // Chats, once there's something to chat about: the store has an agent or
-  // any chat. Hidden while that's unknown, so it never flashes up for a
-  // store that doesn't use it.
+  // Chats, once there's something to chat about: the store has an agent, a
+  // connected Instagram or any chat. Hidden while that's unknown, so it
+  // never flashes up for a store that doesn't use it.
   const { data: inbox } = useInboxCounts(
     activeStoreId ?? undefined,
     canReadInbox,
     INBOX_BADGE_MS,
   );
-  const hidesChats = !inbox || (!inbox.agentProfile && inbox.all === 0);
+  const hidesChats =
+    !inbox ||
+    (!inbox.agentProfile &&
+      inbox.all === 0 &&
+      !inbox.channels?.includes("instagram"));
 
   const menuForCompany = useMemo(() => {
     const keep = (title: string) => {

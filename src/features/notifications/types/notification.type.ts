@@ -25,6 +25,8 @@ export type NotificationType =
   // reply in a chat someone has taken.
   | "chat_needs_you"
   | "chat_customer_replied"
+  // The store's Instagram needs connecting again, to who can do it.
+  | "instagram_disconnected"
   // Deliveries by the store's own riders, each addressed to a person.
   | "delivery_new"
   | "delivery_ready"

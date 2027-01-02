@@ -12,7 +12,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useEffect } from "react";
 import { agentPaths } from "../agent-paths";
-import { agentStatus, AGENT_STATUS_LABELS } from "../agent-status";
+import { agentStatus, agentStatusLabel } from "../agent-status";
 import {
   useAgentSettings,
   useSetAgentPaused,
@@ -98,16 +98,16 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
             <h2 className="truncate text-[15px] font-semibold tracking-tight text-foreground">
               {name}
             </h2>
-            {status && (
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {settings && (
+              <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <span
                   aria-hidden
                   className={cn(
-                    "size-1.5 rounded-full",
+                    "mt-[5px] size-1.5 shrink-0 rounded-full",
                     status === "live" ? "bg-emerald-500" : "bg-amber-500",
                   )}
                 />
-                {AGENT_STATUS_LABELS[status]}
+                {agentStatusLabel(settings)}
               </p>
             )}
           </div>

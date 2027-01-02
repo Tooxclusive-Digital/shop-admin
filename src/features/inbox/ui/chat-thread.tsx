@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { format } from "date-fns";
+import { format, formatDistanceStrict } from "date-fns";
 import { ArrowLeft, Hand } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -16,8 +16,14 @@ import {
   useInboxReply,
   useInboxThread,
 } from "../hooks/use-inbox";
-import type { InboxAgent, InboxMessage, InboxThread } from "../types/inbox";
-import { chatName } from "./chats-list";
+import type {
+  InboxAgent,
+  InboxMessage,
+  InboxReplyState,
+  InboxThread,
+} from "../types/inbox";
+import { ChatAttachments } from "./chat-attachments";
+import { chatName, InstagramMark } from "./chats-list";
 
 // What the agent looked up, said plainly.
 const LOOKUP_LABELS: Record<string, string> = {
@@ -40,6 +46,34 @@ function lookedUp(names: string[]) {
   return labels.length ? `Looked up ${labels.join(", ")}` : null;
 }
 
+/** Who the chat is with, by the best name there is for them. */
+function threadName({ conversation: c, customer }: InboxThread) {
+  return chatName({
+    ...c,
+    name:
+      customer?.name ??
+      c.contactName ??
+      (c.contactHandle ? `@${c.contactHandle}` : null),
+  });
+}
+
+/**
+ * "@ada.o", opening their Instagram profile. When that's also the only
+ * name there is for them, it isn't said twice.
+ */
+function InstagramProfile({ handle, name }: { handle: string; name: string }) {
+  return (
+    <a
+      href={`https://www.instagram.com/${encodeURIComponent(handle)}/`}
+      target="_blank"
+      rel="noreferrer"
+      className="hover:text-foreground hover:underline"
+    >
+      {name === `@${handle}` ? "Instagram profile" : `@${handle}`}
+    </a>
+  );
+}
+
 /**
  * One chat: the conversation, the agent's handover, and the reply box.
  * Replying takes the chat over (the agent stops on it); Hand back gives it
@@ -54,7 +88,11 @@ export function ChatThread({
   agent: InboxAgent | null;
   onBack: () => void;
 }) {
-  const { data: thread, isPending } = useInboxThread(conversationId);
+  const {
+    data: thread,
+    isPending,
+    dataUpdatedAt,
+  } = useInboxThread(conversationId);
   const { permissions } = useAuthPermissions();
   const canReply = permissions.includes("inbox.reply");
   const canManage = permissions.includes("inbox.manage");
@@ -68,12 +106,24 @@ export function ChatThread({
     bottom.current?.scrollIntoView({ block: "end" });
   }, [count, conversationId]);
 
+  // Photos make the chat taller as they load, so stay at the newest
+  // message, unless they've scrolled up to read.
+  const atEnd = useRef(true);
+  const stayAtEnd = () => {
+    if (atEnd.current) bottom.current?.scrollIntoView({ block: "end" });
+  };
+
   if (isPending || !thread) return <Loading />;
 
   const c = thread.conversation;
   const agentName = agent?.name ?? "Temi";
-  const name = chatName(c);
+  const name = threadName(thread);
   const open = c.status === "open";
+  const onInstagram = c.channel === "instagram";
+  // On Instagram, only when the agent is switched on for it: otherwise the
+  // chat would come straight back to the team.
+  const handsBack =
+    !!agent && (!onInstagram || !!agent.channels?.includes("instagram"));
   const send = () => {
     const body = draft.trim();
     if (!body) return;
@@ -95,7 +145,18 @@ export function ChatThread({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{name}</p>
             <p className="truncate text-xs text-muted-foreground">
-              Website chat
+              {onInstagram ? (
+                <>
+                  <InstagramMark className="mr-1 inline size-3.5 align-[-2px]" />
+                  {c.contactHandle ? (
+                    <InstagramProfile handle={c.contactHandle} name={name} />
+                  ) : (
+                    "Instagram"
+                  )}
+                </>
+              ) : (
+                "Website chat"
+              )}
               {c.contactPhone ? ` · ${c.contactPhone}` : ""}
               {c.contactEmail ? ` · ${c.contactEmail}` : ""}
             </p>
@@ -111,7 +172,7 @@ export function ChatThread({
               Take over
             </Button>
           )}
-          {open && canReply && c.handledBy === "team" && agent && (
+          {open && canReply && c.handledBy === "team" && handsBack && (
             <Button
               variant="ghost"
               size="sm"
@@ -133,7 +194,15 @@ export function ChatThread({
           )}
         </header>
 
-        <div className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div
+          className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5"
+          onScroll={({ currentTarget: el }) => {
+            atEnd.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          }}
+          onLoadCapture={stayAtEnd}
+          onLoadedMetadataCapture={stayAtEnd}
+        >
           {thread.messages.map((m) => (
             <Message key={m.id} m={m} agent={agent} />
           ))}
@@ -149,7 +218,12 @@ export function ChatThread({
           <div ref={bottom} />
         </div>
 
-        {open && canReply ? (
+        {open && canReply && thread.reply?.closesAt && thread.reply.open && (
+          <ReplyWindow closesAt={thread.reply.closesAt} now={dataUpdatedAt} />
+        )}
+        {open && canReply && thread.reply && !thread.reply.open ? (
+          <ReplyLocked reply={thread.reply} canManage={canManage} />
+        ) : open && canReply ? (
           <form
             className="m-4 mt-0 flex items-end gap-2 rounded-xl border border-border p-2"
             onSubmit={(e) => {
@@ -196,6 +270,60 @@ export function ChatThread({
   );
 }
 
+// Close enough to the end that it's worth catching the eye.
+const SOON_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * How long is left to reply on Instagram, above the reply box. `now` is
+ * when the chat was last fetched, which is every few seconds.
+ */
+function ReplyWindow({ closesAt, now }: { closesAt: string; now: number }) {
+  const closes = new Date(closesAt);
+  const soon = closes.getTime() - now < SOON_MS;
+  return (
+    <p
+      className={cn(
+        "px-5 pb-2 text-xs",
+        soon ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground",
+      )}
+    >
+      Instagram lets you reply for another{" "}
+      {formatDistanceStrict(closes, now, { roundingMethod: "floor" })}.
+    </p>
+  );
+}
+
+/** Why there's no reply box, and what to do instead. */
+function ReplyLocked({
+  reply,
+  canManage,
+}: {
+  reply: InboxReplyState;
+  canManage: boolean;
+}) {
+  return (
+    <p className="border-t border-border px-5 py-3 text-[13px] leading-relaxed text-muted-foreground">
+      {reply.reason === "disconnected" ? (
+        <>
+          Instagram isn&apos;t connected, so you can&apos;t reply here.{" "}
+          {canManage ? (
+            <Link
+              href="/settings/integrations"
+              className="font-medium text-primary hover:underline"
+            >
+              Connect it in Settings
+            </Link>
+          ) : (
+            "Ask an owner or manager to connect it in Settings."
+          )}
+        </>
+      ) : (
+        "Instagram only allows replies here for 24 hours after the customer's last message. Reply from the Instagram app, or here once they write again."
+      )}
+    </p>
+  );
+}
+
 function Message({ m, agent }: { m: InboxMessage; agent: InboxAgent | null }) {
   const time = format(new Date(m.createdAt), "HH:mm");
   if (m.author === "system") {
@@ -205,16 +333,23 @@ function Message({ m, agent }: { m: InboxMessage; agent: InboxAgent | null }) {
       </p>
     );
   }
+  const attachments = m.attachments ?? [];
   if (m.author === "customer") {
     return (
-      <div className="flex flex-col items-end">
-        <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-sm">
-          {m.body}
-        </p>
-        <span className="mt-1 text-[11px] text-muted-foreground">{time}</span>
+      <div className="flex flex-col items-end gap-1">
+        {attachments.length > 0 && (
+          <ChatAttachments attachments={attachments} />
+        )}
+        {m.body && (
+          <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-muted px-3.5 py-2 text-sm">
+            {m.body}
+          </p>
+        )}
+        <span className="text-[11px] text-muted-foreground">{time}</span>
       </div>
     );
   }
+  const failed = m.deliveryStatus === "failed";
   const looked = m.author === "agent" ? lookedUp(m.lookedUp) : null;
   return (
     <div className="flex max-w-[82%] items-start gap-2.5">
@@ -230,15 +365,30 @@ function Message({ m, agent }: { m: InboxMessage; agent: InboxAgent | null }) {
         </span>
       )}
       <div className="min-w-0">
-        <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
+        {attachments.length > 0 && (
+          <div className="mb-1 flex">
+            <ChatAttachments attachments={attachments} />
+          </div>
+        )}
+        {m.body && (
+          <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
+        )}
         <p className="mt-1 text-[11px] text-muted-foreground">
           {m.author === "agent"
             ? (agent?.name ?? "Temi")
-            : (m.staffName ?? "Team")}
+            : m.fromApp
+              ? "Sent from Instagram"
+              : (m.staffName ?? "Team")}
           {" · "}
           {time}
+          {m.deliveryStatus === "sending" ? " · Sending" : ""}
           {looked ? ` · ${looked}` : ""}
         </p>
+        {failed && (
+          <p className="mt-0.5 text-xs text-destructive">
+            Not sent. {m.deliveryError}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -252,11 +402,16 @@ function CustomerPanel({ thread }: { thread: InboxThread }) {
   return (
     <aside className="hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border px-5 py-5 xl:flex">
       <div>
-        <p className="text-sm font-semibold">
-          {customer?.name ?? c.contactName ?? "Website visitor"}
-        </p>
+        <p className="text-sm font-semibold">{threadName(thread)}</p>
         <p className="text-xs text-muted-foreground">
-          {customer ? "Customer" : "Guest"}
+          {customer ? "Customer" : c.contactHandle ? null : "Guest"}
+          {customer && c.contactHandle ? " · " : ""}
+          {c.contactHandle && (
+            <InstagramProfile
+              handle={c.contactHandle}
+              name={threadName(thread)}
+            />
+          )}
         </p>
       </div>
       <dl className="space-y-2 text-sm">

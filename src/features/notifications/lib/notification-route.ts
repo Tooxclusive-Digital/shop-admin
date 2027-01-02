@@ -84,6 +84,10 @@ export function notificationRoute(
       return conversationId ? `/chats?c=${conversationId}` : "/chats";
     }
 
+    // Connected again from its card there.
+    case "instagram_disconnected":
+      return "/settings/integrations";
+
     // Deliveries: the delivery itself, whoever it went to.
     case "delivery_new":
     case "delivery_ready":

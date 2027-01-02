@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -33,6 +34,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/shared/ui/form";
+import { useInstagramStatus } from "@/features/settings/integrations/instagram/hooks/use-instagram";
 import { agentPaths } from "../agent-paths";
 import { useSaveAgentSettings } from "../hooks/use-agent-settings";
 import type { AgentPersona, AgentSelling, AgentSettings } from "../types/agent";
@@ -53,9 +55,9 @@ const schema = z
     greeting: z.string().max(500),
     owner: z.enum([...OWNER_PRESETS, "name"]),
     ownerName: z.string().max(40),
-    // Where it sells: only the website can be chosen until the others
-    // are connected.
+    // Where it sells. Instagram waits for the store to connect an account.
     web: z.boolean(),
+    instagram: z.boolean(),
     checkoutLinks: z.boolean(),
     payInChat: z.boolean(),
     helpMeChoose: z.boolean(),
@@ -101,6 +103,7 @@ function valuesFrom(settings: AgentSettings | null): Values {
     // Off until the owner chooses (Tyler, 2026-11-17): setting the agent
     // up never puts it on the website by itself.
     web: settings ? settings.channels.includes("web") : false,
+    instagram: settings ? settings.channels.includes("instagram") : false,
     ...(settings?.selling ?? SELLING_DEFAULTS),
   };
 }
@@ -115,16 +118,17 @@ const SELLING_DEFAULTS: AgentSelling = {
   negotiateFloorPercent: 5,
 };
 
-// The channels that join after the website chat, in the same inbox.
+const LATER_INSTAGRAM = {
+  label: "Instagram",
+  description: "Direct messages to your shop's account",
+  Icon: PiInstagramLogo,
+};
+
+// The channels still to come, in the same inbox.
 const LATER_CHANNELS = [
   {
-    label: "Instagram",
-    description: "Direct messages to your shop's account",
-    Icon: PiInstagramLogo,
-  },
-  {
     label: "Facebook",
-    description: "Messenger, with the same Meta login",
+    description: "Messenger, on your shop's Facebook Page",
     Icon: PiFacebookLogo,
   },
   {
@@ -176,6 +180,13 @@ export function AgentSettingsForm({
 }) {
   const router = useRouter();
   const saved = useDone();
+  const { data: instagram } = useInstagramStatus(storeId);
+  const account = instagram?.account ?? null;
+  // A company that can't connect it yet sees it under Later.
+  const later =
+    instagram?.available || account
+      ? LATER_CHANNELS
+      : [LATER_INSTAGRAM, ...LATER_CHANNELS];
   const save = useSaveAgentSettings();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -240,7 +251,10 @@ export function AgentSettingsForm({
         v.owner === "name" ? v.ownerName.trim() : (v.owner as string),
       channels: [
         ...(v.web ? (["web"] as const) : []),
-        ...(settings?.channels ?? []).filter((c) => c !== "web"),
+        ...(v.instagram ? (["instagram"] as const) : []),
+        ...(settings?.channels ?? []).filter(
+          (c) => c !== "web" && c !== "instagram",
+        ),
       ],
       selling: {
         checkoutLinks: v.checkoutLinks,
@@ -446,7 +460,41 @@ export function AgentSettingsForm({
                 />
               )}
             />
-            {LATER_CHANNELS.map(({ label, description, Icon }) => (
+            {(instagram?.available || account) && (
+              <FormField
+                control={form.control}
+                name="instagram"
+                render={({ field }) => (
+                  <SwitchRow
+                    label={
+                      <ChannelName Icon={PiInstagramLogo}>
+                        Instagram
+                      </ChannelName>
+                    }
+                    description={
+                      account ? (
+                        `${name} answers messages to ${account.username ? `@${account.username}` : "your account"}. Photos, voice notes and questions about a story go to your team. Turn off automatic replies in the Instagram app first: they count as you answering, so ${name} stops.`
+                      ) : (
+                        <>
+                          Direct messages to your shop&apos;s account.{" "}
+                          <Link
+                            href="/settings/integrations"
+                            className="font-medium text-primary hover:underline"
+                          >
+                            Connect it in Integrations
+                          </Link>{" "}
+                          first.
+                        </>
+                      )
+                    }
+                    checked={!!account && !!field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={!account}
+                  />
+                )}
+              />
+            )}
+            {later.map(({ label, description, Icon }) => (
               <SwitchRow
                 key={label}
                 label={<ChannelName Icon={Icon}>{label}</ChannelName>}
@@ -482,7 +530,7 @@ export function AgentSettingsForm({
             {switchRow(
               "askContact",
               "Ask guests for contact details",
-              "When a chat is passed to you, a guest is asked for a phone number or email, so you can follow up.",
+              "When a website chat is passed to you, a guest is asked for a phone number or email, so you can follow up.",
             )}
             {switchRow(
               "negotiate",

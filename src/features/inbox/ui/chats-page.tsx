@@ -6,15 +6,15 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { useInboxCounts, useInboxList } from "../hooks/use-inbox";
-import type { InboxTab } from "../types/inbox";
+import type { InboxChannel, InboxTab } from "../types/inbox";
 import { ChatsList } from "./chats-list";
 import { ChatThread } from "./chat-thread";
 
 /**
- * Chats: every conversation with customers in the store, the agent's and
- * the team's (the website chat now; Instagram and WhatsApp later). The
- * list on the left, the open chat beside it, the customer on the right.
- * On phones, one at a time.
+ * Chats: every conversation with customers in the store, from its website
+ * and its Instagram (WhatsApp later), the agent's and the team's. The list
+ * on the left, the open chat beside it, the customer on the right. On
+ * phones, one at a time.
  */
 export function ChatsPage() {
   const { activeStoreId } = useStoreScope();
@@ -24,9 +24,16 @@ export function ChatsPage() {
   const params = useSearchParams();
   const selected = params.get("c");
   const [tab, setTab] = useState<InboxTab>("all");
-  const { data: counts } = useInboxCounts(storeId);
-  const { data: chats = [], isPending } = useInboxList(storeId, tab);
+  const [channel, setChannel] = useState<InboxChannel | undefined>();
+  const { data: counts } = useInboxCounts(
+    storeId,
+    undefined,
+    undefined,
+    channel,
+  );
+  const { data: chats = [], isPending } = useInboxList(storeId, tab, channel);
   const agent = counts?.agentProfile ?? null;
+  const onInstagram = !!counts?.channels?.includes("instagram");
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(params.toString());
@@ -43,8 +50,10 @@ export function ChatsPage() {
   useEffect(() => {
     const was = lastStore.current;
     lastStore.current = activeStoreId;
-    if (was && activeStoreId && was !== activeStoreId && selected) {
-      select(null);
+    if (was && activeStoreId && was !== activeStoreId) {
+      // The other store may have no Instagram to show.
+      setChannel(undefined);
+      if (selected) select(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a store change
   }, [activeStoreId]);
@@ -65,6 +74,8 @@ export function ChatsPage() {
         counts={counts}
         tab={tab}
         onTab={setTab}
+        channel={channel}
+        onChannel={setChannel}
         chats={chats}
         loading={isPending}
         activeId={selected}
@@ -85,8 +96,10 @@ export function ChatsPage() {
           <div className="flex flex-1 items-center justify-center px-6 text-center">
             <p className="max-w-sm text-sm text-muted-foreground">
               {agent?.live
-                ? `Pick a chat. ${agent.name} answers on your website, and passes chats to you when it needs someone.`
-                : "Pick a chat. When you switch your assistant on for your website, customers' chats show here."}
+                ? `Pick a chat. ${agent.name} answers customers, and passes chats to you when it needs someone.`
+                : onInstagram
+                  ? "Pick a chat. Messages to your Instagram show here, for your team to answer."
+                  : "Pick a chat. When you switch your assistant on for your website, customers' chats show here."}
             </p>
           </div>
         )}

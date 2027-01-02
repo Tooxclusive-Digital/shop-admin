@@ -1,9 +1,12 @@
 "use client";
 
 import { formatDistanceToNowStrict } from "date-fns";
+import { PiChatsCircle, PiGlobe, PiInstagramLogo } from "react-icons/pi";
 import { cn } from "@/lib/utils";
+import { FilterChips } from "@/shared/ui/filter-chips";
 import type {
   InboxAgent,
+  InboxChannel,
   InboxConversation,
   InboxCounts,
   InboxTab,
@@ -14,6 +17,17 @@ const TABS: Array<{ key: InboxTab; label: string }> = [
   { key: "agent", label: "Temi" },
   { key: "team", label: "Team" },
   { key: "all", label: "All" },
+];
+
+// Icons alone, so the filter fits beside the heading.
+const CHANNELS = [
+  { value: "all" as const, label: "All chats", icon: <PiChatsCircle /> },
+  { value: "web" as const, label: "Website", icon: <PiGlobe /> },
+  {
+    value: "instagram" as const,
+    label: "Instagram",
+    icon: <PiInstagramLogo />,
+  },
 ];
 
 /** "3m", "2h", "5d": when the chat last moved. */
@@ -29,9 +43,31 @@ function ago(iso: string) {
 
 /** Who a chat is with: the customer, their contact, or a visitor. */
 export function chatName(
-  c: Pick<InboxConversation, "name" | "contactPhone" | "contactEmail">,
+  c: Pick<
+    InboxConversation,
+    "name" | "contactPhone" | "contactEmail" | "channel"
+  >,
 ) {
-  return c.name || c.contactPhone || c.contactEmail || "Website visitor";
+  return (
+    c.name ||
+    c.contactPhone ||
+    c.contactEmail ||
+    (c.channel === "instagram" ? "Instagram customer" : "Website visitor")
+  );
+}
+
+/** Instagram's mark, in its colour, on the chats that come from there. */
+export function InstagramMark({ className }: { className?: string }) {
+  return (
+    <PiInstagramLogo
+      role="img"
+      aria-label="Instagram"
+      className={cn(
+        "size-4 shrink-0 text-[var(--channel-instagram)]",
+        className,
+      )}
+    />
+  );
 }
 
 /**
@@ -43,6 +79,8 @@ export function ChatsList({
   counts,
   tab,
   onTab,
+  channel,
+  onChannel,
   chats,
   loading,
   activeId,
@@ -53,6 +91,8 @@ export function ChatsList({
   counts: InboxCounts | undefined;
   tab: InboxTab;
   onTab: (tab: InboxTab) => void;
+  channel: InboxChannel | undefined;
+  onChannel: (channel: InboxChannel | undefined) => void;
   chats: InboxConversation[];
   loading: boolean;
   activeId: string | null;
@@ -60,6 +100,8 @@ export function ChatsList({
   className?: string;
 }) {
   const agentName = agent?.name ?? "Temi";
+  // A store with only its website has nothing to choose between.
+  const onInstagram = !!counts?.channels?.includes("instagram");
   return (
     <aside
       aria-label="Chats"
@@ -68,10 +110,19 @@ export function ChatsList({
         className,
       )}
     >
-      <div className="flex h-9 items-center px-5">
+      <div className="flex h-9 items-center justify-between gap-3 px-5">
         <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
           Chats
         </h2>
+        {onInstagram && (
+          <FilterChips
+            iconOnly
+            compact
+            value={channel ?? "all"}
+            onChange={(v) => onChannel(v === "all" ? undefined : v)}
+            chips={CHANNELS}
+          />
+        )}
       </div>
       <nav className="no-scrollbar mt-2 flex gap-3.5 overflow-x-auto border-b border-border px-5 text-sm">
         {TABS.map((t) => {
@@ -103,7 +154,11 @@ export function ChatsList({
               ? "Loading…"
               : tab === "needs"
                 ? "Nothing waiting for you."
-                : "No chats here yet. They start when customers write on your website."}
+                : channel === "instagram"
+                  ? "No chats here yet. They start when customers message your Instagram."
+                  : onInstagram && !channel
+                    ? "No chats here yet. They start when customers write on your website or message your Instagram."
+                    : "No chats here yet. They start when customers write on your website."}
           </li>
         ) : (
           chats.map((c) => {
@@ -127,17 +182,22 @@ export function ChatsList({
                   )}
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs font-semibold text-muted-foreground">
-                    {name.charAt(0).toUpperCase()}
+                    {name.replace("@", "").charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span
-                        className={cn(
-                          "truncate text-sm",
-                          c.unreadCount > 0 ? "font-semibold" : "font-medium",
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {c.channel === "instagram" && (
+                          <InstagramMark className="size-3.5" />
                         )}
-                      >
-                        {name}
+                        <span
+                          className={cn(
+                            "truncate text-sm",
+                            c.unreadCount > 0 ? "font-semibold" : "font-medium",
+                          )}
+                        >
+                          {name}
+                        </span>
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {ago(c.lastMessageAt)}
