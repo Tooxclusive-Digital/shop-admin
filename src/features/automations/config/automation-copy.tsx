@@ -1,7 +1,7 @@
 import type { IconType } from "react-icons";
 import {
   PiCalendarBlank,
-  PiChatsCircle,
+  PiChats,
   PiFileText,
   PiHandshake,
   PiHourglass,
@@ -20,7 +20,7 @@ import type {
 
 /** What sets each one off, beside "When" in its settings. */
 export const TRIGGER_ICON: Record<RuleKey, IconType> = {
-  reply: PiChatsCircle,
+  reply: PiChats,
   deals: PiHandshake,
   quote: PiFileText,
   quiet: PiHandshake,
@@ -41,7 +41,7 @@ export const CARD_LOOK: Record<
     tone: "sky" | "violet" | "amber" | "pink" | "orange" | "teal" | "lime";
   }
 > = {
-  reply: { Icon: PiChatsCircle, tone: "sky" },
+  reply: { Icon: PiChats, tone: "sky" },
   deals: { Icon: PiHandshake, tone: "violet" },
   quote: { Icon: PiFileText, tone: "amber" },
   quiet: { Icon: PiHourglass, tone: "violet" },

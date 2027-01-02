@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNowStrict } from "date-fns";
-import { PiChatsCircle, PiGlobe, PiInstagramLogo } from "react-icons/pi";
+import { PiChats, PiGlobe, PiInstagramLogo } from "react-icons/pi";
 import { cn } from "@/lib/utils";
 import { FilterChips } from "@/shared/ui/filter-chips";
 import type {
@@ -22,7 +22,7 @@ const TABS: Array<{ key: InboxTab; label: string }> = [
 
 // Icons alone, so the filter fits beside the heading.
 const CHANNELS = [
-  { value: "all" as const, label: "All chats", icon: <PiChatsCircle /> },
+  { value: "all" as const, label: "All chats", icon: <PiChats /> },
   { value: "web" as const, label: "Website", icon: <PiGlobe /> },
   {
     value: "instagram" as const,
