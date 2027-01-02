@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAccessibleStores } from "@/features/settings/stores/core/hooks/use-accessible-stores";
 import {
+  fetchMyLocations,
   MY_LOCATIONS_KEY,
   saveCurrentLocation,
   useMyLocations,
@@ -143,7 +144,22 @@ export function StoreScopeProvider({
       setSwitching(true);
       if (userKey) setChosen({ userKey, storeId: id });
 
-      const inStore = myLocations.filter((l) => l.storeId === id);
+      // Only somewhere they can work: a store with shops refuses its
+      // warehouse, and the store would be forgotten on the next load.
+      const worksAt = (all: PersonLocation[]) =>
+        all.filter((l) => l.storeId === id && l.workHere !== false);
+      let inStore = worksAt(myLocations);
+      if (id && inStore.length === 0) {
+        // A store made just now: its location isn't in the list yet.
+        const fresh = await queryClient
+          .fetchQuery({
+            queryKey: MY_LOCATIONS_KEY,
+            queryFn: () => fetchMyLocations(axios),
+            staleTime: 0,
+          })
+          .catch(() => null);
+        inStore = worksAt(fresh?.locations ?? []);
+      }
       const next =
         (locationId && inStore.find((l) => l.id === locationId)) ||
         inStore.find((l) => l.id === currentLocationId) ||
@@ -164,6 +180,7 @@ export function StoreScopeProvider({
       myLocations,
       currentLocationId,
       persistLocation,
+      axios,
       queryClient,
       router,
     ],
