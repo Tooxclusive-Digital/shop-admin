@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
+import { useAuthPermissions } from "@/lib/auth/use-permissions";
 import { Plug } from "lucide-react";
 import { IntegrationRow } from "./analytics/types/analytics.types";
 import { ZohoRow } from "./zoho/types/types";
@@ -29,12 +30,26 @@ export function IntegrationsPageClient() {
   const accessToken = session?.backendTokens.accessToken as string | undefined;
   const enabled = Boolean(activeStoreId && accessToken);
 
+  // A card the person has no permission for is left out, and never asked
+  // for: a manager comes here for Instagram alone, and one refused request
+  // would take the whole page down (see the errors below).
+  const {
+    permissions,
+    isResolving: permissionsResolving,
+    isError: permissionsFailed,
+  } = useAuthPermissions();
+  const canReadAnalytics = permissions.includes("integrations.analytics.read");
+  const canReadZoho = permissions.includes("integrations.zoho.read");
+  // The backend checks Zoho's permission for Google Calendar too, for now.
+  const canReadGoogleCalendar = canReadZoho;
+
   // zohoIntegration is Enterprise-only and now actually enforced
   // server-side — fetching it on a self-serve plan would just 403 on
   // every load and take the whole page down with a hard error (see
   // zohoErr below), so the query itself is gated, not just the panel.
-  const { hasAccess: hasZohoAccess, isLoading: zohoAccessLoading } =
+  const { hasAccess: planHasZoho, isLoading: zohoAccessLoading } =
     usePlanFeature("zohoIntegration");
+  const hasZohoAccess = planHasZoho && canReadZoho;
 
   const analyticsQueryKey = React.useMemo(
     () => ["integrations", "analytics", "admin", activeStoreId] as const,
@@ -51,7 +66,7 @@ export function IntegrationsPageClient() {
 
   const analyticsQuery = useQuery({
     queryKey: analyticsQueryKey,
-    enabled,
+    enabled: enabled && canReadAnalytics,
     queryFn: async () => {
       const res = await axios.get(`/api/integrations/analytics/admin`, {
         params: { storeId: activeStoreId },
@@ -86,7 +101,7 @@ export function IntegrationsPageClient() {
 
   const googleCalendarQuery = useQuery({
     queryKey: googleCalendarQueryKey,
-    enabled,
+    enabled: enabled && canReadGoogleCalendar,
     queryFn: async () => {
       const res = await axios.get(`/api/integrations/google-calendar/admin`, {
         params: { storeId: activeStoreId },
@@ -132,6 +147,7 @@ export function IntegrationsPageClient() {
     (googleCalendarQuery.error as any)?.response?.status === 404;
 
   const isLoadingAny =
+    (permissionsResolving && !permissionsFailed) ||
     analyticsQuery.isLoading ||
     zohoAccessLoading ||
     (hasZohoAccess && zohoQuery.isLoading) ||
@@ -140,20 +156,27 @@ export function IntegrationsPageClient() {
     return <Loading />;
   }
 
-  const analyticsErr = analyticsQuery.isError
-    ? (analyticsQuery.error as any)
-    : null;
+  const analyticsErr =
+    canReadAnalytics && analyticsQuery.isError
+      ? (analyticsQuery.error as any)
+      : null;
   const zohoErr =
     hasZohoAccess && zohoQuery.isError && !zohoIsNotConnected
       ? (zohoQuery.error as any)
       : null;
   const googleCalendarErr =
-    googleCalendarQuery.isError && !googleCalendarIsNotConnected
+    canReadGoogleCalendar &&
+    googleCalendarQuery.isError &&
+    !googleCalendarIsNotConnected
       ? (googleCalendarQuery.error as any)
       : null;
 
-  if (analyticsErr || zohoErr || googleCalendarErr) {
+  if (permissionsFailed || analyticsErr || zohoErr || googleCalendarErr) {
     const lines: string[] = [];
+
+    if (permissionsFailed) {
+      lines.push("Your access couldn't be checked. Reload the page.");
+    }
 
     if (analyticsErr) {
       lines.push(
@@ -203,23 +226,27 @@ export function IntegrationsPageClient() {
 
       {/* One grid: each panel is its own cards. */}
       <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <AnalyticsIntegrationsPanel
-          rows={analyticsQuery.data ?? []}
-          activeStoreId={activeStoreId}
-          accessToken={accessToken}
-          queryKey={analyticsQueryKey as unknown as any[]}
-        />
+        {canReadAnalytics && (
+          <AnalyticsIntegrationsPanel
+            rows={analyticsQuery.data ?? []}
+            activeStoreId={activeStoreId}
+            accessToken={accessToken}
+            queryKey={analyticsQueryKey as unknown as any[]}
+          />
+        )}
 
-        <GoogleCalendarIntegrationPanel
-          row={
-            googleCalendarIsNotConnected
-              ? null
-              : (googleCalendarQuery.data ?? null)
-          }
-          activeStoreId={activeStoreId}
-          accessToken={accessToken}
-          queryKey={googleCalendarQueryKey as unknown as any[]}
-        />
+        {canReadGoogleCalendar && (
+          <GoogleCalendarIntegrationPanel
+            row={
+              googleCalendarIsNotConnected
+                ? null
+                : (googleCalendarQuery.data ?? null)
+            }
+            activeStoreId={activeStoreId}
+            accessToken={accessToken}
+            queryKey={googleCalendarQueryKey as unknown as any[]}
+          />
+        )}
 
         {/* Hidden until the company can connect it. Keyed by store: one
             store's sign-in, and its errors, aren't the next one's. */}
@@ -236,14 +263,16 @@ export function IntegrationsPageClient() {
           shown as a locked upgrade card: Zoho is a negotiated Enterprise
           integration, not something a self-serve merchant would ever be
           expected to want or upgrade for. */}
-        <PlanGate feature="zohoIntegration" mode="hide">
-          <ZohoIntegrationPanel
-            row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
-            activeStoreId={activeStoreId}
-            accessToken={accessToken}
-            queryKey={zohoQueryKey as unknown as any[]}
-          />
-        </PlanGate>
+        {canReadZoho && (
+          <PlanGate feature="zohoIntegration" mode="hide">
+            <ZohoIntegrationPanel
+              row={zohoIsNotConnected ? null : (zohoQuery.data ?? null)}
+              activeStoreId={activeStoreId}
+              accessToken={accessToken}
+              queryKey={zohoQueryKey as unknown as any[]}
+            />
+          </PlanGate>
+        )}
       </div>
     </>
   );
