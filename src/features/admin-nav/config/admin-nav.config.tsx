@@ -841,7 +841,13 @@ export const settingsMenu: readonly NavItem[] = [
     title: "Integrations",
     link: "/settings/integrations",
     icon: <PiPlugsConnected size={22} />,
-    permissions: ["integrations.analytics.read", "integrations.zoho.read"],
+    // Any one of its cards is enough; the page shows only the ones the
+    // person may open. inbox.manage is Instagram's.
+    anyPermissions: [
+      "integrations.analytics.read",
+      "integrations.zoho.read",
+      "inbox.manage",
+    ],
     planFeature: "googleAnalytics",
   },
   {
