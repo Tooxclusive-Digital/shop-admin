@@ -319,7 +319,7 @@ function Customiser({
 
         {wide ? (
           <div className="flex min-h-0 flex-1">
-            <div className="w-56 shrink-0 overflow-y-auto border-r bg-card">
+            <div className="w-56 shrink-0 overflow-y-auto border-r bg-card lg:w-64">
               {nav}
             </div>
             <div className="w-[340px] shrink-0 overflow-y-auto border-r bg-card lg:w-[380px]">
