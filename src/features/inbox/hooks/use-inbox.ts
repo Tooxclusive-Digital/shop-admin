@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { extractErrorMessage } from "@/shared/utils/error-handler";
 import type {
+  InboxChannel,
   InboxConversation,
   InboxCounts,
   InboxTab,
@@ -20,37 +21,46 @@ const THREAD_MS = 3000;
 export const INBOX_BADGE_MS = 30_000;
 
 /** Tab counts, unread, and who the agent is. Every 5 seconds on the
- * Chats page; callers elsewhere pass a slower `intervalMs`. */
+ * Chats page; callers elsewhere pass a slower `intervalMs`. With a
+ * channel, the tabs count that channel's chats alone. */
 export function useInboxCounts(
   storeId: string | undefined,
   enabled = true,
   intervalMs = LIST_MS,
+  channel?: InboxChannel,
 ) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   return useQuery({
-    queryKey: ["inbox-counts", storeId],
+    queryKey: ["inbox-counts", storeId, channel ?? "all"],
     enabled: Boolean(enabled && storeId && session?.backendTokens?.accessToken),
     refetchInterval: intervalMs,
+    // Changing the channel keeps the tabs on screen while it counts.
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === storeId ? previous : undefined,
     queryFn: async (): Promise<InboxCounts> => {
       const res = await axios.get("/api/admin/inbox/counts", {
-        params: { storeId },
+        params: { storeId, channel },
       });
       return res.data?.data as InboxCounts;
     },
   });
 }
 
-export function useInboxList(storeId: string | undefined, tab: InboxTab) {
+export function useInboxList(
+  storeId: string | undefined,
+  tab: InboxTab,
+  channel?: InboxChannel,
+) {
   const axios = useAxiosAuth();
   const { data: session } = useSession();
   return useQuery({
-    queryKey: ["inbox-list", storeId, tab],
+    queryKey: ["inbox-list", storeId, tab, channel ?? "all"],
     enabled: Boolean(storeId && session?.backendTokens?.accessToken),
     refetchInterval: LIST_MS,
     queryFn: async (): Promise<InboxConversation[]> => {
       const res = await axios.get("/api/admin/inbox/conversations", {
-        params: { storeId, tab },
+        params: { storeId, tab, channel },
       });
       return (res.data?.data ?? []) as InboxConversation[];
     },

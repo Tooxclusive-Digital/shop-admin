@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useStoreScope } from "@/lib/providers/store-scope-provider";
 import { agentPaths } from "../agent-paths";
-import { agentStatus } from "../agent-status";
+import { agentStatus, answersOn } from "../agent-status";
 import { useAgentSettings } from "../hooks/use-agent-settings";
 import { useAgentOverview } from "../hooks/use-agent-overview";
 import { useAgentQuestions } from "../hooks/use-agent-questions";
@@ -81,7 +81,7 @@ export function AgentOverviewPage() {
     testing: `${name} is in testing`,
   };
   const detail = {
-    live: `${name} answers on your website and passes chats to you in Chats when it needs someone.`,
+    live: `${name} answers on ${answersOn(settings)} and passes chats to you in Chats when it needs someone.`,
     paused: `Your team answers every chat. Switch "${name} is answering" back on beside the menu to hand chats back.`,
     testing: `Customers can't chat with ${name} yet. Try ${name} and rate the replies, then switch on Website in Settings.`,
   };

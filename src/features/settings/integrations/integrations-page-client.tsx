@@ -14,6 +14,7 @@ import { AnalyticsIntegrationsPanel } from "./analytics/ui/analytics-integration
 import { ZohoIntegrationPanel } from "./zoho/ui/zoho-integration-panel";
 import { GoogleCalendarIntegrationPanel } from "./google-calendar/ui/google-calendar-integration-panel";
 import { CentahrIntegrationPanel } from "./centahr/ui/centahr-integration-panel";
+import { InstagramIntegrationPanel } from "./instagram/ui/instagram-integration-panel";
 import { EmptyState } from "@/shared/ui/empty-state";
 import PageHeader from "@/shared/ui/page-header";
 import Loading from "@/shared/ui/loading";
@@ -218,6 +219,13 @@ export function IntegrationsPageClient() {
           activeStoreId={activeStoreId}
           accessToken={accessToken}
           queryKey={googleCalendarQueryKey as unknown as any[]}
+        />
+
+        {/* Hidden until the company can connect it. Keyed by store: one
+            store's sign-in, and its errors, aren't the next one's. */}
+        <InstagramIntegrationPanel
+          key={activeStoreId}
+          storeId={activeStoreId}
         />
 
         {/* Company-wide, not per store: staff access across every store. */}

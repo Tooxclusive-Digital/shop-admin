@@ -3,16 +3,26 @@ import type { AgentSettings } from "./types/agent";
 export type AgentStatus = "live" | "paused" | "testing";
 
 /**
- * Where the agent stands, from its settings: answering on the website,
- * paused by the "[name] is answering" switch, or only in Try.
+ * Where the agent stands, from its settings: answering customers, paused
+ * by the "[name] is answering" switch, or only in Try.
  */
 export function agentStatus(settings: AgentSettings): AgentStatus {
   if (settings.channels.length > 0 && settings.paused) return "paused";
-  return settings.channels.includes("web") ? "live" : "testing";
+  return answersOn(settings) ? "live" : "testing";
 }
 
-export const AGENT_STATUS_LABELS: Record<AgentStatus, string> = {
-  live: "Live on your website",
-  paused: "Paused",
-  testing: "In testing",
-};
+/** Where customers reach it: "your website and Instagram". */
+export function answersOn({ channels }: AgentSettings): string {
+  return [
+    channels.includes("web") ? "your website" : null,
+    channels.includes("instagram") ? "Instagram" : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+}
+
+export function agentStatusLabel(settings: AgentSettings): string {
+  const status = agentStatus(settings);
+  if (status === "paused") return "Paused";
+  return status === "live" ? `Live on ${answersOn(settings)}` : "In testing";
+}

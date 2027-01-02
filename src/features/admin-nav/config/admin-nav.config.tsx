@@ -342,10 +342,10 @@ export const main: readonly MenuItem[] = [
     icon: <PiSquaresFour size={22} />,
     link: "/dashboard",
   },
-  // Conversations with customers (the website chat, later Instagram and
+  // Conversations with customers (the website chat and Instagram, later
   // WhatsApp), the agent's and the team's, under Home (Tyler,
   // 2026-11-17). Counted by the chats waiting on the team. Shown once the
-  // store has an agent or any chat (useAdminNavMenu).
+  // store has an agent, Instagram or any chat (useAdminNavMenu).
   {
     title: "Chats",
     icon: <PiChatsCircle size={22} />,
