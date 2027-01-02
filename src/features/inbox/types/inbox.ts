@@ -6,7 +6,13 @@ export type InboxTab = "needs" | "agent" | "team" | "all";
 export type InboxChannel = "web" | "instagram";
 
 /** The store's agent, for its name and face. Null before it's set up. */
-export type InboxAgent = { name: string; persona: AgentPersona; live: boolean };
+export type InboxAgent = {
+  name: string;
+  persona: AgentPersona;
+  live: boolean;
+  /** Where it answers now. */
+  channels?: InboxChannel[];
+};
 
 export type InboxConversation = {
   id: string;
@@ -104,7 +110,7 @@ export type InboxCounts = {
   all: number;
   /** Customer messages the team hasn't seen, in open chats. */
   unread: number;
-  /** Where the store's chats come from: Instagram once it's connected. */
+  /** Where the store's chats come from: Instagram once it's ever connected. */
   channels: InboxChannel[];
   agentProfile: InboxAgent | null;
 };

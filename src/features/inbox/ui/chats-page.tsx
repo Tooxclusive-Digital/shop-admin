@@ -12,8 +12,9 @@ import { ChatThread } from "./chat-thread";
 
 /**
  * Chats: every conversation with customers in the store, from its website
- * and its Instagram, the agent's and the team's (WhatsApp later). The list on the left, the open chat beside it, the customer on the right.
- * On phones, one at a time.
+ * and its Instagram (WhatsApp later), the agent's and the team's. The list
+ * on the left, the open chat beside it, the customer on the right. On
+ * phones, one at a time.
  */
 export function ChatsPage() {
   const { activeStoreId } = useStoreScope();

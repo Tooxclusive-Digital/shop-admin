@@ -17,10 +17,7 @@ const NAMES: Record<InboxAttachment["kind"], string> = {
   unsent: "Message unsent",
 };
 
-// What to do about the ones that never arrive here.
-const ONLY_THERE = "Open it in the Instagram app.";
-
-/** Who sent what: a story is named even when it can be seen. */
+// Named even when they can be seen: a story alone looks like a photo.
 const NAMED = new Set<InboxAttachment["kind"]>([
   "share",
   "story_reply",
@@ -52,9 +49,7 @@ function Attachment({ a }: { a: InboxAttachment }) {
       ? "Loading…"
       : a.kind === "unsent"
         ? null
-        : a.kind === "view_once" || a.kind === "unsupported"
-          ? ONLY_THERE
-          : "No longer on Instagram.";
+        : "Open it in the Instagram app.";
     return (
       <p className="rounded-2xl rounded-br-md border border-dashed border-border px-3.5 py-2 text-[13px] text-muted-foreground">
         {name}

@@ -182,7 +182,7 @@ export function ChatsList({
                   )}
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-background text-xs font-semibold text-muted-foreground">
-                    {name.charAt(0).toUpperCase()}
+                    {name.replace("@", "").charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">

@@ -354,8 +354,8 @@ export function useAdminNavMenu() {
   };
 
   // Chats, once there's something to chat about: the store has an agent, a
-  // connected Instagram or any chat. Hidden while that's unknown, so it never flashes up for a
-  // store that doesn't use it.
+  // connected Instagram or any chat. Hidden while that's unknown, so it
+  // never flashes up for a store that doesn't use it.
   const { data: inbox } = useInboxCounts(
     activeStoreId ?? undefined,
     canReadInbox,

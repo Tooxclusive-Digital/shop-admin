@@ -57,8 +57,11 @@ function threadName({ conversation: c, customer }: InboxThread) {
   });
 }
 
-/** "@ada.o", opening their Instagram profile. */
-function InstagramProfile({ handle }: { handle: string }) {
+/**
+ * "@ada.o", opening their Instagram profile. When that's also the only
+ * name there is for them, it isn't said twice.
+ */
+function InstagramProfile({ handle, name }: { handle: string; name: string }) {
   return (
     <a
       href={`https://www.instagram.com/${encodeURIComponent(handle)}/`}
@@ -66,7 +69,7 @@ function InstagramProfile({ handle }: { handle: string }) {
       rel="noreferrer"
       className="hover:text-foreground hover:underline"
     >
-      @{handle}
+      {name === `@${handle}` ? "Instagram profile" : `@${handle}`}
     </a>
   );
 }
@@ -103,6 +106,13 @@ export function ChatThread({
     bottom.current?.scrollIntoView({ block: "end" });
   }, [count, conversationId]);
 
+  // Photos make the chat taller as they load, so stay at the newest
+  // message, unless they've scrolled up to read.
+  const atEnd = useRef(true);
+  const stayAtEnd = () => {
+    if (atEnd.current) bottom.current?.scrollIntoView({ block: "end" });
+  };
+
   if (isPending || !thread) return <Loading />;
 
   const c = thread.conversation;
@@ -110,6 +120,10 @@ export function ChatThread({
   const name = threadName(thread);
   const open = c.status === "open";
   const onInstagram = c.channel === "instagram";
+  // On Instagram, only when the agent is switched on for it: otherwise the
+  // chat would come straight back to the team.
+  const handsBack =
+    !!agent && (!onInstagram || !!agent.channels?.includes("instagram"));
   const send = () => {
     const body = draft.trim();
     if (!body) return;
@@ -135,7 +149,7 @@ export function ChatThread({
                 <>
                   <InstagramMark className="mr-1 inline size-3.5 align-[-2px]" />
                   {c.contactHandle ? (
-                    <InstagramProfile handle={c.contactHandle} />
+                    <InstagramProfile handle={c.contactHandle} name={name} />
                   ) : (
                     "Instagram"
                   )}
@@ -158,7 +172,7 @@ export function ChatThread({
               Take over
             </Button>
           )}
-          {open && canReply && c.handledBy === "team" && agent && (
+          {open && canReply && c.handledBy === "team" && handsBack && (
             <Button
               variant="ghost"
               size="sm"
@@ -180,7 +194,15 @@ export function ChatThread({
           )}
         </header>
 
-        <div className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
+        <div
+          className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5"
+          onScroll={({ currentTarget: el }) => {
+            atEnd.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          }}
+          onLoadCapture={stayAtEnd}
+          onLoadedMetadataCapture={stayAtEnd}
+        >
           {thread.messages.map((m) => (
             <Message key={m.id} m={m} agent={agent} />
           ))}
@@ -265,7 +287,8 @@ function ReplyWindow({ closesAt, now }: { closesAt: string; now: number }) {
         soon ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground",
       )}
     >
-      Instagram lets you reply for another {formatDistanceStrict(closes, now)}.
+      Instagram lets you reply for another{" "}
+      {formatDistanceStrict(closes, now, { roundingMethod: "floor" })}.
     </p>
   );
 }
@@ -383,7 +406,12 @@ function CustomerPanel({ thread }: { thread: InboxThread }) {
         <p className="text-xs text-muted-foreground">
           {customer ? "Customer" : c.contactHandle ? null : "Guest"}
           {customer && c.contactHandle ? " · " : ""}
-          {c.contactHandle && <InstagramProfile handle={c.contactHandle} />}
+          {c.contactHandle && (
+            <InstagramProfile
+              handle={c.contactHandle}
+              name={threadName(thread)}
+            />
+          )}
         </p>
       </div>
       <dl className="space-y-2 text-sm">

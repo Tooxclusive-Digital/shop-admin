@@ -67,22 +67,25 @@ export function InstagramIntegrationPanel({ storeId }: { storeId: string }) {
 
         {account && (
           <div className="mt-3 space-y-2 text-[13px] text-muted-foreground">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               {account.pictureUrl && (
                 <AppImage
                   src={account.pictureUrl}
                   alt=""
-                  width={24}
-                  height={24}
-                  className="size-6 rounded-full object-cover"
+                  width={36}
+                  height={36}
+                  className="size-9 shrink-0 rounded-full object-cover"
                 />
               )}
-              <span className="min-w-0 truncate">
-                <span className="font-medium text-foreground">{handle}</span>
-                {" · "}
-                {account.connectedBy ? `${account.connectedBy}, ` : ""}
-                {day(account.connectedAt)}
-              </span>
+              <div className="min-w-0">
+                <p className="truncate font-medium text-foreground">{handle}</p>
+                <p className="truncate">
+                  Connected
+                  {account.connectedBy
+                    ? ` by ${account.connectedBy}`
+                    : ""}, {day(account.connectedAt)}
+                </p>
+              </div>
             </div>
             {!broken && (
               <p>
@@ -107,7 +110,8 @@ export function InstagramIntegrationPanel({ storeId }: { storeId: string }) {
 
         <FeatureCardFooter>
           <div className="flex flex-wrap items-center gap-2">
-            {canManage && data.available && (
+            {/* To change the account, disconnect this one first. */}
+            {canManage && data.available && (!account || broken) && (
               <Button
                 type="button"
                 variant="outline"
@@ -130,11 +134,7 @@ export function InstagramIntegrationPanel({ storeId }: { storeId: string }) {
             )}
           </div>
           <FeatureCardStatus tone={broken ? "pending" : account ? "on" : "off"}>
-            {broken
-              ? "Needs reconnecting"
-              : account
-                ? "Connected"
-                : "Not connected"}
+            {broken ? "Not working" : account ? "Connected" : "Not connected"}
           </FeatureCardStatus>
         </FeatureCardFooter>
       </FeatureCard>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -141,16 +141,29 @@ export function useConnectInstagram(storeId: string) {
     onSuccess: refresh,
   });
 
-  // Once: a sign-in's code works a single time.
-  const returned = useRef(false);
   const { mutate: finish } = complete;
   useEffect(() => {
-    if (!signedIn || returned.current) return;
-    const back = takeReturn();
-    if (!back) return;
-    returned.current = true;
-    finish(back);
+    if (!signedIn) return;
+    // Once, as reading it takes it out of the address. After a tick: a
+    // mutation started while React is still mounting the card (twice, in
+    // development) never reports back that it finished.
+    const timer = setTimeout(() => {
+      const back = takeReturn();
+      if (back) finish(back);
+    });
+    return () => clearTimeout(timer);
   }, [signedIn, finish]);
+
+  // Back from Meta's page with the browser's Back button: the page is shown
+  // again as it was left, so the button would go on saying "Opening Meta".
+  const { reset: stay } = start;
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) stay();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [stay]);
 
   return {
     start,
