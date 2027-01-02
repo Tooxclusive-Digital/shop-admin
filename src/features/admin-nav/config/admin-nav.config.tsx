@@ -49,7 +49,7 @@ import {
   PiUsers,
   PiWallet,
   PiWarehouse,
-  PiChatsCircle,
+  PiChats,
 } from "react-icons/pi";
 import { hasPermission } from "@/lib/auth/has-permission";
 import {
@@ -348,7 +348,7 @@ export const main: readonly MenuItem[] = [
   // store has an agent, Instagram or any chat (useAdminNavMenu).
   {
     title: "Chats",
-    icon: <PiChatsCircle size={22} />,
+    icon: <PiChats size={22} />,
     link: "/chats",
     permissions: ["inbox.read"],
     badgeKey: "chatsNeedingYou",
